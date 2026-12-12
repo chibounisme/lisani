@@ -1,4 +1,5 @@
 use super::*;
+use crate::audio::RATE;
 
 #[test]
 fn a_discarded_take_cannot_be_replayed_or_finish_analysis_on_a_new_answer() {
@@ -46,4 +47,41 @@ fn an_installation_blocks_new_practice_and_history_playback() {
     assert!(studio.installing);
     studio.installing = false;
     studio.begin().unwrap();
+}
+
+#[test]
+#[ignore = "opens the default audio output and plays a silent sample"]
+fn silent_playback_belongs_to_the_active_player() {
+    use playback::{play_clip, position, stop_playback};
+    use tauri::{
+        Manager,
+        async_runtime::block_on,
+        test::{mock_builder, mock_context, noop_assets},
+    };
+
+    let app = mock_builder()
+        .manage(SharedStudio::default())
+        .build(mock_context(noop_assets()))
+        .unwrap();
+    let state = app.state::<SharedStudio>();
+    let insert = || {
+        lock(&state)
+            .unwrap()
+            .insert(Clip::from_input(vec![0.; RATE * 3], RATE, false).unwrap())
+            .unwrap()
+            .id
+    };
+    let first = insert();
+    let second = insert();
+    block_on(play_clip(state.clone(), first, "previous".into(), 0, 3000)).unwrap();
+    block_on(play_clip(state.clone(), second, "active".into(), 250, 3000)).unwrap();
+    assert_eq!(position(state.clone(), "previous".into()).unwrap(), None);
+    block_on(stop_playback(state.clone(), Some("previous".into()))).unwrap();
+    discard_clip(state.clone(), first).unwrap();
+    let start = position(state.clone(), "active".into()).unwrap().unwrap();
+    assert!(start >= 250);
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    assert!(position(state.clone(), "active".into()).unwrap().unwrap() > start);
+    block_on(stop_playback(state.clone(), Some("active".into()))).unwrap();
+    assert_eq!(position(state, "active".into()).unwrap(), None);
 }

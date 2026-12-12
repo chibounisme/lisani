@@ -71,3 +71,23 @@ for (const delayed of ["clipping", "words"] as const) {
     await expect(page.getByLabel("What you said")).toHaveValue(correction);
   });
 }
+
+test("unmounting the first player cannot stop a newer replay", async ({ page }) => {
+  await openDesktop(page, { delayStop: true });
+  for (const name of [
+    "Start practice",
+    "Start speaking",
+    "Done speaking",
+    "Start speaking",
+    "Done speaking",
+    "Play answer",
+    "Follow-up",
+    "Play answer",
+  ])
+    await press(page, name);
+  await expect(page.getByRole("button", { name: "Pause playback" })).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("finish-stop")));
+  await press(page, "See details");
+  await expect(page.getByRole("slider")).toHaveValue("1200");
+  await expect(page.getByRole("button", { name: "Pause playback" })).toBeVisible();
+});

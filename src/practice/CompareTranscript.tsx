@@ -50,8 +50,13 @@ export function CompareTranscript({
       <button
         type="button"
         className="link"
-        onClick={() => {
+        onClick={async () => {
           stopSpeaking();
+          try {
+            await audio.stop();
+          } catch (error) {
+            report(explain(error));
+          }
           show(true);
         }}
       >

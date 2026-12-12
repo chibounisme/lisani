@@ -29,7 +29,7 @@ export function Player({
         try {
           stopSpeaking();
           const start = Math.max(0, span.startMs - 800);
-          await audio.play(take.id, start, Math.min(end, span.endMs + 800));
+          await audio.play(take.id, waveId, start, Math.min(end, span.endMs + 800));
           setPlaying(true);
           setOffset(start);
           setError("");
@@ -38,14 +38,14 @@ export function Player({
         }
       },
     }),
-    [take.id, end],
+    [take.id, end, waveId],
   );
 
   useEffect(
     () => () => {
-      void audio.stop().catch(() => {});
+      void audio.stop(waveId).catch(() => {});
     },
-    [],
+    [waveId],
   );
 
   useEffect(() => {
@@ -54,7 +54,7 @@ export function Player({
     let timer: ReturnType<typeof setTimeout>;
     async function track() {
       try {
-        const position = await audio.position();
+        const position = await audio.position(waveId);
         if (!active) return;
         if (position === null) {
           setPlaying(false);
@@ -75,7 +75,7 @@ export function Player({
       active = false;
       clearTimeout(timer);
     };
-  }, [playing, end]);
+  }, [playing, end, waveId]);
 
   async function toggle() {
     if (busy.current) return;
@@ -83,10 +83,10 @@ export function Player({
     setError("");
     try {
       if (playing) {
-        await audio.stop();
+        await audio.stop(waveId);
       } else {
         stopSpeaking();
-        await audio.play(take.id, offset >= end ? 0 : offset, end);
+        await audio.play(take.id, waveId, offset >= end ? 0 : offset, end);
       }
       setPlaying(!playing);
     } catch (error) {
@@ -99,7 +99,7 @@ export function Player({
   function seek(value: number) {
     if (playing) {
       setPlaying(false);
-      void audio.stop().catch((error) => setError(explain(error)));
+      void audio.stop(waveId).catch((error) => setError(explain(error)));
     }
     setOffset(value);
   }

@@ -9,6 +9,7 @@ type Options = {
   model?: "installed" | "missing" | "damaged";
   denied?: boolean;
   delayDiscard?: boolean;
+  delayStop?: boolean;
   delayed?: "clipping" | "words";
   interrupted?: boolean;
   saveError?: boolean;
@@ -34,7 +35,8 @@ export async function openDesktop(page: Page, options: Options = {}) {
         hasText: false,
         hasAudio: false,
       });
-    let playing = false;
+    let playing: { id: unknown; owner: unknown } | undefined;
+    let playhead = 500;
     Object.defineProperty(window, "__TAURI_INTERNALS__", {
       value: {
         transformCallback: () => 1,
@@ -116,6 +118,7 @@ export async function openDesktop(page: Page, options: Options = {}) {
             case "start_recording":
               if (config.denied) throw "Allow microphone access in System Settings.";
               if (recording) throw new Error("Already recording");
+              playing = undefined;
               recording = true;
               sessionStorage.setItem(
                 "micStarts",
@@ -134,23 +137,35 @@ export async function openDesktop(page: Page, options: Options = {}) {
                 waveform: Array.from({ length: 160 }, (_, i) => Math.abs(Math.sin(i / 7)) / 2),
               };
             case "play_clip":
-              playing = true;
+              playing = { id: args.id, owner: args.owner };
               return;
             case "position":
-              return playing ? 500 : null;
+              return playing && playing.owner === args.owner ? playhead : null;
             case "stop_playback":
-              playing = false;
+              if (config.delayStop && playing?.id === 1 && playing.owner === args.owner) {
+                await new Promise<void>((resolve) =>
+                  window.addEventListener(
+                    "finish-stop",
+                    () => {
+                      playhead = 1200;
+                      resolve();
+                    },
+                    { once: true },
+                  ),
+                );
+              }
+              if (!args.owner || playing?.owner === args.owner) playing = undefined;
               return;
             case "discard_clip":
               if (config.delayDiscard)
                 await new Promise<void>((resolve) =>
                   window.addEventListener("allow-discard", () => resolve(), { once: true }),
                 );
-              playing = false;
+              if (playing?.id === args.id) playing = undefined;
               return;
             case "clear_session":
               recording = false;
-              playing = false;
+              playing = undefined;
               return;
             case "microphones":
               return [];

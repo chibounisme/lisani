@@ -27,10 +27,10 @@ export const audio = {
   finish: () => invoke<Take>("finish_recording"),
   delivery: (id: number) => invoke<Delivery>("delivery", { id }),
   transcript: (id: number) => invoke<Segment[]>("transcribe", { id }),
-  play: (id: number, startMs: number, endMs: number) =>
-    invoke<void>("play_clip", { id, startMs, endMs }),
-  position: () => invoke<number | null>("position"),
-  stop: () => invoke<void>("stop_playback"),
+  play: (id: number, owner: string, startMs: number, endMs: number) =>
+    invoke<void>("play_clip", { id, owner, startMs, endMs }),
+  position: (owner: string) => invoke<number | null>("position", { owner }),
+  stop: (owner?: string) => invoke<void>("stop_playback", { owner }),
   discard: (id: number) => invoke<void>("discard_clip", { id }),
   clear: (quit = false) => invoke<void>("clear_session", { quit }),
 };

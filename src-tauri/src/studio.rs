@@ -1,13 +1,13 @@
 pub mod input;
+pub mod playback;
 #[cfg(test)]
 mod tests;
 
-use crate::audio::{Clip, RATE, Take};
+use crate::audio::{Clip, Take};
 use crate::capture::Recording;
-use rodio::{DeviceSinkBuilder, MixerDeviceSink, Player, buffer::SamplesBuffer};
+use playback::Playback;
 use std::{
     collections::HashMap,
-    num::NonZero,
     sync::{
         Arc, Mutex, MutexGuard,
         atomic::{AtomicBool, Ordering},
@@ -18,13 +18,6 @@ use tauri::State;
 const BUSY: &str = "Finish your current recording first.";
 const INSTALLING: &str = "An update is being installed.";
 const GONE: &str = "This take is no longer available.";
-const OUTPUT_ERROR: &str = "Can’t play audio. Check your output device.";
-
-struct Playback {
-    player: Player,
-    _sink: MixerDeviceSink,
-    start_ms: usize,
-}
 
 #[derive(Clone, Default)]
 pub struct Session(Arc<AtomicBool>);
@@ -116,27 +109,6 @@ impl Studio {
             clip.cancelled.store(true, Ordering::Release);
         }
     }
-
-    pub fn play(&mut self, samples: &[f32], start_ms: usize) -> Result<(), &'static str> {
-        if self.recording.is_some() || self.pending {
-            return Err(BUSY);
-        }
-        self.playback = None;
-        let mut sink = DeviceSinkBuilder::open_default_sink().map_err(|_| OUTPUT_ERROR)?;
-        sink.log_on_drop(false);
-        let player = Player::connect_new(sink.mixer());
-        player.append(SamplesBuffer::new(
-            NonZero::new(1).unwrap(),
-            NonZero::new(RATE as u32).unwrap(),
-            samples.to_vec(),
-        ));
-        self.playback = Some(Playback {
-            player,
-            _sink: sink,
-            start_ms,
-        });
-        Ok(())
-    }
 }
 
 pub type SharedStudio = Mutex<Studio>;
@@ -148,41 +120,11 @@ pub fn lock(state: &SharedStudio) -> Result<MutexGuard<'_, Studio>, &'static str
 }
 
 #[tauri::command]
-pub async fn play_clip(
-    state: State<'_, SharedStudio>,
-    id: u32,
-    start_ms: usize,
-    end_ms: usize,
-) -> Result<(), &'static str> {
-    let mut studio = lock(&state)?;
-    let clip = studio.clip(id)?;
-    studio.play(clip.slice(start_ms, end_ms)?, start_ms)
-}
-
-#[tauri::command]
-pub fn position(state: State<'_, SharedStudio>) -> Result<Option<usize>, &'static str> {
-    let mut studio = lock(&state)?;
-    if let Some(playing) = &studio.playback
-        && !playing.player.empty()
-    {
-        return Ok(Some(
-            playing.start_ms + playing.player.get_pos().as_millis() as usize,
-        ));
-    }
-    studio.playback = None;
-    Ok(None)
-}
-
-#[tauri::command]
-pub async fn stop_playback(state: State<'_, SharedStudio>) -> Result<(), &'static str> {
-    lock(&state)?.playback = None;
-    Ok(())
-}
-
-#[tauri::command]
 pub fn discard_clip(state: State<'_, SharedStudio>, id: u32) -> Result<(), &'static str> {
     let mut studio = lock(&state)?;
-    studio.playback = None;
+    if studio.playback.as_ref().is_some_and(|p| p.clip_id == id) {
+        studio.playback = None;
+    }
     if let Some(clip) = studio.clips.remove(&id) {
         clip.cancelled.store(true, Ordering::Release);
     }
