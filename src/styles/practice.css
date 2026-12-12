@@ -109,3 +109,24 @@
 .focus .previous + .recorder {
   margin-top: 6px;
 }
+
+.focus [inert] {
+  visibility: hidden;
+}
+.focus h1,
+.cue {
+  overflow-wrap: anywhere;
+}
+.recorder button[aria-disabled="true"] {
+  cursor: progress;
+}
+@media (max-height: 690px) {
+  .focus {
+    padding: 16px 0;
+    gap: 16px;
+    min-height: calc(100dvh - 83px);
+  }
+  .recorder {
+    margin-top: 20px;
+  }
+}

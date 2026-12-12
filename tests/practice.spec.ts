@@ -42,3 +42,28 @@ test("editing an answer changes the question and removes outdated suggestions", 
   await press("Try again");
   await expect(page.getByRole("heading", { name: /two customers/ })).toBeVisible();
 });
+
+test("the prompt stays still while recording and the keyboard controls the mic", async ({
+  page,
+}) => {
+  await openDesktop(page);
+  await page.getByRole("button", { name: "Start practice" }).click();
+  const question = page.getByRole("heading", { level: 1 });
+  const before = await question.boundingBox();
+  await page.keyboard.press("Meta+Enter");
+  await expect(page.getByRole("button", { name: "Done speaking" })).toBeVisible();
+  expect(await question.boundingBox()).toEqual(before);
+  await page.keyboard.press("Meta+Enter");
+  await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
+});
+test("permission denial leaves a route to an answer without a microphone", async ({ page }) => {
+  await openDesktop(page, { denied: true });
+  const press = (name: string) => page.getByRole("button", { name, exact: true }).click();
+  await press("Start practice");
+  await press("Start speaking");
+  await expect(page.getByRole("alert")).toContainText("System Settings");
+  await press("Continue without recording");
+  await page.getByRole("textbox").fill("I would wait for test results.");
+  await press("Continue");
+  await expect(page.getByRole("heading", { name: /test covers/ })).toBeVisible();
+});

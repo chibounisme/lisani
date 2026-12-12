@@ -48,6 +48,24 @@ export function Recorder({
   const [phase, setPhase] = useState<Phase>("ready");
   const [error, setError] = useState("");
   const busy = useRef(false);
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (
+        !event.metaKey ||
+        event.key !== "Enter" ||
+        event.repeat ||
+        event.isComposing ||
+        event.defaultPrevented ||
+        document.querySelector("dialog[open]")
+      )
+        return;
+      event.preventDefault();
+      button.current?.click();
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
   const active = phase === "recording";
   const locked = phase === "opening" || phase === "stopping";
   const toggle = async () => {
@@ -93,7 +111,10 @@ export function Recorder({
       <button
         type="button"
         className={active ? "primary recording" : "primary"}
-        disabled={locked}
+        ref={button}
+        title="⌘ Return"
+        aria-keyshortcuts="Meta+Enter"
+        aria-disabled={locked}
         onClick={toggle}
       >
         {active ? (

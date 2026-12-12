@@ -108,8 +108,8 @@ export function Session({ exercise, onExit, settings = defaults }: SessionProps)
                   : "Prepared follow-up"}
           </span>
           <h1>{waiting ? "Listening back to your answer…" : question.text}</h1>
-          {!active && !waiting && (
-            <div className="chips prompt-tools">
+          {!waiting && (
+            <div className="chips prompt-tools" inert={active}>
               <ReadAloud
                 key={question.text}
                 text={question.text}
@@ -129,8 +129,8 @@ export function Session({ exercise, onExit, settings = defaults }: SessionProps)
             </div>
           )}
           {tip && first && <p className="cue">{exercise.cue}</p>}
-          {!first && previous && !active && (
-            <section className="previous">
+          {!first && previous && (
+            <section className="previous" inert={active}>
               {previous.take && <Player take={previous.take} />}
               {previous.message && <p role="status">{previous.message}</p>}
               {!waiting && question.evidence && (
@@ -160,8 +160,8 @@ export function Session({ exercise, onExit, settings = defaults }: SessionProps)
           {!waiting && (
             <Recorder key={step} device={settings.device} onActive={setActive} onTake={complete} />
           )}
-          {!active && !waiting && (
-            <button type="button" className="quiet" onClick={() => setTyped("")}>
+          {!waiting && (
+            <button type="button" inert={active} className="quiet" onClick={() => setTyped("")}>
               <Pencil />
               Continue without recording
             </button>

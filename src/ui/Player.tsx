@@ -150,7 +150,7 @@ export function Player({
         <button
           type="button"
           className="icon"
-          onClick={() => mark(offset)}
+          onClick={() => mark(Math.min(offset, end - 1))}
           title="Mark this moment"
           aria-label="Mark this moment"
         >

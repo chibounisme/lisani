@@ -33,9 +33,10 @@ export function ReadAloud({
     line.lang = voice.lang;
     line.rate = rate;
     line.onend = () => setPlaying(false);
-    line.onerror = () => {
+    line.onerror = (event) => {
       setPlaying(false);
-      setMessage("Voice playback stopped. The written prompt is still available.");
+      if (event.error !== "interrupted" && event.error !== "canceled")
+        setMessage("Voice playback stopped. The written prompt is still available.");
     };
     setMessage("");
     setPlaying(true);

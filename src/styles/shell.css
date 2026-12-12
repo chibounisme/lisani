@@ -1,0 +1,241 @@
+.shell {
+  height: 100dvh;
+  display: flex;
+}
+.sidebar {
+  width: 222px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 12px 14px;
+  background: var(--subtle);
+  border-right: 1px solid var(--line);
+  user-select: none;
+}
+.sidebar-top,
+.topbar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 58px;
+  padding-inline: 98px 4px;
+}
+.sidebar-top {
+  justify-content: flex-end;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 8px 23px;
+  font-size: 1.32rem;
+  font-weight: 650;
+  letter-spacing: -0.045em;
+}
+.brand img {
+  height: 38px;
+  width: 38px;
+}
+.sidebar nav {
+  overflow-y: auto;
+  padding: 4px;
+  margin: -4px;
+}
+.sidebar-foot button,
+.sidebar nav button {
+  width: 100%;
+  justify-content: flex-start;
+  border-radius: 9px;
+  padding: 10px 12px;
+  gap: 11px;
+  font-size: 0.94rem;
+  margin-bottom: 3px;
+  min-height: 39px;
+  text-align: left;
+  font-weight: 480;
+}
+.sidebar button:hover {
+  background: var(--hover);
+}
+.sidebar button[aria-current="page"] {
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 590;
+}
+.sidebar h2 {
+  margin: 30px 12px 9px;
+  font-size: 0.8rem;
+  font-weight: 560;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.sidebar-foot {
+  margin-top: auto;
+  padding-top: 14px;
+}
+.workspace {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.topbar {
+  padding-right: 22px;
+  user-select: none;
+}
+.topbar .new {
+  margin-left: auto;
+  gap: 7px;
+  color: var(--ink);
+}
+.content {
+  flex: 1;
+  overflow: auto;
+  min-width: 0;
+}
+.content > .page {
+  width: min(84%, 804px);
+  margin-top: 19px;
+}
+.page-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  gap: 14px;
+}
+.page-title time {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.exercise-list {
+  margin-top: 35px;
+}
+.exercise-list h2 {
+  font-size: 1.2rem;
+}
+.exercise-list > .bar,
+.exercise-list > h2 {
+  margin-bottom: 9px;
+}
+.exercise-row {
+  width: 100%;
+  padding: 15px 9px;
+  text-align: left;
+  gap: 16px;
+  justify-content: flex-start;
+  position: relative;
+  border-radius: 14px;
+}
+.exercise-row + .exercise-row::before {
+  position: absolute;
+  content: "";
+  top: 0;
+  right: 9px;
+  left: 68px;
+  height: 1px;
+  background: var(--line);
+}
+.exercise-row:hover {
+  background: var(--subtle);
+}
+.exercise-row .trailing {
+  margin-left: auto;
+  color: var(--muted);
+  width: 16px;
+}
+.exercise-row strong {
+  font-size: 1.01rem;
+  font-weight: 570;
+  letter-spacing: -0.018em;
+}
+.exercise-row strong + span {
+  color: var(--muted);
+  font-size: 0.91rem;
+  display: block;
+  margin-top: 2px;
+}
+.skill-symbol {
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--tint);
+  color: var(--accent);
+  width: 43px;
+  height: 43px;
+  border-radius: 13px;
+}
+.skill-symbol .lucide {
+  width: 21px;
+  height: 21px;
+}
+.skill-symbol[data-topic="Everyday life"] {
+  background: #e4eefb;
+  color: #336091;
+}
+.skill-symbol[data-topic="On the spot"] {
+  background: #fdf0d6;
+  color: #975d19;
+}
+.skill-symbol[data-topic="Pace & expression"] {
+  background: #eeeafb;
+  color: #685599;
+}
+[data-theme="dark"] .skill-symbol {
+  background: var(--hover);
+  color: var(--accent);
+}
+@media (max-width: 980px) {
+  .sidebar {
+    width: 194px;
+  }
+  .content > .page {
+    width: 90%;
+  }
+  .hero {
+    padding: 27px;
+  }
+  .hero-copy {
+    max-width: 60%;
+  }
+  .landscape {
+    width: 58%;
+    height: 78%;
+    mask-image: linear-gradient(to right, transparent, black 72%);
+  }
+  .page-title {
+    flex-wrap: wrap;
+  }
+  .page-title time {
+    font-size: 0.83rem;
+  }
+}
+@media (max-width: 830px) {
+  .hero-copy {
+    max-width: 72%;
+  }
+  .landscape {
+    width: 45%;
+    height: 62%;
+  }
+  .hero .actions {
+    flex-wrap: wrap;
+  }
+  .sidebar-foot button,
+  .sidebar nav button {
+    gap: 8px;
+    font-size: 0.88rem;
+    padding: 9px 8px;
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --muted: var(--ink);
+    --line: var(--ink);
+  }
+  .secondary,
+  .hero,
+  .tabs button[aria-pressed="true"] {
+    outline: 1px solid var(--muted);
+  }
+}
