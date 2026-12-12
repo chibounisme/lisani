@@ -3,6 +3,27 @@ set -eu
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+root=$PWD
+(
+  cd "$tmp"
+  export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+  git init -q
+  cp -R "$root/.githooks" .
+  touch .git/hooks/post-merge
+  chmod +x .git/hooks/post-merge
+  if sh "$root/scripts/install-hooks.sh" 2>output; then exit 1; fi
+  grep -q 'post-merge' output
+  test -x .git/hooks/post-merge
+  git config core.hooksPath custom
+  if sh "$root/scripts/install-hooks.sh" 2>output; then exit 1; fi
+  test "$(git config --local core.hooksPath)" = custom
+  git config --unset core.hooksPath
+  unlink .git/hooks/post-merge
+  sh "$root/scripts/install-hooks.sh"
+  sh "$root/scripts/install-hooks.sh"
+  test "$(git config --local core.hooksPath)" = .githooks
+)
+
 export GIT_INDEX_FILE="$tmp/index"
 export GIT_ALTERNATE_OBJECT_DIRECTORIES="$(git rev-parse --absolute-git-dir)/objects"
 export GIT_OBJECT_DIRECTORY="$tmp/objects"
@@ -33,3 +54,17 @@ printf '# Update %s\n' "$(date +%Y)" | reject docs/dated.md 'contains a date'
 echo '[Practice](product.md#missing)' | reject docs/link.md 'missing section'
 echo 'npm run missing' | reject docs/setup.md 'unknown npm task'
 echo "Staged checks rejected nine bad snapshots and left the index intact."
+
+for subject in 'fix: restore the last take' 'feat(audio): replay a gap' 'fix(history)!: change the file format' 'fixup! feat: show progress'; do
+  printf '%s\n' "$subject" > "$tmp/message"
+  .githooks/commit-msg "$tmp/message"
+done
+for subject in 'changes' 'feat:' 'feat(): empty scope' 'fix:   ' 'unknown: change layout'; do
+  printf '%s\n' "$subject" > "$tmp/message"
+  if .githooks/commit-msg "$tmp/message" 2>"$tmp/output"; then
+    echo "Accepted an invalid subject" >&2
+    exit 1
+  fi
+  grep -q 'Conventional Commit' "$tmp/output"
+done
+echo "Commit hooks accepted scoped changes and rejected invalid messages."

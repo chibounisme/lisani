@@ -24,7 +24,7 @@ npx playwright install webkit chromium
 npm run hooks
 ```
 
-The hook uses this checkout’s Git configuration. It checks staged files for formatting, naming, size, documentation links, credentials and private files. Unstaged edits stay untouched. If you use another hooks directory, call [the hook](.githooks/pre-commit) from your existing pre-commit script.
+The installer sets `core.hooksPath` for this checkout. [Pre-commit](.githooks/pre-commit) checks the staged snapshot for formatting, naming, size, documentation links, credentials and private files. It leaves unstaged edits alone. [Commit-msg](.githooks/commit-msg) checks the subject. If you already use hooks, call each Lisani hook with `"$@"` from the matching script in your hooks directory.
 
 | Task | Command |
 | --- | --- |
@@ -38,6 +38,18 @@ The hook uses this checkout’s Git configuration. It checks staged files for fo
 | Refresh security advisories and scan Git history for secrets | `npm run security` |
 
 Run `npm run test:model` once before `npm run verify`. The fixture lives under `.local/models`. Deleting it leaves the model in Settings alone. Tests use the Samantha system voice. The provider test uses a local stand-in and costs nothing.
+
+## Write a commit
+
+Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/). Keep a behavior change and its regression test together. A separate refactor should leave the tests passing before you start changing behavior.
+
+```text
+fix(audio): stop replay before recording
+feat(practice): let the speaker change the follow-up
+test(history): reopen saved recordings after a restart
+```
+
+Use a short scope when it helps locate the change. Use `!` for an incompatible change and explain migration in the body. Put the reason for a tradeoff in the body when the diff cannot explain it. Keep merge and local autosquash messages intact.
 
 ## Send a pull request
 

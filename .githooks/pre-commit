@@ -15,9 +15,9 @@ git checkout-index --all --prefix="$snapshot/"
 root=$PWD
 (
   cd "$snapshot"
-  node "$root/scripts/conventions.mjs"
-  node "$root/scripts/check-docs.mjs"
-  node "$root/scripts/version.mjs"
+  node "scripts/conventions.mjs"
+  node "scripts/check-docs.mjs"
+  node "scripts/version.mjs"
   "$root/node_modules/.bin/biome" check --error-on-warnings .
 )
 rustfmt --edition 2024 --check "$snapshot/src-tauri/build.rs" "$snapshot/src-tauri/src/main.rs"

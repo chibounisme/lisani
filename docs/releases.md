@@ -4,7 +4,7 @@ Cut a release when someone has a reason to install it. A fixed data-loss bug war
 
 ## Choose the version
 
-Use [semantic versioning](https://semver.org/). A patch fixes behavior without changing how people practise or what they keep. A minor release adds a capability. Before 1.0, a change that breaks compatibility also needs a minor release and a migration plan. After 1.0, use a major release for incompatible changes.
+Use [semantic versioning](https://semver.org/). Read the [commit subjects](../CONTRIBUTING.md#write-a-commit) since the last tag and inspect the changes they describe. Choose the largest required bump. A patch fixes behavior without changing how people practise or what they keep. A minor release adds a capability. Before 1.0, a change that breaks compatibility also needs a minor release and a migration plan. After 1.0, use a major release for incompatible changes.
 
 Never reuse a published version. A release that needs to be withdrawn gets a higher replacement version. Keep the previous installer available and check that the replacement opens existing history.
 

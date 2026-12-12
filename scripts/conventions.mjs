@@ -6,6 +6,7 @@ const files = globSync([
   "*.config.ts",
   "src-tauri/build.rs",
   ".githooks/pre-commit",
+  ".githooks/commit-msg",
   ...roots.map((dir) => `${dir}/**/*.{ts,tsx,css,sh,rs,mjs}`),
 ]);
 const names = {

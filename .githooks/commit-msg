@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+subject=$(git stripspace --strip-comments < "$1" | sed -n '1p')
+
+case "$subject" in
+  "Merge "*|"Revert \""*|"fixup! "*|"squash! "*|"amend! "*) exit 0 ;;
+esac
+types='build|chore|ci|design|docs|feat|fix|perf|refactor|revert|style|test'
+if ! printf '%s\n' "$subject" | grep -Eq "^($types)(\\([a-z0-9][a-z0-9.-]*\\))?!?: [^[:space:]].*$"; then
+  echo 'Use a Conventional Commit subject such as "fix(audio): stop replay before recording".' >&2
+  exit 1
+fi

@@ -14,7 +14,7 @@ Work on one observable outcome per change. Name a case where it should work and 
 - Name components `AnswerReview.tsx`, hooks `useAnswers.ts`, modules `feedback.ts` and tests `feedback.test.ts`. Use `tests/*.spec.ts` for cross-screen journeys. Use lowercase words separated by hyphens for scripts and CSS.
 - In `src-tauri/src`, use Rust module names like `history/records.rs`. Keep file access, permissions, recording and network policy native. Register a command in `build.rs`, `main.rs` and the main capability together. Test both allowed and refused input.
 - Split at a change in responsibility. The local check caps source and test files at 250 lines. Extract the smallest coherent unit and give it a name the caller understands. Keep related validation, errors and tests intact.
-- Run `npm run format` before staging. Install the repository hook with `npm run hooks`. It checks the staged snapshot without rewriting files. Fix the cause of a failure before committing.
+- Run `npm run format` before staging. Install the repository hooks with `npm run hooks`. They check the staged snapshot and [commit subject](CONTRIBUTING.md#write-a-commit) without rewriting files. Fix the cause of a failure before committing.
 
 ## Write for the next reader
 
