@@ -10,6 +10,21 @@ pub const FRAME: usize = RATE * FRAME_MS / 1000;
 pub const CLIP_LEVEL: f32 = 0.999;
 const PER_MS: usize = RATE / 1000;
 
+// Keep ten 20 ms decisions. A series of isolated clicks can otherwise add up to speech.
+pub const VOICE_WINDOW: usize = 200 / FRAME_MS;
+
+pub fn detected_speech_ms(frames: impl Iterator<Item = bool>) -> usize {
+    let mut recent = 0u16;
+    let mut detected = false;
+    let mut duration = 0;
+    for voiced in frames {
+        recent = ((recent << 1) | u16::from(voiced)) & ((1 << VOICE_WINDOW) - 1);
+        detected |= recent.count_ones() >= 3;
+        duration += usize::from(voiced) * FRAME_MS;
+    }
+    if detected { duration } else { 0 }
+}
+
 pub fn clipping(peaks: usize, samples: usize) -> bool {
     peaks > samples / 100
 }
@@ -132,6 +147,18 @@ impl Clip {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn three_voiced_frames_must_share_a_window_to_count_as_speech() {
+        let reported =
+            |index: usize| detected_speech_ms((0..40).map(|i| i == 0 || i == 4 || i == index));
+        assert_eq!(reported(VOICE_WINDOW - 1), 3 * FRAME_MS);
+        assert_eq!(reported(VOICE_WINDOW), 0);
+        assert_eq!(
+            detected_speech_ms((0..50).map(|i| i == 1 || (20..24).contains(&i))),
+            5 * FRAME_MS
+        );
+    }
 
     #[test]
     fn a_long_pause_and_the_quiet_ending_remain_replayable() {

@@ -198,3 +198,20 @@ fn local_audio_keeps_live_words_through_a_pause_and_a_new_utterance() {
     meter.cancel_preview();
     assert!(poll(&model).is_err());
 }
+
+#[test]
+fn isolated_clicks_do_not_start_captions_or_count_as_an_answer() {
+    use crate::delivery::{Signal, measure};
+    let samples: Vec<f32> = (0..7 * RATE)
+        .map(|i| if i % (RATE / 4) < 64 { 0.3 } else { 0.0 })
+        .collect();
+    let meter = Meter::default();
+    let mut monitor = Monitor::new(RATE).unwrap();
+    for count in (FRAME..=samples.len()).step_by(FRAME) {
+        monitor.update(&samples[..count], &meter).unwrap();
+        assert!(!meter.status(1).unwrap().speech);
+    }
+    assert!(meter.snapshot(0, 0).unwrap().is_none());
+    let take = Clip::from_input(samples, RATE, false).unwrap();
+    assert_eq!(measure(&take).unwrap().signal, Signal::NoSpeech);
+}

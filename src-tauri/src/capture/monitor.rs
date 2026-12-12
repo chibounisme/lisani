@@ -1,6 +1,9 @@
 use super::{Meter, NO_DEVICE};
 use crate::{
-    audio::{CLIP_LEVEL, Detector, FRAME, FRAME_MS, Frame, RATE, clipping},
+    audio::{
+        CLIP_LEVEL, Detector, FRAME, FRAME_MS, Frame, RATE, VOICE_WINDOW, clipping,
+        detected_speech_ms,
+    },
     delivery::{Signal, signal},
 };
 use rubato::{Fft, FixedSync, Resampler, audioadapter_buffers::direct::InterleavedSlice};
@@ -112,14 +115,13 @@ impl Recent {
     }
 
     pub(super) fn status(&self, level: f32, interrupted: bool, recording_id: u32) -> Status {
-        let speech = self
-            .frames
-            .iter()
-            .rev()
-            .take(10)
-            .filter(|f| f.voiced)
-            .count()
-            >= 3;
+        let speech = detected_speech_ms(
+            self.frames
+                .iter()
+                .rev()
+                .take(VOICE_WINDOW)
+                .map(|f| f.voiced),
+        ) > 0;
         let clipping = self.trace.iter().rev().take(10).filter(|f| f.1).count() >= 3;
         Status {
             recording_id,
@@ -163,12 +165,13 @@ impl Recent {
         if end <= last || end - start < 500 / FRAME_MS {
             return Ok(None);
         }
-        let (mut peak, mut clipped, mut speech_ms) = (0.0f32, 0, 0);
-        for frame in frames.take(end - start) {
+        let (mut peak, mut clipped) = (0.0f32, 0);
+        let frames = frames.take(end - start);
+        for frame in frames.clone() {
             peak = peak.max(frame.rms);
             clipped += frame.clipped;
-            speech_ms += usize::from(frame.voiced) * FRAME_MS;
         }
+        let speech_ms = detected_speech_ms(frames.map(|frame| frame.voiced));
         if signal(peak, clipped, (end - start) * FRAME, speech_ms) != Signal::Usable {
             return Ok(None);
         }

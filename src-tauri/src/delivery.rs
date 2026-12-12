@@ -1,5 +1,5 @@
 use crate::{
-    audio::{Clip, Detector, FRAME, FRAME_MS, Frame, RATE, clipping},
+    audio::{Clip, Detector, FRAME, FRAME_MS, Frame, RATE, clipping, detected_speech_ms},
     studio,
 };
 use serde::Serialize;
@@ -112,7 +112,7 @@ pub fn measure(clip: &Clip) -> Result<Delivery, &'static str> {
         }
         speech.push(voiced);
     }
-    let speech_ms = speech.iter().filter(|&&yes| yes).count() * FRAME_MS;
+    let speech_ms = detected_speech_ms(speech.iter().copied());
     let quality = signal(loudest, clipped, clip.samples.len(), speech_ms);
     if quality != Signal::Usable {
         return Ok(skip(quality));
