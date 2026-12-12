@@ -2,6 +2,7 @@ import { Mic, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { audio, explain, type Take } from "../desktop";
 import { mac, recordKeys } from "../platform";
+import { MicrophonePicker } from "./MicrophonePicker";
 import { stopSpeaking } from "./ReadAloud";
 
 type Phase = "ready" | "opening" | "recording" | "stopping";
@@ -40,10 +41,14 @@ function Level({ onInterrupted }: { onInterrupted: () => void }) {
 
 export function Recorder({
   device,
+  selectDevice,
+  interrupted,
   onTake,
   onActive,
 }: {
   device: string | null;
+  selectDevice: (device: string | null) => void;
+  interrupted: boolean;
   onTake: (take: Take) => void;
   onActive: (isActive: boolean) => void;
 }) {
@@ -76,7 +81,6 @@ export function Recorder({
   const toggle = async () => {
     if (busy.current || locked) return;
     busy.current = true;
-    setError("");
     try {
       if (active) {
         setPhase("stopping");
@@ -100,7 +104,16 @@ export function Recorder({
   };
   return (
     <div className="recorder">
-      {error && <p role="alert">{error}</p>}
+      {(error || interrupted) && (
+        <div inert={active || locked}>
+          {error && <p role="alert">{error}</p>}
+          <MicrophonePicker
+            label="Microphone for this practice"
+            device={device}
+            select={selectDevice}
+          />
+        </div>
+      )}
       <div className="mic-status">
         <span role="status">
           {active

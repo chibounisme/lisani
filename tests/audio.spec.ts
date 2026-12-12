@@ -134,3 +134,33 @@ test("losing the output leaves the take ready for another try", async ({ page })
   await expect(page.getByRole("button", { name: "Pause playback" })).toBeVisible();
   await expect(page.getByRole("slider")).toHaveValue("500");
 });
+
+test("switch inputs for the open practice without replacing the saved preference", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 760, height: 580 });
+  await openDesktop(page, { deviceBusy: true });
+  await press(page, "Start practice");
+  await press(page, "Start speaking");
+  await expect(page.getByRole("alert")).toContainText("busy");
+  await page.getByRole("combobox", { name: "Microphone for this practice" }).selectOption("usb");
+  const prompt = page.getByRole("heading", { level: 1 });
+  const before = await prompt.boundingBox();
+  const button = page.locator(".recorder .primary");
+  const buttonBefore = await button.boundingBox();
+  for (let turn = 0; turn < 2; turn++) {
+    await press(page, "Start speaking");
+    await expect(page.getByRole("combobox")).toHaveCount(0);
+    if (turn === 0) {
+      expect(await prompt.boundingBox()).toEqual(before);
+      expect((await button.boundingBox())?.y).toEqual(buttonBefore?.y);
+      await expect(page.getByRole("alert")).toHaveCount(0);
+    }
+    await press(page, "Done speaking");
+  }
+  await expect(page.getByRole("heading", { name: "Listen back" })).toBeVisible();
+  await press(page, "End practice");
+  await press(page, "Discard session");
+  await press(page, "Settings");
+  await expect(page.getByRole("combobox", { name: "Microphone" })).toHaveValue("");
+});

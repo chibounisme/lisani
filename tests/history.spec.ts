@@ -74,6 +74,7 @@ test("a disconnected device leaves the interrupted take available without coachi
   await press(page, "Start practice");
   await press(page, "Start speaking");
   await expect(page.getByText(/Some audio is missing/)).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Microphone for this practice" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
   await press(page, "Continue without recording");
   await press(page, "Continue");

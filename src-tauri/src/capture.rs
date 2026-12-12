@@ -13,6 +13,29 @@ use std::{
 };
 
 const NO_DEVICE: &str = "Microphone unavailable. Reconnect it or choose another input.";
+const FORMAT: &str = "This microphone format isn’t supported. Choose another input.";
+
+fn input_error(error: cpal::Error) -> &'static str {
+    use cpal::ErrorKind;
+    match error.kind() {
+        ErrorKind::DeviceBusy => {
+            "The microphone is busy. Close the other app using it or choose another input."
+        }
+        ErrorKind::UnsupportedConfig => FORMAT,
+        #[cfg(target_os = "macos")]
+        ErrorKind::PermissionDenied => permission::DENIED,
+        #[cfg(target_os = "linux")]
+        ErrorKind::PermissionDenied => {
+            "Microphone access was denied. Check your sound settings or use another input."
+        }
+        #[cfg(windows)]
+        ErrorKind::PermissionDenied | ErrorKind::BackendError => {
+            "Check your input and allow desktop apps in Settings → Privacy & security → Microphone."
+        }
+        _ => NO_DEVICE,
+    }
+}
+
 #[derive(Serialize)]
 pub struct Input {
     id: String,
@@ -22,7 +45,7 @@ pub struct Input {
 pub fn inputs() -> Result<Vec<Input>, &'static str> {
     Ok(cpal::default_host()
         .input_devices()
-        .map_err(|_| NO_DEVICE)?
+        .map_err(input_error)?
         .filter_map(|device| {
             Some(Input {
                 id: device.id().ok()?.to_string(),
@@ -137,12 +160,12 @@ impl Recording {
             Some(id) => host.device_by_id(&id.parse().map_err(|_| NO_DEVICE)?),
         }
         .ok_or(NO_DEVICE)?;
-        let config = device.default_input_config().map_err(|_| NO_DEVICE)?;
+        let config = device.default_input_config().map_err(input_error)?;
         match config.sample_format() {
             SampleFormat::F32 => Self::open::<f32>(device, config.into()),
             SampleFormat::I16 => Self::open::<i16>(device, config.into()),
             SampleFormat::I32 => Self::open::<i32>(device, config.into()),
-            _ => Err("This microphone format isn’t supported. Choose another input."),
+            _ => Err(FORMAT),
         }
     }
 
@@ -173,7 +196,7 @@ impl Recording {
                 },
                 None,
             )
-            .map_err(|_| NO_DEVICE)?;
+            .map_err(input_error)?;
         let worker_meter = meter.clone();
         let worker = thread::Builder::new()
             .name("capture".into())
@@ -188,7 +211,7 @@ impl Recording {
     }
 
     pub fn start(&self) -> Result<Arc<Meter>, &'static str> {
-        self.stream.play().map_err(|_| NO_DEVICE)?;
+        self.stream.play().map_err(input_error)?;
         Ok(self.meter.clone())
     }
 
@@ -207,24 +230,4 @@ impl Recording {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn lost_audio_is_flagged_and_the_remaining_sound_is_preserved() {
-        let (mut frames, receiver) = RingBuffer::new(4800);
-        let meter = Meter::default();
-        for _ in 0..100 {
-            meter.feed(&mut frames, &[0.2_f32; 96], 2);
-        }
-        assert!(!meter.interrupted.load(Ordering::Acquire));
-        meter.feed(&mut frames, &[0.2_f32; 80], 2);
-        drop(frames);
-        let state = meter.status();
-        assert!(state.interrupted);
-        assert!(state.level > 0.0);
-        let saved = drain(receiver, &meter);
-        assert_eq!(saved.len(), 4800);
-        assert!(saved.iter().all(|s| *s == 0.2));
-    }
-}
+mod tests;

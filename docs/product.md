@@ -10,6 +10,8 @@ Give the answer you’d give a teammate. If you need a starting point, choose **
 
 Select **Start speaking**. The shortcut is ⌘ Return on macOS and Ctrl Enter on Windows and Linux. Pause as long as you need. Choose **Done speaking** or press the shortcut again to finish the turn. If you’d prefer to leave the microphone off, choose **Continue without recording**. You can say your answer aloud and enter as much of it as you like.
 
+If an input fails or a headset disconnects, use **Microphone for this practice** to choose another input. This leaves your usual microphone in **Settings** unchanged.
+
 A prepared follow-up for this exercise asks what would change your mind. If your answer mentions checkout, Lisani can ask what you’d want to see at checkout before deciding. Choose **Misheard me** to correct the words. **Use a prepared question** lets you move on without waiting.
 
 In **Settings**, choose **Friendlier follow-ups** for a warmer tone or **Ask a harder follow-up** for an extra constraint. You can use both together. Turn off **Respond to my answer** if you’d like the same question each time.

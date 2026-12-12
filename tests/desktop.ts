@@ -8,6 +8,7 @@ type Options = {
   mac?: boolean;
   model?: "installed" | "missing" | "damaged";
   denied?: boolean;
+  deviceBusy?: boolean;
   delayDiscard?: boolean;
   delayStop?: boolean;
   shorterRetry?: boolean;
@@ -119,6 +120,7 @@ export async function openDesktop(page: Page, options: Options = {}) {
               return;
             case "start_recording":
               if (config.denied) throw "Allow microphone access in System Settings.";
+              if (config.deviceBusy && args.deviceId !== "usb") throw "The microphone is busy.";
               if (recording) throw new Error("Already recording");
               playing = undefined;
               recording = true;
@@ -176,7 +178,7 @@ export async function openDesktop(page: Page, options: Options = {}) {
               playing = undefined;
               return;
             case "microphones":
-              return [];
+              return [{ id: "usb", name: "USB microphone" }];
             case "delivery":
               if (config.delayed === "clipping") {
                 await new Promise<void>((resolve) =>

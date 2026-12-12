@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
-import { audio, explain, type Microphone } from "../desktop";
 import { pages } from "../i18n/messages";
 import type { Preferences } from "../preferences";
+import { MicrophonePicker } from "../ui/MicrophonePicker";
 import { EnglishModel } from "./EnglishModel";
 import { Updates } from "./Updates";
 
@@ -16,22 +15,6 @@ type SwitchName =
   | "history"
   | "largeText";
 export function Settings({ settings, update }: Props) {
-  const [inputs, devices] = useState<Microphone[]>([]);
-  const [error, report] = useState("");
-  useEffect(() => {
-    let current = true;
-    audio
-      .inputs()
-      .then((list) => {
-        if (current) devices(list);
-      })
-      .catch((e) => {
-        if (current) report(explain(e));
-      });
-    return () => {
-      current = false;
-    };
-  }, []);
   function toggle(name: SwitchName, label: string, detail?: string) {
     return (
       <label className="setting">
@@ -55,24 +38,11 @@ export function Settings({ settings, update }: Props) {
       <h1>{pages.settings}</h1>
       <section>
         <h2>{pages.practice}</h2>
-        <label className="setting">
-          Microphone
-          <select
-            value={settings.device ?? ""}
-            onChange={(event) => update({ device: event.target.value || null })}
-          >
-            <option value="">System default</option>
-            {settings.device && !inputs.some((i) => i.id === settings.device) && (
-              <option value={settings.device}>Disconnected input</option>
-            )}
-            {inputs.map((i) => (
-              <option key={i.id} value={i.id}>
-                {i.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        {error && <p role="alert">{error}</p>}
+        <MicrophonePicker
+          label="Microphone"
+          device={settings.device}
+          select={(device) => update({ device })}
+        />
         {toggle(
           "english",
           "English feedback",

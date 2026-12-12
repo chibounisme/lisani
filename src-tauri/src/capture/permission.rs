@@ -1,7 +1,7 @@
 use super::NO_DEVICE;
 use std::{sync::mpsc, time::Duration};
 
-const DENIED: &str =
+pub(super) const DENIED: &str =
     "Allow Lisani in System Settings → Privacy & Security → Microphone, then try again.";
 
 pub(super) fn authorize() -> Result<(), &'static str> {

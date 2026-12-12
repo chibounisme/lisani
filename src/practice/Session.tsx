@@ -24,6 +24,7 @@ export function Session({ exercise, onExit, settings }: SessionProps) {
   const { answers, add, change, undo } = useAnswers(settings.english);
   const [step, setStep] = useState<Step>("answer");
   const [active, setActive] = useState(false);
+  const [device, setDevice] = useState(settings.device);
   const [prepared, prepare] = useState(!settings.adaptive || !settings.english);
   const [selection, select] = useState(0);
   const [typing, setTyping] = useState(false);
@@ -150,7 +151,13 @@ export function Session({ exercise, onExit, settings }: SessionProps) {
             </section>
           )}
           {!waiting && !redoing && (
-            <Recorder device={settings.device} onActive={setActive} onTake={complete} />
+            <Recorder
+              device={device}
+              selectDevice={setDevice}
+              interrupted={previous?.take?.interrupted === true}
+              onActive={setActive}
+              onTake={complete}
+            />
           )}
           {!waiting && (
             <button
