@@ -16,6 +16,7 @@ export function TypedAnswer({
       <label className="field">
         What you said (optional)
         <textarea
+          dir="auto"
           rows={4}
           maxLength={4000}
           value={typed}

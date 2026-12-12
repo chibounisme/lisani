@@ -1,0 +1,92 @@
+import { X } from "lucide-react";
+import { useEffect, useEffectEvent, useState } from "react";
+import { explain } from "../desktop";
+import { useMenu } from "../shell/useMenu";
+import { Dialog } from "../ui/Dialog";
+import { stopSpeaking } from "../ui/ReadAloud";
+
+type Props = {
+  title: string;
+  busy: boolean;
+  hasAnswers: boolean;
+  close: (quit: boolean) => Promise<void>;
+};
+
+export function PracticeBar({ title, busy, hasAnswers, close }: Props) {
+  const [confirm, ask] = useState<"quit" | "end" | null>(null);
+  const [error, report] = useState("");
+
+  async function discard() {
+    try {
+      await close(confirm === "quit");
+    } catch (e) {
+      report(explain(e));
+    }
+  }
+
+  function end() {
+    if (busy) return;
+    stopSpeaking();
+    if (hasAnswers) ask("end");
+    else void discard();
+  }
+
+  const handleEscape = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key === "Escape" && !document.querySelector("dialog[open]")) end();
+  });
+  useEffect(() => {
+    const keyDown = (event: KeyboardEvent) => handleEscape(event);
+    window.addEventListener("keydown", keyDown);
+    return () => window.removeEventListener("keydown", keyDown);
+  }, []);
+
+  useMenu((action) => {
+    if (action !== "quit") return;
+    if (busy) {
+      report("Finish the current step before quitting.");
+      return;
+    }
+    stopSpeaking();
+    ask("quit");
+  });
+
+  return (
+    <>
+      <header className="toolbar" data-tauri-drag-region="">
+        <span>{title}</span>
+        <button
+          type="button"
+          className="icon"
+          title={busy ? "Finish this step first" : "End practice"}
+          aria-label="End practice"
+          disabled={busy}
+          onClick={end}
+        >
+          <X />
+        </button>
+      </header>
+      {error && !confirm && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      {confirm && (
+        <Dialog
+          title={confirm === "quit" ? "Quit Lisani?" : "End this practice?"}
+          onClose={() => ask(null)}
+        >
+          <p>Unsaved recordings and text will be discarded.</p>
+          {error && <p role="alert">{error}</p>}
+          <div className="actions">
+            <button type="button" className="secondary" onClick={() => ask(null)}>
+              Continue
+            </button>
+            <button type="button" className="primary danger" onClick={discard}>
+              {confirm === "quit" ? "Discard and quit" : "Discard session"}
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </>
+  );
+}

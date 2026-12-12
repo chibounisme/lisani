@@ -15,7 +15,9 @@ function Row({ exercise, start }: { exercise: Exercise; start: Start }) {
       </span>
       <span>
         <strong>{exercise.title}</strong>
-        <span>{exercise.intro}</span>
+        <span>
+          <bdi>{exercise.intro}</bdi>
+        </span>
       </span>
       <ChevronRight className="trailing" />
     </button>
@@ -37,7 +39,9 @@ export function Today({ start, browse }: { start: Start; browse: () => void }) {
         <div className="hero-copy">
           <p className="kicker">Featured practice</p>
           <h2>{daily.title}</h2>
-          <p>{daily.intro}</p>
+          <p>
+            <bdi>{daily.intro}</bdi>
+          </p>
           <div className="actions">
             <button type="button" className="primary" onClick={() => start(daily)}>
               <AudioLines />
@@ -45,7 +49,7 @@ export function Today({ start, browse }: { start: Start; browse: () => void }) {
             </button>
             <span className="duration">
               <Clock3 />
-              5–10 min
+              <bdi>5–10 min</bdi>
             </span>
           </div>
         </div>

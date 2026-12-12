@@ -5,6 +5,7 @@ export type Exercise = {
   skill: Topic;
   title: string;
   intro: string;
+  listener?: string;
   prompt: string;
   cue: string;
   followUp: string;
@@ -175,7 +176,8 @@ export function rehearsal(situation: string, listener: string, goal: string): Ex
     skill: "Everyday life",
     title: "Your rehearsal",
     intro: goal,
-    prompt: `${situation} You’re speaking to ${listener}.`,
+    prompt: situation,
+    listener,
     cue: `What would help ${listener} understand your goal? ${goal}`,
     followUp: "What would you like me to do next?",
     challenge: "I’m not convinced yet. What makes this important?",

@@ -18,6 +18,14 @@
   font-weight: 560;
   padding: 0 18px;
 }
+.actions {
+  flex-wrap: wrap;
+}
+.actions button {
+  min-height: 40px;
+  height: auto;
+  white-space: normal;
+}
 .primary,
 .play {
   background: var(--strong);
@@ -141,5 +149,5 @@ input[type="checkbox"] {
 .shortcuts dd {
   white-space: nowrap;
   color: var(--muted);
-  margin-left: 20px;
+  margin-inline-start: 20px;
 }

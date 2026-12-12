@@ -136,6 +136,7 @@ export function Finish({
                 <label className="field">
                   Save a private note (optional)
                   <textarea
+                    dir="auto"
                     value={keep.note ?? ""}
                     rows={3}
                     maxLength={1800}

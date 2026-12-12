@@ -28,6 +28,14 @@
   line-height: 1.32;
   text-wrap: balance;
 }
+.listener {
+  display: block;
+  font-size: 1rem;
+  margin-top: 12px;
+  letter-spacing: normal;
+  font-weight: 450;
+  color: var(--muted);
+}
 .recorder {
   display: grid;
   justify-items: center;

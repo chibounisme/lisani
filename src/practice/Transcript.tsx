@@ -27,7 +27,11 @@ export function Transcript({
   }
   return (
     <>
-      {!compact && answer.text && <p className="quotation">{answer.text}</p>}
+      {!compact && answer.text && (
+        <p className="quotation" dir="auto">
+          {answer.text}
+        </p>
+      )}
       <button className="link" type="button" onClick={() => setDraft(answer.text)}>
         {answer.text
           ? answer.source || !answer.take
@@ -48,6 +52,7 @@ export function Transcript({
           <label className="field">
             What you said
             <textarea
+              dir="auto"
               maxLength={12000}
               rows={5}
               value={draft}

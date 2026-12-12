@@ -66,12 +66,16 @@ export function CompareTranscript({
               {original && (
                 <div>
                   <h3>Current wording</h3>
-                  <p className="quotation">{original}</p>
+                  <p className="quotation" dir="auto">
+                    {original}
+                  </p>
                 </div>
               )}
               <div>
                 <h3>OpenAI transcript</h3>
-                <p className="quotation">{alternative}</p>
+                <p className="quotation" dir="auto">
+                  {alternative}
+                </p>
               </div>
               <p>
                 Using the new wording replaces the current text and removes phrase markers. The

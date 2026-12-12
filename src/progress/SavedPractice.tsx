@@ -99,13 +99,17 @@ export function SavedPractice({
           {details?.transcript && (
             <div>
               <h3>Answer</h3>
-              <p className="quotation">{details.transcript}</p>
+              <p className="quotation" dir="auto">
+                {details.transcript}
+              </p>
             </div>
           )}
           {details?.reflection && (
             <div>
               <h3>Your note</h3>
-              <p className="quotation">{details.reflection}</p>
+              <p className="quotation" dir="auto">
+                {details.reflection}
+              </p>
             </div>
           )}
           {summary?.durationMs != null && (

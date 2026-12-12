@@ -1,0 +1,77 @@
+.exercise-list {
+  margin-top: 35px;
+}
+.exercise-list h2 {
+  font-size: 1.2rem;
+}
+.exercise-list > .bar,
+.exercise-list > h2 {
+  margin-bottom: 9px;
+}
+.exercise-row {
+  width: 100%;
+  padding: 15px 9px;
+  text-align: start;
+  gap: 16px;
+  justify-content: flex-start;
+  position: relative;
+  border-radius: 14px;
+}
+.exercise-row + .exercise-row::before {
+  position: absolute;
+  content: "";
+  top: 0;
+  inset-inline-end: 9px;
+  inset-inline-start: 68px;
+  height: 1px;
+  background: var(--line);
+}
+.exercise-row:hover {
+  background: var(--subtle);
+}
+.exercise-row .trailing {
+  margin-inline-start: auto;
+  color: var(--muted);
+  width: 16px;
+}
+.exercise-row strong {
+  font-size: 1.01rem;
+  font-weight: 570;
+  letter-spacing: -0.018em;
+}
+.exercise-row strong + span {
+  color: var(--muted);
+  font-size: 0.91rem;
+  display: block;
+  margin-top: 2px;
+}
+.skill-symbol {
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--tint);
+  color: var(--accent);
+  width: 43px;
+  height: 43px;
+  border-radius: 13px;
+}
+.skill-symbol .lucide {
+  width: 21px;
+  height: 21px;
+}
+.skill-symbol[data-topic="Everyday life"] {
+  background: #e4eefb;
+  color: #336091;
+}
+.skill-symbol[data-topic="On the spot"] {
+  background: #fdf0d6;
+  color: #975d19;
+}
+.skill-symbol[data-topic="Pace & expression"] {
+  background: #eeeafb;
+  color: #685599;
+}
+[data-theme="dark"] .skill-symbol {
+  background: var(--hover);
+  color: var(--accent);
+}

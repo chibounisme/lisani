@@ -23,8 +23,9 @@ export function Rehearsal({
         }}
       >
         <label className="field">
-          What’s happening?
+          <bdi>What’s happening?</bdi>
           <textarea
+            dir="auto"
             rows={3}
             maxLength={400}
             value={situation}
@@ -33,9 +34,10 @@ export function Rehearsal({
           />
         </label>
         <label className="field">
-          Who’s listening?
+          <bdi>Who’s listening?</bdi>
           <input
             type="text"
+            dir="auto"
             placeholder="My team"
             maxLength={80}
             value={listener}
@@ -43,9 +45,10 @@ export function Rehearsal({
           />
         </label>
         <label className="field">
-          What do you want to happen?
+          <bdi>What do you want to happen?</bdi>
           <input
             type="text"
+            dir="auto"
             placeholder="Agree on a new plan"
             maxLength={180}
             value={goal}

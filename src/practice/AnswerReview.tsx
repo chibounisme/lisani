@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { duration, type Span } from "../desktop";
 import { type Playback, Player } from "../ui/Player";
 import type { Exercise } from "./exercises";
-import { languageNotes, wordsPerMinute } from "./feedback";
+import { hasNonLatinText, languageNotes, wordsPerMinute } from "./feedback";
 import { Transcript } from "./Transcript";
 import type { Answer } from "./useAnswers";
 
@@ -149,7 +149,7 @@ export function AnswerReview({ answer, change, exercise, english, provider, foll
               )}
             </>
           )}
-          {english && (
+          {(english || !take) && (
             <>
               <h3>
                 {answer.source === "provider"
@@ -160,7 +160,7 @@ export function AnswerReview({ answer, change, exercise, english, provider, foll
                       ? "English transcript"
                       : "Your answer"}
               </h3>
-              <Transcript answer={answer} change={change} provider={provider} />
+              <Transcript answer={answer} change={change} provider={provider && english} />
               {answer.segments.length > 0 && (
                 <div className="chips">
                   {answer.segments.map((s, i) => (
@@ -177,7 +177,7 @@ export function AnswerReview({ answer, change, exercise, english, provider, foll
                   ))}
                 </div>
               )}
-              {text && (
+              {english && text && !hasNonLatinText(text) && (
                 <>
                   <h3>Wording and grammar</h3>
                   {notes.length === 0 ? (
@@ -186,7 +186,7 @@ export function AnswerReview({ answer, change, exercise, english, provider, foll
                     notes.map((note) => (
                       <div key={note.evidence} className="note">
                         <strong>
-                          {note.focus} · “{note.evidence}”
+                          {note.focus} · “<bdi>{note.evidence}</bdi>”
                         </strong>
                         <p>{note.suggestion}</p>
                       </div>

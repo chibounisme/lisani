@@ -14,7 +14,7 @@
 }
 .toolbar {
   height: 58px;
-  padding: 0 22px 0 99px;
+  padding-inline: 99px 22px;
   font-size: 0.9rem;
   user-select: none;
 }
@@ -42,7 +42,7 @@
   z-index: -1;
   height: 100%;
   width: 71%;
-  right: 0;
+  inset-inline-end: 0;
   bottom: 0;
   mask-image: linear-gradient(to right, transparent, black 51%);
 }

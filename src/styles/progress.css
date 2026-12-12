@@ -72,7 +72,7 @@ th,
 td {
   padding: 9px;
   border-bottom: 1px solid var(--line);
-  text-align: left;
+  text-align: start;
 }
 th {
   font-weight: 540;

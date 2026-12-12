@@ -74,7 +74,9 @@ export function Updates() {
         >
           {bytes === null ? (
             <>
-              <p className="quotation">{release.notes}</p>
+              <p className="quotation" dir="auto">
+                {release.notes}
+              </p>
               <p>
                 Lisani will download the app, verify its signature and version, then restart. Your
                 practices and models stay on this Mac.

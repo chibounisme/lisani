@@ -9,7 +9,7 @@
   flex-direction: column;
   padding: 0 12px 14px;
   background: var(--subtle);
-  border-right: 1px solid var(--line);
+  border-inline-end: 1px solid var(--line);
   user-select: none;
 }
 .sidebar-top,
@@ -51,7 +51,8 @@
   font-size: 0.94rem;
   margin-bottom: 3px;
   min-height: 39px;
-  text-align: left;
+  text-align: start;
+  overflow-wrap: anywhere;
   font-weight: 480;
 }
 .sidebar button:hover {
@@ -80,11 +81,11 @@
   flex-direction: column;
 }
 .topbar {
-  padding-right: 22px;
+  padding-inline-end: 22px;
   user-select: none;
 }
 .topbar .new {
-  margin-left: auto;
+  margin-inline-start: auto;
   gap: 7px;
   color: var(--ink);
 }
@@ -107,83 +108,6 @@
 .page-title time {
   font-size: 0.9rem;
   color: var(--muted);
-}
-.exercise-list {
-  margin-top: 35px;
-}
-.exercise-list h2 {
-  font-size: 1.2rem;
-}
-.exercise-list > .bar,
-.exercise-list > h2 {
-  margin-bottom: 9px;
-}
-.exercise-row {
-  width: 100%;
-  padding: 15px 9px;
-  text-align: left;
-  gap: 16px;
-  justify-content: flex-start;
-  position: relative;
-  border-radius: 14px;
-}
-.exercise-row + .exercise-row::before {
-  position: absolute;
-  content: "";
-  top: 0;
-  right: 9px;
-  left: 68px;
-  height: 1px;
-  background: var(--line);
-}
-.exercise-row:hover {
-  background: var(--subtle);
-}
-.exercise-row .trailing {
-  margin-left: auto;
-  color: var(--muted);
-  width: 16px;
-}
-.exercise-row strong {
-  font-size: 1.01rem;
-  font-weight: 570;
-  letter-spacing: -0.018em;
-}
-.exercise-row strong + span {
-  color: var(--muted);
-  font-size: 0.91rem;
-  display: block;
-  margin-top: 2px;
-}
-.skill-symbol {
-  flex: none;
-  display: grid;
-  place-items: center;
-  background: var(--tint);
-  color: var(--accent);
-  width: 43px;
-  height: 43px;
-  border-radius: 13px;
-}
-.skill-symbol .lucide {
-  width: 21px;
-  height: 21px;
-}
-.skill-symbol[data-topic="Everyday life"] {
-  background: #e4eefb;
-  color: #336091;
-}
-.skill-symbol[data-topic="On the spot"] {
-  background: #fdf0d6;
-  color: #975d19;
-}
-.skill-symbol[data-topic="Pace & expression"] {
-  background: #eeeafb;
-  color: #685599;
-}
-[data-theme="dark"] .skill-symbol {
-  background: var(--hover);
-  color: var(--accent);
 }
 @media (max-width: 980px) {
   .sidebar {
@@ -216,7 +140,7 @@
   }
   .landscape {
     width: 39%;
-    height: 62%;
+    max-height: 136px;
   }
   .hero .actions {
     flex-wrap: wrap;
@@ -238,4 +162,21 @@
   .tabs button[aria-pressed="true"] {
     outline: 1px solid var(--muted);
   }
+}
+
+html[dir="rtl"] :is(.topbar, .toolbar) {
+  padding-inline-end: 99px;
+}
+html[dir="rtl"]
+  :is(
+    .landscape,
+    .lucide-arrow-right,
+    .lucide-arrow-up-right,
+    .lucide-chevron-right,
+    .lucide-panel-left
+  ) {
+  transform: scaleX(-1);
+}
+html[dir="rtl"] .meter span {
+  transform-origin: right;
 }
