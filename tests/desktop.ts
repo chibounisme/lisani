@@ -7,6 +7,7 @@ export function press(page: Page, name: string) {
 type Options = {
   model?: "installed" | "missing" | "damaged";
   denied?: boolean;
+  delayDiscard?: boolean;
   interrupted?: boolean;
   saveError?: boolean;
   updates?: "local" | "available" | "current";
@@ -100,6 +101,10 @@ export async function openDesktop(page: Page, options: Options = {}) {
               if (config.denied) throw "Allow microphone access in System Settings.";
               if (recording) throw new Error("Already recording");
               recording = true;
+              sessionStorage.setItem(
+                "micStarts",
+                String(Number(sessionStorage.getItem("micStarts")) + 1),
+              );
               return;
             case "meter":
               return { level: 0, interrupted: !!config.interrupted };
@@ -121,6 +126,12 @@ export async function openDesktop(page: Page, options: Options = {}) {
               playing = false;
               return;
             case "discard_clip":
+              if (config.delayDiscard)
+                await new Promise<void>((resolve) =>
+                  window.addEventListener("allow-discard", () => resolve(), { once: true }),
+                );
+              playing = false;
+              return;
             case "clear_session":
               recording = false;
               playing = false;

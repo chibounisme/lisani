@@ -1,6 +1,7 @@
 import { Bookmark, Pause, Play } from "lucide-react";
 import { type Ref, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
 import { audio, duration, explain, type Span, type Take } from "../desktop";
+import { stopSpeaking } from "./ReadAloud";
 
 export type Playback = { listen: (span: Span) => void };
 
@@ -25,6 +26,7 @@ export function Player({
     () => ({
       async listen(span) {
         try {
+          stopSpeaking();
           const start = Math.max(0, span.startMs - 800);
           await audio.play(take.id, start, Math.min(end, span.endMs + 800));
           setPlaying(true);
@@ -82,7 +84,7 @@ export function Player({
       if (playing) {
         await audio.stop();
       } else {
-        window.speechSynthesis?.cancel();
+        stopSpeaking();
         await audio.play(take.id, offset >= end ? 0 : offset, end);
       }
       setPlaying(!playing);

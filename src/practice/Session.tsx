@@ -28,6 +28,7 @@ export function Session({ exercise, onExit, settings = defaults }: SessionProps)
   const [selection, select] = useState(0);
   const [confirm, setConfirm] = useState<"quit" | "end" | null>(null);
   const [typing, setTyping] = useState(false);
+  const [redoing, setRedoing] = useState(false);
   const [tip, showTip] = useState(false);
   const [error, setError] = useState("");
   const previous = answers.at(-1);
@@ -77,11 +78,15 @@ export function Session({ exercise, onExit, settings = defaults }: SessionProps)
     }
   }
   async function redo() {
+    stopSpeaking();
+    setRedoing(true);
     try {
       await undo();
       setStep("answer");
     } catch (error) {
       setError(explain(error));
+    } finally {
+      setRedoing(false);
     }
   }
   function end() {
@@ -123,11 +128,11 @@ export function Session({ exercise, onExit, settings = defaults }: SessionProps)
           </span>
           <StepTitle>{waiting ? "Listening back to your answer…" : question.text}</StepTitle>
           {!waiting && (
-            <div className="chips prompt-tools" inert={active}>
+            <div className="chips prompt-tools" inert={active || redoing}>
               <ReadAloud
                 key={question.text}
                 text={question.text}
-                automatic={settings.narration}
+                automatic={settings.narration && !redoing}
                 rate={settings.rate}
               />
               {first && (
@@ -144,7 +149,7 @@ export function Session({ exercise, onExit, settings = defaults }: SessionProps)
           )}
           {tip && first && <p className="cue">{exercise.cue}</p>}
           {!first && previous && (
-            <section className="previous" inert={active}>
+            <section className="previous" inert={active || redoing}>
               {previous.take && <Player take={previous.take} />}
               {previous.message && <p role="status">{previous.message}</p>}
               {!waiting && question.evidence && (
@@ -172,9 +177,16 @@ export function Session({ exercise, onExit, settings = defaults }: SessionProps)
               </div>
             </section>
           )}
-          {!waiting && <Recorder device={settings.device} onActive={setActive} onTake={complete} />}
+          {!waiting && !redoing && (
+            <Recorder device={settings.device} onActive={setActive} onTake={complete} />
+          )}
           {!waiting && (
-            <button type="button" inert={active} className="quiet" onClick={() => setTyping(true)}>
+            <button
+              type="button"
+              inert={active || redoing}
+              className="quiet"
+              onClick={() => setTyping(true)}
+            >
               <Pencil />
               Continue without recording
             </button>

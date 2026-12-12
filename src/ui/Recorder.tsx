@@ -1,6 +1,7 @@
 import { Mic, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { audio, explain, type Take } from "../desktop";
+import { stopSpeaking } from "./ReadAloud";
 
 type Phase = "ready" | "opening" | "recording" | "stopping";
 
@@ -80,7 +81,7 @@ export function Recorder({
         onTake(take);
       } else {
         onActive(true);
-        window.speechSynthesis?.cancel();
+        stopSpeaking();
         setPhase("opening");
         await audio.start(device);
         setPhase("recording");

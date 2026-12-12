@@ -1,7 +1,12 @@
 import { Square, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { audio, explain } from "../desktop";
+
+let cancelPrompt: (() => void) | undefined;
 
 export function stopSpeaking() {
+  cancelPrompt?.();
+  cancelPrompt = undefined;
   window.speechSynthesis?.cancel();
 }
 
@@ -17,7 +22,7 @@ export function ReadAloud({
   const [playing, setPlaying] = useState(false);
   const [message, setMessage] = useState("");
 
-  const read = useCallback(() => {
+  const read = useCallback(async () => {
     const engine = window.speechSynthesis;
     const voices =
       engine?.getVoices().filter((voice) => voice.localService && /^en[-_]/i.test(voice.lang)) ??
@@ -28,12 +33,27 @@ export function ReadAloud({
       return;
     }
     stopSpeaking();
+    let cancelled = false;
+    cancelPrompt = () => {
+      cancelled = true;
+      setPlaying(false);
+    };
+    try {
+      await audio.stop();
+    } catch (error) {
+      if (!cancelled) setMessage(explain(error));
+      return;
+    }
+    if (cancelled) return;
     const line = new SpeechSynthesisUtterance(text);
     line.voice = voice;
     line.lang = voice.lang;
     line.rate = rate;
-    line.onend = () => setPlaying(false);
+    line.onend = () => {
+      if (!cancelled) setPlaying(false);
+    };
     line.onerror = (event) => {
+      if (cancelled) return;
       setPlaying(false);
       if (event.error !== "interrupted" && event.error !== "canceled")
         setMessage("Voice playback stopped. The written prompt is still available.");
@@ -45,27 +65,13 @@ export function ReadAloud({
   useEffect(() => {
     if (automatic) {
       const timer = setTimeout(read, 150);
-      return () => {
-        clearTimeout(timer);
-        stopSpeaking();
-      };
+      cancelPrompt = () => clearTimeout(timer);
     }
     return stopSpeaking;
   }, [automatic, read]);
   return (
     <>
-      <button
-        className="quiet"
-        type="button"
-        onClick={
-          playing
-            ? () => {
-                stopSpeaking();
-                setPlaying(false);
-              }
-            : read
-        }
-      >
+      <button className="quiet" type="button" onClick={playing ? stopSpeaking : read}>
         {playing ? (
           <>
             <Square />
