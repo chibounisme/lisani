@@ -111,6 +111,14 @@ impl Studio {
         Ok(self.session.clone())
     }
 
+    pub(crate) fn stop_input(&mut self, session: &Session) {
+        if Arc::ptr_eq(&self.session.0, &session.0)
+            && let Some(recording) = self.recording.as_mut()
+        {
+            recording.stop_input();
+        }
+    }
+
     fn end_capture(&mut self) -> Option<Recording> {
         let recording = self.recording.take()?;
         recording.meter.cancel_preview();

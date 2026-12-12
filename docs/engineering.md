@@ -17,7 +17,7 @@
 
 The [tray](../src-tauri/src/tray.rs) opens a small [Quick breath window](../src-tauri/src/breath.rs) without starting a session. An exercise request goes back to the main window. A request leaves an existing practice intact.
 
-A global [shortcut](../src-tauri/src/shortcut.rs) or tray action begins [dictation](../src-tauri/src/dictation.rs). The main window owns the recording. A separate [indicator](../src-tauri/src/indicator.rs) shows the signal and draft text while the user works in another app. Releasing a hold during startup cancels that attempt. Stop ends an active recording. Cancel revokes permission to insert the result.
+A global [shortcut](../src-tauri/src/shortcut.rs) or tray action begins [dictation](../src-tauri/src/dictation.rs). [Native controls](../src-tauri/src/dictation/controls.rs) close the microphone stream before asking the main window to transcribe. A delayed stop cannot close the next practice. A separate [indicator](../src-tauri/src/indicator.rs) shows the signal and draft text while the user works in another app. Releasing a hold during startup cancels that attempt. Cancel revokes permission to insert the result. A second shortcut with an open preview brings the preview back. On macOS 14 and newer the main view [keeps receiving events while hidden](https://v2.tauri.app/reference/config/#backgroundthrottling).
 
 On macOS the opt-in [insertion path](../src-tauri/src/selection.rs) captures a supported text field and cursor position when the speaker starts. It checks the destination again before writing. Failure leaves the text for review. Windows and Linux use this preview for every result. Copy is always a separate action. Review and draft text never enter practice history.
 

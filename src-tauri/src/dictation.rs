@@ -4,7 +4,10 @@ use std::{
     sync::Mutex,
     time::{Duration, Instant},
 };
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Manager, State};
+
+mod controls;
+pub use controls::trigger;
 
 const CLOSED: &str = "Dictation has ended.";
 const UNAVAILABLE: &str = "Open Lisani to start dictation again.";
@@ -14,23 +17,6 @@ struct Gate {
     pressed: Option<Gesture<selection::Target>>,
     active: Option<Run>,
     hold: bool,
-}
-
-impl Gate {
-    fn stop(&mut self, event: &str) -> bool {
-        if event == "dictation-release" && !self.hold {
-            return false;
-        }
-        self.pressed = None;
-        if let Some(run) = &self.active
-            && run.external
-            && (!run.started || event == "dictation-cancel")
-        {
-            run.session.cancel();
-            return true;
-        }
-        false
-    }
 }
 
 struct Run {
@@ -68,32 +54,6 @@ impl<T> Gesture<T> {
             .ok_or(UNAVAILABLE)?;
         Ok(fresh.field)
     }
-}
-
-pub fn trigger(app: &AppHandle, event: &str) -> tauri::Result<()> {
-    let mut cancelled = false;
-    let start = matches!(event, "dictate" | "dictate-hold")
-        && app
-            .state::<studio::SharedStudio>()
-            .lock()
-            .is_ok_and(|studio| studio.idle());
-    if let Ok(mut gate) = app.state::<Dictation>().0.lock() {
-        if start && gate.active.is_none() {
-            gate.hold = event == "dictate-hold";
-            gate.pressed = Some(Gesture::at_press(
-                gate.pressed.take(),
-                shortcut::insertion(app),
-                selection::Target::capture,
-            ));
-        } else if event != "dictate-hold" {
-            cancelled = gate.stop(event);
-        }
-    }
-    if cancelled && let Ok(mut studio) = app.state::<studio::SharedStudio>().lock() {
-        studio.clear_cancelled();
-    }
-    let action = if cancelled { "dictation-cancel" } else { event };
-    app.emit_to("main", "menu-command", action)
 }
 
 pub fn clear(app: &AppHandle) {

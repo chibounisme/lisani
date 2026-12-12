@@ -133,6 +133,9 @@
       () => /Thursday/i.test(document.querySelector(".dictation textarea")?.value),
       "missing local dictation result",
     );
+    window.lisaniCheck = "find preview";
+    await waitFor(() => window.previewReopened, "the shortcut hid my previous dictation");
+    check(/Thursday/i.test(document.querySelector(".dictation textarea")?.value), "lost preview");
     await press("Done");
   } else {
     await waitFor(

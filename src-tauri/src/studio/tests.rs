@@ -13,6 +13,23 @@ fn studio_app() -> tauri::App<MockRuntime> {
         .unwrap()
 }
 
+#[test]
+fn a_native_stop_closes_only_its_stream_and_keeps_the_take_for_review() {
+    let mut studio = Studio::default();
+    studio.begin().unwrap();
+    let session = studio.session.clone();
+    let samples = vec![0.25; RATE];
+    studio.recording = Some(Recording::synthetic(&samples).unwrap());
+    studio.stop_input(&Session::default());
+    assert!(studio.recording.as_ref().unwrap().start().is_ok());
+    studio.stop_input(&session);
+    studio.stop_input(&session);
+    let recording = studio.end_capture().unwrap();
+    assert!(recording.start().is_err());
+    assert_eq!(recording.finish().unwrap().samples, samples);
+    assert!(session.check().is_ok());
+}
+
 #[cfg(not(target_os = "macos"))]
 #[test]
 fn desktop_input_access_is_unknown_without_a_reliable_status_query() {

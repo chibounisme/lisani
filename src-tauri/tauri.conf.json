@@ -26,6 +26,7 @@
           "y": 22
         },
         "acceptFirstMouse": true,
+        "backgroundThrottling": "disabled",
         "dragDropEnabled": false
       }
     ],

@@ -190,8 +190,23 @@ fn run(window: &WebviewWindow, duration: usize, with_model: bool) -> Result<(), 
                 .app_handle()
                 .emit_to("main", "menu-command", "settings")
                 .map_err(|e| e.to_string())?,
-            "start dictation" => crate::dictation::trigger(window.app_handle(), "dictate")
-                .map_err(|e| e.to_string())?,
+            "start dictation" => {
+                #[cfg(target_os = "macos")]
+                window.hide().map_err(|e| e.to_string())?;
+                crate::dictation::trigger(window.app_handle(), "dictate")
+                    .map_err(|e| e.to_string())?;
+            }
+            "find preview" => {
+                window.hide().map_err(|e| e.to_string())?;
+                crate::dictation::trigger(window.app_handle(), "dictate")
+                    .map_err(|e| e.to_string())?;
+                if !window.is_visible().map_err(|e| e.to_string())? {
+                    return Err("A second shortcut left the current preview hidden.".into());
+                }
+                window
+                    .eval("window.previewReopened = true")
+                    .map_err(|e| e.to_string())?;
+            }
             "stop dictation" => crate::dictation::trigger(window.app_handle(), "dictation-stop")
                 .map_err(|e| e.to_string())?,
             "close" => window.close().map_err(|e| e.to_string())?,

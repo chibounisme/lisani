@@ -1,3 +1,4 @@
+use super::controls::Action;
 use super::*;
 
 #[test]
@@ -52,7 +53,7 @@ fn release_revokes_a_pending_gesture_and_prevents_a_late_microphone_start() {
     for event in ["dictation-release", "dictate"] {
         let mut gate = opening();
         let request = gate.active.as_ref().unwrap().session.clone();
-        assert!(gate.stop(event));
+        assert!(matches!(gate.stop(event), Action::Cancel));
         assert!(request.check().is_err());
     }
 }
@@ -63,11 +64,11 @@ fn stop_keeps_an_active_take_but_cancel_revokes_insertion_even_during_transcript
     let run = gate.active.as_mut().unwrap();
     run.started = true;
     let attempt = run.session.clone();
-    assert!(!gate.stop("dictation-release"));
-    assert!(!gate.stop("dictate"));
+    assert!(matches!(gate.stop("dictation-release"), Action::Stop(_)));
+    assert!(matches!(gate.stop("dictate"), Action::Stop(_)));
     assert!(attempt.check().is_ok());
     gate.active.as_mut().unwrap().finishing = true;
-    assert!(gate.stop("dictation-cancel"));
+    assert!(matches!(gate.stop("dictation-cancel"), Action::Cancel));
     assert!(attempt.check().is_err());
 }
 
@@ -75,9 +76,9 @@ fn stop_keeps_an_active_take_but_cancel_revokes_insertion_even_during_transcript
 fn a_hold_release_leaves_an_unrelated_toggle_or_manual_start_alone() {
     let mut gate = opening();
     gate.hold = false;
-    gate.stop("dictation-release");
+    assert!(matches!(gate.stop("dictation-release"), Action::Forward));
     assert!(gate.active.as_ref().unwrap().session.check().is_ok());
     gate.active.as_mut().unwrap().external = false;
-    gate.stop("dictate");
+    assert!(matches!(gate.stop("dictate"), Action::Forward));
     assert!(gate.active.as_ref().unwrap().session.check().is_ok());
 }

@@ -10,13 +10,13 @@ use std::{
 
 enum Source {
     Microphone(cpal::Stream),
-    #[cfg(feature = "smoke")]
+    #[cfg(any(feature = "smoke", test))]
     Synthetic,
 }
 
 pub struct Recording {
     pub device_name: String,
-    source: Source,
+    source: Option<Source>,
     worker: JoinHandle<Vec<f32>>,
     pub meter: Arc<Meter>,
     rate: usize,
@@ -26,18 +26,7 @@ impl Recording {
     pub fn prepare(device_id: Option<String>) -> Result<Self, &'static str> {
         #[cfg(feature = "smoke")]
         if matches!(device_id.as_deref(), None | Some("lisani-fixture")) {
-            let clip = crate::smoke::sample()?;
-            let (mut frames, receiver) = RingBuffer::new(clip.samples.len());
-            let meter = Arc::new(Meter::default());
-            meter.feed(&mut frames, &clip.samples, 1);
-            drop(frames);
-            return Self::listen(
-                Source::Synthetic,
-                "Synthetic input".into(),
-                meter,
-                receiver,
-                crate::audio::RATE,
-            );
+            return Self::synthetic(&crate::smoke::sample()?.samples);
         }
         #[cfg(target_os = "macos")]
         super::permission::authorize()?;
@@ -54,6 +43,21 @@ impl Recording {
             SampleFormat::I32 => Self::open::<i32>(device, config.into()),
             _ => Err(FORMAT),
         }
+    }
+
+    #[cfg(any(feature = "smoke", test))]
+    pub(crate) fn synthetic(samples: &[f32]) -> Result<Self, &'static str> {
+        let (mut frames, receiver) = RingBuffer::new(samples.len());
+        let meter = Arc::new(Meter::default());
+        meter.feed(&mut frames, samples, 1);
+        drop(frames);
+        Self::listen(
+            Source::Synthetic,
+            "Synthetic input".into(),
+            meter,
+            receiver,
+            crate::audio::RATE,
+        )
     }
 
     fn open<T: SizedSample>(
@@ -111,7 +115,7 @@ impl Recording {
             .map_err(|_| NO_DEVICE)?;
         Ok(Self {
             device_name,
-            source,
+            source: Some(source),
             worker,
             meter,
             rate,
@@ -119,16 +123,21 @@ impl Recording {
     }
 
     pub fn start(&self) -> Result<Arc<Meter>, &'static str> {
-        match &self.source {
+        match self.source.as_ref().ok_or("Recording has ended.")? {
             Source::Microphone(stream) => stream.play().map_err(input_error)?,
-            #[cfg(feature = "smoke")]
+            #[cfg(any(feature = "smoke", test))]
             Source::Synthetic => {}
         }
         Ok(self.meter.clone())
     }
 
-    pub fn finish(self) -> Result<Clip, &'static str> {
-        drop(self.source);
+    pub(crate) fn stop_input(&mut self) {
+        self.meter.cancel_preview();
+        self.source = None;
+    }
+
+    pub fn finish(mut self) -> Result<Clip, &'static str> {
+        self.stop_input();
         let samples = self
             .worker
             .join()
