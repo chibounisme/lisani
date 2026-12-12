@@ -14,7 +14,7 @@ export const situations: Record<string, ListenerCue[]> = {
       },
     },
     {
-      pattern: /\b(tests?|test(ed|ing)?|verify|check)\b/i,
+      pattern: /\b(tests?|test(ed|ing)?|verify)\b/i,
       followUp: "What would convince you that the test covers the problem?",
       challenge: "Suppose the tests pass but a customer still has trouble. What would you do?",
       friendly: {
@@ -58,6 +58,84 @@ export const situations: Record<string, ListenerCue[]> = {
       friendly: {
         followUp: "Where would you like us to look first?",
         challenge: "Say that looks normal. What else could we try?",
+      },
+    },
+  ],
+  tool: [
+    {
+      pattern: /\b(notebook|pen|pencil|phone|watch|keys|headphones|laptop|scissors)\b/i,
+      followUp: "What would you use in its place?",
+      challenge: "What would you change if you had to go a week without it?",
+      friendly: {
+        followUp: "What else could you reach for in a pinch?",
+        challenge: "Imagine it’s gone for a week. How would you get by?",
+      },
+    },
+  ],
+  turn: [
+    {
+      pattern: /\b(delays?|delayed|late|missed|cancell?ed)\b/i,
+      followUp: "When did you realize the timing had changed?",
+      challenge: "If you had even less time, what would you do differently?",
+      friendly: {
+        followUp: "Can you take me back to the moment you knew the timing had changed?",
+        challenge: "I wonder how it would have gone with even less time. What might you change?",
+      },
+    },
+  ],
+  describe: [
+    {
+      pattern: /\b(cable|wire|cord|plug|usb)\b/i,
+      followUp: "What should I look for at each end?",
+      challenge: "There are two cables here. How can I tell which one fits?",
+      friendly: {
+        followUp: "Could you describe the ends for me?",
+        challenge: "I found two cables. Could you help me pick the one that fits?",
+      },
+    },
+  ],
+  outage: [
+    {
+      pattern: /\b(rolled back|reverted|undid|reversed)\b/i,
+      followUp: "What could you tell a customer about the reversal in everyday words?",
+      challenge: "I lost work. Does reversing the change bring it back?",
+      friendly: {
+        followUp: "Could you explain what you did as if I were a customer?",
+        challenge:
+          "I’m hoping to get my work back. Could you tell me what the reversal means for me?",
+      },
+    },
+  ],
+  train: [
+    {
+      pattern: /\b(station|platform|entrance|exit|square|ticket office)\b/i,
+      followUp: "What landmark should I look for there?",
+      challenge: "I’m at a different exit and my phone is dying. Where should I go?",
+      friendly: {
+        followUp: "What will I see when I’m in the right spot?",
+        challenge: "I’m at another exit with very little battery. Could you point me your way?",
+      },
+    },
+  ],
+  directions: [
+    {
+      pattern: /\b(left|right|straight|cross)\b/i,
+      followUp: "Repeat that part. Leave a pause before the next step.",
+      challenge: "I missed that instruction. How can I tell if I’ve gone too far?",
+      friendly: {
+        followUp: "Could you pause after that instruction so I can write it down?",
+        challenge: "I think I missed that step. What would I see if I’d gone too far?",
+      },
+    },
+  ],
+  deadline: [
+    {
+      pattern: /\b(four|4(?::00)?)\b/i,
+      followUp: "Say the last sentence again. Keep the time as clear as the first word.",
+      challenge: "I heard five. Can you correct just the time over the noise of a meeting?",
+      friendly: {
+        followUp: "Could you repeat that last sentence so I can catch the time?",
+        challenge: "It’s noisy here and I heard five. Could you repeat just the time for me?",
       },
     },
   ],

@@ -23,6 +23,21 @@ function offeredTime(text: string) {
   if (offer.trim() === matches[0] || proposed.test(offer)) return matches[0];
 }
 
+function declinedOption(text: string) {
+  const before =
+    /(?:\b(?:skip|avoid|without|no|not|never|cannot|ruled? out)|n['’]t)(?:\s+(?:run|do|use|need|try|recommend|going to|want to))?(?:\s+(?:a|the|any|our))?\s+$/i;
+  const after =
+    /^\s+(?:(?:is|are|would be) (?:not|impossible|unavailable|unnecessary)|(?:is|are|was)n['’]t)\b/i;
+  for (const match of text.matchAll(/\b(?:tests?|testing|roll ?back|undo|revert)\b/gi)) {
+    if (
+      before.test(text.slice(Math.max(0, match.index - 60), match.index)) ||
+      after.test(text.slice(match.index + match[0].length))
+    )
+      return true;
+  }
+  return false;
+}
+
 const appointment: Partner = {
   followUp: "I can check that. Is there a second time that would work?",
   challenge: "I can only offer a cancellation list. How should I contact you?",
@@ -58,12 +73,7 @@ export function questionFor(
     const evidence = offeredTime(final);
     return evidence ? ask(appointment, evidence) : ask(exercise);
   }
-  if (
-    /\b(skip|avoid|without|no|not|don['’]t need)\s+(?:a |the |any )?tests?\b|\btests? (?:is|are) not\b/i.test(
-      final,
-    )
-  )
-    return ask(exercise);
+  if (declinedOption(final)) return ask(exercise);
   for (const cue of [...(situations[exercise.id] ?? []), ...shared]) {
     const evidence = final.match(cue.pattern)?.[0];
     if (evidence) return ask(cue, evidence);

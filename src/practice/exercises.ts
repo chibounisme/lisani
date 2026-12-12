@@ -91,10 +91,10 @@ export const exercises: Exercise[] = [
     prompt:
       "A tool suggests a fix for an intermittent bug. A teammate asks why you trust it. What do you say?",
     cue: "Start with the failure you can reproduce. Describe one test that could prove you wrong.",
-    followUp: "What could go wrong even if the test passes?",
+    followUp: "What could still go wrong after the fix?",
     challenge: "You have time for one more check. Which one would you choose, and why?",
     friendly: {
-      followUp: "Even if the test passes, is there anything else we should worry about?",
+      followUp: "Is there anything we should watch out for after the fix?",
       challenge: "There’s time for one last check together. What would you pick and why?",
     },
     review: "Could someone else carry out the check you described?",

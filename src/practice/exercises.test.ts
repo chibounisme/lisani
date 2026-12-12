@@ -83,3 +83,54 @@ it("changes the partner’s tone without changing the challenge or the quoted wo
     expect(friendly.text.includes("deadline")).toBe(hard);
   }
 });
+
+it("picks a detail from the speaker in each situation", () => {
+  const answers = [
+    ["release", "Customers cannot pay.", "pay"],
+    ["tool", "I’d miss my notebook.", "notebook"],
+    ["turn", "My train was delayed.", "delayed"],
+    ["describe", "Look for a white cable.", "cable"],
+    ["review", "I’d read the logs.", "logs"],
+    ["outage", "We rolled back the change.", "rolled back"],
+    ["call", "I’m free on Friday.", "Friday"],
+    ["plans", "How about tomorrow?", "tomorrow"],
+    ["train", "Meet me at the station.", "station"],
+    ["quote", "Please send the revised quote.", "revised"],
+    ["directions", "Turn left at the library.", "left"],
+    ["deadline", "The draft is due at four.", "four"],
+  ] as const;
+  expect(answers.map(([id]) => id).sort()).toEqual(exercises.map((e) => e.id).sort());
+  for (const [id, text, detail] of answers) {
+    const exercise = exercises.find((e) => e.id === id);
+    if (!exercise) throw new Error(id);
+    const questions = [false, true].flatMap((challenge) =>
+      [false, true].map((friendly) => questionFor(exercise, text, { challenge, friendly })),
+    );
+    expect(
+      questions.map((q) => q.evidence),
+      id,
+    ).toEqual(Array(4).fill(detail));
+    expect(new Set(questions.map((q) => q.text)).size, id).toBe(4);
+  }
+});
+
+it("does not recommend an option that has been ruled out", () => {
+  const review = exercises.find((e) => e.id === "review");
+  if (!review) throw new Error("Missing code review exercise");
+  for (const text of [
+    "We can’t roll back.",
+    "We ruled out a rollback.",
+    "I would never revert this.",
+    "I wouldn’t run the tests.",
+    "The test isn’t useful.",
+    "We are not going to test this.",
+    "I can check with the manager.",
+  ]) {
+    for (const exercise of [daily, review]) {
+      for (const friendly of [false, true]) {
+        const reply = questionFor(exercise, text, { friendly });
+        expect(reply.text, text).not.toMatch(/roll|test/i);
+      }
+    }
+  }
+});
