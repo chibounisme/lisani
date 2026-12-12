@@ -59,7 +59,7 @@ Follow the [file layout](AGENTS.md#code-layout). If a practice suggestion change
 
 In the [pull request](.github/pull_request_template.md), describe what the reviewer should try and what you observed. Name the Mac and input you tested. Say which steps used simulated audio. Include a small screenshot for a visual change. Use fictional material and omit keys, private transcripts and recordings.
 
-Run `npm run verify` locally. Check both the successful path and a refusal, cancellation or recovery. A reviewer should be able to [follow the change](https://docs.github.com/en/pull-requests/concepts/helping-others-review-your-changes) from the control to the native boundary. Keep hosted jobs off.
+Choose a [regression test](docs/testing.md) and run `npm run verify` locally. Check both the successful path and a refusal, cancellation or recovery. For interface changes, check [text direction and regional formatting](docs/engineering.md#language-and-direction). A reviewer should be able to [follow the change](https://docs.github.com/en/pull-requests/concepts/helping-others-review-your-changes) from the control to the native boundary. Keep hosted jobs off.
 
 ## When a change warrants a release
 

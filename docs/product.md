@@ -12,7 +12,7 @@ Select **Start speaking** or press ⌘ Return. Pause as long as you need. Choose
 
 A prepared follow-up for this exercise asks what would change your mind. If your answer mentions checkout, Lisani can ask what you’d want to see at checkout before deciding. Choose **Misheard me** to correct the words. **Use a prepared question** lets you move on without waiting.
 
-For automatic English transcripts, go to **Settings → Offline transcription → Download English**. For an answer in another language, turn off **English feedback**. Replay, timing and the prepared question still work.
+For automatic English transcripts, go to **Settings → Offline transcription → Download English**. For an answer in another language, turn off **English feedback**. Replay, timing and the prepared question still work. You can enter and edit an answer in your own language. Arabic and Hebrew text reads from right to left, even in an English window.
 
 ## Pick a different situation
 

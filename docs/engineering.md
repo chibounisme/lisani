@@ -35,3 +35,14 @@ Declare native commands in [build.rs](../src-tauri/build.rs) and [main.rs](../sr
 Use the [native desktop test](../tests/native-smoke.mjs) for command permissions, WebKit, offline recognition and storage. The [test harness](../src-tauri/src/smoke.rs) uses temporary directories and a private webview. Release builds reject the smoke feature.
 
 For a delay, measure the time from **Done speaking** to replay separately from transcription. Time the same recording twice with a fresh process. Report the clip length, Mac, model and both timings. For dropped audio, check the capture worker while resizing the window and changing input devices. A successful synthetic test can’t verify hardware.
+
+## Language and direction
+
+Lisani’s interface and written exercises are in English. A speaker can use Arabic in a rehearsal, keep an English menu and use the Mac’s regional number format. Turning off **English feedback** leaves recording, timing, typed answers and replay available.
+
+- Use [stable identifiers](../src/practice/exercises.ts) for exercises and skills. Keep labels and complete phrases in [messages](../src/i18n/messages.ts). Give translators a complete [message with its variables](https://www.w3.org/International/articles/composite-messages/) so they can reorder a name, number or unit.
+- Format dates, amounts and durations at the display boundary with [Intl](../src/i18n/format.ts). Store numbers in their original units. Never parse a translated label to recover a setting.
+- Set [`lang` and `dir`](https://www.w3.org/International/questions/qa-html-dir) together on the document for a translated interface. Use `dir="auto"` on text fields and answers. Wrap a name or quotation inside a sentence with [`bdi`](https://www.w3.org/International/articles/inline-bidi-markup/). A recording’s playhead and elapsed time advance together from the left.
+- Use [logical CSS properties](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Logical_properties_and_values) for spacing and alignment. Mirror navigation arrows. Check the title bar against the Mac window controls. Try [long labels and right-to-left layouts](https://developer.apple.com/documentation/xcode/previewing-localizations/) at the minimum window size.
+
+To add a display language, cover the controls, dialogs, accessible names, native menus, permission descriptions and errors. Fall back to the bundled English messages for an unavailable locale. Translating the interface does not qualify a speech model or an English rule for a new language. Evaluate each with [paired examples](research.md#how-to-test-a-change). The [direction tests](../tests/direction.spec.ts) exercise layout and reading order with mixed scripts.

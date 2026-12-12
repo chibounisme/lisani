@@ -16,6 +16,13 @@ Work on one observable outcome per change. Name a case where it should work and 
 - Split at a change in responsibility. The local check caps source and test files at 250 lines. Extract the smallest coherent unit and give it a name the caller understands. Keep related validation, errors and tests intact.
 - Run `npm run format` before staging. Install the repository hooks with `npm run hooks`. They check the staged snapshot and [commit subject](CONTRIBUTING.md#write-a-commit) without rewriting files. Fix the cause of a failure before committing.
 
+## Design and test the change
+
+- Put state where the decision happens. Derive a value from existing state when possible. For mutually exclusive phases, use a single [state or reducer](https://react.dev/learn/choosing-the-state-structure). Keep speech rules deterministic and separate from rendering and storage.
+- Keep a resource and its cleanup together. Test a late result after a cancel, a different take, a reload or a window close. Exercise native permissions in the real window. A browser fixture bypasses the access rules.
+- Follow [language and direction](docs/engineering.md#language-and-direction). Preserve stable identifiers. Check the smallest window with larger text, mixed scripts, mirrored navigation and long labels. Keep dates and numbers in data independent of the display format.
+- Use the [test guide](docs/testing.md) to choose the smallest regression case. Check the actual workflow too when it crosses a screen, device, process or permission boundary.
+
 ## Write for the next reader
 
 - Start with the task. Use the exact button label, command or filename. Show the result the reader can check.
