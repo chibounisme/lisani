@@ -35,14 +35,10 @@ pub async fn start_recording(
     let (meter, name) = {
         let mut studio = lock(&state)?;
         session.check()?;
-        studio.pending = false;
-        let recording = prepared.map_err(|_| "Could not start recording.")??;
-        // The stream must be started and owned under the same lock that clears a practice.
-        let meter = recording.start()?;
-        let name = recording.device_name.clone();
-        studio.recording = Some(recording);
-        studio.pending = true;
-        (meter, name)
+        activate(
+            &mut studio,
+            prepared.unwrap_or(Err("Could not start recording.")),
+        )?
     };
     let ready = tauri::async_runtime::spawn_blocking(move || meter.wait_for_audio()).await;
     let mut studio = lock(&state)?;
@@ -53,6 +49,21 @@ pub async fn start_recording(
         studio.end_capture();
     }
     result.map(|_| name)
+}
+
+// The stream must be started and owned under the same lock that clears a practice.
+fn activate(
+    studio: &mut super::Studio,
+    prepared: Result<Recording, &'static str>,
+) -> Result<(std::sync::Arc<capture::Meter>, String), &'static str> {
+    studio.pending = false;
+    let recording = prepared?;
+    studio.check_capture_time()?;
+    let meter = recording.start()?;
+    let name = recording.device_name.clone();
+    studio.recording = Some(recording);
+    studio.pending = true;
+    Ok((meter, name))
 }
 
 #[tauri::command]
@@ -121,4 +132,23 @@ pub async fn finish_recording(state: State<'_, SharedStudio>) -> Result<Take, &'
     session.check()?;
     studio.pending = false;
     studio.insert(finished.map_err(|_| "Can’t finish recording.")??)
+}
+
+#[test]
+fn late_permission_cannot_start_an_expired_shortcut_or_block_the_next_practice() {
+    use std::time::Instant;
+
+    let mut studio = super::Studio::default();
+    studio.begin().unwrap();
+    studio.prepare_capture().unwrap();
+    let input = || Recording::synthetic(&[0.5; 800]);
+    studio.capture_before = Some(Instant::now());
+    assert!(activate(&mut studio, input()).is_err());
+    assert!(!studio.capturing());
+    assert!(studio.prepare_capture().is_err());
+    studio.clear();
+    studio.begin().unwrap();
+    studio.prepare_capture().unwrap();
+    assert!(activate(&mut studio, input()).is_ok());
+    assert!(studio.capturing());
 }

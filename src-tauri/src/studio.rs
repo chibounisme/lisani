@@ -12,6 +12,7 @@ use std::{
         Arc, Mutex, MutexGuard,
         atomic::{AtomicBool, Ordering},
     },
+    time::Instant,
 };
 use tauri::State;
 
@@ -43,6 +44,7 @@ pub struct Studio {
     next_id: u32,
     recording_id: u32,
     pub session: Session,
+    pub capture_before: Option<Instant>,
     pending: bool,
     recording: Option<Recording>,
     clips: HashMap<u32, Arc<Clip>>,
@@ -94,11 +96,22 @@ impl Studio {
         Ok(())
     }
 
+    fn check_capture_time(&self) -> Result<(), &'static str> {
+        if self
+            .capture_before
+            .is_some_and(|limit| Instant::now() >= limit)
+        {
+            return Err("The microphone took too long to open. Start dictation again.");
+        }
+        Ok(())
+    }
+
     pub(crate) fn prepare_capture(&mut self) -> Result<Session, &'static str> {
         if !self.in_practice {
             return Err("Start a practice before recording.");
         }
         self.session.check()?;
+        self.check_capture_time()?;
         if self.capturing() {
             return Err(BUSY);
         }
@@ -135,6 +148,7 @@ impl Studio {
         self.in_practice = false;
         self.session.cancel();
         self.session = Session::default();
+        self.capture_before = None;
         self.pending = false;
         self.end_capture();
         self.playback = None;

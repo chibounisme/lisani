@@ -31,28 +31,31 @@ struct Run {
 pub struct Dictation(Mutex<Gate>);
 
 struct Gesture<T> {
-    pressed: Instant,
+    expires_at: Instant,
     field: Option<T>,
 }
 
 impl<T> Gesture<T> {
     fn at_press(previous: Option<Self>, insert: bool, capture: impl FnOnce() -> Option<T>) -> Self {
-        let pressed = Instant::now();
+        let now = Instant::now();
         // A second press during startup may mean stop. It must never redirect the first take.
-        let unique = previous.is_none_or(|g| g.pressed.elapsed() >= Duration::from_secs(4));
+        let unique = previous.is_none_or(|g| g.expires_at <= now);
         let field = if insert && unique { capture() } else { None };
-        Self { pressed, field }
+        Self {
+            expires_at: now + Duration::from_secs(4),
+            field,
+        }
     }
 
-    fn take(pending: &mut Option<Self>, external: bool) -> Result<Option<T>, &'static str> {
+    fn take(pending: &mut Option<Self>, external: bool) -> Result<Option<Self>, &'static str> {
         let gesture = pending.take();
         if !external {
             return Ok(None);
         }
         let fresh = gesture
-            .filter(|g| g.pressed.elapsed() < Duration::from_secs(4))
+            .filter(|g| Instant::now() < g.expires_at)
             .ok_or(UNAVAILABLE)?;
-        Ok(fresh.field)
+        Ok(Some(fresh))
     }
 }
 
@@ -82,19 +85,20 @@ pub async fn prepare_dictation(
     let controller = app.state::<Dictation>();
     let session = {
         let holder = app.state::<studio::SharedStudio>();
-        let studio = studio::lock(&holder)?;
+        let mut studio = studio::lock(&holder)?;
         if !studio.in_practice {
             return Err(CLOSED);
         }
-        studio.session.clone()
-    };
-    {
+        let session = studio.session.clone();
         let mut gate = controller.0.lock().map_err(|_| CLOSED)?;
         if gate.active.is_some() {
             return Err(UNAVAILABLE);
         }
         session.check()?;
-        let target = Gesture::take(&mut gate.pressed, external)?
+        let gesture = Gesture::take(&mut gate.pressed, external)?;
+        studio.capture_before = gesture.as_ref().map(|g| g.expires_at);
+        let target = gesture
+            .and_then(|g| g.field)
             .filter(|_| insert && shortcut::insertion(&app));
         gate.active = Some(Run {
             session: session.clone(),
@@ -103,7 +107,8 @@ pub async fn prepare_dictation(
             finishing: false,
             external,
         });
-    }
+        session
+    };
     if external {
         if indicator::show(&app, appearance).is_err() {
             // If the indicator can't be shown, keep the stop button in the foreground.

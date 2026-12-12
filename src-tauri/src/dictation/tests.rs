@@ -6,16 +6,18 @@ fn external_capture_requires_one_fresh_native_gesture() {
     let mut pending: Option<Gesture<&str>> = None;
     assert!(Gesture::take(&mut pending, true).is_err());
     pending = Some(Gesture {
-        pressed: Instant::now() - Duration::from_secs(5),
+        expires_at: Instant::now(),
         field: Some("old"),
     });
     assert!(Gesture::take(&mut pending, true).is_err());
     let mut focus = "draft";
     pending = Some(Gesture::at_press(None, true, || Some(focus)));
     focus = "chat";
-    assert_ne!(Gesture::take(&mut pending, true).unwrap(), Some(focus));
+    let reserved = Gesture::take(&mut pending, true).unwrap().unwrap();
+    assert_ne!(reserved.field, Some(focus));
+    assert_eq!(reserved.field, Some("draft"));
     assert!(Gesture::take(&mut pending, true).is_err());
-    assert_eq!(Gesture::take(&mut pending, false).unwrap(), None);
+    assert!(Gesture::take(&mut pending, false).unwrap().is_none());
 }
 
 #[test]
