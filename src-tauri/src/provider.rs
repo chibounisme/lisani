@@ -64,13 +64,20 @@ async fn send(socket: &Path, audio: Vec<u8>, clip: &Clip) -> Result<String, &'st
     let post = client.post("http://localhost/transcribe");
     #[cfg(windows)]
     let post = post.header("X-Lisani-Session", session);
-    let mut response = post
+    let response = post
         .header("Content-Type", "audio/wav")
         .header("X-Lisani-Consent", "send")
         .body(audio)
         .send()
         .await
         .map_err(|_| FAILED)?;
+    read_transcript(response, clip).await
+}
+
+async fn read_transcript(
+    mut response: reqwest::Response,
+    clip: &Clip,
+) -> Result<String, &'static str> {
     match response.status().as_u16() {
         200 => {}
         401 | 403 => {
@@ -86,6 +93,9 @@ async fn send(socket: &Path, audio: Vec<u8>, clip: &Clip) -> Result<String, &'st
             return Err(FAILED);
         }
         bytes.extend_from_slice(&chunk);
+    }
+    if clip.cancelled.load(Ordering::Acquire) {
+        return Err("This recording was discarded.");
     }
     String::from_utf8(bytes)
         .ok()
@@ -144,6 +154,19 @@ mod tests {
         assert_eq!(
             tauri::async_runtime::block_on(send(Path::new(&path), wav, &clip)),
             Err("This recording was discarded before sending.")
+        );
+    }
+
+    #[test]
+    fn a_late_helper_reply_cannot_return_text_for_a_discarded_take() {
+        let clip = Clip::from_input(vec![0.0; RATE], RATE, false).unwrap();
+        let response =
+            reqwest::Response::from(tauri::http::Response::new(b"Keep the date.".to_vec()));
+        let pending = read_transcript(response, &clip);
+        clip.cancelled.store(true, Ordering::Release);
+        assert_eq!(
+            tauri::async_runtime::block_on(pending),
+            Err("This recording was discarded.")
         );
     }
 
