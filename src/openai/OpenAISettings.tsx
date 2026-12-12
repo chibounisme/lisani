@@ -5,9 +5,9 @@ import { Dialog } from "../ui/Dialog";
 import { enterKey, failure, keyStatus, type Status, switchAccess } from "./client";
 import { ModelCheck } from "./ModelCheck";
 
-type Props = { enabled: boolean; onChange: (enabled: boolean) => void };
+type Props = { enabled: boolean; english: boolean; onChange: (enabled: boolean) => void };
 
-export function OpenAISettings({ enabled, onChange }: Props) {
+export function OpenAISettings({ enabled, english, onChange }: Props) {
   const [busy, wait] = useState(false);
   const [error, fail] = useState("");
   async function toggle(next: boolean) {
@@ -26,7 +26,8 @@ export function OpenAISettings({ enabled, onChange }: Props) {
       <label className="setting">
         <span>
           Offer OpenAI transcription and coaching
-          <span className="sub">
+          <span className="sub" id="openai-hint">
+            {!english && "Set Speaking language to English to use these tools in practice. "}
             Use your own paid API access. Review each recording or text and the estimated charge
             before sending. Practice works offline with this off.
           </span>
@@ -35,6 +36,7 @@ export function OpenAISettings({ enabled, onChange }: Props) {
           type="checkbox"
           role="switch"
           aria-label="Offer OpenAI transcription and coaching"
+          aria-describedby="openai-hint"
           aria-checked={enabled}
           checked={enabled}
           disabled={busy}

@@ -1,6 +1,35 @@
 import { expect, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
 
+test("setup and settings explain when OpenAI practice needs English", async ({ page }) => {
+  await openDesktop(page, { firstRun: true, mac: true });
+  const language = page.getByLabel("Speaking language");
+  const offer = page.getByRole("switch", { name: /Offer OpenAI/ });
+  const hint = /Set Speaking language to English/;
+  await language.selectOption("any");
+  await press(page, "Continue");
+  await press(page, "Continue");
+  await expect(page.getByText(hint)).toBeVisible();
+  await expect(offer).toHaveAccessibleDescription(hint);
+  await expect(offer).not.toBeChecked();
+  await press(page, "Finish setup");
+  await press(page, "Settings");
+  await expect(offer).toHaveAccessibleDescription(hint);
+  await language.selectOption("en");
+  await expect(page.getByText(hint)).toHaveCount(0);
+  await offer.check();
+  await press(page, "Use key until I quit");
+  await expect(page.getByText(/Key in memory/)).toBeVisible();
+
+  await language.selectOption("any");
+  await expect(page.getByText(hint)).toBeVisible();
+  await expect(offer).toBeChecked();
+  await press(page, "Forget key");
+  await expect(page.getByRole("button", { name: "Remove saved key" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Use key until I quit" })).toBeEnabled();
+  expect(await page.evaluate(() => sessionStorage.getItem("check_openai_model"))).toBeNull();
+});
+
 test("the Mac key prompt stays native and a lookup sends no recording", async ({ page }) => {
   await openDesktop(page, { mac: true });
   await press(page, "Settings");

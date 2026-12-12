@@ -151,7 +151,11 @@ export function Settings({ settings, update, setup, testMic, dictate, shortcut }
         <h2 id="openai" tabIndex={-1}>
           OpenAI
         </h2>
-        <OpenAISettings enabled={settings.provider} onChange={(provider) => update({ provider })} />
+        <OpenAISettings
+          enabled={settings.provider}
+          english={settings.english}
+          onChange={(provider) => update({ provider })}
+        />
       </section>
       <Updates />
     </div>

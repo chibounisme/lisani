@@ -130,6 +130,7 @@ export function Setup({
               </details>
               <OpenAISettings
                 enabled={settings.provider}
+                english={settings.english}
                 onChange={(provider) => update({ provider })}
               />
               <p className="hint setup-privacy">
