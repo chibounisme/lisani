@@ -63,6 +63,17 @@ pub(super) fn start(
         .map_err(|e| e.to_string())
 }
 
+pub(super) fn finish(window: &WebviewWindow, cancel: bool) -> Result<(), String> {
+    let app = window.app_handle();
+    let event = if cancel {
+        "dictation-cancel"
+    } else {
+        "dictation-stop"
+    };
+    dictation::trigger(app, event).map_err(|e| e.to_string())?;
+    indicator::check_cleared(app, cancel)
+}
+
 pub(super) fn blocked(window: &WebviewWindow) -> Result<(), String> {
     window.hide().map_err(|e| e.to_string())?;
     dictation::trigger(window.app_handle(), "dictate-hold").map_err(|e| e.to_string())?;

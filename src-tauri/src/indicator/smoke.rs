@@ -110,6 +110,26 @@ pub fn has_caption(app: &tauri::AppHandle) -> bool {
     })
 }
 
+pub fn check_cleared(app: &tauri::AppHandle, cancelled: bool) -> Result<(), String> {
+    let display = app.state::<Display>();
+    let session = display
+        .0
+        .lock()
+        .map_err(|_| "Indicator state unavailable.")?;
+    match &session.frame {
+        None => Ok(()),
+        Some(frame)
+            if !cancelled
+                && frame.phase == super::Phase::Finishing
+                && frame.levels.is_empty()
+                && frame.words.is_empty() =>
+        {
+            Ok(())
+        }
+        _ => Err("The indicator kept a draft after the native microphone stopped.".into()),
+    }
+}
+
 pub fn verify_caption(app: &tauri::AppHandle) -> Result<(), String> {
     let view = app
         .get_webview_window(LABEL)

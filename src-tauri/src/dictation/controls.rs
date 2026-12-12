@@ -1,5 +1,5 @@
 use super::{Dictation, Gate, Gesture};
-use crate::{selection, shortcut, studio, tray};
+use crate::{indicator, selection, shortcut, studio, tray};
 use tauri::{AppHandle, Emitter, Manager};
 
 pub(super) enum Action {
@@ -61,13 +61,16 @@ pub fn trigger(app: &AppHandle, event: &str) -> tauri::Result<()> {
             if let Ok(mut s) = studio.lock() {
                 s.clear_cancelled();
             }
+            super::clear(app);
             "dictation-cancel"
         }
         Action::Stop(session) => {
             // A hidden webview may be suspended. Close the stream before asking it to transcribe.
-            if let Ok(mut s) = studio.lock() {
-                s.stop_input(&session);
+            if !studio.lock().is_ok_and(|mut s| s.stop_input(&session)) {
+                return Ok(());
             }
+            indicator::frame(app, "finishing", &[], "", false);
+            tray::status(app, tray::Status::Finishing);
             "dictation-stop"
         }
         Action::Reveal => {

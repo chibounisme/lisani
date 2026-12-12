@@ -138,6 +138,14 @@
       () => /Thursday/i.test(document.querySelector(".live-words")?.textContent),
       "no dictation draft",
     );
+    window.lisaniCheck = "cancel dictation";
+    await waitFor(() => button("Try dictation"), "cancelled draft did not close");
+    check(!document.querySelector(".live-words"), "draft survived cancellation");
+    window.lisaniCheck = "retry dictation";
+    await new Promise((resolve) => {
+      window.dictationStarted = resolve;
+    });
+    await waitFor(() => button("Stop dictation"), "could not dictate after cancelling");
     window.lisaniCheck = "stop dictation";
     await waitFor(
       () => /Thursday/i.test(document.querySelector(".dictation textarea")?.value),

@@ -1,7 +1,7 @@
 #[cfg(feature = "smoke")]
 mod smoke;
 #[cfg(feature = "smoke")]
-pub use smoke::{has_caption, verify, verify_caption};
+pub use smoke::{check_cleared, has_caption, verify, verify_caption};
 #[cfg(test)]
 mod tests;
 mod window;

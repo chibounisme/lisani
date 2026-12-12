@@ -23,7 +23,7 @@ Run `npm run check` for code, local integrations and repository checks. Run `npm
 
 The [browser fixture](../tests/desktop.ts) stands in for the native bridge. It can delay a command, deny permission or interrupt a recording. A browser pass alone says nothing about the microphone or file permissions on a real device.
 
-The native window tests substitute [synthetic input](../src-tauri/src/capture/recording.rs) for a hardware stream. Both go through **Test microphone**, the native dictation action, cancellation, a new take and **Listen back**. On macOS the main window hides before dictation starts. With the model installed, invoking dictation again must reveal the existing preview with its text intact. The action bypasses the physical keyboard and never inserts text in an outside app. They also check permissions, secondary windows, persistence, deletion and reload.
+The native window tests substitute [synthetic input](../src-tauri/src/capture/recording.rs) for a hardware stream. Both go through **Test microphone**, the native dictation action, cancellation, a new take and **Listen back**. On macOS the main window hides before dictation starts. With the model installed, invoking dictation again must reveal the existing preview with its text intact. Cancel and Stop must clear the indicator without waiting for the main window. The action bypasses the physical keyboard and never inserts text in an outside app. They also check permissions, secondary windows, persistence, deletion and reload.
 
 - `npm run test:window` supplies silence with no model. Expect an explanation of the missing speech.
 - `npm run test:native` uses the downloaded test model and an operating system voice. Check for “Thursday” during the sample and in the completed take.

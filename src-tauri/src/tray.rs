@@ -99,23 +99,34 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-pub fn recording(app: &AppHandle, active: bool) {
+#[derive(PartialEq)]
+pub enum Status {
+    Idle,
+    Starting,
+    Recording,
+    Finishing,
+}
+
+pub fn status(app: &AppHandle, state: Status) {
+    let (title, tooltip) = match state {
+        Status::Idle => (START, "Lisani"),
+        Status::Starting => ("Starting Dictation…", "Lisani · Starting dictation"),
+        Status::Recording => ("Stop Dictation", "Lisani · Dictating"),
+        Status::Finishing => ("Finishing Dictation…", "Lisani · Finishing dictation"),
+    };
     if let Some(items) = app.try_state::<Items>() {
+        let _ = items.dictate.set_text(title);
         let _ = items
             .dictate
-            .set_text(if active { "Stop Dictation" } else { START });
-        let _ = items.cancel.set_enabled(active);
+            .set_enabled(matches!(state, Status::Idle | Status::Recording));
+        let _ = items.cancel.set_enabled(state != Status::Idle);
     }
     if let Some(tray) = app.tray_by_id("lisani") {
-        let _ = if active {
+        let _ = if state == Status::Recording {
             tray.set_icon(Some(icon(true)))
         } else {
             tray.set_icon_templated(Some(icon(false)))
         };
-        let _ = tray.set_tooltip(Some(if active {
-            "Lisani · Dictating"
-        } else {
-            "Lisani"
-        }));
+        let _ = tray.set_tooltip(Some(tooltip));
     }
 }

@@ -67,7 +67,7 @@ pub fn clear(app: &AppHandle) {
         }
     }
     indicator::hide(app);
-    tray::recording(app, false);
+    tray::status(app, tray::Status::Idle);
 }
 
 #[tauri::command]
@@ -114,11 +114,11 @@ pub async fn prepare_dictation(
             // If the indicator can't be shown, keep the stop button in the foreground.
             tray::reveal(&app);
         }
-        tray::recording(&app, true);
+        tray::status(&app, tray::Status::Starting);
     }
     if session.check().is_err() {
         indicator::hide(&app);
-        tray::recording(&app, false);
+        tray::status(&app, tray::Status::Idle);
         return Err(CLOSED);
     }
     Ok(())
@@ -143,8 +143,15 @@ pub fn dictation_frame(
     let mut gate = controller.0.lock().map_err(|_| CLOSED)?;
     let run = gate.active.as_mut().filter(|r| r.external).ok_or(CLOSED)?;
     run.session.check()?;
-    run.started |= phase == "recording";
+    let started = !run.started && phase == "recording";
+    run.started |= started;
     indicator::frame(&app, &phase, &levels, &words, clipping);
+    drop(gate);
+    if started {
+        tray::status(&app, tray::Status::Recording);
+    } else if phase == "finishing" {
+        tray::status(&app, tray::Status::Finishing);
+    }
     Ok(())
 }
 
