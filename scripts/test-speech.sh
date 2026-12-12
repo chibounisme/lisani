@@ -3,7 +3,11 @@ set -euo pipefail
 
 dir=$(mktemp -d)
 trap 'rm -f "$dir/answer.wav" "$dir/status"; rmdir "$dir"' EXIT
-unset LISANI_TEST_WAV
+unset LISANI_TEST_WAV LISANI_TEST_IDLE
+if [[ ${1:-} == --desktop && ${2:-} == --idle ]]; then
+  [[ $(uname -s) == Darwin ]] || { echo "Use the macOS desktop job for the hidden window check." >&2; exit 1; }
+  export LISANI_TEST_IDLE=1
+fi
 if [[ ${1:-} != --window ]]; then
   if [[ ! -f .local/models/ggml-base.en.bin ]]; then
     echo "Run npm run test:model to download the English test fixture or npm run test:window without it." >&2

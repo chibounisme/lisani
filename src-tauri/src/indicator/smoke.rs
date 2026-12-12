@@ -101,6 +101,32 @@ fn verify_display(main: &WebviewWindow) -> Result<(), String> {
     )
 }
 
+pub fn has_caption(app: &tauri::AppHandle) -> bool {
+    app.state::<Display>().0.lock().is_ok_and(|session| {
+        session.shown
+            && session.frame.as_ref().is_some_and(|frame| {
+                !frame.levels.is_empty() && frame.words.to_ascii_lowercase().contains("thursday")
+            })
+    })
+}
+
+pub fn verify_caption(app: &tauri::AppHandle) -> Result<(), String> {
+    let view = app
+        .get_webview_window(LABEL)
+        .ok_or("Missing dictation indicator")?;
+    wait_for(
+        &view,
+        r#"/Thursday/i.test(document.querySelector('.indicator-readout p')?.textContent)
+          && document.querySelector('.indicator-readout meter')?.value > 0
+          && document.querySelector('.dictation-indicator h1')?.textContent === 'Recording'"#,
+        "The indicator did not display the live transcript and signal.",
+    )?;
+    if !view.is_visible().map_err(|e| e.to_string())? {
+        return Err("The dictation indicator was hidden.".into());
+    }
+    Ok(())
+}
+
 pub fn verify(window: &WebviewWindow) -> Result<(), String> {
     let app = window.app_handle();
     show(app, Default::default())

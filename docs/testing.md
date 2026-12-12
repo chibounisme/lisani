@@ -27,6 +27,7 @@ The native window tests substitute [synthetic input](../src-tauri/src/capture/re
 
 - `npm run test:window` supplies silence with no model. Expect an explanation of the missing speech.
 - `npm run test:native` uses the downloaded test model and an operating system voice. Check for “Thursday” during the sample and in the completed take.
+- On macOS, `npm run test:native -- --idle` leaves the main window hidden for 330 seconds. The test triggers dictation and checks the signal and the word “Thursday” in the indicator before it queries the main window again. Bringing it forward while the test waits invalidates the result.
 - `npm run test:playback` opens a default output, plays silence and checks ownership when switching players.
 - `npm run test:speech -- --timing --release` measures [replay and recognition separately](engineering.md#check-a-regression) on a repeated 30-second sample. It also sends shorter fragments in real time through the native buffer, checks the first two words, silence and a fifteen-second gap. Report the processor, model, cold start, median and 95th percentile. Device latency and painting the words on screen are outside the timer.
 

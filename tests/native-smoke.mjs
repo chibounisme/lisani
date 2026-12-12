@@ -123,6 +123,9 @@
   check((await invoke("history")).length === 0, "mic check added history");
   window.lisaniCheck = "start dictation";
   if (window.testModel) {
+    await new Promise((resolve) => {
+      window.dictationStarted = resolve;
+    });
     await waitFor(() => button("Stop dictation"), "tray action did not start dictation");
     await waitFor(
       () => /Thursday/i.test(document.querySelector(".live-words")?.textContent),
