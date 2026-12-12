@@ -34,37 +34,8 @@ zip="Lisani-$version-macos-arm64.zip"
 ditto -c -k --keepParent "$app" "$stage/$zip"
 ditto -x -k "$stage/$zip" "$stage"
 copy="$stage/Lisani.app"
-info="$copy/Contents/Info.plist"
-binary="$copy/Contents/MacOS/lisani"
-codesign --verify --deep --strict "$copy"
-cmp "$app/Contents/MacOS/lisani" "$binary"
-codesign --display --entitlements - "$copy" > "$stage/entitlements.plist"
-[[ $(plutil -extract 'com\.apple\.security\.device\.audio-input' raw "$stage/entitlements.plist") == true ]]
-[[ $(plutil -extract CFBundleIdentifier raw "$info") == app.lisani.desktop ]]
-[[ $(plutil -extract CFBundleShortVersionString raw "$info") == "$version" ]]
-[[ $(plutil -extract CFBundleVersion raw "$info") == "$version" ]]
-[[ -n $(plutil -extract NSMicrophoneUsageDescription raw "$info") ]]
-[[ $(lipo -archs "$binary") == arm64 ]]
-cmp src-tauri/resources/Whisper-LICENSE.txt "$copy/Contents/Resources/resources/Whisper-LICENSE.txt"
-otool -L "$binary" > "$stage/libraries"
-if tail -n +2 "$stage/libraries" | grep -Ev '^[[:space:]]+/(System/Library|usr/lib)/'; then
-  echo "Unexpected library dependency." >&2
-  exit 1
-fi
-if LC_ALL=C grep -aEq 'Native desktop check passed|window\.lisaniCheck' "$binary"; then
-  echo "Desktop test code is present in the app." >&2
-  exit 1
-fi
-unexpected=$(find "$copy" -type f ! -path "$binary" ! -path "$info" \
-  ! -path "$copy/Contents/Resources/icon.icns" \
-  ! -path "$copy/Contents/Resources/resources/Whisper-LICENSE.txt" \
-  ! -path "$copy/Contents/_CodeSignature/CodeResources")
-if [[ -n $unexpected ]]; then
-  echo "Unexpected files in the app bundle:" >&2
-  echo "$unexpected" >&2
-  exit 1
-fi
-
+bash scripts/check-app.sh "$copy" "$version"
+cmp "$app/Contents/MacOS/lisani" "$copy/Contents/MacOS/lisani"
 cp docs/release-notes.md "$stage/notes.md"
 echo "$revision" > "$stage/revision.txt"
 (
