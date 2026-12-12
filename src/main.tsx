@@ -1,8 +1,8 @@
 import { AudioLines, Clock3, ShieldCheck } from "lucide-react";
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { daily } from "./exercises";
-import { Session } from "./Session";
+import { daily } from "./practice/exercises";
+import { Session } from "./practice/Session";
 import { Soundscape } from "./ui/Soundscape";
 import "./styles.css";
 

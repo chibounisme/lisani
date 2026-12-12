@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { audio, type Delivery, explain, type Segment, type Take } from "./desktop";
+import { audio, type Delivery, explain, type Segment, type Take } from "../desktop";
 
 export type Answer = {
   take: Take | null;

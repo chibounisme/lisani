@@ -7,16 +7,12 @@ use std::{
     sync::{
         Arc,
         atomic::{AtomicBool, AtomicU32, Ordering},
-        mpsc,
     },
     thread::{self, JoinHandle},
     time::{Duration, Instant},
 };
 
 const NO_DEVICE: &str = "Microphone unavailable. Reconnect it or choose another input.";
-const DENIED: &str =
-    "Allow Lisani in System Settings → Privacy & Security → Microphone, then try again.";
-
 #[derive(Serialize)]
 pub struct Input {
     id: String,
@@ -37,31 +33,7 @@ pub fn inputs() -> Result<Vec<Input>, &'static str> {
 }
 
 #[cfg(target_os = "macos")]
-fn authorize() -> Result<(), &'static str> {
-    use block2::RcBlock;
-    use objc2::runtime::Bool;
-    use objc2_av_foundation::{AVAuthorizationStatus as Status, AVCaptureDevice, AVMediaTypeAudio};
-
-    // Only AVMediaTypeAudio is passed. AVFoundation copies the completion block.
-    unsafe {
-        let audio = AVMediaTypeAudio.ok_or(NO_DEVICE)?;
-        match AVCaptureDevice::authorizationStatusForMediaType(audio) {
-            Status::Authorized => Ok(()),
-            Status::NotDetermined => {
-                let (tx, rx) = mpsc::channel();
-                let callback = RcBlock::new(move |granted: Bool| {
-                    let _ = tx.send(granted.as_bool());
-                });
-                AVCaptureDevice::requestAccessForMediaType_completionHandler(audio, &callback);
-                match rx.recv_timeout(Duration::from_secs(120)) {
-                    Ok(true) => Ok(()),
-                    _ => Err(DENIED),
-                }
-            }
-            _ => Err(DENIED),
-        }
-    }
-}
+mod permission;
 
 #[derive(Default)]
 struct Meter {
@@ -147,7 +119,7 @@ pub struct Recording {
 impl Recording {
     pub fn start(device_id: Option<String>) -> Result<Self, &'static str> {
         #[cfg(target_os = "macos")]
-        authorize()?;
+        permission::authorize()?;
         let host = cpal::default_host();
         let device = match device_id {
             None => host.default_input_device(),

@@ -1,16 +1,16 @@
 import { ArrowUpRight, Check, Lightbulb, Pencil, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useAnswers } from "./answers";
-import { audio, explain, type Take } from "./desktop";
+import { audio, explain, type Take } from "../desktop";
+import { defaults, type Preferences } from "../preferences";
+import { Dialog } from "../ui/Dialog";
+import { Player } from "../ui/Player";
+import { ReadAloud, stopSpeaking } from "../ui/ReadAloud";
+import { Recorder } from "../ui/Recorder";
 import type { Exercise } from "./exercises";
 import { questionFor } from "./feedback";
-import { defaults, type Preferences } from "./preferences";
 import { Review } from "./Review";
-import { Dialog } from "./ui/Dialog";
-import { Player } from "./ui/Player";
-import { ReadAloud, stopSpeaking } from "./ui/ReadAloud";
-import { Recorder } from "./ui/Recorder";
-import { Transcript } from "./ui/Transcript";
+import { Transcript } from "./Transcript";
+import { useAnswers } from "./useAnswers";
 
 type Step = "answer" | "follow" | "review" | "finish";
 

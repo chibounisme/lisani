@@ -81,7 +81,7 @@ pub fn measure(clip: &Clip) -> Result<Delivery, &'static str> {
     let mut loudest = 0.0_f32;
     let mut levels = Vec::new();
     let mut pitches = Vec::new();
-    for samples in clip.samples.chunks_exact(FRAME) {
+    for samples in clip.samples.as_chunks::<FRAME>().0 {
         if clip.cancelled.load(Ordering::Acquire) {
             return Err("Take discarded.");
         }

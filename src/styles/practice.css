@@ -1,0 +1,111 @@
+.focus {
+  min-height: calc(100dvh - 120px);
+  padding: 42px 0;
+  width: min(88%, 660px);
+  margin: auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 25px;
+}
+.focus h1 {
+  font-size: clamp(1.5rem, 3vw, 2.23rem);
+  font-weight: 550;
+  letter-spacing: -0.03em;
+  line-height: 1.32;
+  text-wrap: balance;
+}
+.recorder {
+  display: grid;
+  justify-items: center;
+  gap: 15px;
+  margin-top: 55px;
+}
+.recorder .primary {
+  height: 46px;
+  padding: 0 22px;
+  min-width: 178px;
+}
+.mic-status {
+  height: 22px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.meter {
+  width: 62px;
+  height: 5px;
+  background: var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.meter span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .meter span {
+    transition: transform 110ms linear;
+  }
+}
+.player {
+  width: 100%;
+  padding: 14px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  background: var(--subtle);
+  border-radius: 18px;
+}
+.play {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  padding: 0;
+}
+.time {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.scrubber {
+  position: relative;
+  flex: 1;
+  height: 46px;
+}
+.scrubber svg,
+.scrubber input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.scrubber input {
+  cursor: pointer;
+  margin: 0;
+  opacity: 0;
+}
+.scrubber:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.prompt-tools,
+.previous .chips {
+  justify-content: center;
+}
+.cue {
+  max-width: 440px;
+  font-size: 0.95rem;
+}
+.focus .previous {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 560px);
+}
+.focus .previous + .recorder {
+  margin-top: 6px;
+}

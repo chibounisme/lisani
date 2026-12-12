@@ -1,0 +1,140 @@
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color-scheme: light;
+  font-size: 15px;
+  --surface: #fff;
+  --subtle: #f5f6f6;
+  --ink: #1d2425;
+  --muted: #5c686b;
+  --faint: #6c7778;
+  --line: #e2e7e7;
+  --hover: #e8eded;
+  --accent: #106659;
+  --strong: #104d46;
+  --tint: #e2f2ed;
+  --wave: #94b6ad;
+  --red: #b92e3c;
+  --art: #e6f3ec;
+  --sun: #f6b572;
+  --light: #ffe2ac;
+  --coast: #268c79;
+  --tide: #167569;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --surface: light-dark(#fff, #1c1d20);
+    --subtle: light-dark(#f5f6f6, #242528);
+    --ink: light-dark(#1d2425, #f3f6f6);
+    --muted: light-dark(#5c686b, #b0b9bc);
+    --faint: light-dark(#6c7778, #a6b3b4);
+    --line: light-dark(#e2e7e7, #393c40);
+    --hover: light-dark(#e8eded, #34383b);
+    --accent: light-dark(#106659, #80dbbe);
+    --strong: light-dark(#104d46, #075849);
+    --tint: light-dark(#e2f2ed, #1a4138);
+    --red: light-dark(#b92e3c, #ff98a2);
+    --art: light-dark(#e6f3ec, #163632);
+    --coast: light-dark(#268c79, #5ecbb4);
+    --tide: light-dark(#167569, #66c8bd);
+    --light: light-dark(#ffe2ac, #d68664);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--surface);
+  -webkit-font-smoothing: antialiased;
+}
+body,
+input,
+button,
+textarea,
+select {
+  font-size: 1rem;
+  line-height: 1.45;
+}
+button,
+input,
+textarea,
+select {
+  color: inherit;
+  font-family: inherit;
+}
+button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  padding: 0;
+  user-select: none;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition:
+      background 0.15s,
+      box-shadow 0.15s;
+  }
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+button:active:not(:disabled) {
+  opacity: 0.8;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.18;
+  letter-spacing: -0.035em;
+  font-weight: 650;
+}
+h1 {
+  font-size: 2rem;
+}
+h2 {
+  font-size: 1.22rem;
+}
+p {
+  color: var(--muted);
+}
+p[role="alert"] {
+  color: var(--red);
+}
+.lucide {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.8;
+}

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { Answer } from "../answers";
-import { Dialog } from "./Dialog";
+import { Dialog } from "../ui/Dialog";
+import type { Answer } from "./useAnswers";
 
 export function Transcript({
   answer,

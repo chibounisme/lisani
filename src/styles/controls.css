@@ -1,0 +1,135 @@
+.icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--muted);
+}
+.icon:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.primary,
+.secondary,
+.play {
+  height: 40px;
+  border-radius: 23px;
+  font-size: 0.96rem;
+  white-space: nowrap;
+  font-weight: 560;
+  padding: 0 18px;
+}
+.primary,
+.play {
+  background: var(--strong);
+  color: #fff;
+  box-shadow:
+    0 1px 2px #173e3121,
+    inset 0 1px 1px #ffffff1f;
+}
+.primary:hover,
+.play:hover {
+  background: #186459;
+}
+.primary.danger,
+.primary.recording {
+  background: #b02d3c;
+}
+.secondary {
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.secondary:hover {
+  background: var(--subtle);
+}
+dialog {
+  border: 1px solid var(--line);
+  box-shadow: 0 14px 60px #0002;
+  border-radius: 22px;
+  padding: 24px;
+  max-width: min(92vw, 430px);
+  background: var(--surface);
+  color: inherit;
+}
+dialog::backdrop {
+  background: #11182638;
+}
+dialog > p {
+  margin: 12px 0 24px;
+}
+dialog .actions {
+  justify-content: flex-end;
+}
+fieldset {
+  margin: 0;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+.quiet,
+.link,
+.details-toggle {
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 0.88rem;
+}
+.quiet {
+  color: var(--muted);
+}
+.quiet:hover,
+.details-toggle:hover {
+  background: var(--hover);
+}
+.link {
+  color: var(--accent);
+  font-weight: 550;
+}
+.link:hover {
+  text-decoration: underline;
+}
+.chips {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.chips .lucide,
+.quiet .lucide,
+.link .lucide {
+  width: 15px;
+  height: 15px;
+}
+.field {
+  display: grid;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 520;
+  margin: 14px 0;
+}
+textarea,
+input:not([type]),
+input[type="text"],
+input[type="password"],
+select {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 9px 12px;
+  border-radius: 10px;
+  width: 100%;
+  min-width: 0;
+}
+textarea {
+  resize: vertical;
+}
+select {
+  cursor: pointer;
+}
+input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+.error {
+  max-width: 540px;
+  margin: 12px auto;
+}
