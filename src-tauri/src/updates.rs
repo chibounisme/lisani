@@ -27,10 +27,17 @@ pub struct Release {
     notes: String,
 }
 
+const ASSETS: &str = include_str!("../resources/update-assets.json");
+
+fn asset() -> Option<String> {
+    let files: std::collections::HashMap<String, String> = serde_json::from_str(ASSETS).ok()?;
+    files.get(&tauri_plugin_updater::target()?).cloned()
+}
+
 fn valid_url(url: &str, version: &str) -> bool {
-    url == format!(
-        "https://github.com/chibounisme/lisani/releases/download/v{version}/Lisani.app.tar.gz"
-    )
+    asset().is_some_and(|name| {
+        url == format!("https://github.com/chibounisme/lisani/releases/download/v{version}/{name}")
+    })
 }
 
 #[tauri::command]
@@ -45,7 +52,7 @@ pub fn update_info(app: tauri::AppHandle) -> ChannelInfo {
         .is_some_and(|s| !s.trim().is_empty());
     ChannelInfo {
         version: app.package_info().version.to_string(),
-        enabled,
+        enabled: enabled && asset().is_some(),
     }
 }
 
@@ -144,7 +151,7 @@ pub async fn install_update<R: tauri::Runtime>(
     let installed = tauri::async_runtime::spawn_blocking(move || update.install(bytes)).await;
     if !matches!(installed, Ok(Ok(()))) {
         studio::lock(&studio)?.installing = false;
-        return Err("Couldn’t install the update. Check your Applications folder and disk space.");
+        return Err("Couldn’t install the update. Check installation permissions and disk space.");
     }
     app.request_restart();
     Ok(())

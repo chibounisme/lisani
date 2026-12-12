@@ -5,13 +5,19 @@ use tauri::test::{mock_builder, mock_context, noop_assets};
 
 #[test]
 fn only_the_versioned_lisani_archive_is_accepted() {
-    let good = "https://github.com/chibounisme/lisani/releases/download/v1.2.3/Lisani.app.tar.gz";
-    assert!(valid_url(good, "1.2.3"));
-    assert!(!valid_url(good, "1.2.4"));
+    let name = asset().unwrap();
+    let good = format!("https://github.com/chibounisme/lisani/releases/download/v1.2.3/{name}");
+    assert!(valid_url(&good, "1.2.3"));
+    assert!(!valid_url(&good, "1.2.4"));
+    let files: std::collections::HashMap<String, String> = serde_json::from_str(ASSETS).unwrap();
+    for file in files.values().filter(|file| **file != name) {
+        assert!(!valid_url(&good.replace(&name, file), "1.2.3"));
+    }
     for other in [
         good.replace("https:", "http:"),
         good.replace("chibounisme", "somebody"),
-        good.replace("Lisani.app", "Different.app"),
+        good.replace(&name, "Different.app"),
+        format!("{good}?download=true"),
     ] {
         assert!(!valid_url(&other, "1.2.3"));
     }
@@ -48,7 +54,7 @@ fn verify_signed_update() {
     let mut manifest =
         serde_json::from_slice::<serde_json::Value>(&fs::read(dir.join("latest.json")).unwrap())
             .unwrap();
-    let mut archive = fs::read(dir.join("Lisani.app.tar.gz")).unwrap();
+    let mut archive = fs::read(dir.join(asset().unwrap())).unwrap();
     let update = updater.restore_update(manifest.clone()).unwrap().unwrap();
     assert!(valid_url(update.download_url.as_str(), &update.version));
     update.verify(&archive).unwrap();

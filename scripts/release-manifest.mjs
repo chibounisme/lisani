@@ -1,24 +1,26 @@
-import { readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const [directory, version] = process.argv.slice(2);
 if (!directory || !/^\d+\.\d+\.\d+$/.test(version))
   throw new Error("Expected a directory and a stable version.");
-const name = "Lisani.app.tar.gz";
-const artifact = join(directory, name);
+
+const assets = JSON.parse(readFileSync("src-tauri/resources/update-assets.json", "utf8"));
 const notes = readFileSync(join(directory, "notes.md"), "utf8").trim();
-const signature = readFileSync(`${artifact}.sig`, "utf8").trim();
-if (!signature || !statSync(artifact).size || !notes || notes.length > 2000)
-  throw new Error("Missing archive, signature or concise release notes.");
-const feed = {
-  version,
-  notes,
-  pub_date: new Date().toISOString(),
-  platforms: {
-    "darwin-aarch64": {
-      signature,
-      url: `https://github.com/chibounisme/lisani/releases/download/v${version}/${name}`,
-    },
-  },
-};
+if (!notes || notes.length > 2000) throw new Error("Write release notes of 1 to 2,000 characters.");
+const platforms = {};
+for (const [platform, name] of Object.entries(assets)) {
+  const file = join(directory, name);
+  if (!existsSync(file) && !existsSync(`${file}.sig`)) continue;
+  const signature = readFileSync(`${file}.sig`, "utf8").trim();
+  const info = statSync(file);
+  if (!signature || !info.isFile() || !info.size)
+    throw new Error(`Check the signed asset for ${platform}.`);
+  platforms[platform] = {
+    signature,
+    url: `https://github.com/chibounisme/lisani/releases/download/v${version}/${name}`,
+  };
+}
+if (!Object.keys(platforms).length) throw new Error("No signed Lisani packages found.");
+const feed = { version, notes, pub_date: new Date().toISOString(), platforms };
 writeFileSync(join(directory, "latest.json"), `${JSON.stringify(feed, null, 2)}\n`);

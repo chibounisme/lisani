@@ -1,0 +1,6 @@
+{
+  "darwin-aarch64": "Lisani.app.tar.gz",
+  "windows-x86_64": "Lisani-x64-setup.exe",
+  "linux-x86_64": "Lisani-amd64.deb",
+  "linux-aarch64": "Lisani-arm64.deb"
+}
