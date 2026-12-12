@@ -1,7 +1,8 @@
-import { ArrowUpRight, Check, Lightbulb, Pencil, X } from "lucide-react";
+import { ArrowUpRight, Lightbulb, Pencil, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { audio, explain, type Take } from "../desktop";
 import { defaults, type Preferences } from "../preferences";
+import { Finish } from "../progress/Finish";
 import { Dialog } from "../ui/Dialog";
 import { Player } from "../ui/Player";
 import { ReadAloud, stopSpeaking } from "../ui/ReadAloud";
@@ -184,20 +185,15 @@ export function Session({ exercise, onExit, settings = defaults }: SessionProps)
         />
       )}
       {step === "finish" && (
-        <main className="focus">
-          <span className="kicker">Beyond this session</span>
-          <h1>{exercise.realWorld}</h1>
-          <p>Closing this session discards the recordings and transcripts.</p>
-          <div className="actions">
-            <button type="button" className="secondary" onClick={() => setStep("review")}>
-              Back to review
-            </button>
-            <button type="button" className="primary" onClick={discard}>
-              <Check />
-              Done
-            </button>
-          </div>
-        </main>
+        <Finish
+          answers={answers}
+          initial={selection}
+          exercise={exercise}
+          summaryByDefault={settings.history}
+          onBusy={setActive}
+          goBack={() => setStep("review")}
+          close={discard}
+        />
       )}
       {typed !== null && (
         <Dialog title="Practise without recording" onClose={() => setTyped(null)}>

@@ -1,0 +1,96 @@
+.finish {
+  display: grid;
+  gap: 20px;
+  width: min(90%, 620px);
+}
+.finish .listening h2 {
+  margin-bottom: 0;
+  overflow-wrap: anywhere;
+}
+.finish-options legend {
+  font-size: 1.2rem;
+  font-weight: 580;
+  letter-spacing: -0.015em;
+}
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-block: 14px;
+  cursor: pointer;
+}
+summary {
+  cursor: pointer;
+  font-weight: 540;
+  color: var(--accent);
+}
+.finish details {
+  margin-top: 20px;
+}
+.finish details .setting {
+  font-size: 0.91rem;
+}
+.finish details select {
+  width: 145px;
+}
+.saved {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.saved .bar {
+  font-size: 0.92rem;
+}
+.saved .bar strong {
+  white-space: nowrap;
+}
+.saved h3 {
+  font-size: 1rem;
+  margin-bottom: 6px;
+}
+dialog:has(.saved) {
+  width: min(90%, 540px);
+  max-width: 90%;
+}
+.comparison {
+  margin-top: 20px;
+  background: var(--subtle);
+  border-radius: 15px;
+  padding: 18px;
+  overflow-x: auto;
+}
+.comparison p {
+  margin-top: 9px;
+}
+table {
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  width: 100%;
+  margin-top: 14px;
+}
+th,
+td {
+  padding: 9px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+th {
+  font-weight: 540;
+}
+.empty {
+  display: grid;
+  gap: 12px;
+  text-align: center;
+  justify-items: center;
+  max-width: 360px;
+  margin: 14vh auto 0;
+}
+.empty .lucide {
+  height: 31px;
+  width: 31px;
+  color: var(--accent);
+  margin-bottom: 5px;
+}
+.empty button {
+  margin-top: 10px;
+}

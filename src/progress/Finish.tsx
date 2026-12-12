@@ -1,0 +1,167 @@
+import { Check } from "lucide-react";
+import { useRef, useState } from "react";
+import { explain } from "../desktop";
+import type { Exercise } from "../practice/exercises";
+import type { Answer } from "../practice/useAnswers";
+import { areas, buildSave, history, type Keep, levels, questions, type Ratings } from "./history";
+
+type Props = {
+  answers: Answer[];
+  exercise: Exercise;
+  initial: number;
+  summaryByDefault: boolean;
+  goBack: () => void;
+  close: () => Promise<void>;
+  onBusy: (busy: boolean) => void;
+};
+
+export function Finish({
+  answers,
+  exercise,
+  initial,
+  summaryByDefault,
+  goBack,
+  close,
+  onBusy,
+}: Props) {
+  const [index, select] = useState(initial);
+  const [save, offer] = useState(summaryByDefault);
+  const [choices, setChoices] = useState<Record<number, Keep>>({});
+  const [reflections, setReflections] = useState<Record<number, Ratings>>({});
+  const keep = choices[index] ?? {};
+  const ratings = reflections[index] ?? {};
+  const include = (choice: Keep) => setChoices({ ...choices, [index]: choice });
+  const rate = (values: Ratings) => setReflections({ ...reflections, [index]: values });
+  const [error, report] = useState("");
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  const answer = answers[index];
+  if (!answer) return null;
+  async function finish(selected: Answer) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    onBusy(true);
+    try {
+      if (save && !saved) {
+        await history.save(buildSave(exercise.id, index % 2 === 1, selected, ratings, keep));
+        setSaved(true);
+      }
+      await close();
+    } catch (e) {
+      report(explain(e));
+    } finally {
+      lock.current = false;
+      setBusy(false);
+      onBusy(false);
+    }
+  }
+  return (
+    <main className="finish page">
+      <h1>Finish practice</h1>
+      <div className="listening">
+        <span className="kicker">Try this next</span>
+        <h2>{exercise.realWorld}</h2>
+      </div>
+      {saved ? (
+        <p role="status">Saved to Progress.</p>
+      ) : (
+        <fieldset disabled={busy} className="finish-options">
+          <legend>What would you like to keep?</legend>
+          <label className="check">
+            <input type="checkbox" checked={save} onChange={(e) => offer(e.target.checked)} />
+            Save a summary on this Mac
+          </label>
+          {save ? (
+            <>
+              <label className="field">
+                Take to keep
+                <select value={index} onChange={(e) => select(Number(e.target.value))}>
+                  {answers.map((a, i) => {
+                    const label = `${i % 2 === 0 ? "Answer" : "Follow-up"} · Take ${Math.floor(i / 2) + 1}`;
+                    return (
+                      <option value={i} key={a.take?.id ?? label}>
+                        {label}
+                      </option>
+                    );
+                  })}
+                </select>
+              </label>
+              <p className="hint">
+                The summary includes the exercise, date, available measurements and any answers
+                below. Other takes are discarded.
+              </p>
+              {answer.take && (
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={!!keep.audio}
+                    onChange={(e) => include({ ...keep, audio: e.target.checked })}
+                  />
+                  Keep this recording{answer.bookmark !== undefined && " and marked moment"}
+                </label>
+              )}
+              {answer.text && (
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={!!keep.text}
+                    onChange={(e) => include({ ...keep, text: e.target.checked })}
+                  />
+                  Keep the text of this answer
+                </label>
+              )}
+              <details>
+                <summary>Reflect on this answer</summary>
+                {areas.map((area) => (
+                  <label className="setting" key={area}>
+                    {questions[area]}
+                    <select
+                      value={ratings[area] ?? ""}
+                      onChange={(e) =>
+                        rate({ ...ratings, [area]: Number(e.target.value) || undefined })
+                      }
+                    >
+                      <option value="">Skip</option>
+                      {levels.map((level, i) => (
+                        <option key={level} value={i + 1}>
+                          {level}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+                <label className="field">
+                  Save a private note (optional)
+                  <textarea
+                    value={keep.note ?? ""}
+                    rows={3}
+                    maxLength={1800}
+                    onChange={(e) => include({ ...keep, note: e.target.value })}
+                  />
+                </label>
+              </details>
+            </>
+          ) : (
+            <p className="hint">
+              All takes, text and measurements from this session will be discarded.
+            </p>
+          )}
+        </fieldset>
+      )}
+      {error && <p role="alert">{error}</p>}
+      <div className="actions review-actions">
+        {!saved && (
+          <button type="button" disabled={busy} className="secondary" onClick={goBack}>
+            Back to review
+          </button>
+        )}
+        <button type="button" className="primary" disabled={busy} onClick={() => finish(answer)}>
+          <Check />
+          {saved ? "Close" : save ? "Save and finish" : "Finish without saving"}
+        </button>
+      </div>
+    </main>
+  );
+}

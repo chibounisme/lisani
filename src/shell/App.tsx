@@ -3,6 +3,7 @@ import { useLayoutEffect, useState } from "react";
 import type { Exercise, Topic } from "../practice/exercises";
 import { Session } from "../practice/Session";
 import { type Preferences, preferences, savePreferences } from "../preferences";
+import { Progress } from "../progress/Progress";
 import { Settings } from "../settings/Settings";
 import { Library, Today } from "./Library";
 import { Rehearsal } from "./Rehearsal";
@@ -79,7 +80,7 @@ export function App() {
             {warning && <p role="alert">{warning}</p>}
             {page === "Today" && <Today start={start} browse={() => navigate("Practice")} />}
             {page === "Practice" && <Library topic={topic} start={start} />}
-            {page === "Progress" && <h1>Progress</h1>}
+            {page === "Progress" && <Progress browse={() => navigate("Practice")} />}
             {page === "Settings" && <Settings settings={settings} update={update} />}
           </div>
         </main>

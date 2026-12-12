@@ -8,6 +8,7 @@ type Options = {
   model?: "installed" | "missing" | "damaged";
   denied?: boolean;
   interrupted?: boolean;
+  saveError?: boolean;
 };
 
 // Simulate only the desktop bridge. This code is never imported by the app.
@@ -15,6 +16,7 @@ export async function openDesktop(page: Page, options: Options = {}) {
   await page.addInitScript((config) => {
     let model = config.model ?? "installed";
     let cancel: (() => void) | undefined;
+    const entries = new Map<number, Record<string, unknown>>();
     let recording = false;
     let id = 0;
     let playing = false;
@@ -23,6 +25,42 @@ export async function openDesktop(page: Page, options: Options = {}) {
         transformCallback: () => 1,
         async invoke(command: string, args: Record<string, unknown>) {
           switch (command) {
+            case "history":
+              return Array.from(entries.values()).reverse();
+            case "save_session": {
+              if (config.saveError) throw "Check your available disk space.";
+              const request = args.request as Record<string, unknown>;
+              entries.set(++id, {
+                id,
+                createdMs: Date.now(),
+                ...request,
+                hasAudio: !!request.audioId,
+                hasText: !!(request.transcript || request.reflection),
+              });
+              return id;
+            }
+            case "session_details": {
+              const saved = entries.get(Number(args.id));
+              if (!saved) throw "No saved entry.";
+              return {
+                ...saved,
+                take: saved.audioId
+                  ? {
+                      id: ++id,
+                      durationMs: 17000,
+                      waveform: [0.3, 0.4, 0.8, 0.5],
+                      interrupted: false,
+                    }
+                  : null,
+              };
+            }
+            case "delete_session":
+              entries.delete(Number(args.id));
+              return;
+            case "delete_history":
+              if (args.confirmed !== true) throw "Confirm deletion.";
+              entries.clear();
+              return;
             case "model_status":
               return model;
             case "download_model":
@@ -48,14 +86,14 @@ export async function openDesktop(page: Page, options: Options = {}) {
               recording = true;
               return;
             case "meter":
-              return { level: 0, interrupted: false };
+              return { level: 0, interrupted: !!config.interrupted };
             case "finish_recording":
               if (!recording) throw new Error("Nothing to finish");
               recording = false;
               return {
                 id: ++id,
                 durationMs: 17000,
-                interrupted: false,
+                interrupted: !!config.interrupted,
                 waveform: Array.from({ length: 160 }, (_, i) => Math.abs(Math.sin(i / 7)) / 2),
               };
             case "play_clip":
