@@ -43,8 +43,17 @@ if ! kill -0 "$server" 2>/dev/null; then cat "$dir/server.log" >&2; exit 1; fi
 sources=$(pactl list short sources | cut -f2)
 test "$sources" = lisani.monitor
 
-
 export LISANI_TEST_SPEECH="$dir/speech.wav"
 espeak-ng -w "$LISANI_TEST_SPEECH" "I can send the final version after lunch."
 cargo test --locked --manifest-path src-tauri/Cargo.toml virtual_microphone -- --ignored
 npm run test:playback
+
+if [[ ${1:-} == --package ]]; then
+  version=$(node -p "require('./package.json').version")
+  package="Lisani_${version}_$(dpkg --print-architecture).deb"
+  dpkg-deb -x "src-tauri/target/release/bundle/deb/$package" "$dir/app"
+  export XDG_DATA_HOME="$dir/data" XDG_CONFIG_HOME="$dir/config" XDG_CACHE_HOME="$dir/cache"
+  export WEBKIT_FORCE_ACCESSIBILITY=1 MESA_SHADER_CACHE_DISABLE=true
+  unset NO_AT_BRIDGE
+  timeout 100 xvfb-run -a dbus-run-session -- /usr/bin/python3 tests/ubuntu.py "$dir/app/usr/bin/lisani"
+fi

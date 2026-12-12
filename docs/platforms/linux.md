@@ -30,6 +30,15 @@ npm run test:audio
 
 The [test](../../scripts/test-audio.sh) starts a private sound server with one [virtual output](https://wiki.freedesktop.org/Software/PulseAudio/Documentation/User/Modules/#module-null-sink). It refuses to record unless the only source is `lisani.monitor`. Expect two passing tests. The first records synthetic speech and checks the result. The second switches players during a replay. The server exits with the test.
 
+To test the packaged window, build with `npm run ci` on a virtual display as above. In the same disposable VM, run the following commands.
+
+```sh
+sudo apt-get install -y --no-install-recommends at-spi2-core gir1.2-atspi-2.0 python3-gi xdotool
+npm run test:audio -- --package
+```
+
+The [window test](../../tests/ubuntu.py) runs the executable extracted from the Debian package. It finds controls through [AT-SPI](https://gnome.pages.gitlab.gnome.org/at-spi2-core/libatspi/), starts a practice from the keyboard and checks capture through a sixteen-second pause, replay and discard. It uses a private display and temporary data folders.
+
 ## Test a package
 
 Follow the [local release steps](../releases.md#prepare-a-candidate). In `releases/`, run `sha256sum -c *.deb.sha256` and inspect the package with `dpkg-deb --info`. In a disposable Ubuntu account, install the exact file with `sudo apt install ./<filename>.deb`. Launch **Lisani** from the application menu. Check the icon, audio and an upgrade over a saved practice.

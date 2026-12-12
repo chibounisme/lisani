@@ -30,7 +30,7 @@ From a clean commit with [dependencies installed](../CONTRIBUTING.md#set-up-the-
 
 The [workflow](../.github/workflows/ci.yml) runs on pushes to main, pull requests, merge groups and manual dispatches **only for public repositories**. [Standard hosted runners](https://docs.github.com/en/billing/concepts/product-billing/github-actions) are free for public code. Private runs skip the job before any runner starts. A skipped job provides no test result. Record the output of the local command in the review.
 
-The matrix builds on Apple silicon, Windows x64 with MSVC and Ubuntu x64. Ubuntu also checks [capture and replay](platforms/linux.md#check-capture-without-a-microphone), workflow and shell syntax, secrets and dependency advisories. On machines without a display, use the [Ubuntu instructions](platforms/linux.md#check-the-window). CI has no signing keys, speech downloads, paid provider calls or artifact uploads.
+The matrix builds on Apple silicon, Windows x64 with MSVC and Ubuntu x64. Ubuntu also tests the packaged app for [keyboard access, capture and replay](platforms/linux.md#check-capture-without-a-microphone). The same job checks workflow and shell syntax, secrets and dependency advisories. On machines without a display, use the [Ubuntu instructions](platforms/linux.md#check-the-window). CI has no signing keys, speech downloads, paid provider calls or artifact uploads.
 
 ## Change the workflow
 

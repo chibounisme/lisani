@@ -7,14 +7,14 @@ const files = globSync([
   "src-tauri/build.rs",
   ".githooks/pre-commit",
   ".githooks/commit-msg",
-  ...roots.map((dir) => `${dir}/**/*.{ts,tsx,css,sh,rs,mjs,ps1}`),
+  ...roots.map((dir) => `${dir}/**/*.{ts,tsx,css,sh,rs,mjs,ps1,py}`),
 ]);
 const names = {
   ".tsx": /^(main|[A-Z][a-zA-Z0-9]*)\.tsx$/,
   ".ts": /^[a-z][a-zA-Z0-9]*(\.(spec|test|config))?\.ts$/,
   ".rs": /^[a-z][a-z0-9]*(_[a-z0-9]+)*\.rs$/,
 };
-const scriptOrStyle = /^[a-z][a-z0-9]*(-[a-z0-9]+)*\.(mjs|css|sh|ps1)$/;
+const scriptOrStyle = /^[a-z][a-z0-9]*(-[a-z0-9]+)*\.(mjs|css|sh|ps1|py)$/;
 
 function fail(file, reason) {
   console.error(file, reason);
