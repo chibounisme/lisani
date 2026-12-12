@@ -94,6 +94,8 @@ export async function openDesktop(page: Page, options: Options = {}) {
             case "remove_model":
               model = "missing";
               return;
+            case "begin_session":
+              return;
             case "start_recording":
               if (config.denied) throw "Allow microphone access in System Settings.";
               if (recording) throw new Error("Already recording");

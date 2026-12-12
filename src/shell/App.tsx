@@ -1,19 +1,23 @@
 import { PanelLeft, SquarePen } from "lucide-react";
 import { useLayoutEffect, useState } from "react";
-import type { Exercise, Topic } from "../practice/exercises";
+import { audio, explain } from "../desktop";
+import { daily, type Exercise, type Topic } from "../practice/exercises";
 import { Session } from "../practice/Session";
 import { type Preferences, preferences, savePreferences } from "../preferences";
 import { Progress } from "../progress/Progress";
 import { Settings } from "../settings/Settings";
 import { Library, Today } from "./Library";
 import { Rehearsal } from "./Rehearsal";
+import { Shortcuts } from "./Shortcuts";
 import { type Page, Sidebar } from "./Sidebar";
+import { useMenu } from "./useMenu";
 
 export function App() {
   const [page, setPage] = useState<Page>("Today");
   const [topic, setTopic] = useState<Topic | null>(null);
   const [collapsed, collapse] = useState(false);
   const [rehearsal, custom] = useState(false);
+  const [help, showHelp] = useState(false);
   const [session, setSession] = useState<Exercise | null>(null);
   const [settings, setSettings] = useState(preferences);
   const [warning, showWarning] = useState("");
@@ -46,10 +50,44 @@ export function App() {
     setTopic(skill ?? null);
     setPage(to);
   }
-  function start(exercise: Exercise) {
+  async function start(exercise: Exercise) {
     custom(false);
-    setSession(exercise);
+    try {
+      await audio.begin();
+      setSession(exercise);
+    } catch (e) {
+      showWarning(explain(e));
+    }
   }
+  useMenu((action) => {
+    if (session) return;
+    switch (action) {
+      case "settings":
+        navigate("Settings");
+        break;
+      case "today":
+        navigate("Today");
+        break;
+      case "practice":
+        navigate("Practice");
+        break;
+      case "progress":
+        navigate("Progress");
+        break;
+      case "start":
+        void start(daily);
+        break;
+      case "sidebar":
+        collapse(!collapsed);
+        break;
+      case "rehearsal":
+        custom(true);
+        break;
+      case "shortcuts":
+        showHelp(true);
+        break;
+    }
+  });
   if (session)
     return <Session exercise={session} settings={settings} onExit={() => setSession(null)} />;
   return (
@@ -85,6 +123,7 @@ export function App() {
           </div>
         </main>
       </div>
+      {help && <Shortcuts close={() => showHelp(false)} />}
       {rehearsal && <Rehearsal start={start} close={() => custom(false)} />}
     </div>
   );

@@ -20,6 +20,7 @@ export type Delivery = {
 };
 
 export const audio = {
+  begin: () => invoke<void>("begin_session"),
   inputs: () => invoke<Microphone[]>("microphones"),
   start: (deviceId: string | null) => invoke<void>("start_recording", { deviceId }),
   meter: () => invoke<{ level: number; interrupted: boolean }>("meter"),
@@ -31,7 +32,7 @@ export const audio = {
   position: () => invoke<number | null>("position"),
   stop: () => invoke<void>("stop_playback"),
   discard: (id: number) => invoke<void>("discard_clip", { id }),
-  clear: () => invoke<void>("clear_session"),
+  clear: (quit = false) => invoke<void>("clear_session", { quit }),
 };
 
 export function explain(error: unknown) {

@@ -133,3 +133,13 @@ input[type="checkbox"] {
   max-width: 540px;
   margin: 12px auto;
 }
+
+.shortcuts .bar {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.shortcuts dd {
+  white-space: nowrap;
+  color: var(--muted);
+  margin-left: 20px;
+}

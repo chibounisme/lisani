@@ -2,8 +2,11 @@ mod audio;
 mod capture;
 mod delivery;
 mod history;
+mod menu;
 mod model;
 mod provider;
+#[cfg(feature = "smoke")]
+mod smoke;
 mod speech;
 mod studio;
 mod updates;
@@ -12,7 +15,9 @@ mod wav;
 use tauri::Manager;
 
 fn main() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
+        .menu(menu::build)
+        .on_menu_event(menu::handle)
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updates::Pending::default())
         .manage(studio::SharedStudio::default())
@@ -28,6 +33,7 @@ fn main() {
             studio::stop_playback,
             studio::discard_clip,
             studio::clear_session,
+            studio::begin_session,
             delivery::delivery,
             speech::transcribe,
             history::save_session,
@@ -45,12 +51,30 @@ fn main() {
             provider::request_transcript,
         ])
         .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event
+                && menu::confirm_quit(window.app_handle())
+            {
+                api.prevent_close();
+            }
             if matches!(event, tauri::WindowEvent::Destroyed)
                 && let Ok(mut studio) = window.state::<studio::SharedStudio>().lock()
             {
                 studio.clear();
             }
-        })
-        .run(tauri::generate_context!())
-        .expect("Lisani could not open its main window");
+        });
+    let context = tauri::generate_context!();
+    #[cfg(feature = "smoke")]
+    let (builder, context) = smoke::prepare(builder, context);
+    builder
+        .build(context)
+        .expect("Lisani could not open its main window")
+        .run(|app, event| {
+            if let tauri::RunEvent::ExitRequested {
+                code: None, api, ..
+            } = event
+                && menu::confirm_quit(app)
+            {
+                api.prevent_exit();
+            }
+        });
 }

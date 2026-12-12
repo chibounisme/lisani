@@ -43,7 +43,7 @@ pub fn path(app: &tauri::AppHandle) -> Result<PathBuf, &'static str> {
         .join(NAME))
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "smoke"))]
 pub(super) fn fixture_path() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../.local/models")

@@ -20,6 +20,7 @@ struct Playback {
 
 #[derive(Default)]
 pub struct Studio {
+    pub in_practice: bool,
     next_id: u32,
     generation: u64,
     pending: bool,
@@ -30,7 +31,8 @@ pub struct Studio {
 
 impl Studio {
     pub fn idle(&self) -> bool {
-        !self.pending
+        !self.in_practice
+            && !self.pending
             && self.recording.is_none()
             && self.clips.is_empty()
             && self.playback.is_none()
@@ -54,6 +56,7 @@ impl Studio {
     }
 
     pub fn clear(&mut self) {
+        self.in_practice = false;
         self.generation += 1;
         self.pending = false;
         self.recording = None;
@@ -194,8 +197,21 @@ pub fn discard_clip(state: State<'_, SharedStudio>, id: u32) -> Result<(), &'sta
 }
 
 #[tauri::command]
-pub fn clear_session(state: State<'_, SharedStudio>) -> Result<(), &'static str> {
+pub fn begin_session(state: State<'_, SharedStudio>) -> Result<(), &'static str> {
+    lock(&state)?.in_practice = true;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn clear_session(
+    app: tauri::AppHandle,
+    state: State<'_, SharedStudio>,
+    quit: bool,
+) -> Result<(), &'static str> {
     lock(&state)?.clear();
+    if quit {
+        app.exit(0);
+    }
     Ok(())
 }
 

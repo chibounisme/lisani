@@ -1,8 +1,9 @@
-import { ArrowUpRight, Lightbulb, Pencil, X } from "lucide-react";
+import { Lightbulb, Pencil, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { audio, explain, type Take } from "../desktop";
 import { defaults, type Preferences } from "../preferences";
 import { Finish } from "../progress/Finish";
+import { useMenu } from "../shell/useMenu";
 import { Dialog } from "../ui/Dialog";
 import { Player } from "../ui/Player";
 import { ReadAloud, stopSpeaking } from "../ui/ReadAloud";
@@ -11,6 +12,7 @@ import type { Exercise } from "./exercises";
 import { questionFor } from "./feedback";
 import { Review } from "./Review";
 import { Transcript } from "./Transcript";
+import { TypedAnswer } from "./TypedAnswer";
 import { useAnswers } from "./useAnswers";
 
 type Step = "answer" | "follow" | "review" | "finish";
@@ -23,8 +25,8 @@ export function Session({ exercise, onExit, settings = defaults }: SessionProps)
   const [active, setActive] = useState(false);
   const [prepared, prepare] = useState(!settings.adaptive || !settings.english);
   const [selection, select] = useState(0);
-  const [confirm, setConfirm] = useState(false);
-  const [typed, setTyped] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<"quit" | "end" | null>(null);
+  const [typing, setTyping] = useState(false);
   const [tip, showTip] = useState(false);
   const [error, setError] = useState("");
   const previous = answers.at(-1);
@@ -38,23 +40,33 @@ export function Session({ exercise, onExit, settings = defaults }: SessionProps)
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !active && !document.querySelector("dialog[open]"))
-        setConfirm(true);
+        setConfirm("end");
     };
     window.addEventListener("keydown", handleEscape);
     return () => window.removeEventListener("keydown", handleEscape);
   }, [active]);
 
+  useMenu((action) => {
+    if (action !== "quit") return;
+    if (active) {
+      setError("Finish the current step before quitting.");
+      return;
+    }
+    stopSpeaking();
+    setConfirm("quit");
+  });
   async function discard() {
     try {
-      await audio.clear();
+      await audio.clear(confirm === "quit");
       onExit();
     } catch (e) {
       setError(explain(e));
     }
   }
-  function complete(take: Take | null) {
-    add(take, typed?.trim());
-    setTyped(null);
+  function complete(take: Take | null, text?: string) {
+    setError("");
+    add(take, text);
+    setTyping(false);
     showTip(false);
     if (first) {
       setStep("follow");
@@ -73,8 +85,8 @@ export function Session({ exercise, onExit, settings = defaults }: SessionProps)
   }
   function end() {
     stopSpeaking();
-    if (first && !answers.length && !typed) void discard();
-    else setConfirm(true);
+    if (first && !answers.length && !typing) void discard();
+    else setConfirm("end");
   }
 
   return (
@@ -163,7 +175,7 @@ export function Session({ exercise, onExit, settings = defaults }: SessionProps)
             <Recorder key={step} device={settings.device} onActive={setActive} onTake={complete} />
           )}
           {!waiting && (
-            <button type="button" inert={active} className="quiet" onClick={() => setTyped("")}>
+            <button type="button" inert={active} className="quiet" onClick={() => setTyping(true)}>
               <Pencil />
               Continue without recording
             </button>
@@ -197,39 +209,22 @@ export function Session({ exercise, onExit, settings = defaults }: SessionProps)
           close={discard}
         />
       )}
-      {typed !== null && (
-        <Dialog title="Practise without recording" onClose={() => setTyped(null)}>
-          <p>Say your answer aloud. The microphone stays off.</p>
-          <label className="field">
-            What you said (optional)
-            <textarea
-              rows={4}
-              maxLength={4000}
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-            />
-          </label>
-          <div className="actions">
-            <button type="button" className="secondary" onClick={() => setTyped(null)}>
-              Cancel
-            </button>
-            <button type="button" className="primary" onClick={() => complete(null)}>
-              Continue
-              <ArrowUpRight />
-            </button>
-          </div>
-        </Dialog>
+      {typing && (
+        <TypedAnswer close={() => setTyping(false)} submit={(text) => complete(null, text)} />
       )}
       {confirm && (
-        <Dialog title="End this practice?" onClose={() => setConfirm(false)}>
+        <Dialog
+          title={confirm === "quit" ? "Quit Lisani?" : "End this practice?"}
+          onClose={() => setConfirm(null)}
+        >
           <p>Unsaved recordings and text will be discarded.</p>
           {error && <p role="alert">{error}</p>}
           <div className="actions">
-            <button type="button" className="secondary" onClick={() => setConfirm(false)}>
+            <button type="button" className="secondary" onClick={() => setConfirm(null)}>
               Continue
             </button>
             <button type="button" className="primary danger" onClick={discard}>
-              Discard session
+              {confirm === "quit" ? "Discard and quit" : "Discard session"}
             </button>
           </div>
         </Dialog>

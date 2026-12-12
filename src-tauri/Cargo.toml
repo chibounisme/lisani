@@ -5,6 +5,9 @@ edition = "2024"
 rust-version = "1.100"
 publish = false
 
+[features]
+smoke = ["tauri/custom-protocol"]
+
 [build-dependencies]
 tauri-build = { version = "2.8", features = [] }
 

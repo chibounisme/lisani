@@ -18,6 +18,7 @@
     "allow-stop-playback",
     "allow-discard-clip",
     "allow-clear-session",
+    "allow-begin-session",
     "allow-delivery",
     "allow-transcribe",
     "allow-save-session",

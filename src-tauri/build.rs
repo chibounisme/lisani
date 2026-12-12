@@ -9,6 +9,7 @@ fn main() {
         "stop_playback",
         "discard_clip",
         "clear_session",
+        "begin_session",
         "delivery",
         "transcribe",
         "save_session",

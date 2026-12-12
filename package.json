@@ -23,7 +23,8 @@
     "test:model": "cargo test --locked --manifest-path src-tauri/Cargo.toml download_english_fixture -- --ignored",
     "test:update": "sh scripts/test-update.sh",
     "test:provider": "node --test scripts/test-provider.mjs",
-    "provider": "bash scripts/provider.sh"
+    "provider": "bash scripts/provider.sh",
+    "test:native": "npm run build && bash scripts/test-speech.sh --desktop"
   },
   "dependencies": {
     "@tauri-apps/api": "2.13.0",
