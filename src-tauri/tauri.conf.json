@@ -43,7 +43,6 @@
     ],
     "category": "Education",
     "resources": [
-      "resources/ggml-base.en.bin",
       "resources/Whisper-LICENSE.txt"
     ],
     "icon": [

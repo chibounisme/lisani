@@ -1,21 +1,18 @@
-use crate::{audio::Clip, studio};
+use crate::{audio::Clip, model, studio};
 use serde::Serialize;
-use sha2::{Digest, Sha256};
 use std::{
     ffi::c_void,
-    fs,
     path::Path,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
     },
 };
-use tauri::{Manager, path::BaseDirectory};
+use tauri::Manager;
 use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters};
 
 const UNAVAILABLE: &str =
     "Local transcription is unavailable. Type what you said or use a prepared question.";
-const HASH: &str = include_str!("../resources/whisper.sha256");
 
 #[derive(Serialize, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -30,10 +27,7 @@ pub struct Recognizer(Arc<Mutex<Option<WhisperContext>>>);
 
 fn load(path: &Path) -> Result<WhisperContext, &'static str> {
     whisper_rs::install_logging_hooks();
-    let bytes = fs::read(path).map_err(|_| UNAVAILABLE)?;
-    if hex::encode(Sha256::digest(&bytes)) != HASH.trim() {
-        return Err(UNAVAILABLE);
-    }
+    let bytes = model::read(path)?;
     let mut parameters = WhisperContextParameters::default();
     parameters.use_gpu(false);
     WhisperContext::new_from_buffer_with_params(&bytes, parameters).map_err(|_| UNAVAILABLE)
@@ -45,6 +39,20 @@ unsafe extern "C" fn cancelled(flag: *mut c_void) -> bool {
 }
 
 impl Recognizer {
+    pub fn remove(&self, path: &Path) -> Result<(), &'static str> {
+        let mut guard = self
+            .0
+            .try_lock()
+            .map_err(|_| "Finish the current transcription first.")?;
+        match std::fs::remove_file(path) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(_) => return Err("Couldn’t remove the English model. Check file permissions."),
+        }
+        *guard = None;
+        Ok(())
+    }
+
     fn transcribe(&self, path: &Path, clip: &Clip) -> Result<Vec<Segment>, &'static str> {
         if clip.interrupted || clip.duration_ms() < 500 || clip.cancelled.load(Ordering::Acquire) {
             return Ok(vec![]);
@@ -106,10 +114,7 @@ impl Recognizer {
 pub async fn transcribe(app: tauri::AppHandle, id: u32) -> Result<Vec<Segment>, &'static str> {
     let clip = studio::lock(&app.state::<studio::SharedStudio>())?.clip(id)?;
     let engine = app.state::<Recognizer>().inner().clone();
-    let path = app
-        .path()
-        .resolve("resources/ggml-base.en.bin", BaseDirectory::Resource)
-        .map_err(|_| UNAVAILABLE)?;
+    let path = model::path(&app)?;
     tauri::async_runtime::spawn_blocking(move || engine.transcribe(&path, &clip))
         .await
         .map_err(|_| UNAVAILABLE)?
@@ -119,10 +124,10 @@ pub async fn transcribe(app: tauri::AppHandle, id: u32) -> Result<Vec<Segment>, 
 mod tests {
     use super::*;
     use crate::audio::RATE;
-    use std::{path::PathBuf, time::Instant};
+    use std::time::Instant;
 
     #[test]
-    #[ignore = "uses the locally generated macOS voice fixture and bundled model"]
+    #[ignore = "uses the locally generated macOS voice fixture and downloaded test model"]
     fn local_audio_keeps_the_date_and_reason() {
         let file = std::env::var_os("LISANI_TEST_WAV").expect("run npm run test:speech");
         let input = hound::WavReader::open(file)
@@ -131,7 +136,7 @@ mod tests {
             .map(|v| f32::from(v.unwrap()) / 32768.0)
             .collect::<Vec<_>>();
         let clip = Clip::from_input(input.clone(), RATE, false).unwrap();
-        let model = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources/ggml-base.en.bin");
+        let model = model::fixture_path();
         let metrics = crate::delivery::measure(&clip).unwrap();
         assert_eq!(metrics.signal, crate::delivery::Signal::Usable);
         let engine = Recognizer::default();

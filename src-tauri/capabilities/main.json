@@ -24,6 +24,10 @@
     "allow-history",
     "allow-session-details",
     "allow-delete-session",
-    "allow-delete-history"
+    "allow-delete-history",
+    "allow-model-status",
+    "allow-download-model",
+    "allow-cancel-download",
+    "allow-remove-model"
   ]
 }

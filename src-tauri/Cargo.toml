@@ -22,14 +22,14 @@ rubato = "5.1"
 rodio = { version = "0.23", default-features = false, features = ["playback"] }
 sha2 = "0.11"
 hex = "0.4"
+reqwest = { version = "0.13", default-features = false, features = ["native-tls"] }
+tokio = { version = "1", features = ["rt", "fs", "io-util"] }
+tempfile = "3"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2-av-foundation = { version = "0.3.2", default-features = false, features = ["std", "AVCaptureDevice", "AVMediaFormat", "block2"] }
 objc2 = "0.6"
 block2 = "0.6"
-
-[dev-dependencies]
-tempfile = "3"
 
 [profile.dev.package."whisper-rs-sys"]
 opt-level = 3

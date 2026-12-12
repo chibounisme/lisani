@@ -16,6 +16,10 @@ fn main() {
         "session_details",
         "delete_session",
         "delete_history",
+        "model_status",
+        "download_model",
+        "cancel_download",
+        "remove_model",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
         .expect("Invalid desktop manifest");
