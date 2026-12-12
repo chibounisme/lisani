@@ -12,6 +12,7 @@ import {
   history,
   levels,
   questions,
+  signalNotes,
   title,
 } from "./history";
 
@@ -84,7 +85,8 @@ export function SavedPractice({
       ) : (
         <div className="saved">
           {!summary && <p role="alert">This summary could not be read.</p>}
-          {details?.take?.interrupted && (
+          {summary?.signal && <p>{signalNotes[summary.signal]}</p>}
+          {!summary?.signal && details?.take?.interrupted && (
             <p role="status">The recording was interrupted. Some audio is missing.</p>
           )}
           {details?.take && <Player ref={player} take={details.take} />}

@@ -39,8 +39,18 @@
 .recorder {
   display: grid;
   justify-items: center;
-  gap: 15px;
-  margin-top: 55px;
+}
+.session .recorder:has(.recording) {
+  position: sticky;
+  bottom: 12px;
+  width: 100%;
+  background: var(--surface);
+  box-shadow:
+    0 12px var(--surface),
+    0 -8px 12px var(--surface);
+}
+.session .input-space {
+  max-width: 560px;
 }
 .recorder .setting {
   justify-content: center;
@@ -58,24 +68,6 @@
   height: 22px;
   font-size: 0.9rem;
   color: var(--muted);
-}
-.meter {
-  width: 62px;
-  height: 5px;
-  background: var(--line);
-  border-radius: 4px;
-  overflow: hidden;
-}
-.meter span {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  transform-origin: left;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .meter span {
-    transition: transform 110ms linear;
-  }
 }
 .player {
   width: 100%;
@@ -151,8 +143,5 @@
     padding: 16px 0;
     gap: 16px;
     min-height: calc(100dvh - 83px);
-  }
-  .recorder {
-    margin-top: 20px;
   }
 }

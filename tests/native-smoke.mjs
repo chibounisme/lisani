@@ -88,6 +88,7 @@
   await press("Start practice");
   await press("Continue without recording");
   await press("Continue");
+  await press("Ask a follow-up");
   await waitFor(() => button("Redo answer"), "typed answer was not accepted");
   window.lisaniCheck = "close";
   await waitFor(() => button("Discard and quit"), "window closed without confirming");

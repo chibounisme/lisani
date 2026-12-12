@@ -11,10 +11,30 @@ import {
   type HistoryItem,
   history,
   levels,
+  nextStep,
   questions,
   title,
 } from "./history";
 import { SavedPractice } from "./SavedPractice";
+
+function Latest({ entry }: { entry: HistoryItem }) {
+  const summary = entry.summary;
+  if (!summary) return null;
+  const { durationMs, speechMs } = summary;
+  return (
+    <section className="listening latest">
+      <span className="kicker">Latest practice · {title(entry)}</span>
+      <h2>
+        {durationMs == null
+          ? "You practiced without recording"
+          : speechMs == null
+            ? "No speech measurements saved"
+            : `Detected speech · ${format.decimal(speechMs / 1000)} s of ${format.decimal(durationMs / 1000)} s`}
+      </h2>
+      <p>{nextStep(summary)}</p>
+    </section>
+  );
+}
 
 function Compare({ items }: { items: Entry[] }) {
   const latest = items.at(-1);
@@ -46,7 +66,7 @@ function Compare({ items }: { items: Entry[] }) {
             <tr>
               <th scope="row">Words per minute</th>
               {items.map((e) => (
-                <td key={e.id}>{e.summary.wpm}</td>
+                <td key={e.id}>{e.summary.wpm != null && format.count(e.summary.wpm)}</td>
               ))}
             </tr>
           )}
@@ -54,7 +74,7 @@ function Compare({ items }: { items: Entry[] }) {
             <tr>
               <th scope="row">Internal gaps</th>
               {items.map((e) => (
-                <td key={e.id}>{e.summary.gaps}</td>
+                <td key={e.id}>{e.summary.gaps != null && format.count(e.summary.gaps)}</td>
               ))}
             </tr>
           )}
@@ -117,10 +137,7 @@ export function Progress({ browse }: { browse: () => void }) {
         <div className="empty">
           <History />
           <h2>No saved practices yet</h2>
-          <p>
-            Save a summary when you finish. After three answers to the same question you can compare
-            timing and reflections here.
-          </p>
+          <p>Save a summary when you finish to see what you tried and what to practice next.</p>
           <button type="button" className="secondary" onClick={browse}>
             Choose an exercise
           </button>
@@ -128,9 +145,10 @@ export function Progress({ browse }: { browse: () => void }) {
       )}
       {!!entries?.length && (
         <>
+          {entries[0] && <Latest entry={entries[0]} />}
           <p className="hint">
-            Saved on this device. Compare measurements after three answers to the same opening
-            question.
+            Progress compares the last three answers to the same opening question when they share a
+            measurement or reflection. Guided practice, free speaking and rehearsals stay separate.
           </p>
           {comparisons(entries.filter((entry): entry is Entry => entry.summary !== null)).map(
             (group) => (

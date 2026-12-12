@@ -1,0 +1,46 @@
+.openai-key,
+.openai-check,
+.openai-preview,
+.openai-advice {
+  display: grid;
+  gap: 12px;
+  margin-block-start: 14px;
+}
+.openai-key .actions,
+.openai-check .actions {
+  justify-content: flex-start;
+}
+.openai-remember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.openai-check {
+  border-block-start: 1px solid var(--line);
+  padding-block-start: 18px;
+  margin-block-start: 4px;
+}
+.openai-check select {
+  flex: 1 1 220px;
+}
+.openai-preview h3 {
+  font-size: 0.98rem;
+  margin-block-end: 5px;
+}
+.openai-preview [dir="auto"],
+.openai-advice .quotation {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.openai-preview .quotation {
+  max-block-size: 27vh;
+  overflow: auto;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--subtle);
+}
+.openai-advice {
+  background: var(--tint);
+  border-radius: 14px;
+  padding: 16px;
+}

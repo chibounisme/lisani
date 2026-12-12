@@ -1,0 +1,151 @@
+import type { Options } from "./desktop";
+
+type Args = Record<string, unknown>;
+type Callback = (event: unknown) => void;
+declare global {
+  interface Window {
+    features: {
+      transformCallback: (callback: Callback) => number;
+      invoke: (command: string, args: Args, model: string) => Promise<unknown>;
+    };
+  }
+}
+
+export function features(config: Options) {
+  const callbacks = new Map<number, Callback>();
+  const listeners = new Map<number, string>();
+  let next = 0;
+  let revision = 0;
+  let storage = "none";
+  let mayInsert = false;
+  Object.defineProperty(window, "isTauri", { value: true });
+  Object.defineProperty(window, "__TAURI_EVENT_PLUGIN_INTERNALS__", {
+    value: {
+      unregisterListener(_event: string, id: number) {
+        listeners.delete(id);
+        callbacks.delete(id);
+      },
+    },
+  });
+  window.addEventListener("test-command", (e) => {
+    for (const [id, event] of listeners) {
+      if (event === "menu-command")
+        callbacks.get(id)?.({ event, id, payload: (e as CustomEvent).detail });
+    }
+  });
+  window.features = {
+    transformCallback(callback) {
+      callbacks.set(++next, callback);
+      return next;
+    },
+    async invoke(command, args, model) {
+      const recordingId = Number(sessionStorage.getItem("micStarts"));
+      switch (command) {
+        case "plugin:event|listen":
+          listeners.set(Number(args.handler), String(args.event));
+          if (args.event === "menu-command") sessionStorage.setItem("menu", "ready");
+          return args.handler;
+        case "plugin:event|unlisten":
+          return;
+        case "plugin:app|set_app_theme":
+          sessionStorage.setItem("nativeTheme", String(args.theme ?? "system"));
+          return;
+        case "microphone_access":
+          return config.denied ? "denied" : recordingId ? "granted" : "prompt";
+        case "meter": {
+          const signal = sessionStorage.getItem("signal");
+          const silent = signal === "silent";
+          return {
+            recordingId,
+            level: silent ? 0 : 0.5,
+            levels: Array.from({ length: 100 }, (_, i) =>
+              silent ? 0 : Math.abs(Math.sin(i / 8) * Math.sin(i * 3)) * 0.5,
+            ),
+            energy: Array.from({ length: 100 }, (_, i) =>
+              silent ? 0 : Math.abs(Math.sin(i / 8)) * 0.16,
+            ),
+            speech: !silent,
+            clipping: signal === "clip",
+            interrupted: !!config.interrupted,
+          };
+        }
+        case "live_transcript":
+          if (args.recordingId !== recordingId) throw "Wrong recording.";
+          sessionStorage.setItem("preview", String(recordingId));
+          if (model !== "installed") throw "Download English in Settings.";
+          if (config.delayed === "live" && recordingId === 1) {
+            await new Promise<void>((resolve) =>
+              window.addEventListener("finish-preview", () => resolve(), { once: true }),
+            );
+            return { text: "Old draft", stable: "" };
+          }
+          if (sessionStorage.getItem("longDraft"))
+            return {
+              text:
+                "This is the start. " +
+                "Take a moment. ".repeat(29) +
+                sessionStorage.getItem("longDraft"),
+              stable: "This is the start.",
+            };
+          return { text: "I would wait until Thursday", stable: "I would wait" };
+        case "configure_shortcut":
+          if (config.noShortcut) return false;
+          if (args.key === "letter" && sessionStorage.getItem("delayShortcut"))
+            await new Promise<void>((resolve) =>
+              window.addEventListener("allow-shortcut", () => resolve(), { once: true }),
+            );
+          if (config.conflict && args.key === "space")
+            throw "That shortcut couldn’t be registered.";
+          sessionStorage.setItem("shortcut", String(args.key));
+          return true;
+        case "dictation_access":
+          return !!config.mac;
+        case "prepare_dictation":
+          sessionStorage.setItem("appearance", JSON.stringify(args.appearance));
+          mayInsert = !!(args.external && args.insert && config.mac);
+          return;
+        case "dismiss_indicator":
+        case "dictation_frame":
+          return;
+        case "transcribe_dictation": {
+          if (config.delayed === "dictation")
+            await new Promise<void>((resolve) =>
+              window.addEventListener("resolve-dictation", () => resolve(), { once: true }),
+            );
+          const inserted = mayInsert && !config.changed;
+          if (inserted) sessionStorage.setItem("inserted", "once");
+          return {
+            delivery: { signal: "usable", speechMs: 5700, gaps: [], pitchHz: null, ending: null },
+            segments: [{ startMs: 100, endMs: 5200, text: "Meet me on Thursday." }],
+            inserted,
+          };
+        }
+        case "openai_status":
+          return { storage, revision };
+        case "set_openai_key":
+          if (args.key !== undefined) throw "Unexpected key entry.";
+          storage = args.source === "session" ? "session" : "keychain";
+          return { storage, revision: ++revision };
+        case "forget_openai_key":
+          if (sessionStorage.getItem("refuseForget")) throw "Key is still in memory. Try again.";
+          storage = "none";
+          return { storage, revision: ++revision };
+        case "request_coaching":
+        case "check_openai_model":
+          if (!args.confirmed || args.revision !== revision || storage === "none")
+            throw "Missing consent.";
+          sessionStorage.setItem(command, "sent");
+          if (command === "request_coaching") {
+            if (args.id || !args.task || !args.text) throw "Unexpected coaching request.";
+            return {
+              quote: "I would wait due to the fact that the checkout is broken.",
+              focus: "split",
+            };
+          }
+          return;
+        default:
+          throw new Error(`No bridge contract for ${command}`);
+      }
+    },
+  };
+}

@@ -70,6 +70,8 @@ def practice(pid):
             time.sleep(16)
             inputs(1)
         press("ctrl+Return")
+        if turn == 0:
+            wait_for("Ask a follow-up").do_action(0)
     wait_for("Listen back", Atspi.Role.HEADING)
     inputs(0)
     wait_for("Play answer").do_action(0)

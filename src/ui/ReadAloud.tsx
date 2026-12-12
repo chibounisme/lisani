@@ -1,74 +1,84 @@
 import { Square, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { audio, explain } from "../desktop";
+import { prepareVoice, voiceId } from "./voices";
 
 let cancelPrompt: (() => void) | undefined;
+const missing = "No offline English voice found. You can still read the prompt.";
+const interrupted = "Voice playback stopped. The written prompt is still available.";
 
 export function stopSpeaking() {
-  cancelPrompt?.();
+  if (!cancelPrompt) return;
+  const cancel = cancelPrompt;
   cancelPrompt = undefined;
-  window.speechSynthesis?.cancel();
+  cancel();
+  window.speechSynthesis?.cancel?.();
 }
 
 export function ReadAloud({
   text,
   rate,
+  voice,
   automatic,
+  preview = false,
 }: {
   text: string;
   rate: number;
+  voice: string | null;
   automatic: boolean;
+  preview?: boolean;
 }) {
   const [playing, setPlaying] = useState(false);
   const [message, setMessage] = useState("");
 
   const read = useCallback(async () => {
-    const engine = window.speechSynthesis;
-    const voices =
-      engine?.getVoices().filter((voice) => voice.localService && /^en[-_]/i.test(voice.lang)) ??
-      [];
-    const voice = voices.find((v) => v.name === "Samantha") ?? voices[0];
-    if (!voice) {
-      setMessage("No offline English voice found. Check the voices installed on this device.");
-      return;
-    }
     stopSpeaking();
-    let cancelled = false;
-    cancelPrompt = () => {
-      cancelled = true;
+    const request = new AbortController();
+    function cancel() {
+      request.abort();
       setPlaying(false);
-    };
+    }
+    function finish(note = "") {
+      if (cancelPrompt !== cancel) return;
+      cancelPrompt = undefined;
+      setPlaying(false);
+      setMessage(note);
+    }
+    cancelPrompt = cancel;
+    setPlaying(true);
+    setMessage("");
     try {
       await audio.stop();
     } catch (error) {
-      if (!cancelled) setMessage(explain(error));
-      return;
+      return finish(explain(error));
     }
-    if (cancelled) return;
-    const line = new SpeechSynthesisUtterance(text);
-    line.voice = voice;
-    line.lang = voice.lang;
-    line.rate = rate;
-    line.onend = () => {
-      if (!cancelled) setPlaying(false);
-    };
-    line.onerror = (event) => {
-      if (cancelled) return;
-      setPlaying(false);
-      if (event.error !== "interrupted" && event.error !== "canceled")
-        setMessage("Voice playback stopped. The written prompt is still available.");
-    };
-    setMessage("");
-    setPlaying(true);
-    engine.speak(line);
-  }, [rate, text]);
+    if (request.signal.aborted) return;
+    try {
+      const engine = window.speechSynthesis;
+      const local = await prepareVoice(engine, voice, request.signal);
+      if (request.signal.aborted) return;
+      if (!local) return finish(missing);
+      const line = new SpeechSynthesisUtterance(text);
+      line.voice = local;
+      if (line.voice?.localService !== true || voiceId(line.voice) !== voiceId(local))
+        return finish(missing);
+      line.lang = local.lang;
+      line.rate = rate;
+      line.onend = () => finish();
+      line.onerror = ({ error }) =>
+        finish(error === "interrupted" || error === "canceled" ? "" : interrupted);
+      engine.speak(line);
+    } catch {
+      finish(interrupted);
+    }
+  }, [rate, text, voice]);
   useEffect(() => {
-    if (automatic) {
+    if (automatic && !preview) {
       const timer = setTimeout(read, 150);
       cancelPrompt = () => clearTimeout(timer);
     }
     return stopSpeaking;
-  }, [automatic, read]);
+  }, [automatic, preview, read]);
   return (
     <>
       <button className="quiet" type="button" onClick={playing ? stopSpeaking : read}>
@@ -80,7 +90,7 @@ export function ReadAloud({
         ) : (
           <>
             <Volume2 />
-            Read aloud
+            {preview ? "Preview voice" : "Read aloud"}
           </>
         )}
       </button>

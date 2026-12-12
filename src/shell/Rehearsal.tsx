@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { actions, navigation } from "../i18n/messages";
-import { type Exercise, rehearsal } from "../practice/exercises";
+import type { Exercise } from "../practice/exercises";
+import { rehearsal } from "../practice/personal";
 import { Dialog } from "../ui/Dialog";
 
 export function Rehearsal({

@@ -42,6 +42,7 @@ test("sending is off by default and accepting a different transcript is a separa
   await press(page, "Start practice");
   await press(page, "Start speaking");
   await press(page, "Done speaking");
+  await press(page, "Ask a follow-up");
   await press(page, "Compare with OpenAI");
   await expect(page.getByText(/0.0045/)).toBeVisible();
   await press(page, "Cancel");
@@ -66,6 +67,7 @@ test("partner tone and difficulty survive a restart and a switch to a prepared q
   await press(page, "Continue without recording");
   await page.getByRole("textbox").fill("People still can’t check out.");
   await press(page, "Continue");
+  await press(page, "Ask a follow-up");
   await expect(
     page.getByRole("heading", { name: /talk through a plan for checkout/i }),
   ).toBeVisible();

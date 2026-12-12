@@ -1,20 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
+import { mockVoices, us, voiceState } from "./voices";
 
 test("starting the mic cancels any queued prompt", async ({ page }) => {
   const time = Date.now();
   await page.clock.install({ time });
-  await page.addInitScript(() => {
-    const voice = { name: "Local voice", lang: "en-US", localService: true };
-    Object.defineProperty(window, "SpeechSynthesisUtterance", { value: class {} });
-    Object.defineProperty(window, "speechSynthesis", {
-      value: {
-        getVoices: () => [voice],
-        speak: () => sessionStorage.setItem("reading", "yes"),
-        cancel: () => sessionStorage.removeItem("reading"),
-      },
-    });
-  });
+  await mockVoices(page, [us]);
   await openDesktop(page);
   await press(page, "Settings");
   await page.getByRole("switch", { name: "Read prompts aloud automatically" }).check();
@@ -24,18 +15,25 @@ test("starting the mic cancels any queued prompt", async ({ page }) => {
   await page.keyboard.press("ControlOrMeta+Enter");
   await expect(page.getByText("Recording", { exact: true })).toBeVisible();
   await page.clock.runFor(1000);
-  expect(await page.evaluate(() => sessionStorage.getItem("reading"))).toBeNull();
+  expect(await voiceState(page, "speaking")).toBeNull();
   await page.keyboard.press("ControlOrMeta+Enter");
+  await press(page, "Ask a follow-up");
   await expect(page.getByText("Read aloud")).toBeVisible();
   await page.clock.runFor(1000);
-  expect(await page.evaluate(() => sessionStorage.getItem("reading"))).toBe("yes");
+  expect(await voiceState(page, "speaking")).toBe("true");
 });
 
 test("the microphone shortcut cannot start a recording while an answer is being discarded", async ({
   page,
 }) => {
   await openDesktop(page, { delayDiscard: true });
-  for (const name of ["Start practice", "Start speaking", "Done speaking", "Redo answer"])
+  for (const name of [
+    "Start practice",
+    "Start speaking",
+    "Done speaking",
+    "Ask a follow-up",
+    "Redo answer",
+  ])
     await press(page, name);
   await page.keyboard.press("ControlOrMeta+Enter");
   await page.evaluate(() => window.dispatchEvent(new Event("allow-discard")));
@@ -60,6 +58,7 @@ for (const delayed of ["clipping", "words"] as const) {
     const correction = "We should test the payment system again.";
     await page.getByLabel("What you said").fill(correction);
     await press(page, "Use correction");
+    await press(page, "Ask a follow-up");
     await press(page, "Use a prepared question");
     const prompt = page.getByRole("heading", { level: 1 });
     const prepared = await prompt.innerText();
@@ -78,8 +77,10 @@ test("unmounting the first player cannot stop a newer replay", async ({ page }) 
     "Start practice",
     "Start speaking",
     "Done speaking",
+    "Ask a follow-up",
     "Start speaking",
     "Done speaking",
+    "Answer",
     "Play answer",
     "Follow-up",
     "Play answer",
@@ -101,7 +102,9 @@ test("compare the same time on two takes without copying the mark", async ({ pag
   };
   await press(page, "Start practice");
   await record();
+  await press(page, "Ask a follow-up");
   await record();
+  await press(page, "Answer");
   const slider = page.getByRole("slider");
   for (let i = 0; i < 10; i++) await slider.press("ArrowRight");
   await press(page, "Mark this moment");
@@ -110,8 +113,11 @@ test("compare the same time on two takes without copying the mark", async ({ pag
   await press(page, "Mark this moment");
   await press(page, "Try again");
   await record();
+  await press(page, "Ask a follow-up");
   await record();
+  await press(page, "Take 2 · Answer");
   await expect(slider).toHaveValue("0");
+  await page.getByRole("button", { name: "See details" }).scrollIntoViewIfNeeded();
   const details = await page.getByRole("button", { name: "See details" }).boundingBox();
   const finish = await page.getByRole("button", { name: "Finish" }).boundingBox();
   if (!details || !finish) throw new Error("Missing review controls");
@@ -157,10 +163,27 @@ test("switch inputs for the open practice without replacing the saved preference
       await expect(page.getByRole("alert")).toHaveCount(0);
     }
     await press(page, "Done speaking");
+    if (turn === 0) await press(page, "Ask a follow-up");
   }
   await expect(page.getByRole("heading", { name: "Listen back" })).toBeVisible();
   await press(page, "End practice");
   await press(page, "Discard session");
   await press(page, "Settings");
   await expect(page.getByRole("combobox", { name: "Microphone" })).toHaveValue("");
+});
+
+test("an input reconnected while Settings is open becomes selectable", async ({ page }) => {
+  await openDesktop(page);
+  await press(page, "Settings");
+  const mic = page.getByRole("combobox", { name: "Microphone", exact: true });
+  await mic.selectOption("usb");
+  for (const connected of ["no", "yes"]) {
+    await page.evaluate((value) => {
+      sessionStorage.setItem("connected", value);
+      window.dispatchEvent(new Event("focus"));
+    }, connected);
+    await expect(mic.locator("option:checked")).toHaveText(
+      connected === "no" ? "Disconnected input" : "USB microphone",
+    );
+  }
 });

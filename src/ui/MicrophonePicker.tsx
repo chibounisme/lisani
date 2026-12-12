@@ -11,17 +11,25 @@ export function MicrophonePicker({ label, device, select }: Props) {
   const [inputs, devices] = useState<Microphone[]>([]);
   const [error, report] = useState("");
   useEffect(() => {
-    let current = true;
-    audio
-      .inputs()
-      .then((list) => {
-        if (current) devices(list);
-      })
-      .catch((e) => {
-        if (current) report(explain(e));
-      });
+    let request = 0;
+    async function refresh() {
+      const current = ++request;
+      try {
+        const list = await audio.inputs();
+        if (request !== current) return;
+        devices(list);
+        report("");
+      } catch (e) {
+        if (request === current) report(explain(e));
+      }
+    }
+    void refresh();
+    window.addEventListener("focus", refresh);
+    navigator.mediaDevices?.addEventListener("devicechange", refresh);
     return () => {
-      current = false;
+      request++;
+      window.removeEventListener("focus", refresh);
+      navigator.mediaDevices?.removeEventListener("devicechange", refresh);
     };
   }, []);
   return (

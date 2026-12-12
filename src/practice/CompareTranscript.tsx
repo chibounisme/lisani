@@ -1,34 +1,40 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
-import { audio, explain, type Take } from "../desktop";
+import { audio, type Take } from "../desktop";
 import { format } from "../i18n/format";
 import { actions } from "../i18n/messages";
+import { failure, keyStatus, type Status } from "../openai/client";
 import { Dialog } from "../ui/Dialog";
 import { Player } from "../ui/Player";
 import { stopSpeaking } from "../ui/ReadAloud";
 
-export function CompareTranscript({
-  take,
-  original,
-  accept,
-}: {
+type Props = {
   take: Take;
   original: string;
   accept: (text: string) => void;
-}) {
+};
+
+export function CompareTranscript(props: Props) {
+  return <Compare key={props.take.id} {...props} />;
+}
+
+function Compare({ take, original, accept }: Props) {
   const [open, show] = useState(false);
   const [pending, wait] = useState(false);
   const [error, report] = useState("");
   const [alternative, setAlternative] = useState("");
+  const [status, setStatus] = useState<Status>();
+  const helper = status?.storage === "none";
   const cost = format.dollars((take.durationMs * 0.0045) / 60000);
   const tooLong = take.durationMs > Math.floor((25_000_000 - 44) / 32);
   function close() {
     show(false);
     setAlternative("");
+    setStatus(undefined);
     report("");
   }
   async function send() {
-    if (pending || tooLong) return;
+    if (pending || tooLong || !status) return;
     wait(true);
     report("");
     try {
@@ -37,10 +43,11 @@ export function CompareTranscript({
         id: take.id,
         durationMs: take.durationMs,
         confirmed: true,
+        ...(helper ? {} : { revision: status.revision }),
       });
       setAlternative(next);
     } catch (e) {
-      report(explain(e));
+      report(failure(e));
     } finally {
       wait(false);
     }
@@ -50,18 +57,25 @@ export function CompareTranscript({
       <button
         type="button"
         className="link"
+        disabled={pending}
         onClick={async () => {
           stopSpeaking();
+          report("");
+          wait(true);
           try {
             await audio.stop();
+            setStatus(await keyStatus());
+            show(true);
           } catch (error) {
-            report(explain(error));
+            report(failure(error));
+          } finally {
+            wait(false);
           }
-          show(true);
         }}
       >
         Compare with OpenAI
       </button>
+      {!open && error && <p role="alert">{error}</p>}
       {open && (
         <Dialog
           title={alternative ? "Compare transcripts" : "Send this answer to OpenAI?"}
@@ -107,9 +121,15 @@ export function CompareTranscript({
           ) : (
             <>
               <p>
-                Only this {format.duration(take.durationMs)} recording will go to OpenAI through
-                your local helper. Your notes, prompts and other takes stay here.
+                Only this {format.duration(take.durationMs)} recording will go to OpenAI
+                {helper ? " through your local transcription helper" : " using your active API key"}
+                . Your notes, prompts and other takes stay here.
               </p>
+              {helper && (
+                <p className="hint">
+                  Start the helper on this device or add your API key in Settings first.
+                </p>
+              )}
               <Player take={take} />
               {tooLong ? (
                 <p role="alert">Choose a recording under 25 MB.</p>

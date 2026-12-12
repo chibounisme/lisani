@@ -43,6 +43,8 @@ test("practice and settings stay readable with a keyboard and no network", async
   await expect(page.getByText("Recording", { exact: true })).toBeVisible();
   await checkScreen(page, "Recording");
   await page.keyboard.press("ControlOrMeta+Enter");
+  await checkScreen(page, "First review");
+  await press(page, "Ask a follow-up");
   await checkScreen(page, "Follow-up");
   await press(page, "Start speaking");
   await press(page, "Done speaking");
@@ -63,6 +65,7 @@ test("each new step starts at its title, even after scrolling a long review", as
     "Start practice",
     "Start speaking",
     "Done speaking",
+    "Ask a follow-up",
     "Start speaking",
     "Done speaking",
     "See details",

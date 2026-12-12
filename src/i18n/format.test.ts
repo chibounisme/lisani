@@ -13,8 +13,11 @@ it("uses local digits without changing playback time", () => {
 });
 
 it("numbers the same takes in review and when saving", () => {
-  expect(takeLabel(0, false)).toBe("Answer");
-  expect(takeLabel(1, false)).toBe("Follow-up");
-  expect(takeLabel(2, true)).toMatch(/ · Answer$/);
-  expect(takeLabel(3, true)).toMatch(/ · Follow-up$/);
+  const pair = [{}, { followUp: true }];
+  expect(takeLabel(0, pair)).toBe("Answer");
+  expect(takeLabel(1, pair)).toBe("Follow-up");
+  expect(takeLabel(2, [...pair, ...pair])).toBe("Take 2 · Answer");
+  expect(takeLabel(3, [...pair, ...pair])).toBe("Take 2 · Follow-up");
+  expect(takeLabel(1, [{}, ...pair])).toBe("Take 2 · Answer");
+  expect(takeLabel(2, [{}, ...pair])).toBe("Take 2 · Follow-up");
 });

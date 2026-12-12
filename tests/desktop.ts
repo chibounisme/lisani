@@ -1,11 +1,16 @@
 import type { Page } from "@playwright/test";
+import { features } from "./features";
 
 export function press(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true }).click();
 }
 
-type Options = {
+export type Options = {
   mac?: boolean;
+  firstRun?: boolean;
+  changed?: boolean;
+  conflict?: boolean;
+  noShortcut?: boolean;
   model?: "installed" | "missing" | "damaged";
   denied?: boolean;
   deviceBusy?: boolean;
@@ -13,7 +18,7 @@ type Options = {
   delayStop?: boolean;
   shorterRetry?: boolean;
   outputLost?: boolean;
-  delayed?: "clipping" | "words";
+  delayed?: "clipping" | "words" | "live" | "opening" | "dictation";
   interrupted?: boolean;
   saveError?: boolean;
   damagedEntry?: boolean;
@@ -23,7 +28,9 @@ type Options = {
 // Simulate only the desktop bridge. This code is never imported by the app.
 export async function openDesktop(page: Page, options: Options = {}) {
   const settings = { mac: process.platform === "darwin", ...options };
+  await page.addInitScript(features, settings);
   await page.addInitScript((config) => {
+    if (!config.firstRun) localStorage.setItem("lisani.setup.v1", "done");
     if (config.mac) Object.defineProperty(window, "__LISANI_MAC__", { value: true });
     let model = config.model ?? "installed";
     let cancel: (() => void) | undefined;
@@ -42,7 +49,9 @@ export async function openDesktop(page: Page, options: Options = {}) {
     let playhead = 500;
     Object.defineProperty(window, "__TAURI_INTERNALS__", {
       value: {
-        transformCallback: () => 1,
+        metadata: { currentWebview: { label: "main" }, currentWindow: { label: "main" } },
+        transformCallback: (callback: (event: unknown) => void) =>
+          window.features.transformCallback(callback),
         async invoke(command: string, args: Record<string, unknown>) {
           switch (command) {
             case "request_transcript":
@@ -98,8 +107,16 @@ export async function openDesktop(page: Page, options: Options = {}) {
               entries.clear();
               return;
             case "model_status":
+              if (sessionStorage.getItem("holdLookup")) {
+                sessionStorage.setItem("holdLookup", "pending");
+                await new Promise<void>((resolve) =>
+                  window.addEventListener("allow-lookup", () => resolve(), { once: true }),
+                );
+              }
               return model;
             case "download_model":
+              if (sessionStorage.getItem("modelOffline"))
+                throw "Couldn’t download the model from Hugging Face. Check your connection and retry.";
               await new Promise<void>((resolve, reject) => {
                 const timeout = setTimeout(resolve, 650);
                 cancel = () => {
@@ -117,6 +134,7 @@ export async function openDesktop(page: Page, options: Options = {}) {
               model = "missing";
               return;
             case "begin_session":
+              sessionStorage.setItem("studio", "busy");
               return;
             case "start_recording":
               if (config.denied) throw "Allow microphone access in System Settings.";
@@ -128,10 +146,14 @@ export async function openDesktop(page: Page, options: Options = {}) {
                 "micStarts",
                 String(Number(sessionStorage.getItem("micStarts")) + 1),
               );
-              return;
-            case "meter":
-              return { level: 0, interrupted: !!config.interrupted };
+              if (config.delayed === "opening")
+                await new Promise<void>((resolve) =>
+                  window.addEventListener("allow-opening", () => resolve(), { once: true }),
+                );
+              return args.deviceId === "usb" ? "USB microphone" : "Built-in microphone";
             case "finish_recording":
+              sessionStorage.setItem("finished", "true");
+              if (sessionStorage.getItem("justOpened")) throw "No usable audio yet.";
               if (!recording) throw new Error("Nothing to finish");
               recording = false;
               return {
@@ -166,7 +188,12 @@ export async function openDesktop(page: Page, options: Options = {}) {
               }
               if (!args.owner || playing?.owner === args.owner) playing = undefined;
               return;
+            case "cancel_recording":
             case "discard_clip":
+              if (command === "cancel_recording") {
+                if (!recording) throw "Nothing to cancel.";
+                recording = false;
+              }
               if (config.delayDiscard)
                 await new Promise<void>((resolve) =>
                   window.addEventListener("allow-discard", () => resolve(), { once: true }),
@@ -174,12 +201,15 @@ export async function openDesktop(page: Page, options: Options = {}) {
               if (playing?.id === args.id) playing = undefined;
               return;
             case "clear_session":
+              sessionStorage.setItem("studio", args.quit ? "quit" : "idle");
               recording = false;
               playing = undefined;
               return;
             case "microphones":
+              if (sessionStorage.getItem("connected") === "no") return [];
               return [{ id: "usb", name: "USB microphone" }];
             case "delivery":
+              if (sessionStorage.getItem("noSpeech")) return { signal: "noSpeech" };
               if (config.delayed === "clipping") {
                 await new Promise<void>((resolve) =>
                   window.addEventListener("finish-analysis", () => resolve(), { once: true }),
@@ -193,13 +223,14 @@ export async function openDesktop(page: Page, options: Options = {}) {
                 pitchHz: [100, 180],
                 ending: { startMs: 14500, endMs: 15500, differenceDb: -4 },
               };
-            case "transcribe":
+            case "transcribe": {
+              const installed = model === "installed";
               if (config.delayed === "words") {
                 await new Promise<void>((resolve) =>
                   window.addEventListener("finish-analysis", () => resolve(), { once: true }),
                 );
               }
-              if (model !== "installed") throw "Download English in Settings.";
+              if (!installed) throw "Download English in Settings.";
               return [
                 {
                   startMs: 0,
@@ -207,8 +238,9 @@ export async function openDesktop(page: Page, options: Options = {}) {
                   text: "I would wait due to the fact that the checkout is broken.",
                 },
               ];
+            }
             default:
-              throw new Error(`No bridge contract for ${command}`);
+              return window.features.invoke(command, args, model);
           }
         },
       },

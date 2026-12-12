@@ -9,7 +9,7 @@ export function afterRepair(text: string) {
   return parts.at(-1)?.trim() ?? "";
 }
 
-type LanguageNote = { evidence: string; suggestion: string; focus: string };
+export type LanguageNote = { evidence: string; suggestion: string; focus: string };
 
 const edits = [
   [

@@ -19,9 +19,10 @@ export function Transcript({
   function save(text: string, source: "provider" | "speaker") {
     change({
       text: text.trim(),
-      pending: false,
+      pending: answer.pending && !answer.delivery,
       source,
       segments: [],
+      missingModelAt: undefined,
       message: answer.delivery ? undefined : answer.message,
     });
     setDraft(null);

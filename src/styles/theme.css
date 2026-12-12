@@ -94,6 +94,9 @@ button:disabled {
 button:active:not(:disabled) {
   opacity: 0.8;
 }
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
 :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;

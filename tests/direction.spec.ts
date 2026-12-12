@@ -25,9 +25,10 @@ test("the speaker can write, correct and save mixed-direction answers in an Engl
   await press(page, "Edit transcript");
   await expect(page.getByRole("textbox")).toHaveCSS("direction", "rtl");
   await press(page, "Use correction");
+  await press(page, "Ask a follow-up");
   await press(page, "Continue without recording");
   await press(page, "Continue");
-  await press(page, "See details");
+  await press(page, "Answer");
   await expect(page.getByText(answer, { exact: true })).toHaveCSS("direction", "rtl");
   await expect(page.getByText("Wording and grammar")).toHaveCount(0);
   await press(page, "Finish");

@@ -1,58 +1,32 @@
-import { Mic, Square } from "lucide-react";
+import { Mic, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { audio, explain, type Take } from "../desktop";
 import { mac, recordKeys } from "../platform";
+import { LiveInput } from "./LiveInput";
 import { MicrophonePicker } from "./MicrophonePicker";
 import { stopSpeaking } from "./ReadAloud";
 
 type Phase = "ready" | "opening" | "recording" | "stopping";
 
-function Level({ onInterrupted }: { onInterrupted: () => void }) {
-  const [level, setLevel] = useState(0);
-  useEffect(() => {
-    let active = true;
-    let timer: ReturnType<typeof setTimeout>;
-    async function poll() {
-      try {
-        const state = await audio.meter();
-        if (!active) return;
-        if (state.interrupted) {
-          onInterrupted();
-          return;
-        }
-        setLevel(Math.min(1, Math.sqrt(state.level * 2.5)));
-        timer = setTimeout(poll, 90);
-      } catch {
-        if (active) onInterrupted();
-      }
-    }
-    void poll();
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [onInterrupted]);
-  return (
-    <span aria-hidden="true" className="meter">
-      <span style={{ transform: `scaleX(${level})` }} />
-    </span>
-  );
-}
-
 export function Recorder({
+  english = true,
+  showPicker = true,
   device,
   selectDevice,
-  interrupted,
+  checkInput,
   onTake,
   onActive,
 }: {
+  english?: boolean;
+  showPicker?: boolean;
   device: string | null;
   selectDevice: (device: string | null) => void;
-  interrupted: boolean;
+  checkInput: boolean;
   onTake: (take: Take) => void;
   onActive: (isActive: boolean) => void;
 }) {
   const [phase, setPhase] = useState<Phase>("ready");
+  const [input, setInput] = useState("");
   const [error, setError] = useState("");
   const busy = useRef(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -78,20 +52,22 @@ export function Recorder({
   }, []);
   const active = phase === "recording";
   const locked = phase === "opening" || phase === "stopping";
-  const toggle = async () => {
+  const toggle = async (discard = false) => {
     if (busy.current || locked) return;
     busy.current = true;
     try {
       if (active) {
         setPhase("stopping");
-        const take = await audio.finish();
+        if (discard) await audio.cancel();
+        else onTake(await audio.finish());
+        setPhase("ready");
         onActive(false);
-        onTake(take);
+        setError("");
       } else {
         onActive(true);
         stopSpeaking();
         setPhase("opening");
-        await audio.start(device);
+        setInput(await audio.start(device));
         setPhase("recording");
       }
     } catch (error) {
@@ -104,49 +80,71 @@ export function Recorder({
   };
   return (
     <div className="recorder">
-      {(error || interrupted) && (
-        <div inert={active || locked}>
-          {error && <p role="alert">{error}</p>}
-          <MicrophonePicker
-            label="Microphone for this practice"
-            device={device}
-            select={selectDevice}
-          />
-        </div>
-      )}
-      <div className="mic-status">
-        <span role="status">
-          {active
-            ? "Recording"
-            : phase === "opening"
-              ? "Connecting microphone…"
-              : phase === "stopping"
-                ? "Finishing…"
-                : "Microphone off"}
-        </span>
-        {active && <Level onInterrupted={toggle} />}
-      </div>
-      <button
-        type="button"
-        className={active ? "primary recording" : "primary"}
-        ref={button}
-        title={recordKeys}
-        aria-keyshortcuts={mac ? "Meta+Enter" : "Control+Enter"}
-        aria-disabled={locked}
-        onClick={toggle}
-      >
-        {active ? (
-          <>
-            <Square size={14} fill="currentColor" />
-            Done speaking
-          </>
-        ) : (
-          <>
-            <Mic />
-            Start speaking
-          </>
+      <div className="input-space">
+        {!active && (error || checkInput) && (
+          <div inert={active || locked}>
+            {error && <p role="alert">{error}</p>}
+            {showPicker && (
+              <MicrophonePicker
+                label="Microphone for this practice"
+                device={device}
+                select={selectDevice}
+              />
+            )}
+          </div>
         )}
-      </button>
+        {active && <LiveInput english={english} onInterrupted={() => void toggle()} />}
+      </div>
+      <div className="mic-status">
+        <span role="status" data-live={active}>
+          {active ? (
+            <>
+              <span>Recording</span>
+              {input && <bdi title={input}>{input}</bdi>}
+            </>
+          ) : phase === "opening" ? (
+            "Connecting microphone…"
+          ) : phase === "stopping" ? (
+            "Finishing…"
+          ) : (
+            "Microphone off"
+          )}
+        </span>
+      </div>
+      <div className="record-controls">
+        <button
+          type="button"
+          className={active ? "primary recording" : "primary"}
+          ref={button}
+          title={recordKeys}
+          aria-keyshortcuts={mac ? "Meta+Enter" : "Control+Enter"}
+          aria-disabled={locked}
+          onClick={() => void toggle()}
+        >
+          {active ? (
+            <>
+              <Square size={14} fill="currentColor" />
+              Done speaking
+            </>
+          ) : (
+            <>
+              <Mic />
+              Start speaking
+            </>
+          )}
+        </button>
+        {active && (
+          <button
+            className="icon"
+            type="button"
+            aria-label="Cancel recording"
+            title="Cancel recording"
+            onClick={() => void toggle(true)}
+          >
+            <X />
+          </button>
+        )}
+      </div>
     </div>
   );
 }

@@ -5,11 +5,21 @@ import { takeLabel } from "../i18n/messages";
 import type { Exercise } from "../practice/exercises";
 import type { Answer } from "../practice/useAnswers";
 import { StepTitle } from "../ui/StepTitle";
-import { areas, buildSave, history, type Keep, levels, questions, type Ratings } from "./history";
+import {
+  areas,
+  buildSave,
+  history,
+  type Keep,
+  levels,
+  questions,
+  type Ratings,
+  signalNotes,
+} from "./history";
 
 type Props = {
   answers: Answer[];
-  exercise: Exercise;
+  exercise: Pick<Exercise, "id" | "realWorld">;
+  turns?: { label: string; id: string; pending: boolean }[];
   initial: number;
   summaryByDefault: boolean;
   goBack: () => void;
@@ -20,6 +30,7 @@ type Props = {
 export function Finish({
   answers,
   exercise,
+  turns,
   initial,
   summaryByDefault,
   goBack,
@@ -40,6 +51,8 @@ export function Finish({
   const lock = useRef(false);
   const answer = answers[index];
   if (!answer) return null;
+  const turn = turns?.[index];
+  const pending = answer.pending || turn?.pending;
   async function finish(selected: Answer) {
     if (lock.current) return;
     lock.current = true;
@@ -47,7 +60,9 @@ export function Finish({
     onBusy(true);
     try {
       if (save && !saved) {
-        await history.save(buildSave(exercise.id, index % 2 === 1, selected, ratings, keep));
+        await history.save(
+          buildSave(turn?.id ?? exercise.id, !!selected.followUp, selected, ratings, keep),
+        );
         setSaved(true);
       }
       await close();
@@ -81,7 +96,7 @@ export function Finish({
                 Take to keep
                 <select value={index} onChange={(e) => select(Number(e.target.value))}>
                   {answers.map((a, i) => {
-                    const label = takeLabel(i, answers.length > 2);
+                    const label = turns?.[i]?.label ?? takeLabel(i, answers);
                     return (
                       <option value={i} key={a.take?.id ?? label}>
                         {label}
@@ -94,6 +109,12 @@ export function Finish({
                 The summary includes the exercise, date, available measurements and any answers
                 below. Other takes are discarded.
               </p>
+              {pending && <p role="status">Finishing the analysis before saving…</p>}
+              {answer.signal && answer.signal !== "usable" && (
+                <p role="status">
+                  {signalNotes[answer.signal]} The summary will include this reason.
+                </p>
+              )}
               {answer.take && (
                 <label className="check">
                   <input
@@ -160,7 +181,12 @@ export function Finish({
             Back to review
           </button>
         )}
-        <button type="button" className="primary" disabled={busy} onClick={() => finish(answer)}>
+        <button
+          type="button"
+          className="primary"
+          disabled={busy || (save && pending)}
+          onClick={() => finish(answer)}
+        >
           <Check />
           {saved ? "Close" : save ? "Save and finish" : "Finish without saving"}
         </button>

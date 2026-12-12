@@ -6,8 +6,10 @@ async function practice(page: Page) {
     "Start practice",
     "Start speaking",
     "Done speaking",
+    "Ask a follow-up",
     "Start speaking",
     "Done speaking",
+    "Answer",
     "Mark this moment",
     "Finish",
   ])
@@ -24,12 +26,62 @@ test("the speaker can discard a session or save only a summary", async ({ page }
   await practice(page);
   await press(page, "Save and finish");
   await press(page, "Progress");
+  await expect(
+    page.getByRole("heading", { name: "Detected speech · 13.2 s of 17.0 s" }),
+  ).toBeVisible();
+  await expect(page.getByText(/In your next meeting, give your recommendation/)).toBeVisible();
+  await expect(page.getByText(/Last three answers/)).toHaveCount(0);
   await page.getByRole("button", { name: /Make the call/ }).click();
   await expect(page.getByText("Only the summary was saved.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Play answer" })).toHaveCount(0);
   await press(page, "Delete");
   await press(page, "Delete practice");
   await expect(page.getByText("No saved practices yet")).toBeVisible();
+});
+
+test("a delayed clipping result survives a summary without keeping the recording", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 760, height: 580 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await openDesktop(page, { delayed: "clipping" });
+  await press(page, "Settings");
+  await page.getByRole("switch", { name: "Larger text" }).check();
+  for (const name of ["Today", "Start practice", "Start speaking", "Done speaking", "Finish"])
+    await press(page, name);
+  await expect(page.getByRole("button", { name: "Save and finish" })).toBeDisabled();
+  await page.evaluate(() => window.dispatchEvent(new Event("finish-analysis")));
+  await expect(page.getByRole("status")).toContainText("reached the microphone limit");
+  await press(page, "Save and finish");
+  await press(page, "Progress");
+  await expect(page.getByText("No speech measurements saved")).toBeVisible();
+  await expect(page.getByText(/Try lowering the input level/)).toBeInViewport();
+  await page.getByRole("button", { name: /Make the call/ }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText(/reached the microphone limit/)).toBeVisible();
+  await expect(dialog.getByText("Only the summary was saved.")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Play answer" })).toHaveCount(0);
+});
+
+test("three matching openings show the measures they share without a transcript", async ({
+  page,
+}) => {
+  await openDesktop(page, { model: "missing" });
+  for (let i = 0; i < 3; i++) {
+    for (const name of [
+      "Start practice",
+      "Start speaking",
+      "Done speaking",
+      "Finish",
+      "Save and finish",
+    ])
+      await press(page, name);
+  }
+  await press(page, "Progress");
+  await page.getByText("Make the call · Last three answers").click();
+  const comparison = page.getByRole("table");
+  await expect(comparison.getByText("Internal gaps")).toBeVisible();
+  await expect(comparison.getByText("Words per minute")).toHaveCount(0);
 });
 
 test("saving a recording and a note requires explicit choices", async ({ page }) => {
@@ -74,11 +126,12 @@ test("a disconnected device leaves the interrupted take available without coachi
   await press(page, "Start practice");
   await press(page, "Start speaking");
   await expect(page.getByText(/Some audio is missing/)).toBeVisible();
+  await press(page, "Ask a follow-up");
   await expect(page.getByRole("combobox", { name: "Microphone for this practice" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
   await press(page, "Continue without recording");
   await press(page, "Continue");
-  await press(page, "See details");
+  await press(page, "Answer");
   await expect(page.getByText("Pitch range")).toHaveCount(0);
   await expect(page.getByText("Internal gaps")).toHaveCount(0);
 });
@@ -100,8 +153,6 @@ test("a saved recording keeps its interruption warning", async ({ page }) => {
   await openDesktop(page, { interrupted: true });
   await press(page, "Start practice");
   await press(page, "Start speaking");
-  await press(page, "Continue without recording");
-  await press(page, "Continue");
   await press(page, "Finish");
   await page.getByLabel(/Keep this recording/).check();
   await press(page, "Save and finish");

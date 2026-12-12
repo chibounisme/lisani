@@ -24,6 +24,7 @@ test("editing an answer changes the question and removes outdated suggestions", 
   await press("Start practice");
   await press("Start speaking");
   await press("Done speaking");
+  await press("Ask a follow-up");
   await expect(page.getByRole("heading", { name: /checkout before deciding/ })).toBeVisible();
   await press("Misheard me");
   await page
@@ -34,6 +35,7 @@ test("editing an answer changes the question and removes outdated suggestions", 
   await press("Start speaking");
   await press("Done speaking");
   await expect(page.getByRole("heading", { name: "Listen back" })).toBeVisible();
+  await press("Answer");
   await press("See details");
   await expect(
     page.getByText("We should check whether the tests pass before we release.", { exact: true }),
@@ -65,6 +67,7 @@ test("permission denial leaves a route to an answer without a microphone", async
   await press("Continue without recording");
   await page.getByRole("textbox").fill("I would wait for test results.");
   await press("Continue");
+  await press("Ask a follow-up");
   await expect(page.getByRole("heading", { name: /test covers/ })).toBeVisible();
 });
 
@@ -74,6 +77,7 @@ test("Escape asks before discarding and a second press returns to review", async
     "Start practice",
     "Start speaking",
     "Done speaking",
+    "Ask a follow-up",
     "Start speaking",
     "Done speaking",
   ])

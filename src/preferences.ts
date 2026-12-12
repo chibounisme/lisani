@@ -1,10 +1,16 @@
 export type Preferences = {
+  shortcut: "off" | "space" | "letter";
+  hold: boolean;
+  insert: boolean;
+  reviewDictation: boolean;
   theme: "system" | "light" | "dark";
   device: string | null;
   adaptive: boolean;
   english: boolean;
+  captions: boolean;
   provider: boolean;
   narration: boolean;
+  voice: string | null;
   rate: number;
   friendly: boolean;
   challenge: boolean;
@@ -13,12 +19,18 @@ export type Preferences = {
 };
 
 export const defaults: Preferences = {
+  shortcut: "off",
+  hold: false,
+  insert: false,
+  reviewDictation: false,
   theme: "system",
   device: null,
   adaptive: true,
   english: true,
+  captions: true,
   provider: false,
   narration: false,
+  voice: null,
   rate: 1,
   friendly: false,
   challenge: false,
@@ -33,8 +45,12 @@ export function preferences(): Preferences {
     const settings = JSON.parse(localStorage.getItem(key) ?? "{}");
     const value = { ...defaults };
     for (const name of [
+      "hold",
+      "insert",
+      "reviewDictation",
       "adaptive",
       "english",
+      "captions",
       "provider",
       "narration",
       "friendly",
@@ -44,8 +60,11 @@ export function preferences(): Preferences {
     ] as const) {
       if (typeof settings[name] === "boolean") value[name] = settings[name];
     }
+    if (settings.shortcut === "space" || settings.shortcut === "letter")
+      value.shortcut = settings.shortcut;
     if (settings.theme === "light" || settings.theme === "dark") value.theme = settings.theme;
     if (typeof settings.device === "string") value.device = settings.device;
+    if (typeof settings.voice === "string" && settings.voice) value.voice = settings.voice;
     if ([0.8, 1, 1.2].includes(settings.rate)) value.rate = settings.rate;
     return value;
   } catch {

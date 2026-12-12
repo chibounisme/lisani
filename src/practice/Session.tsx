@@ -9,7 +9,7 @@ import { ReadAloud, stopSpeaking } from "../ui/ReadAloud";
 import { Recorder } from "../ui/Recorder";
 import { StepTitle } from "../ui/StepTitle";
 import type { Exercise } from "./exercises";
-import { questionFor } from "./followUp";
+import { type Question, questionFor } from "./followUp";
 import { PracticeBar } from "./PracticeBar";
 import { Review } from "./Review";
 import { Transcript } from "./Transcript";
@@ -21,23 +21,26 @@ type Step = "answer" | "follow" | "review" | "finish";
 type SessionProps = { exercise: Exercise; onExit: () => void; settings: Preferences };
 
 export function Session({ exercise, onExit, settings }: SessionProps) {
-  const { answers, add, change, undo } = useAnswers(settings.english);
+  const { answers, add, change, undo, checkInput } = useAnswers(settings.english);
   const [step, setStep] = useState<Step>("answer");
-  const [active, setActive] = useState(false);
+  const [reply, setReply] = useState<{ question: Question; mode: "record" | "type" }>();
   const [device, setDevice] = useState(settings.device);
   const [prepared, prepare] = useState(!settings.adaptive || !settings.english);
   const [selection, select] = useState(0);
-  const [typing, setTyping] = useState(false);
-  const [redoing, setRedoing] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [tip, showTip] = useState(false);
   const [error, setError] = useState("");
   const previous = answers.at(-1);
   const first = step === "answer";
+  const privatePrompt = first && exercise.id === "personal";
   const adaptive = !prepared && !first;
-  const waiting = Boolean(adaptive && previous?.pending);
-  const question = first
-    ? { text: exercise.prompt }
-    : questionFor(exercise, adaptive ? (previous?.text ?? "") : "", settings);
+  const active = !!reply || busy;
+  const waiting = Boolean(!reply && adaptive && previous?.pending && !previous.source);
+  const question =
+    reply?.question ??
+    (first
+      ? { text: exercise.prompt }
+      : questionFor(exercise, adaptive ? (previous?.text ?? "") : "", settings));
 
   async function close(quit = false) {
     await audio.clear(quit);
@@ -45,33 +48,29 @@ export function Session({ exercise, onExit, settings }: SessionProps) {
   }
   function complete(take: Take | null, text?: string) {
     setError("");
-    add(take, text);
-    setTyping(false);
+    add(take, text, !first);
+    setReply(undefined);
     showTip(false);
-    if (first) {
-      setStep("follow");
-    } else {
-      select(answers.length - 1);
-      setStep("review");
-    }
+    select(answers.length);
+    setStep("review");
   }
   async function redo() {
     stopSpeaking();
-    setRedoing(true);
+    setBusy(true);
     try {
       await undo();
       setStep("answer");
     } catch (error) {
       setError(explain(error));
     } finally {
-      setRedoing(false);
+      setBusy(false);
     }
   }
   return (
     <div className="session" key={step}>
       <PracticeBar
         title={exercise.title}
-        busy={active || redoing}
+        busy={active}
         hasAnswers={answers.length > 0}
         close={close}
       />
@@ -95,12 +94,13 @@ export function Session({ exercise, onExit, settings }: SessionProps) {
             {waiting ? "Listening back to your answer…" : question.text}
           </StepTitle>
           {!waiting && (
-            <div className="chips prompt-tools" inert={active || redoing}>
+            <div className="chips prompt-tools" inert={active}>
               <ReadAloud
                 key={question.text}
                 text={question.text}
-                automatic={settings.narration && !redoing}
+                automatic={settings.narration && !busy && !privatePrompt}
                 rate={settings.rate}
+                voice={settings.voice}
               />
               {first && (
                 <button
@@ -120,7 +120,7 @@ export function Session({ exercise, onExit, settings }: SessionProps) {
             </p>
           )}
           {!first && previous && (
-            <section className="previous" inert={active || redoing}>
+            <section className="previous" inert={active}>
               {previous.take && <Player take={previous.take} />}
               {previous.message && <p role="status">{previous.message}</p>}
               {!waiting && question.evidence && (
@@ -150,21 +150,25 @@ export function Session({ exercise, onExit, settings }: SessionProps) {
               </div>
             </section>
           )}
-          {!waiting && !redoing && (
+          {!waiting && !busy && (
             <Recorder
+              english={settings.english && settings.captions}
               device={device}
               selectDevice={setDevice}
-              interrupted={previous?.take?.interrupted === true}
-              onActive={setActive}
+              checkInput={checkInput}
+              onActive={(started) => setReply(started ? { question, mode: "record" } : undefined)}
               onTake={complete}
             />
           )}
           {!waiting && (
             <button
               type="button"
-              inert={active || redoing}
+              inert={active}
               className="quiet"
-              onClick={() => setTyping(true)}
+              onClick={() => {
+                stopSpeaking();
+                setReply({ question, mode: "type" });
+              }}
             >
               <Pencil />
               Continue without recording
@@ -181,6 +185,7 @@ export function Session({ exercise, onExit, settings }: SessionProps) {
           change={(patch) => change(selection, patch)}
           english={settings.english}
           provider={settings.provider}
+          onFollow={() => setStep("follow")}
           onRetry={() => {
             prepare(!settings.adaptive || !settings.english);
             setStep("answer");
@@ -194,13 +199,13 @@ export function Session({ exercise, onExit, settings }: SessionProps) {
           initial={selection}
           exercise={exercise}
           summaryByDefault={settings.history}
-          onBusy={setActive}
+          onBusy={setBusy}
           goBack={() => setStep("review")}
           close={close}
         />
       )}
-      {typing && (
-        <TypedAnswer close={() => setTyping(false)} submit={(text) => complete(null, text)} />
+      {reply?.mode === "type" && (
+        <TypedAnswer close={() => setReply(undefined)} submit={(text) => complete(null, text)} />
       )}
     </div>
   );

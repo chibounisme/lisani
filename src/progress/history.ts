@@ -1,8 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Take } from "../desktop";
+import { drillTitle, nextSteps } from "../drills/modes";
 import { exercises } from "../practice/exercises";
 import { wordsPerMinute } from "../practice/feedback";
-import type { Answer } from "../practice/useAnswers";
+import { free } from "../practice/personal";
+import { type Answer, quality } from "../practice/useAnswers";
 
 export const questions = {
   ease: "I felt comfortable speaking.",
@@ -18,6 +20,13 @@ export const areas = Object.keys(questions) as Area[];
 export const levels = ["Not yet", "Partly", "Yes"];
 export type Keep = { audio?: boolean; text?: boolean; note?: string };
 
+export const signalNotes = {
+  ...quality,
+  interrupted:
+    "The recording was interrupted. Check the microphone connection before trying again.",
+  unavailable: "Lisani couldn’t measure this recording. Try a new take.",
+};
+
 export function buildSave(
   exercise: string,
   followUp: boolean,
@@ -25,13 +34,14 @@ export function buildSave(
   ratings: Ratings,
   keep: Keep,
 ) {
-  const { take, delivery, text, bookmark } = answer;
+  const { take, delivery, text, bookmark, signal } = answer;
   const audioId = keep.audio && take ? take.id : null;
   return {
     summary: {
       exercise,
       followUp,
       ...ratings,
+      ...(take && signal && signal !== "usable" ? { signal } : {}),
       durationMs: take?.durationMs ?? null,
       speechMs: delivery?.speechMs ?? null,
       gaps: delivery?.gaps.length ?? null,
@@ -64,13 +74,28 @@ export const history = {
 
 export function title(entry: HistoryItem) {
   if (!entry.summary) return "Unreadable summary";
-  return exercises.find((e) => e.id === entry.summary?.exercise)?.title ?? "Your rehearsal";
+  const { exercise } = entry.summary;
+  if (exercise === free.id) return free.title;
+  return (
+    drillTitle(exercise) ?? exercises.find((e) => e.id === exercise)?.title ?? "Your rehearsal"
+  );
 }
+
+export function nextStep({ exercise, signal }: Entry["summary"]) {
+  if (signal) return signalNotes[signal];
+  if (drillTitle(exercise)) {
+    for (const [mode, step] of Object.entries(nextSteps)) {
+      if (exercise.endsWith(`-${mode}`)) return step;
+    }
+  }
+  return exercises.find((e) => e.id === exercise)?.realWorld ?? free.cue;
+}
+
 export function comparisons(entries: Entry[]) {
   const groups = new Map<string, Entry[]>();
   for (const entry of entries) {
     const { exercise, followUp } = entry.summary;
-    if (followUp || exercise === "personal") continue;
+    if (followUp || !exercises.some((e) => e.id === exercise)) continue;
     const group = groups.get(exercise) ?? [];
     if (group.length < 3) group.push(entry);
     groups.set(exercise, group);

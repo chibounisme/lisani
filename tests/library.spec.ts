@@ -50,6 +50,8 @@ test("choose, cancel, install and remove the English model in Settings", async (
   await press(page, "Start practice");
   await press(page, "Start speaking");
   await press(page, "Done speaking");
+  await expect(page.getByText(/Add English to transcribe this recording/)).toBeVisible();
+  await press(page, "Ask a follow-up");
   await expect(page.getByText("Prepared follow-up")).toBeVisible();
   await press(page, "Play answer");
   await expect(page.getByRole("button", { name: "Pause playback" })).toBeVisible();

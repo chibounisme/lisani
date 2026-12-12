@@ -38,7 +38,10 @@ export const actions = {
   retry: "Try again",
 };
 
-export function takeLabel(index: number, numbered: boolean) {
-  const part = index % 2 === 0 ? "Answer" : "Follow-up";
-  return numbered ? `Take ${format.count(Math.floor(index / 2) + 1)} · ${part}` : part;
+export function takeLabel(index: number, answers: { followUp?: boolean }[]) {
+  const part = answers[index]?.followUp ? "Follow-up" : "Answer";
+  const openings = answers.filter((answer) => !answer.followUp);
+  if (openings.length < 2) return part;
+  const round = answers.slice(0, index + 1).filter((answer) => !answer.followUp).length;
+  return `Take ${format.count(round)} · ${part}`;
 }
