@@ -1,116 +1,122 @@
-import { Channel, invoke } from "@tauri-apps/api/core";
 import { Check, Download } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { explain } from "../desktop";
+import { useEffect, useState } from "react";
 import { format } from "../i18n/format";
 import { Dialog } from "../ui/Dialog";
+import {
+  cancelEnglish,
+  downloadEnglish,
+  modelBytes,
+  refreshEnglishModel,
+  removeEnglish,
+  useEnglishDownload,
+} from "./englishDownload";
 
-type Status = "missing" | "damaged" | "installed";
-const bytes = 147_964_211;
+type Model = ReturnType<typeof useEnglishDownload>;
 
-export function EnglishModel() {
-  const [status, setStatus] = useState<Status | null>(null);
-  const [received, progress] = useState<number | null>(null);
+function downloading(model: Model) {
+  return model.phase === "downloading" || model.phase === "cancelling";
+}
+
+function Progress({ model }: { model: Model }) {
+  const cancelling = model.phase === "cancelling";
+  const checking = model.received >= modelBytes;
+  return (
+    <div className="setting">
+      <div className="model-status">
+        <div role="status">
+          <strong>
+            {cancelling
+              ? "Cancelling download…"
+              : checking
+                ? "Verifying English…"
+                : "Downloading English"}
+          </strong>
+        </div>
+        <progress aria-label="Download progress" max={modelBytes} value={model.received} />
+        <p>
+          {format.decimal(model.received / 1e6)} of 148 MB · The download continues if you move on.
+        </p>
+        {model.error && <p role="alert">{model.error}</p>}
+      </div>
+      <button type="button" className="secondary" onClick={cancelEnglish} disabled={cancelling}>
+        Cancel download
+      </button>
+    </div>
+  );
+}
+
+export function EnglishDownloadNotice() {
+  const model = useEnglishDownload();
+  return downloading(model) ? (
+    <div className="model">
+      <Progress model={model} />
+    </div>
+  ) : null;
+}
+
+export function EnglishModel({ compact = false }: { compact?: boolean }) {
+  const model = useEnglishDownload();
   const [confirm, ask] = useState(false);
-  const [error, report] = useState("");
-  const active = useRef(false);
-
   useEffect(() => {
-    let current = true;
-    invoke<Status>("model_status")
-      .then((v) => {
-        if (current) setStatus(v);
-      })
-      .catch((e) => {
-        if (current) report(explain(e));
-      });
-    return () => {
-      current = false;
-    };
+    void refreshEnglishModel();
   }, []);
 
-  async function download() {
-    if (active.current) return;
-    active.current = true;
-    report("");
-    progress(0);
-    try {
-      const channel = new Channel<number>();
-      channel.onmessage = (n) => {
-        if (active.current) progress(n);
-      };
-      await invoke("download_model", { progress: channel });
-      setStatus("installed");
-    } catch (e) {
-      report(explain(e));
-    } finally {
-      active.current = false;
-      progress(null);
-    }
-  }
-  function cancel() {
-    void invoke("cancel_download").catch((e) => report(explain(e)));
-  }
-  async function remove() {
-    ask(false);
-    report("");
-    try {
-      await invoke("remove_model");
-      setStatus("missing");
-    } catch (e) {
-      report(explain(e));
-    }
-  }
+  const checking = model.phase === "checking" || model.status === null;
+  const installed = !checking && model.status === "installed";
   return (
     <section className="model">
-      <h2>Offline transcription</h2>
-      <div className="setting">
-        <div>
-          <strong>English · Whisper base.en</strong>
-          <p>
-            148 MB from Hugging Face. Once installed, the model runs on this device. You can always
-            type your answer instead.
-          </p>
-          {status === "installed" && (
-            <span className="installed">
-              <Check />
-              Installed on this device
-            </span>
-          )}
-          {status === "damaged" && (
-            <p role="alert">The file didn’t pass verification. Download it again.</p>
-          )}
-          {error && <p role="status">{error}</p>}
-        </div>
-        {status === "installed" ? (
-          <button className="secondary" type="button" onClick={() => ask(true)}>
-            Remove model
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="secondary"
-            disabled={status === null && !error}
-            onClick={download}
-          >
-            <Download />
-            Download English
-          </button>
-        )}
-      </div>
-      {received !== null && (
-        <Dialog title="Downloading English" onClose={cancel}>
-          <p>Checking the download before installation. Your recordings stay on this device.</p>
-          <progress aria-label="Download progress" max={bytes} value={received} />
-          <div className="bar">
-            <span className="hint">{format.decimal(received / 1e6)} of 148 MB</span>
-            <button type="button" className="secondary" onClick={cancel}>
-              Cancel download
-            </button>
+      {!compact && <h2>Offline transcription</h2>}
+      {downloading(model) ? (
+        <Progress model={model} />
+      ) : (
+        <div className="setting">
+          <div className="model-status">
+            <strong>English · Whisper base.en</strong>
+            {!installed && !checking && (
+              <p>
+                148 MB from Hugging Face. Transcription runs on this device.
+                {!compact && " You can always type your answer instead."}
+              </p>
+            )}
+            {installed && (
+              <span className="installed" role="status">
+                <Check />
+                Installed on this device
+              </span>
+            )}
+            {model.phase === "checking" && <p role="status">Checking the English model…</p>}
+            {!checking && model.status === "damaged" && (
+              <p role="alert">The file didn’t pass verification. Download it again.</p>
+            )}
+            {model.error && <p role="status">{model.error}</p>}
           </div>
-        </Dialog>
+          {installed ? (
+            !compact && (
+              <button
+                className="secondary"
+                type="button"
+                disabled={model.phase !== "idle"}
+                onClick={() => ask(true)}
+              >
+                Remove model
+              </button>
+            )
+          ) : checking ? (
+            model.error &&
+            model.phase === "idle" && (
+              <button className="secondary" type="button" onClick={refreshEnglishModel}>
+                Check again
+              </button>
+            )
+          ) : (
+            <button type="button" className="secondary" onClick={downloadEnglish}>
+              <Download />
+              Download English
+            </button>
+          )}
+        </div>
       )}
-      {confirm && (
+      {confirm && installed && (
         <Dialog title="Remove the English model?" onClose={() => ask(false)}>
           <p>
             Saved transcripts and recordings will stay in your history. Download the model again to
@@ -120,7 +126,14 @@ export function EnglishModel() {
             <button type="button" className="secondary" onClick={() => ask(false)}>
               Keep model
             </button>
-            <button type="button" className="primary danger" onClick={remove}>
+            <button
+              type="button"
+              className="primary danger"
+              onClick={() => {
+                ask(false);
+                void removeEnglish();
+              }}
+            >
               Remove download
             </button>
           </div>

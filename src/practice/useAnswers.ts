@@ -1,10 +1,19 @@
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { audio, type Delivery, explain, type Segment, type Take } from "../desktop";
 
+import {
+  englishModel,
+  refreshEnglishModel,
+  useEnglishInstallation,
+} from "../settings/englishDownload";
+
 export type Answer = {
+  missingModelAt?: number;
   take: Take | null;
+  followUp?: boolean;
   text: string;
   pending: boolean;
+  signal?: Delivery["signal"] | "unavailable";
   delivery?: Delivery;
   segments: Segment[];
   source?: "speaker" | "provider";
@@ -12,7 +21,7 @@ export type Answer = {
   bookmark?: number;
 };
 
-const quality = {
+export const quality = {
   interrupted:
     "Some audio is missing. You can listen back, but this take won’t be used for feedback.",
   noSpeech: "There wasn’t enough clear speech to measure. Check your input or try again.",
@@ -21,7 +30,11 @@ const quality = {
 };
 
 export function useAnswers(english: boolean) {
+  const installation = useEnglishInstallation();
   const [answers, setAnswers] = useState<Answer[]>([]);
+  const [recheckOnRedo, setRecheckOnRedo] = useState(false);
+  const latest = answers.at(-1);
+  const checkInput = recheckOnRedo || (!!latest?.signal && latest.signal in quality);
 
   function update(id: number, part: "audio" | "words", patch: Partial<Answer>) {
     setAnswers((previous) =>
@@ -35,20 +48,37 @@ export function useAnswers(english: boolean) {
   }
 
   async function analyse(take: Take) {
-    let part: "audio" | "words" = "audio";
+    const part = "audio";
     try {
       if (take.interrupted) {
-        update(take.id, part, { message: quality.interrupted, pending: false });
+        update(take.id, part, {
+          signal: "interrupted",
+          message: quality.interrupted,
+          pending: false,
+        });
         return;
       }
       const delivery = await audio.delivery(take.id);
       if (delivery.signal !== "usable") {
-        update(take.id, part, { message: quality[delivery.signal], pending: false });
+        update(take.id, part, {
+          signal: delivery.signal,
+          message: quality[delivery.signal],
+          pending: false,
+        });
         return;
       }
-      update(take.id, part, { delivery, pending: english });
-      if (!english) return;
-      part = "words";
+      update(take.id, part, { delivery, signal: delivery.signal, pending: english });
+      if (english) await transcribe(take);
+    } catch (error) {
+      update(take.id, part, { signal: "unavailable", pending: false, message: explain(error) });
+    }
+  }
+
+  async function transcribe(take: Take) {
+    const part = "words";
+    const requested = englishModel();
+    update(take.id, part, { pending: true, message: undefined, missingModelAt: undefined });
+    try {
       const segments = await audio.transcript(take.id);
       const text = segments.map((s) => s.text).join(" ");
       update(take.id, part, {
@@ -58,12 +88,45 @@ export function useAnswers(english: boolean) {
         message: text ? undefined : "Couldn’t make out the words. You can enter them yourself.",
       });
     } catch (error) {
-      update(take.id, part, { pending: false, message: explain(error) });
+      const status = await refreshEnglishModel();
+      if (
+        requested.status !== null &&
+        status === "installed" &&
+        requested.installation < englishModel().installation
+      ) {
+        update(take.id, part, { pending: false, missingModelAt: requested.installation });
+        return;
+      }
+      const missing = status === "missing" || status === "damaged";
+      update(take.id, part, {
+        pending: false,
+        missingModelAt: missing ? requested.installation : undefined,
+        message: missing
+          ? "Add English to transcribe this recording, or enter your words below."
+          : explain(error),
+      });
     }
   }
 
-  function add(take: Take | null, text = "") {
-    const next: Answer = { take, text, pending: Boolean(take), segments: [] };
+  const retry = useEffectEvent(transcribe);
+  useEffect(() => {
+    if (!english) return;
+    for (const answer of answers) {
+      if (
+        answer.take &&
+        !answer.source &&
+        !answer.pending &&
+        answer.missingModelAt !== undefined &&
+        answer.missingModelAt < installation
+      ) {
+        void retry(answer.take);
+      }
+    }
+  }, [answers, english, installation]);
+
+  function add(take: Take | null, text = "", followUp = false) {
+    const next: Answer = { take, text, followUp, pending: Boolean(take), segments: [] };
+    setRecheckOnRedo(false);
     setAnswers((list) => [...list, next]);
     if (take) void analyse(take);
   }
@@ -73,10 +136,11 @@ export function useAnswers(english: boolean) {
   }
 
   async function undo() {
-    const take = answers.at(-1)?.take;
+    const take = latest?.take;
     if (take) await audio.discard(take.id);
+    setRecheckOnRedo(checkInput);
     setAnswers((list) => list.slice(0, -1));
   }
 
-  return { answers, add, change, undo };
+  return { answers, add, change, undo, transcribe, checkInput };
 }
