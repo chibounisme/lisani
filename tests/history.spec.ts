@@ -81,3 +81,31 @@ test("a disconnected device leaves the interrupted take available without coachi
   await expect(page.getByText("Pitch range")).toHaveCount(0);
   await expect(page.getByText("Internal gaps")).toHaveCount(0);
 });
+
+test("one unreadable summary can be removed without clearing history", async ({ page }) => {
+  await openDesktop(page, { damagedEntry: true });
+  await practice(page);
+  await press(page, "Save and finish");
+  await press(page, "Progress");
+  await page.getByRole("button", { name: /Unreadable summary/ }).click();
+  await expect(page.getByText("This summary could not be read.")).toBeVisible();
+  await press(page, "Delete");
+  await press(page, "Delete practice");
+  await expect(page.getByRole("button", { name: /Make the call/ })).toBeVisible();
+  await expect(page.getByText("Unreadable summary")).toHaveCount(0);
+});
+
+test("a saved recording keeps its interruption warning", async ({ page }) => {
+  await openDesktop(page, { interrupted: true });
+  await press(page, "Start practice");
+  await press(page, "Start speaking");
+  await press(page, "Continue without recording");
+  await press(page, "Continue");
+  await press(page, "Finish");
+  await page.getByLabel(/Keep this recording/).check();
+  await press(page, "Save and finish");
+  await press(page, "Progress");
+  await page.getByRole("button", { name: /Make the call/ }).click();
+  await expect(page.getByRole("dialog").getByText(/recording was interrupted/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
+});

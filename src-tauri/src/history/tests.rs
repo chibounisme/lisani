@@ -90,3 +90,23 @@ fn invalid_or_discarded_answers_never_reach_history() {
     assert!(store.save(entry(), None, &session).is_err());
     assert!(store.list().unwrap().is_empty());
 }
+
+#[test]
+fn a_damaged_summary_can_be_deleted_without_losing_nearby_practices() {
+    let directory = tempfile::tempdir().unwrap();
+    let mut store = History::open(directory.path()).unwrap();
+    let session = studio::Session::default();
+    let good = store.save(entry(), None, &session).unwrap();
+    let bad = store.save(entry(), None, &session).unwrap();
+    store
+        .0
+        .execute("UPDATE sessions SET summary='invalid' WHERE id=?1", [bad])
+        .unwrap();
+    let rows = store.list().unwrap();
+    assert_eq!(rows[0].id, bad);
+    assert!(rows[0].summary.is_none());
+    assert_eq!(rows[1].id, good);
+    assert!(rows[1].summary.is_some());
+    store.remove(Some(bad)).unwrap();
+    assert_eq!(store.list().unwrap().len(), 1);
+}

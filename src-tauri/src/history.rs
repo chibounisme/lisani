@@ -98,11 +98,14 @@ impl History {
         let mut rows = query.query([]).map_err(|_| STORAGE)?;
         let mut entries = Vec::new();
         while let Some(row) = rows.next().map_err(|_| STORAGE)? {
-            let summary: String = row.get(2).map_err(|_| CORRUPT)?;
+            let summary = row
+                .get::<_, String>(2)
+                .ok()
+                .and_then(|json| serde_json::from_str(&json).ok());
             entries.push(Entry {
                 id: row.get(0).map_err(|_| CORRUPT)?,
                 created_ms: row.get(1).map_err(|_| CORRUPT)?,
-                summary: serde_json::from_str(&summary).map_err(|_| CORRUPT)?,
+                summary,
                 has_audio: row.get(3).map_err(|_| CORRUPT)?,
                 has_text: row.get(4).map_err(|_| CORRUPT)?,
             });

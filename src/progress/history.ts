@@ -45,24 +45,26 @@ export function buildSave(
 }
 
 type Save = ReturnType<typeof buildSave>;
-export type Entry = {
+export type HistoryItem = {
   id: number;
   createdMs: number;
-  summary: Save["summary"];
+  summary: Save["summary"] | null;
   hasAudio: boolean;
   hasText: boolean;
 };
+export type Entry = HistoryItem & { summary: Save["summary"] };
 export type Details = Pick<Save, "transcript" | "reflection" | "markMs"> & { take: Take | null };
 export const history = {
-  all: () => invoke<Entry[]>("history"),
+  all: () => invoke<HistoryItem[]>("history"),
   details: (id: number) => invoke<Details>("session_details", { id }),
   save: (request: Save) => invoke<number>("save_session", { request }),
   remove: (id: number) => invoke<void>("delete_session", { id }),
   clear: () => invoke<void>("delete_history", { confirmed: true }),
 };
 
-export function title(entry: Entry) {
-  return exercises.find((e) => e.id === entry.summary.exercise)?.title ?? "Your rehearsal";
+export function title(entry: HistoryItem) {
+  if (!entry.summary) return "Unreadable summary";
+  return exercises.find((e) => e.id === entry.summary?.exercise)?.title ?? "Your rehearsal";
 }
 export function comparisons(entries: Entry[]) {
   const groups = new Map<string, Entry[]>();

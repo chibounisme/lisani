@@ -2,7 +2,16 @@ import { ChevronRight, Clock3, FileText, History, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { duration, explain } from "../desktop";
 import { Dialog } from "../ui/Dialog";
-import { areas, comparisons, type Entry, history, levels, questions, title } from "./history";
+import {
+  areas,
+  comparisons,
+  type Entry,
+  type HistoryItem,
+  history,
+  levels,
+  questions,
+  title,
+} from "./history";
 import { SavedPractice } from "./SavedPractice";
 
 function Compare({ items }: { items: Entry[] }) {
@@ -65,8 +74,8 @@ function Compare({ items }: { items: Entry[] }) {
 }
 
 export function Progress({ browse }: { browse: () => void }) {
-  const [entries, setEntries] = useState<Entry[] | null>(null);
-  const [selected, select] = useState<Entry | null>(null);
+  const [entries, setEntries] = useState<HistoryItem[] | null>(null);
+  const [selected, select] = useState<HistoryItem | null>(null);
   const [confirm, ask] = useState(false);
   const [error, report] = useState("");
   useEffect(() => {
@@ -87,6 +96,7 @@ export function Progress({ browse }: { browse: () => void }) {
     try {
       await history.clear();
       setEntries([]);
+      report("");
     } catch (e) {
       report(explain(e));
     } finally {
@@ -97,7 +107,7 @@ export function Progress({ browse }: { browse: () => void }) {
     <>
       <header className="page-title">
         <h1>Progress</h1>
-        {!!entries?.length && (
+        {(!!entries?.length || error) && (
           <button type="button" className="quiet" onClick={() => ask(true)}>
             Clear history
           </button>
@@ -123,9 +133,11 @@ export function Progress({ browse }: { browse: () => void }) {
             Saved on this Mac. Compare measurements after three answers to the same opening
             question.
           </p>
-          {comparisons(entries).map((group) => (
-            <Compare key={group[0]?.summary.exercise} items={group} />
-          ))}
+          {comparisons(entries.filter((entry): entry is Entry => entry.summary !== null)).map(
+            (group) => (
+              <Compare key={group[0]?.summary.exercise} items={group} />
+            ),
+          )}
           <div className="exercise-list">
             {entries.map((entry) => (
               <button
@@ -146,9 +158,9 @@ export function Progress({ browse }: { browse: () => void }) {
                 <span>
                   <strong>{title(entry)}</strong>
                   <span>
-                    {new Date(entry.createdMs).toLocaleString()} ·{" "}
-                    {entry.summary.followUp ? "Follow-up" : "Answer"}
-                    {entry.summary.durationMs !== null &&
+                    {new Date(entry.createdMs).toLocaleString()}
+                    {entry.summary && (entry.summary.followUp ? " · Follow-up" : " · Answer")}
+                    {entry.summary?.durationMs != null &&
                       ` · ${duration(entry.summary.durationMs)}`}
                   </span>
                 </span>

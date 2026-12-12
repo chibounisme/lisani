@@ -3,14 +3,22 @@ import { useEffect, useRef, useState } from "react";
 import { audio, duration, explain } from "../desktop";
 import { Dialog } from "../ui/Dialog";
 import { type Playback, Player } from "../ui/Player";
-import { areas, type Details, type Entry, history, levels, questions, title } from "./history";
+import {
+  areas,
+  type Details,
+  type HistoryItem,
+  history,
+  levels,
+  questions,
+  title,
+} from "./history";
 
 export function SavedPractice({
   entry,
   close,
   removed,
 }: {
-  entry: Entry;
+  entry: HistoryItem;
   close: () => void;
   removed: () => void;
 }) {
@@ -55,7 +63,8 @@ export function SavedPractice({
   return (
     <Dialog title={title(entry)} onClose={close}>
       <p>
-        {new Date(entry.createdMs).toLocaleString()} · {summary.followUp ? "Follow-up" : "Answer"}
+        {new Date(entry.createdMs).toLocaleString()}
+        {summary && (summary.followUp ? " · Follow-up" : " · Answer")}
       </p>
       {error && <p role="alert">{error}</p>}
       {confirm ? (
@@ -72,6 +81,10 @@ export function SavedPractice({
         </>
       ) : (
         <div className="saved">
+          {!summary && <p role="alert">This summary could not be read.</p>}
+          {details?.take?.interrupted && (
+            <p role="status">The recording was interrupted. Some audio is missing.</p>
+          )}
           {details?.take && <Player ref={player} take={details.take} />}
           {mark != null && (
             <button
@@ -95,7 +108,7 @@ export function SavedPractice({
               <p className="quotation">{details.reflection}</p>
             </div>
           )}
-          {summary.durationMs != null && (
+          {summary?.durationMs != null && (
             <dl className="stats">
               <div>
                 <dt>Recording</dt>
@@ -122,14 +135,16 @@ export function SavedPractice({
             </dl>
           )}
           {areas.map((area) => {
-            const rating = summary[area];
+            const rating = summary?.[area];
             return rating ? (
               <div className="bar" key={area}>
                 {questions[area]} <strong>{levels[rating - 1]}</strong>
               </div>
             ) : null;
           })}
-          {!entry.hasAudio && !entry.hasText && <p className="hint">Only the summary was saved.</p>}
+          {summary && !entry.hasAudio && !entry.hasText && (
+            <p className="hint">Only the summary was saved.</p>
+          )}
           <div className="bar">
             <button type="button" className="quiet" onClick={() => ask(true)}>
               <Trash2 />

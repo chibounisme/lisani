@@ -69,7 +69,7 @@ impl Save {
 pub struct Entry {
     pub(super) id: i64,
     pub(super) created_ms: i64,
-    pub(super) summary: Summary,
+    pub(super) summary: Option<Summary>,
     pub(super) has_audio: bool,
     pub(super) has_text: bool,
 }

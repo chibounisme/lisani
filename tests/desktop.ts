@@ -10,6 +10,7 @@ type Options = {
   delayDiscard?: boolean;
   interrupted?: boolean;
   saveError?: boolean;
+  damagedEntry?: boolean;
   updates?: "local" | "available" | "current";
 };
 
@@ -21,6 +22,14 @@ export async function openDesktop(page: Page, options: Options = {}) {
     const entries = new Map<number, Record<string, unknown>>();
     let recording = false;
     let id = 0;
+    if (config.damagedEntry)
+      entries.set(++id, {
+        id,
+        createdMs: Date.now(),
+        summary: null,
+        hasText: false,
+        hasAudio: false,
+      });
     let playing = false;
     Object.defineProperty(window, "__TAURI_INTERNALS__", {
       value: {
@@ -64,7 +73,7 @@ export async function openDesktop(page: Page, options: Options = {}) {
                       id: ++id,
                       durationMs: 17000,
                       waveform: [0.3, 0.4, 0.8, 0.5],
-                      interrupted: false,
+                      interrupted: !!config.interrupted,
                     }
                   : null,
               };
