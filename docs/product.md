@@ -26,7 +26,7 @@ For an upcoming conversation, open **New rehearsal**. Enter the situation, the l
 
 In **Listen back**, switch between your answer and the follow-up. Drag the playhead and choose **Mark this moment** to find a passage again. **See details** shows the available [measurements and their limits](research.md#what-the-microphone-measures), the transcript and optional wording edits. A short, interrupted or unclear recording can leave some measures unavailable.
 
-Try a second take with one change. For the checkout example, give your recommendation before the background. Listen to both openings. Which one would make it easier for a teammate to act?
+Try a second take with one change. For the checkout example, give your recommendation before the background. Mark a moment in the first answer, then switch to the second answer. **Play at the other take’s mark** replays the same time in the second recording. The words may come at different times. Which opening would make it easier for a teammate to act?
 
 **Finish** lets you choose one take to keep. A summary contains the exercise, session time, available measures and any reflections you select. Saving the recording, answer text or a private note is optional. The other takes are discarded. Uncheck **Save a summary on this device** to finish without saving anything.
 

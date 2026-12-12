@@ -10,6 +10,7 @@ import type { Answer } from "./useAnswers";
 
 type Props = {
   answer: Answer;
+  otherMark?: number;
   change: (patch: Partial<Answer>) => void;
   exercise: Exercise;
   english: boolean;
@@ -17,7 +18,15 @@ type Props = {
   followUp: boolean;
 };
 
-export function AnswerReview({ answer, change, exercise, english, provider, followUp }: Props) {
+export function AnswerReview({
+  answer,
+  otherMark,
+  change,
+  exercise,
+  english,
+  provider,
+  followUp,
+}: Props) {
   const player = useRef<Playback>(null);
   const [expanded, toggle] = useState(false);
   const [dismissed, dismiss] = useState(false);
@@ -29,17 +38,14 @@ export function AnswerReview({ answer, change, exercise, english, provider, foll
     ? "Could your listener tell how your reply answered their question?"
     : exercise.review;
   const play = (span: Span) => player.current?.listen(span);
+  const playMark = (at: number) => play({ startMs: at, endMs: at + 1200 });
   const lowEnding = ending && ending.differenceDb <= -6;
   return (
     <>
       {take && <Player ref={player} take={take} mark={(at) => change({ bookmark: at })} />}
       {bookmark !== undefined && (
         <div className="bar">
-          <button
-            type="button"
-            className="link"
-            onClick={() => play({ startMs: bookmark, endMs: bookmark + 1200 })}
-          >
+          <button type="button" className="link" onClick={() => playMark(bookmark)}>
             <Bookmark />
             Your moment at {format.duration(bookmark)}
           </button>
@@ -48,6 +54,18 @@ export function AnswerReview({ answer, change, exercise, english, provider, foll
           </button>
         </div>
       )}
+      {take &&
+        otherMark !== undefined &&
+        otherMark !== bookmark &&
+        (otherMark < take.durationMs ? (
+          <button type="button" className="link" onClick={() => playMark(otherMark)}>
+            <Play /> Play at the other take’s mark · {format.duration(otherMark)}
+          </button>
+        ) : (
+          <p className="hint">
+            This take ends before the other mark at {format.duration(otherMark)}.
+          </p>
+        ))}
       {answer.pending && <p role="status">Checking the recording on this device…</p>}
       {answer.message && <p role="status">{answer.message}</p>}
       {!dismissed && (

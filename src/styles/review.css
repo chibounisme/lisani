@@ -108,3 +108,13 @@
   background: var(--surface);
   border-top: 1px solid var(--line);
 }
+
+@media (max-height: 690px) {
+  .review {
+    margin-block-start: 8px;
+    gap: 12px;
+  }
+  .review .listening {
+    padding-block: 14px;
+  }
+}

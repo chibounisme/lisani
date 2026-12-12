@@ -91,3 +91,35 @@ test("unmounting the first player cannot stop a newer replay", async ({ page }) 
   await expect(page.getByRole("slider")).toHaveValue("1200");
   await expect(page.getByRole("button", { name: "Pause playback" })).toBeVisible();
 });
+
+test("compare the same time on two takes without copying the mark", async ({ page }) => {
+  await page.setViewportSize({ width: 760, height: 580 });
+  await openDesktop(page, { shorterRetry: true });
+  const record = async () => {
+    await press(page, "Start speaking");
+    await press(page, "Done speaking");
+  };
+  await press(page, "Start practice");
+  await record();
+  await record();
+  const slider = page.getByRole("slider");
+  for (let i = 0; i < 10; i++) await slider.press("ArrowRight");
+  await press(page, "Mark this moment");
+  await press(page, "Follow-up");
+  await slider.press("End");
+  await press(page, "Mark this moment");
+  await press(page, "Try again");
+  await record();
+  await record();
+  await expect(slider).toHaveValue("0");
+  const details = await page.getByRole("button", { name: "See details" }).boundingBox();
+  const finish = await page.getByRole("button", { name: "Finish" }).boundingBox();
+  if (!details || !finish) throw new Error("Missing review controls");
+  expect(details.y + details.height).toBeLessThan(finish.y);
+  await press(page, "Play at the other take’s mark · 0:01");
+  await expect(slider).toHaveValue("700");
+  await expect(page.getByRole("button", { name: "Remove mark" })).toHaveCount(0);
+  await press(page, "Take 2 · Follow-up");
+  await expect(page.getByText("This take ends before the other mark at 0:16.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Play at the other/ })).toHaveCount(0);
+});

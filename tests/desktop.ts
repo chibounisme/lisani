@@ -10,6 +10,7 @@ type Options = {
   denied?: boolean;
   delayDiscard?: boolean;
   delayStop?: boolean;
+  shorterRetry?: boolean;
   delayed?: "clipping" | "words";
   interrupted?: boolean;
   saveError?: boolean;
@@ -132,12 +133,13 @@ export async function openDesktop(page: Page, options: Options = {}) {
               recording = false;
               return {
                 id: ++id,
-                durationMs: 17000,
+                durationMs: config.shorterRetry && id > 2 ? 11000 : 17000,
                 interrupted: !!config.interrupted,
                 waveform: Array.from({ length: 160 }, (_, i) => Math.abs(Math.sin(i / 7)) / 2),
               };
             case "play_clip":
               playing = { id: args.id, owner: args.owner };
+              playhead = Number(args.startMs) + 500;
               return;
             case "position":
               return playing && playing.owner === args.owner ? playhead : null;

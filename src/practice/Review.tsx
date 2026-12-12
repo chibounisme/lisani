@@ -27,6 +27,7 @@ export function Review({
   onFinish: () => void;
 }) {
   const answer = answers[index];
+  const otherTake = answers[index < 2 ? index + 2 : index - 2];
   if (!answer) return null;
   return (
     <main className="review page">
@@ -46,6 +47,7 @@ export function Review({
       <AnswerReview
         key={index}
         answer={answer}
+        otherMark={otherTake?.bookmark}
         exercise={exercise}
         english={english}
         provider={provider}
