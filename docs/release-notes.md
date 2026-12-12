@@ -1,11 +1,12 @@
-# Lisani for desktop
+# Lisani 0.2.0
 
-Rehearse a decision, an everyday conversation or an answer you have to think up on the spot. Pick from twelve exercises or bring your own situation. Press ⌘ Return on macOS or Ctrl Enter on Windows and Linux to start speaking. Press it again when you finish.
+Start with **Test microphone** in setup. Say a sentence, watch the input level, then stop to hear what came through. **Download English** adds live captions and a final transcript on this device. A model already installed in Settings can be reused.
 
-- Replay a sentence, mark the part you want to change and try a second take.
-- Compare three answers to the same question in Progress. Keep a summary without saving the recording.
-- Download English from Settings for offline transcription. Correct the words before using them for a follow-up.
+- **Listen back** opens after the first answer. Check the words, replay a marked passage and try a different opening. You can ask for a follow-up when you’re ready.
+- **Practice** includes calls, presentations, directions, retelling, emphasis, two audiences, phrasing and verse. Try a fresh task in **Test** or ask someone beside you what they heard.
+- Open **Quick Breath** from Today, the menu bar or the tray. Choose **System**, **Light** or **Dark** in Settings. You can also enlarge the text and preview a local English voice.
+- Try English dictation with an optional shortcut. Check and copy the result. On macOS, inserting into supported fields requires a separate switch and Accessibility permission.
 
-Recording, playback and timing work without a model. OpenAI transcription uses your own API access and can incur charges. Review the estimate and choose whether to send each recording.
+Existing summaries and recordings stay on this device. New summaries can say why speech measures were unavailable. Dictation and setup samples stay out of Progress.
 
-Local builds have no public update channel. Keep your installer if you want to reinstall.
+The English model is a separate 148 MB download. Optional OpenAI requests use your own key and can incur charges. Check the preview before sending audio or text. Local packages have no public update channel.
