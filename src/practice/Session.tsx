@@ -10,7 +10,7 @@ import { ReadAloud, stopSpeaking } from "../ui/ReadAloud";
 import { Recorder } from "../ui/Recorder";
 import { StepTitle } from "../ui/StepTitle";
 import type { Exercise } from "./exercises";
-import { questionFor } from "./feedback";
+import { questionFor } from "./followUp";
 import { Review } from "./Review";
 import { Transcript } from "./Transcript";
 import { TypedAnswer } from "./TypedAnswer";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { daily, exercises, topics } from "./exercises";
-import { questionFor } from "./feedback";
+import { questionFor } from "./followUp";
 
 describe("individual exercises", () => {
   it("offers three different situations for each skill and a way to transfer it", () => {
@@ -33,4 +33,35 @@ describe("individual exercises", () => {
     expect(revision.text).toMatch(/test/i);
     expect(revision.text).not.toMatch(/friday/i);
   });
+});
+
+it("only quotes an available time when someone reschedules", () => {
+  const call = exercises.find((e) => e.id === "call");
+  if (!call) throw new Error("Missing appointment exercise");
+  for (const text of [
+    "I cannot do Monday. I can do Friday.",
+    "I’m busy on Tuesday, but Friday works.",
+    "Tuesday, sorry, Friday.",
+    "Can we try Friday instead of Monday?",
+  ])
+    expect(questionFor(call, text, false).evidence).toBe("Friday");
+  for (const text of [
+    "Tuesday does not work.",
+    "I can’t do Monday.",
+    "Next Monday is impossible.",
+    "I am unavailable on Friday.",
+    "Not Friday or Monday.",
+    "Monday or Friday?",
+  ])
+    expect(questionFor(call, text, false)).toEqual({ text: call.followUp });
+});
+
+it("does not imply a test was chosen if the speaker ruled it out", () => {
+  for (const text of [
+    "Please skip the tests.",
+    "We don’t need a test.",
+    "The test is not relevant.",
+  ]) {
+    expect(questionFor(daily, text, false)).toEqual({ text: daily.followUp });
+  }
 });
