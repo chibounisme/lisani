@@ -1,4 +1,3 @@
-// Contours fade from the reading column into a sound wave on the right.
 const coast = Array.from({ length: 54 }, (_, i) => {
   const t = i / 53;
   const points = [

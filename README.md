@@ -1,27 +1,35 @@
-# Lisani
+![Lisani](docs/assets/lisani.png)
 
-Lisani is a planned desktop app for practising how to put thoughts into words, at work and in everyday life. You choose when you have finished speaking, hear one follow-up, and replay the moment you want to work on.
+[![Build for macOS on Apple silicon](docs/assets/build.svg)](CONTRIBUTING.md#run-it-on-a-mac)
+[![Version](docs/assets/version.svg)](package.json)
+[![Local release](docs/assets/release.svg)](docs/releases.md)
+[![Offline practice](docs/assets/practice.svg)](docs/product.md)
 
-**Status** · Product design and research. There is no application to install yet. The goal is a free, open-source app for macOS and Windows, with a complete offline session in English.
-
-## Try a session without software
+Lisani is a Mac app for practising conversations. Say what you think, answer a follow-up and listen back. You decide when the microphone stops.
 
 > Your team can ship today, but two customers still can’t check out. What do you recommend?
 
-Take as long as you need. Say your answer aloud before opening the follow-up.
+Try answering as if a teammate just asked you in a meeting. Play the first sentence back. Could they repeat your decision and the reason for it?
 
-<details>
-<summary>Reveal the next question</summary>
+## Run on your Mac
 
-What would change your mind?
+You’ll need an Apple silicon Mac, Xcode Command Line Tools, CMake, Rustup and [the project’s Node version](.nvmrc). See [setup and checks](CONTRIBUTING.md) for details.
 
-</details>
+```sh
+npm ci --ignore-scripts
+npm run tauri dev
+```
 
-Could a listener repeat your decision and the reason for it? Try again for someone outside the team. Notice what you would keep, as well as what you would change.
+Choose **Start practice**. Press **⌘ Return** to start speaking and again to finish. To practise without the microphone, choose **Continue without recording**.
 
-## Find your way around
+## What you can practise
 
-- [Product brief](docs/product.md) covers the first version, 12 practice situations and what counts as progress.
-- [Research](docs/research.md) compares open-source tools, speech models and the evidence behind the coaching.
-- [Engineering](docs/engineering.md) explains desktop architecture, privacy, performance and platform checks.
-- [Contributing](CONTRIBUTING.md) gives the next small task and how to review a change.
+Pick from twelve exercises or open **New rehearsal** for a conversation of your own. Ask for a cue, hear the question aloud, or try a second take. Choose **See details** to replay a pause, check the ending of a sentence or edit a transcript.
+
+Record, replay and measure timing offline. For English transcripts, choose **Settings → Download English**. The 148 MB model is optional and stays outside the app bundle.
+
+## What stays on your Mac
+
+You can finish without saving, keep a summary, or choose a recording and text to keep. Delete practices from **Progress**. No account is required. [Optional OpenAI transcription](CONTRIBUTING.md#optional-transcription) uses your own API access and asks before sending one recording.
+
+[Practice guide](docs/product.md) · [Speech research](docs/research.md) · [How it works](docs/engineering.md) · [Contributing](CONTRIBUTING.md) · [Release notes](docs/release-notes.md)

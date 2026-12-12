@@ -4,7 +4,7 @@ Test and package on the local Mac. Leave hosted runners off. Keep releases local
 
 ## Pick the change
 
-Read the [product brief](docs/product.md) for speaker controls and privacy defaults. For capture, storage or packaging, read [engineering](docs/engineering.md). Use [research](docs/research.md) to check the reasoning behind a claim. Check the original source before changing it.
+Read the [practice guide](docs/product.md) for speaker controls and privacy defaults. For capture, storage or packaging, read [engineering](docs/engineering.md). Use [research](docs/research.md) to check the reasoning behind a claim. Check the original source before changing it.
 
 Work on one observable outcome per change. Name a case where it should work and one where it should stop. For a bug, reproduce it first. Preserve unrelated work. When changing a speech marker, a transcript rule, advice or a follow-up, use the [feedback review](.agents/skills/lisani-review-feedback/SKILL.md).
 
@@ -20,9 +20,11 @@ Work on one observable outcome per change. Name a case where it should work and 
 
 - Start with the task. Use the exact button label, command or filename. Show the result the reader can check.
 - Cut praise, project slogans, filler and claims that could describe any app. Replace "improved reliability" with the failure that now passes.
-- Keep a fact in one place. Change the relevant paragraph when behavior changes. Link to it elsewhere.
-- Prefer a familiar name and a short function over a new layer. Comment only on a constraint the code cannot express. Explain safety at native calls.
-- Read the diff once for behavior and once for wording. Remove abandoned paths, narrative comments, tool credits and session logs. Keep license notices.
+- Describe the behavior in the checkout. Omit dates, progress reports, planning recaps and predictions. Git records the changes. Keep one set of release notes and replace it for the next version.
+- Keep a fact in one place and link to it. Cite a study beside the claim it supports. State which part of an example is measured and which part is a speaker’s judgment.
+- Prefer a familiar name and a short function over a new layer. Keep one path for a behavior. Remove dead options, duplicate fallbacks and wrappers that only rename a call.
+- Comment on a constraint the code cannot express. Explain safety at native calls. Preserve validation at trust boundaries. Fix the cause of a type error or failed check instead of adding a cast, blanket catch or suppression.
+- Read the diff once for behavior and once for wording. Remove narrative comments, tool credits and session logs. Keep authorship out of branch names, commit trailers and pull request copy. Preserve required license notices.
 
 ## Before handoff
 

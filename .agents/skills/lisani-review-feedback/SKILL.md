@@ -5,7 +5,7 @@ description: Review a proposed Lisani speech marker, coaching suggestion, transc
 
 # Review speech feedback
 
-Use the [product brief](../../../docs/product.md#feedback-and-progress) for intended behavior. For a detector or model change, use the [evaluation plan](../../../docs/research.md#what-lisani-could-build-and-how-to-check-it).
+Use the [practice guide](../../../docs/product.md#feedback-and-progress) for intended behavior. For a detector or model change, use the [evaluation plan](../../../docs/research.md#how-to-test-a-change).
 
 1. Identify the exact claim and its source. Separate a measured signal, a transcript, an interpretation and a speaker’s own report. Require a playable range for a sound claim or exact words for a language claim. A transcript alone cannot prove emphasis, timing or effort.
 2. Find the strongest ordinary explanation that would make the claim wrong. Try a deliberate pause, corrected date, negation, rhetorical repetition, dialect, quiet speech or lost frames as appropriate. Check that the follow-up preserves the speaker’s final meaning and leaves the answer to them.

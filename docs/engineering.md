@@ -1,66 +1,37 @@
-# Lisani · Desktop engineering
+# Inside Lisani
 
-**Chosen direction, 12 December 2026.** One desktop application for macOS and Windows. Use [Tauri 2](https://v2.tauri.app/concept/architecture/) to share the React and TypeScript interface while Rust owns native audio, local inference, SQLite and any approved provider requests. Keep these concerns in modules in one repository. The offline path needs no hosted service.
+[App.tsx](../src/shell/App.tsx) switches between the library, practice, progress and settings. [Tauri 2](https://v2.tauri.app/concept/architecture/) hosts React in the [system webview](https://v2.tauri.app/reference/webview-versions/). The webview gets a take ID, duration and waveform peaks. Rust keeps the samples.
 
-**Trade-off.** Using the [system webview](https://v2.tauri.app/reference/webview-versions/) saves bundling a browser on macOS. It also means testing WebKit and Windows WebView2 separately. Revisit the stack if native capture, accessibility or latency fails on either system after profiling. The sequence below is proposed. No builds or hardware tests have run.
+## Follow a recording
 
-## 1. Record and replay one take
+1. [Recorder](../src/ui/Recorder.tsx) starts capture on a click or ⌘ Return. [AVFoundation](../src-tauri/src/capture/permission.rs) checks microphone access. If permission is denied, the speaker can still answer without recording.
+2. The [capture callback](../src-tauri/src/capture.rs) mixes channels to mono, writes into a [ring buffer](https://docs.rs/rtrb/latest/rtrb/) and updates the level meter. The worker drains the buffer. Keep [allocation, locks, logging and file access](https://files.portaudio.com/docs/v19-doxydocs/writing_a_callback.html) off the callback. A missing stream, lost frames or the memory limit flags the take as interrupted. Silence still produces frames.
+3. [Studio](../src-tauri/src/studio.rs) stops capture and returns a [16 kHz take](../src-tauri/src/audio.rs). Playback can start before analysis finishes. Discarding a take cancels work on its clip. A session counter prevents an old device request from opening a mic in a different practice.
+4. [Delivery](../src-tauri/src/delivery.rs) checks the signal and locates speech. [Transcription](../src-tauri/src/speech.rs) runs on a worker when English feedback is on and the signal is usable. The recognizer reuses its model between takes.
+5. [useAnswers](../src/practice/useAnswers.ts) matches results by take ID. Edits take precedence over late transcripts. [Feedback](../src/practice/feedback.ts) uses the selected text to choose a question and quote any phrases it suggests changing.
 
-Show one bundled prompt. Let the speaker start recording, choose **Done speaking**, replay the take and discard it. Keep the take in memory. Never end a turn on silence. Show recording status only once capture starts. Check that stopping, closing the window or losing the device releases the microphone.
+## Files on the Mac
 
-Give the main webview only the commands needed for that flow. [Tauri combines permissions across matching capabilities](https://v2.tauri.app/security/capabilities/) and allows all windows to invoke registered app commands by default. Generate individual permissions with [`AppManifest::commands`](https://docs.rs/tauri-build/latest/tauri_build/struct.AppManifest.html#method.commands) and explicitly list enabled capabilities. Test that an unauthorized webview cannot start capture.
+Lisani uses `~/Library/Application Support/app.lisani.desktop/` for native data.
 
-Have Rust own devices and recordings. [Validate requests at the IPC boundary](https://v2.tauri.app/security/#trust-boundaries). Accept a take ID, reject stale IDs and invalid state changes, and keep arbitrary file paths, SQL and shell execution out of the interface. Set a restrictive [content security policy](https://v2.tauri.app/security/csp/) allowing bundled assets and required IPC. Leave remote content without native permissions.
+| Path | Contents | How to remove it |
+| --- | --- | --- |
+| `Models/ggml-base.en.bin` | Optional English model. The [downloader](../src-tauri/src/model/download.rs) verifies the size and [SHA-256](../src-tauri/resources/whisper.sha256) before replacing a file. | **Settings → Remove model** also unloads the recognizer. |
+| `Practice/history.sqlite3` | The [history store](../src-tauri/src/history.rs) writes the selected summary and any chosen WAV, text and note in one insert. | **Progress → Clear history** deletes the rows. |
+| `Provider/transcribe.sock` | A private socket while the [optional helper](../scripts/provider.mjs) runs. | Stop the helper with Control-C. |
 
-Evaluate [CPAL](https://docs.rs/cpal/0.18.2/cpal/), which typically delivers audio on a high-priority thread. Choose a supported input format and handle disconnects through the [stream error callback](https://docs.rs/cpal/0.18.2/cpal/traits/trait.DeviceTrait.html). Copy frames into a preallocated, nonblocking [ring buffer](https://docs.rs/rtrb/latest/rtrb/). Keep [allocation, locks, logging and file access](https://files.portaudio.com/docs/v19-doxydocs/writing_a_callback.html) outside the audio callback. Have a worker handle conversion. If frames are lost, mark the take incomplete and offer a retry. Never interpret missing frames as a pause.
+WebKit stores [preferences](../src/preferences.ts) separately. Lisani doesn’t encrypt the database itself. SQLite [secure deletion](https://www.sqlite.org/pragma.html#pragma_secure_delete) is enabled. Deleting a row cannot remove copies in a Mac backup. Keep the database and its [journal files](https://www.sqlite.org/wal.html) out of bug reports.
 
-## 2. Add local analysis without delaying controls
+## Boundaries
 
-Keep raw audio in Rust. Run analysis on a worker. Use [Tauri events](https://v2.tauri.app/develop/calling-frontend/) for occasional non-sensitive progress updates and a channel if ordered streaming becomes necessary. Return private results directly to the requesting webview. Identify each take and version text-derived results by transcript revision. Cancel work on discard and ignore late results after a correction.
+Declare native commands in [build.rs](../src-tauri/build.rs) and [main.rs](../src-tauri/src/main.rs). The [main capability](../src-tauri/capabilities/main.json) names the local webview and grants each operation explicitly. [Tauri combines permissions across matching capabilities](https://v2.tauri.app/security/capabilities/). Avoid wildcard grants. Rust validates IDs and time ranges, chooses file paths and fixes the network destinations.
 
-Start with one replayable speech interval. Add transcription and one answer-dependent follow-up next. Keep timing independent of the transcript. Prefer reviewed local questions with a fallback when the match is uncertain. Validate every quoted phrase against the current text and every playback range against captured frames. Keep model output as data and give it no authority to run commands, save a take or send a request.
+- **Download English** fetches a pinned model from Hugging Face. An incomplete file never becomes the installed model.
+- **Send this recording** passes one WAV to the local helper. Only the helper holds the API key. The [transcription client](../src-tauri/src/provider.rs) rejects redirects and disables retries.
+- **Check for updates** uses GitHub in a build with an update key. The [updater](../src-tauri/src/updates.rs) accepts stable, newer versions and checks the archive location. Tauri verifies the signature and signed version before installation. See [Releases](releases.md).
 
-Compare [ONNX Runtime](https://onnxruntime.ai/docs/performance/tune-performance/threading.html) and specialist native runtimes on the same examples. Measure CPU contention before running multiple models concurrently. Check [quantized models](https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html) for lost negation, changed dates, missed quiet starts and alignment errors as well as speed. [Candidate models and limits](research.md#local-speech-models-worth-comparing)
+## Check a regression
 
-Enable [strict TypeScript](https://www.typescriptlang.org/tsconfig/strict.html). Model recording, review and interruption as [distinct states checked exhaustively](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#exhaustiveness-checking). Start capture from a [user action](https://react.dev/learn/you-might-not-need-an-effect). [Clean up subscriptions](https://react.dev/reference/react/useEffect) on unmount. Keep stop, replay and typing immediate. If profiling shows lag during corrections, [defer rendering](https://react.dev/reference/react/useDeferredValue) the analysis panel and hide invalidated advice immediately.
+Use the [native desktop test](../tests/native-smoke.mjs) for command permissions, WebKit, offline recognition and storage. The [test harness](../src-tauri/src/smoke.rs) uses temporary directories and a private webview. Release builds reject the smoke feature.
 
-Bundle the first prompt, fonts, model and supporting files. Resolve [Tauri resources](https://v2.tauri.app/develop/resources/) from Rust. Record the model revision, checksum and redistribution terms. A missing or damaged model should leave replay available. Never send a failed local request to a provider. If external review is added, preview the exact selection and destination and require confirmation for each send.
-
-## 3. Save only what the speaker chooses
-
-Introduce SQLite with local progress. Store minimal measures separately from optional recordings and text. Use [bound parameters](https://www.sqlite.org/c3ref/bind_blob.html), enable and verify [foreign keys per connection](https://www.sqlite.org/foreignkeys.html), and group related edits in a [transaction](https://www.sqlite.org/lang_transaction.html). Test an interrupted save and a migration from the previous release. If audio lives in separate files, test recovery from a crash between deleting a file and updating its row.
-
-Keep audio and transcripts out of logs. After discard and restart, inspect temporary files and [SQLite journals](https://www.sqlite.org/wal.html) for leftover content. Explain what deletion removes. Even [secure deletion](https://www.sqlite.org/pragma.html#pragma_secure_delete) can leave traces in full-text indexes. Standard SQLite provides no [database encryption](https://www.sqlite.org/see/doc/trunk/www/readme.wiki).
-
-## Desktop experience and performance
-
-Keep standard window controls, system fonts and [platform menus](https://v2.tauri.app/learn/window-menu/). On macOS, check the [menu bar](https://developer.apple.com/design/human-interface-guidelines/the-menu-bar), Command shortcuts and [VoiceOver](https://developer.apple.com/documentation/accessibility/performing-accessibility-testing-for-your-app). On Windows, check [title bar behavior](https://learn.microsoft.com/en-us/windows/apps/design/basics/titlebar-design), snapping, Ctrl shortcuts, mixed display scaling, high contrast and [Narrator](https://learn.microsoft.com/en-us/windows/apps/design/accessibility/accessibility-testing).
-
-Try each [practice state](product.md#first-screen-design-to-try) using just the keyboard. Check [visible focus](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html) after a denied permission, a transcript correction and a retry. [Announce recording changes](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) once. Keep level meters silent to assistive technology. Check [reduced motion](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html) and large text in both themes.
-
-**Proposed budgets** for a release build on an 8 GB computer using CPU inference without a dedicated GPU. These are design targets. Identify representative hardware on both systems before accepting a result.
-
-| Measure | Target |
-| --- | --- |
-| Complete offline installer including default models and Windows runtime where needed | Under 1 GB per platform |
-| Cold launch to an actionable Today screen | Under 3 seconds |
-| Stop to replay | Playback available before any analysis finishes, with no model dependency |
-| Done speaking to a relevant follow-up on a typical 30-second answer | Under 3 seconds |
-| Done speaking to detailed feedback on a 60-second answer | Under 10 seconds |
-
-Report cold and warm runs separately, with sample count, median, slowest run, peak memory, OS, CPU, webview and model versions. Time button feedback, first captured sample and first audible playback independently. Resize and move the window while recording, then verify that no frames were lost. Measure fallback questions separately so they cannot hide a slow adaptive path.
-
-## Check each change and release
-
-From the first step, pin the [Rust toolchain](https://rust-lang.github.io/rustup/overrides.html) and Node version. Commit both dependency lockfiles. Have CI reject any build that needs to rewrite [`Cargo.lock`](https://doc.rust-lang.org/cargo/commands/cargo-build.html#manifest-options) or the frontend lockfile. [Tauri recommends matching](https://v2.tauri.app/develop/updating-dependencies/) the minor versions of `@tauri-apps/api` and `tauri` and matching each plugin pair exactly. Review dependency changes separately from changes to speech analysis.
-
-When executable checks exist, run them on macOS and Windows. Follow [GitHub’s workflow security guidance](https://docs.github.com/en/actions/reference/security/secure-use). Default to read-only contents, pin external actions by full commit SHA and isolate signing credentials from pull request builds. Keep private speech out of logs, test artifacts and crash reports.
-
-| Where | What to verify |
-| --- | --- |
-| Automated checks on both systems | Type-check the UI. Test Rust with synthetic samples for silence, missing frames and cancellation. Use [mock IPC](https://v2.tauri.app/develop/tests/mocking/) to test denied access and stale results. Mocks bypass Rust and the real webview. |
-| Running app on both systems | Exercise the full keyboard flow with [embedded WebdriverIO](https://v2.tauri.app/develop/tests/webdriver/). Standalone `tauri-driver` lacks macOS support. Exclude [test plugins](https://webdriver.io/docs/desktop-testing/tauri/plugin-setup) from release builds. |
-| Packaged macOS app | Check [the microphone purpose string](https://developer.apple.com/documentation/bundleresources/requesting-authorization-for-media-capture-on-macos) and [audio input entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.device.audio-input). For direct downloads, [sign and notarize](https://v2.tauri.app/distribute/sign/macos/), then [staple the ticket](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow) for offline verification. |
-| Packaged Windows app | Include [offline WebView2 setup](https://v2.tauri.app/distribute/windows-installer/#offline-installer). [Sign, timestamp and verify](https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool) the executable and installer. Test recovery when [desktop microphone access](https://support.microsoft.com/en-us/windows/privacy/turn-on-app-permissions-for-your-microphone-in-windows) is off. |
-
-On clean machines, install offline and complete a session with a real microphone. Deny access, retry, unplug a headset mid-take and listen for gaps. Repeat online and check for outbound traffic in local mode, including first launch, voice playback and error recovery. Attribute traffic to the app, webview, [runtime updater](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution) or OS. Investigate any connection before claiming a network-free session.
+For a delay, measure the time from **Done speaking** to replay separately from transcription. Time the same recording twice with a fresh process. Report the clip length, Mac, model and both timings. For dropped audio, check the capture worker while resizing the window and changing input devices. A successful synthetic test can’t verify hardware.
