@@ -1,0 +1,106 @@
+use rubato::{Fft, FixedSync, Resampler, audioadapter_buffers::direct::InterleavedSlice};
+use serde::Serialize;
+use std::sync::atomic::AtomicBool;
+
+pub const RATE: usize = 16_000;
+const PER_MS: usize = RATE / 1000;
+
+pub struct Clip {
+    pub samples: Vec<f32>,
+    pub interrupted: bool,
+    pub cancelled: AtomicBool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Take {
+    pub id: u32,
+    pub duration_ms: usize,
+    pub interrupted: bool,
+    pub waveform: Vec<f32>,
+}
+
+impl Clip {
+    pub fn from_input(
+        input: Vec<f32>,
+        rate: usize,
+        interrupted: bool,
+    ) -> Result<Self, &'static str> {
+        if !(8000..=384_000).contains(&rate) || input.len() < rate / 5 {
+            return Err("No usable audio yet. Check the microphone and try again.");
+        }
+        let samples = if rate == RATE {
+            input
+        } else {
+            let error = "Unable to convert this microphone’s audio. Try another input.";
+            let mut converter =
+                Fft::<f32>::new(rate, RATE, 1024, 1, FixedSync::Both).map_err(|_| error)?;
+            let source = InterleavedSlice::new(&input, 1, input.len()).map_err(|_| error)?;
+            let mut mono = converter
+                .process_all(&source, input.len(), None)
+                .map_err(|_| error)?
+                .take_data();
+            mono.truncate(input.len() * RATE / rate);
+            mono
+        };
+        Ok(Self {
+            samples,
+            interrupted,
+            cancelled: AtomicBool::new(false),
+        })
+    }
+
+    pub fn duration_ms(&self) -> usize {
+        self.samples.len().div_ceil(PER_MS)
+    }
+
+    pub fn summary(&self, id: u32) -> Take {
+        let waveform = self
+            .samples
+            .chunks(self.samples.len().div_ceil(160))
+            .map(|frame| {
+                frame
+                    .iter()
+                    .map(|s| s.abs())
+                    .fold(0.0, f32::max)
+                    .clamp(0.0, 1.0)
+            })
+            .collect();
+        Take {
+            id,
+            duration_ms: self.duration_ms(),
+            interrupted: self.interrupted,
+            waveform,
+        }
+    }
+
+    pub fn slice(&self, start_ms: usize, end_ms: usize) -> Result<&[f32], &'static str> {
+        if start_ms >= end_ms || end_ms > self.duration_ms() {
+            return Err("The playback range is outside this take.");
+        }
+        Ok(&self.samples[start_ms * PER_MS..(end_ms * PER_MS).min(self.samples.len())])
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_long_pause_and_the_quiet_ending_remain_replayable() {
+        let mut input = vec![0.0f32; 44_100 * 17];
+        input[..44_100].fill(0.4);
+        input[44_100 * 16..].fill(0.012);
+        let clip = Clip::from_input(input, 44_100, false).unwrap();
+        assert_eq!(clip.summary(8).duration_ms, 17_000);
+        assert_eq!(clip.slice(1000, 16_000).unwrap().len(), 15 * RATE);
+        assert!(
+            clip.slice(16_050, 16_950)
+                .unwrap()
+                .iter()
+                .all(|v| *v > 0.01)
+        );
+        assert!(clip.slice(800, 799).is_err());
+        assert!(clip.slice(0, 17_001).is_err());
+    }
+}

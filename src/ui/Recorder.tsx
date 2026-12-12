@@ -1,0 +1,106 @@
+import { Mic, Square } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { audio, explain, type Take } from "../desktop";
+
+type Phase = "ready" | "opening" | "recording" | "stopping";
+
+function Level({ onInterrupted }: { onInterrupted: () => void }) {
+  const [level, setLevel] = useState(0);
+  useEffect(() => {
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    async function poll() {
+      try {
+        const state = await audio.meter();
+        if (!active) return;
+        if (state.interrupted) {
+          onInterrupted();
+          return;
+        }
+        setLevel(Math.min(1, Math.sqrt(state.level * 2.5)));
+        timer = setTimeout(poll, 90);
+      } catch {
+        if (active) onInterrupted();
+      }
+    }
+    void poll();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [onInterrupted]);
+  return (
+    <span aria-hidden="true" className="meter">
+      <span style={{ transform: `scaleX(${level})` }} />
+    </span>
+  );
+}
+
+export function Recorder({
+  device,
+  onTake,
+}: {
+  device: string | null;
+  onTake: (take: Take) => void;
+}) {
+  const [phase, setPhase] = useState<Phase>("ready");
+  const [error, setError] = useState("");
+  const busy = useRef(false);
+  const active = phase === "recording";
+  const locked = phase === "opening" || phase === "stopping";
+  const toggle = async () => {
+    if (busy.current || locked) return;
+    busy.current = true;
+    setError("");
+    try {
+      if (active) {
+        setPhase("stopping");
+        onTake(await audio.finish());
+      } else {
+        setPhase("opening");
+        await audio.start(device);
+        setPhase("recording");
+      }
+    } catch (error) {
+      setError(explain(error));
+      setPhase("ready");
+    } finally {
+      busy.current = false;
+    }
+  };
+  return (
+    <div className="recorder">
+      {error && <p role="alert">{error}</p>}
+      <div className="mic-status">
+        <span role="status">
+          {active
+            ? "Recording"
+            : phase === "opening"
+              ? "Connecting microphone…"
+              : phase === "stopping"
+                ? "Finishing…"
+                : "Microphone off"}
+        </span>
+        {active && <Level onInterrupted={toggle} />}
+      </div>
+      <button
+        type="button"
+        className={active ? "primary recording" : "primary"}
+        disabled={locked}
+        onClick={toggle}
+      >
+        {active ? (
+          <>
+            <Square size={14} fill="currentColor" />
+            Done speaking
+          </>
+        ) : (
+          <>
+            <Mic />
+            Start speaking
+          </>
+        )}
+      </button>
+    </div>
+  );
+}

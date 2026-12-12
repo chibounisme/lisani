@@ -1,0 +1,374 @@
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color-scheme: light;
+  font-size: 15px;
+  --surface: #fff;
+  --subtle: #f5f6f6;
+  --ink: #1d2425;
+  --muted: #5c686b;
+  --faint: #6c7778;
+  --line: #e2e7e7;
+  --hover: #e8eded;
+  --accent: #106659;
+  --strong: #104d46;
+  --tint: #e2f2ed;
+  --wave: #94b6ad;
+  --red: #b92e3c;
+  --art: #e6f3ec;
+  --sun: #f6b572;
+  --light: #ffe2ac;
+  --coast: #268c79;
+  --tide: #167569;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --surface: light-dark(#fff, #1c1d20);
+    --subtle: light-dark(#f5f6f6, #242528);
+    --ink: light-dark(#1d2425, #f3f6f6);
+    --muted: light-dark(#5c686b, #b0b9bc);
+    --faint: light-dark(#6c7778, #a6b3b4);
+    --line: light-dark(#e2e7e7, #393c40);
+    --hover: light-dark(#e8eded, #34383b);
+    --accent: light-dark(#106659, #80dbbe);
+    --strong: light-dark(#104d46, #075849);
+    --tint: light-dark(#e2f2ed, #1a4138);
+    --red: light-dark(#b92e3c, #ff98a2);
+    --art: light-dark(#e6f3ec, #163632);
+    --coast: light-dark(#268c79, #5ecbb4);
+    --tide: light-dark(#167569, #66c8bd);
+    --light: light-dark(#ffe2ac, #d68664);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--surface);
+  -webkit-font-smoothing: antialiased;
+}
+body,
+input,
+button,
+textarea,
+select {
+  font-size: 1rem;
+  line-height: 1.45;
+}
+button,
+input,
+textarea,
+select {
+  color: inherit;
+  font-family: inherit;
+}
+button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  padding: 0;
+  user-select: none;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+button:active:not(:disabled) {
+  opacity: 0.8;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.18;
+  letter-spacing: -0.035em;
+  font-weight: 650;
+}
+h1 {
+  font-size: 2rem;
+}
+h2 {
+  font-size: 1.22rem;
+}
+p {
+  color: var(--muted);
+}
+p[role="alert"] {
+  color: var(--red);
+}
+.lucide {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.8;
+}
+.icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--muted);
+}
+.icon:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.primary,
+.secondary,
+.play {
+  height: 40px;
+  border-radius: 23px;
+  font-size: 0.96rem;
+  white-space: nowrap;
+  font-weight: 560;
+  padding: 0 18px;
+}
+.primary,
+.play {
+  background: var(--strong);
+  color: #fff;
+  box-shadow:
+    0 1px 2px #173e3121,
+    inset 0 1px 1px #ffffff1f;
+}
+.primary:hover,
+.play:hover {
+  background: #186459;
+}
+.primary.danger,
+.primary.recording {
+  background: #b02d3c;
+}
+.secondary {
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.secondary:hover {
+  background: var(--subtle);
+}
+.bar,
+.toolbar,
+.actions,
+.duration,
+.toolbar span,
+.mic-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bar,
+.toolbar {
+  justify-content: space-between;
+}
+.toolbar {
+  height: 58px;
+  padding: 0 22px 0 99px;
+  font-size: 0.9rem;
+  user-select: none;
+}
+.toolbar span {
+  color: var(--muted);
+  font-size: 0.86rem;
+  gap: 6px;
+}
+.page {
+  width: min(770px, 90%);
+  margin: 28px auto 50px;
+}
+.page > h1 {
+  margin-bottom: 24px;
+}
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  padding: 34px;
+  border-radius: 24px;
+  overflow: hidden;
+  background: var(--art);
+}
+.landscape {
+  position: absolute;
+  z-index: -1;
+  height: 100%;
+  width: 71%;
+  right: 0;
+  bottom: 0;
+  mask-image: linear-gradient(to right, transparent, black 51%);
+}
+.hero-copy {
+  max-width: 49%;
+}
+.hero h2 {
+  font-size: 2.1rem;
+  margin: 12px 0 8px;
+}
+.hero p:not(.kicker) {
+  color: color-mix(in srgb, var(--ink) 73%, var(--accent));
+}
+.hero .actions {
+  margin-top: 24px;
+  gap: 16px;
+}
+.kicker {
+  font-size: 0.82rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+.duration {
+  font-size: 0.84rem;
+  color: var(--muted);
+  gap: 5px;
+}
+.duration .lucide {
+  width: 14px;
+}
+.focus {
+  min-height: calc(100dvh - 120px);
+  padding: 42px 0;
+  width: min(88%, 660px);
+  margin: auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 25px;
+}
+.focus h1 {
+  font-size: clamp(1.5rem, 3vw, 2.23rem);
+  font-weight: 550;
+  letter-spacing: -0.03em;
+  line-height: 1.32;
+  text-wrap: balance;
+}
+.recorder {
+  display: grid;
+  justify-items: center;
+  gap: 15px;
+  margin-top: 55px;
+}
+.recorder .primary {
+  height: 46px;
+  padding: 0 22px;
+  min-width: 178px;
+}
+.mic-status {
+  height: 22px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.meter {
+  width: 62px;
+  height: 5px;
+  background: var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.meter span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 110ms linear;
+}
+.player {
+  width: 100%;
+  padding: 14px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  background: var(--subtle);
+  border-radius: 18px;
+}
+.play {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  padding: 0;
+}
+.time {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.scrubber {
+  position: relative;
+  flex: 1;
+  height: 46px;
+}
+.scrubber svg,
+.scrubber input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.scrubber input {
+  cursor: pointer;
+  margin: 0;
+  opacity: 0;
+}
+.scrubber:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+dialog {
+  border: 1px solid var(--line);
+  box-shadow: 0 14px 60px #0002;
+  border-radius: 22px;
+  padding: 24px;
+  max-width: min(92vw, 430px);
+  background: var(--surface);
+  color: inherit;
+}
+dialog::backdrop {
+  background: #11182638;
+}
+dialog > p {
+  margin: 12px 0 24px;
+}
+dialog .actions {
+  justify-content: flex-end;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

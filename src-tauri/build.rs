@@ -1,0 +1,15 @@
+fn main() {
+    let manifest = tauri_build::AppManifest::new().commands(&[
+        "microphones",
+        "start_recording",
+        "meter",
+        "finish_recording",
+        "play_clip",
+        "position",
+        "stop_playback",
+        "discard_clip",
+        "clear_session",
+    ]);
+    tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
+        .expect("Invalid desktop manifest");
+}

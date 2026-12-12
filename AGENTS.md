@@ -1,6 +1,6 @@
 # Working on Lisani
 
-Lisani is in design and research. Keep planning requests free of application code, build scaffolding and dependency installs. Start implementation only when the maintainer asks for it.
+Lisani is an offline speaking practice app. Develop, test and package locally on macOS. Keep Windows CI deferred. Do not spend on hosted builds or model calls.
 
 ## Choose the context for the task
 
@@ -16,4 +16,4 @@ Lisani is in design and research. Keep planning requests free of application cod
 2. Keep real recordings, transcripts, credentials and identifying details out of fixtures, logs, screenshots and commits. Use fictional examples.
 3. Update the document that owns a changed decision. Keep proposed methods and measured results separate.
 4. Check the changed behavior or document. For prose, check links, claims and consistency, then run `git diff --check` and `git diff --cached --check`. Inspect new files too.
-5. Report the result, what you checked and what remains uncertain. For desktop changes, give separate macOS and Windows results.
+5. Report the result, what you checked on macOS and what remains uncertain. Review the diff against the product brief before pushing.

@@ -1,0 +1,22 @@
+{
+  "identifier": "main",
+  "description": "Only the local practice view can use the microphone, replay, and session commands.",
+  "webviews": [
+    "main"
+  ],
+  "permissions": [
+    "core:window:allow-start-dragging",
+    "core:window:allow-toggle-maximize",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-microphones",
+    "allow-start-recording",
+    "allow-meter",
+    "allow-finish-recording",
+    "allow-play-clip",
+    "allow-position",
+    "allow-stop-playback",
+    "allow-discard-clip",
+    "allow-clear-session"
+  ]
+}
