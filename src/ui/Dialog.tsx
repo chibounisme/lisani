@@ -3,10 +3,12 @@ import { type ReactNode, useEffect, useId, useRef } from "react";
 
 export function Dialog({
   title,
+  locked = false,
   onClose,
   children,
 }: {
   title: string;
+  locked?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -18,10 +20,23 @@ export function Dialog({
     return () => dialog?.close();
   }, []);
   return (
-    <dialog ref={ref} aria-labelledby={titleId} onCancel={onClose}>
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!locked) onClose();
+      }}
+    >
       <div className="bar">
         <h2 id={titleId}>{title}</h2>
-        <button type="button" className="icon" onClick={onClose} aria-label="Close">
+        <button
+          type="button"
+          disabled={locked}
+          className="icon"
+          onClick={onClose}
+          aria-label="Close"
+        >
           <X />
         </button>
       </div>

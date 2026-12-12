@@ -5,12 +5,15 @@ mod history;
 mod model;
 mod speech;
 mod studio;
+mod updates;
 mod wav;
 
 use tauri::Manager;
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updates::Pending::default())
         .manage(studio::SharedStudio::default())
         .manage(speech::Recognizer::default())
         .manage(model::Downloads::default())
@@ -35,6 +38,9 @@ fn main() {
             model::download_model,
             model::cancel_download,
             model::remove_model,
+            updates::update_info,
+            updates::check_update,
+            updates::install_update,
         ])
         .on_window_event(|window, event| {
             if matches!(event, tauri::WindowEvent::Destroyed)

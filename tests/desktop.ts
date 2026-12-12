@@ -9,6 +9,7 @@ type Options = {
   denied?: boolean;
   interrupted?: boolean;
   saveError?: boolean;
+  updates?: "local" | "available" | "current";
 };
 
 // Simulate only the desktop bridge. This code is never imported by the app.
@@ -25,6 +26,14 @@ export async function openDesktop(page: Page, options: Options = {}) {
         transformCallback: () => 1,
         async invoke(command: string, args: Record<string, unknown>) {
           switch (command) {
+            case "update_info":
+              return { version: "0.1.0", enabled: !!config.updates && config.updates !== "local" };
+            case "check_update":
+              return config.updates === "available"
+                ? { version: "0.1.1", notes: "Fixes microphone selection." }
+                : null;
+            case "install_update":
+              throw "Couldn’t verify the update.";
             case "history":
               return Array.from(entries.values()).reverse();
             case "save_session": {

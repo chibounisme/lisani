@@ -29,6 +29,13 @@ pub struct Studio {
 }
 
 impl Studio {
+    pub fn idle(&self) -> bool {
+        !self.pending
+            && self.recording.is_none()
+            && self.clips.is_empty()
+            && self.playback.is_none()
+    }
+
     pub fn clip(&self, id: u32) -> Result<Arc<Clip>, &'static str> {
         self.clips.get(&id).cloned().ok_or(GONE)
     }

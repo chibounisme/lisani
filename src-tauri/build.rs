@@ -20,6 +20,9 @@ fn main() {
         "download_model",
         "cancel_download",
         "remove_model",
+        "update_info",
+        "check_update",
+        "install_update",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
         .expect("Invalid desktop manifest");

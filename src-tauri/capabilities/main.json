@@ -28,6 +28,9 @@
     "allow-model-status",
     "allow-download-model",
     "allow-cancel-download",
-    "allow-remove-model"
+    "allow-remove-model",
+    "allow-update-info",
+    "allow-check-update",
+    "allow-install-update"
   ]
 }

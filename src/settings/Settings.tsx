@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { audio, explain, type Microphone } from "../desktop";
 import type { Preferences } from "../preferences";
 import { EnglishModel } from "./EnglishModel";
+import { Updates } from "./Updates";
 
 type Props = { settings: Preferences; update: (patch: Partial<Preferences>) => void };
 type SwitchName = "adaptive" | "english" | "narration" | "challenge" | "history" | "largeText";
@@ -113,6 +114,7 @@ export function Settings({ settings, update }: Props) {
           "Audio, transcripts and notes always need your permission.",
         )}
       </section>
+      <Updates />
     </div>
   );
 }
