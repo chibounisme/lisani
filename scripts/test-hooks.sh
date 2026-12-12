@@ -50,7 +50,7 @@ awk 'BEGIN {for (i=1;i<=251;i++) print "// line", i}' | reject src/tooLong.ts "2
 echo 'export const key= 0' | reject src/format.ts "format"
 echo 'export const x = 1; ' | reject src/space.ts "trailing whitespace"
 echo "fixture" | reject src/model.bin 'model files'
-printf 'test = "ghp_%s"\n' "$(openssl rand -base64 42 | tr -dc 'a-zA-Z0-9' | cut -c1-36)" | reject test.txt 'leaks found'
+printf 'test = "ghp_%s"\n' "$(openssl rand -base64 64 | tr -dc 'a-zA-Z0-9' | cut -c1-36)" | reject test.txt 'leaks found'
 printf '# Update %s\n' "$(date +%Y)" | reject docs/dated.md 'contains a date'
 echo '[Practice](product.md#missing)' | reject docs/link.md 'missing section'
 echo 'npm run missing' | reject docs/setup.md 'unknown npm task'

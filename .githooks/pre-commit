@@ -9,6 +9,10 @@ fi
 export PATH="$PWD/.local/bin:$PATH"
 gitleaks git --staged --redact --no-banner
 
+workflow=false
+if git diff --cached --name-only -- .github/workflows | grep -q .; then
+  workflow=true
+fi
 snapshot=$(mktemp -d)
 trap 'rm -rf "$snapshot"' EXIT
 git checkout-index --all --prefix="$snapshot/"
@@ -18,6 +22,7 @@ root=$PWD
   node "scripts/conventions.mjs"
   node "scripts/check-docs.mjs"
   node "scripts/version.mjs"
+  if [ "$workflow" = true ]; then sh scripts/check-workflow.sh; fi
   "$root/node_modules/.bin/biome" check --error-on-warnings .
 )
 rustfmt --edition 2024 --check "$snapshot/src-tauri/build.rs" "$snapshot/src-tauri/src/main.rs"
