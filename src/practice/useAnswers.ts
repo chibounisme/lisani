@@ -23,39 +23,42 @@ const quality = {
 export function useAnswers(english: boolean) {
   const [answers, setAnswers] = useState<Answer[]>([]);
 
-  function update(id: number, patch: Partial<Answer>) {
+  function update(id: number, part: "audio" | "words", patch: Partial<Answer>) {
     setAnswers((previous) =>
       previous.map((answer) => {
         if (answer.take?.id !== id) return answer;
-        if (answer.source) return patch.delivery ? { ...answer, delivery: patch.delivery } : answer;
+        if (answer.source)
+          return part === "words" ? answer : { ...answer, ...patch, pending: false };
         return { ...answer, ...patch };
       }),
     );
   }
 
   async function analyse(take: Take) {
+    let part: "audio" | "words" = "audio";
     try {
       if (take.interrupted) {
-        update(take.id, { message: quality.interrupted, pending: false });
+        update(take.id, part, { message: quality.interrupted, pending: false });
         return;
       }
       const delivery = await audio.delivery(take.id);
       if (delivery.signal !== "usable") {
-        update(take.id, { message: quality[delivery.signal], pending: false });
+        update(take.id, part, { message: quality[delivery.signal], pending: false });
         return;
       }
-      update(take.id, { delivery, pending: english });
+      update(take.id, part, { delivery, pending: english });
       if (!english) return;
+      part = "words";
       const segments = await audio.transcript(take.id);
       const text = segments.map((s) => s.text).join(" ");
-      update(take.id, {
+      update(take.id, part, {
         text,
         segments,
         pending: false,
         message: text ? undefined : "Couldn’t make out the words. You can enter them yourself.",
       });
     } catch (error) {
-      update(take.id, { pending: false, message: explain(error) });
+      update(take.id, part, { pending: false, message: explain(error) });
     }
   }
 

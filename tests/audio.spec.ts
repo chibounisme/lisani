@@ -44,3 +44,30 @@ test("the microphone shortcut cannot start a recording while an answer is being 
   await page.keyboard.press("ControlOrMeta+Enter");
   await expect(page.getByRole("button", { name: "Done speaking" })).toBeVisible();
 });
+
+for (const delayed of ["clipping", "words"] as const) {
+  test(`a correction survives late ${delayed} and keeps the selected question`, async ({
+    page,
+  }) => {
+    await openDesktop(page, { delayed });
+    for (const action of [
+      "Start practice",
+      "Start speaking",
+      "Done speaking",
+      "Enter what you said",
+    ])
+      await press(page, action);
+    const correction = "We should test the payment system again.";
+    await page.getByLabel("What you said").fill(correction);
+    await press(page, "Use correction");
+    await press(page, "Use a prepared question");
+    const prompt = page.getByRole("heading", { level: 1 });
+    const prepared = await prompt.innerText();
+    await page.evaluate(() => window.dispatchEvent(new Event("finish-analysis")));
+    if (delayed === "clipping")
+      await expect(page.getByText(/reached the microphone limit/)).toBeVisible();
+    await expect(prompt).toHaveText(prepared);
+    await press(page, "Edit transcript");
+    await expect(page.getByLabel("What you said")).toHaveValue(correction);
+  });
+}

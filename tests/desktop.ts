@@ -9,6 +9,7 @@ type Options = {
   model?: "installed" | "missing" | "damaged";
   denied?: boolean;
   delayDiscard?: boolean;
+  delayed?: "clipping" | "words";
   interrupted?: boolean;
   saveError?: boolean;
   damagedEntry?: boolean;
@@ -154,6 +155,12 @@ export async function openDesktop(page: Page, options: Options = {}) {
             case "microphones":
               return [];
             case "delivery":
+              if (config.delayed === "clipping") {
+                await new Promise<void>((resolve) =>
+                  window.addEventListener("finish-analysis", () => resolve(), { once: true }),
+                );
+                return { signal: "clipping" };
+              }
               return {
                 signal: "usable",
                 speechMs: 13200,
@@ -162,6 +169,11 @@ export async function openDesktop(page: Page, options: Options = {}) {
                 ending: { startMs: 14500, endMs: 15500, differenceDb: -4 },
               };
             case "transcribe":
+              if (config.delayed === "words") {
+                await new Promise<void>((resolve) =>
+                  window.addEventListener("finish-analysis", () => resolve(), { once: true }),
+                );
+              }
               if (model !== "installed") throw "Download English in Settings.";
               return [
                 {
