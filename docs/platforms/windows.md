@@ -27,3 +27,5 @@ Try the keyboard journey with [Narrator](https://support.microsoft.com/en-us/acc
 ## Test a package
 
 Use the [local release steps](../releases.md#prepare-a-candidate). In Git Bash, run `sha256sum -c *-setup.exe.sha256` from `releases/`. Install the candidate in a test account with WebView2 available. Open it from Start, update an existing installation and uninstall it. A cross-built installer cannot verify Windows permissions, audio or these installation steps.
+
+The [package check](../../scripts/check-installer.mjs) rejects dependencies on a separate Visual C++ runtime. Keep the [MSVC link settings](../../.cargo/config.toml) in sync with [Rust’s C runtime selection](https://doc.rust-lang.org/reference/linkage.html#static-and-dynamic-c-runtimes). Rebuild after a security fix in the [linked libraries](https://learn.microsoft.com/en-us/cpp/windows/deployment-in-visual-cpp).

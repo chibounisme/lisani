@@ -2,3 +2,7 @@
 # A packaged recognizer must run on a different CPU than the build host.
 GGML_NATIVE = "OFF"
 CMAKE_POLICY_VERSION_MINIMUM = "3.5"
+
+[target.x86_64-pc-windows-msvc]
+# Match the C++ recognizer to Tauri’s static Visual C++ runtime.
+rustflags = ["-C", "target-feature=+crt-static"]

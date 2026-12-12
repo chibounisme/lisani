@@ -44,7 +44,8 @@ if (!deb) {
   const pe = actual.readUInt32LE(0x3c);
   assert.equal(actual.toString("ascii", pe, pe + 4), "PE\0\0");
   assert.equal(actual.readUInt16LE(pe + 4), 0x8664, "Expected Windows x64");
-  const runtime = /\b(?:libstdc\+\+-6|libc\+\+|libgcc_s_seh-1|libwinpthread-1)\.dll\b/i;
+  const runtime =
+    /\b(?:libstdc\+\+-6|libc\+\+|libgcc_s_seh-1|libwinpthread-1|(?:vcruntime|msvcp|concrt)14\w*)\.dll\b/i;
   assert.ok(
     !runtime.test(actual.toString("latin1")),
     "The app depends on an unpackaged compiler runtime",
