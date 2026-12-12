@@ -53,3 +53,26 @@ test("sending is off by default and accepting a different transcript is a separa
   await expect(page.getByRole("heading", { name: /test covers/ })).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem("sends"))).toBe("1");
 });
+
+test("partner tone and difficulty survive a restart and a switch to a prepared question", async ({
+  page,
+}) => {
+  await openDesktop(page);
+  await press(page, "Settings");
+  await page.getByRole("switch", { name: "Friendlier follow-ups" }).check();
+  await page.getByRole("switch", { name: "Ask a harder follow-up" }).check();
+  await page.reload();
+  await press(page, "Start practice");
+  await press(page, "Continue without recording");
+  await page.getByRole("textbox").fill("People still can’t check out.");
+  await press(page, "Continue");
+  await expect(
+    page.getByRole("heading", { name: /talk through a plan for checkout/i }),
+  ).toBeVisible();
+  await press(page, "Use a prepared question");
+  await expect(page.getByRole("heading", { name: /client is counting on us/i })).toBeVisible();
+  await press(page, "Use my answer");
+  await expect(
+    page.getByRole("heading", { name: /talk through a plan for checkout/i }),
+  ).toBeVisible();
+});

@@ -1,78 +1,8 @@
-import type { Exercise } from "./exercises";
+import type { Exercise, Partner } from "./exercises";
 import { afterRepair, hasNonLatinText } from "./feedback";
+import { shared, situations } from "./listenerCues";
 
 export type Question = { text: string; evidence?: string };
-
-type ListenerCue = [RegExp, string, string];
-
-const situations: Record<string, ListenerCue[]> = {
-  release: [
-    [
-      /\b(check ?out|payment|paying|pay)\b/i,
-      "What would you want to see at checkout before deciding?",
-      "How would you handle the checkout issue if the deadline couldn't move?",
-    ],
-    [
-      /\b(tests?|test(ed|ing)?|verify|check)\b/i,
-      "What would convince you that the test covers the problem?",
-      "Suppose the tests pass but a customer still has trouble. What would you do?",
-    ],
-    [
-      /\b(roll ?back|revert|undo)\b/i,
-      "When would you roll the change back?",
-      "What would you do if a rollback also failed?",
-    ],
-    [
-      /\b(customers?|clients?|users?)\b/i,
-      "What would you tell those customers?",
-      "How would you decide which customers to contact first?",
-    ],
-  ],
-  review: [
-    [
-      /\b(tests?|test(ed|ing)?|verify)\b/i,
-      "How would you know the test would have caught the original bug?",
-      "What would you check if the test passed before the fix?",
-    ],
-    [
-      /\b(logs?|traces?|metrics)\b/i,
-      "Which signal would you look at first?",
-      "What would you try if that signal looked normal?",
-    ],
-  ],
-  plans: [
-    [
-      /\b(tomorrow|another day|reschedule|next week)\b/i,
-      "Could we talk for a few minutes tonight instead?",
-      "What if this is our only chance to meet for a while?",
-    ],
-  ],
-  quote: [
-    [
-      /\b(revised|new|updated)\b/i,
-      "Which day do you need that version? Say the request again with the day in focus.",
-      "I thought the old version was fine. Which copy should I send?",
-    ],
-  ],
-};
-
-const shared: ListenerCue[] = [
-  [
-    /\b(because|since|the reason|so that)\b/i,
-    "Could you give me an example of what you mean?",
-    "What would make you reconsider that reason?",
-  ],
-  [
-    /\b(tomorrow|yesterday|today|last week|next week)\b/i,
-    "Which part of that timing matters most?",
-    "What would change if you had one less day?",
-  ],
-  [
-    /\b(i think|i would|i’d|i'd|i suggest|i recommend|we should|i prefer)\b/i,
-    "What makes you lean that way?",
-    "What’s the strongest reason to choose a different option?",
-  ],
-];
 
 const times =
   /\b(?:morning|afternoon|evening|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|today)\b/gi;
@@ -93,43 +23,57 @@ function offeredTime(text: string) {
   if (offer.trim() === matches[0] || proposed.test(offer)) return matches[0];
 }
 
-export function questionFor(exercise: Exercise, transcript: string, challenge: boolean): Question {
+const appointment: Partner = {
+  followUp: "I can check that. Is there a second time that would work?",
+  challenge: "I can only offer a cancellation list. How should I contact you?",
+  friendly: {
+    followUp: "Let me check for you. Is there another time that suits you too?",
+    challenge: "I can put you on our cancellation list. What’s the best way to reach you?",
+  },
+};
+
+const lastPoint: Partner = {
+  followUp: "Could you tell me a little more about that last point?",
+  challenge: "How would you explain that to someone who disagrees?",
+  friendly: {
+    followUp: "I’d like to understand that last part a little better. Could you say more?",
+    challenge: "Imagine a friend sees it differently. How would you explain your view to them?",
+  },
+};
+
+export function questionFor(
+  exercise: Exercise,
+  transcript: string,
+  { challenge, friendly }: { challenge?: boolean; friendly?: boolean } = {},
+): Question {
+  function ask(partner: Partner, evidence?: string): Question {
+    const replies = friendly ? partner.friendly : partner;
+    const text = challenge ? replies.challenge : replies.followUp;
+    return evidence ? { text, evidence } : { text };
+  }
+
   const final = afterRepair(transcript);
-  const prepared = { text: challenge ? exercise.challenge : exercise.followUp };
-  if (final.length < 5 || hasNonLatinText(final)) return prepared;
+  if (final.length < 5 || hasNonLatinText(final)) return ask(exercise);
   if (exercise.id === "call" && final.match(times)) {
     const evidence = offeredTime(final);
-    if (!evidence) return prepared;
-    return {
-      evidence,
-      text: challenge
-        ? "I can only offer a cancellation list. How should I contact you?"
-        : "I can check that. Is there a second time that would work?",
-    };
+    return evidence ? ask(appointment, evidence) : ask(exercise);
   }
   if (
     /\b(skip|avoid|without|no|not|don['’]t need)\s+(?:a |the |any )?tests?\b|\btests? (?:is|are) not\b/i.test(
       final,
     )
   )
-    return prepared;
-  const prompts = situations[exercise.id] ?? [];
-  for (const [pattern, normal, hard] of [...prompts, ...shared]) {
-    const evidence = final.match(pattern)?.[0];
-    if (evidence) return { text: challenge ? hard : normal, evidence };
+    return ask(exercise);
+  for (const cue of [...(situations[exercise.id] ?? []), ...shared]) {
+    const evidence = final.match(cue.pattern)?.[0];
+    if (evidence) return ask(cue, evidence);
   }
   const idea = final
     .split(/[.!?…]/)
     .map((x) => x.trim())
     .filter(Boolean)
     .at(-1);
-  if (idea && idea.length <= 92 && idea.split(/\s+/).length >= 4) {
-    return {
-      text: challenge
-        ? "How would you explain that to someone who disagrees?"
-        : "Could you tell me a little more about that last point?",
-      evidence: idea,
-    };
-  }
-  return prepared;
+  return idea && idea.length <= 92 && idea.split(/\s+/).length >= 4
+    ? ask(lastPoint, idea)
+    : ask(exercise);
 }

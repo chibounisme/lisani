@@ -7,7 +7,14 @@ import { Updates } from "./Updates";
 
 type Props = { settings: Preferences; update: (patch: Partial<Preferences>) => void };
 type SwitchName =
-  "provider" | "adaptive" | "english" | "narration" | "challenge" | "history" | "largeText";
+  | "provider"
+  | "adaptive"
+  | "english"
+  | "narration"
+  | "friendly"
+  | "challenge"
+  | "history"
+  | "largeText";
 export function Settings({ settings, update }: Props) {
   const [inputs, devices] = useState<Microphone[]>([]);
   const [error, report] = useState("");
@@ -77,6 +84,11 @@ export function Settings({ settings, update }: Props) {
             "Respond to my answer",
             "Use the wording of your answer for a follow-up when possible. Turn off for prepared questions.",
           )}
+        {toggle(
+          "friendly",
+          "Friendlier follow-ups",
+          "Ask in a warmer tone without changing the difficulty.",
+        )}
         {toggle("challenge", "Ask a harder follow-up")}
         {toggle(
           "narration",

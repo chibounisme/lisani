@@ -6,6 +6,7 @@ export type Preferences = {
   provider: boolean;
   narration: boolean;
   rate: number;
+  friendly: boolean;
   challenge: boolean;
   history: boolean;
   largeText: boolean;
@@ -19,6 +20,7 @@ export const defaults: Preferences = {
   provider: false,
   narration: false,
   rate: 1,
+  friendly: false,
   challenge: false,
   history: true,
   largeText: false,
@@ -35,6 +37,7 @@ export function preferences(): Preferences {
       "english",
       "provider",
       "narration",
+      "friendly",
       "challenge",
       "history",
       "largeText",

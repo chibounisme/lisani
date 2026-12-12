@@ -15,20 +15,18 @@ describe("individual exercises", () => {
     }
   });
   it("keeps a prepared question available without usable text", () => {
-    expect(questionFor(daily, "…", false)).toEqual({ text: daily.followUp });
-    expect(questionFor(daily, "", true)).toEqual({ text: daily.challenge });
+    expect(questionFor(daily, "…")).toEqual({ text: daily.followUp });
+    expect(questionFor(daily, "", { challenge: true })).toEqual({ text: daily.challenge });
   });
   it("responds to checkout trouble and uses the speaker’s corrected intent", () => {
     const reply = questionFor(
       daily,
       "I’d wait until Tuesday … sorry, Thursday. Two customers still can’t check out.",
-      false,
     );
     expect(reply.text).toMatch(/checkout/);
     const revision = questionFor(
       daily,
       "We could ship Friday. Actually, no. I wouldn’t release until the tests pass.",
-      false,
     );
     expect(revision.text).toMatch(/test/i);
     expect(revision.text).not.toMatch(/friday/i);
@@ -44,7 +42,7 @@ it("only quotes an available time when someone reschedules", () => {
     "Tuesday, sorry, Friday.",
     "Can we try Friday instead of Monday?",
   ])
-    expect(questionFor(call, text, false).evidence).toBe("Friday");
+    expect(questionFor(call, text).evidence).toBe("Friday");
   for (const text of [
     "Tuesday does not work.",
     "I can’t do Monday.",
@@ -53,7 +51,7 @@ it("only quotes an available time when someone reschedules", () => {
     "Not Friday or Monday.",
     "Monday or Friday?",
   ])
-    expect(questionFor(call, text, false)).toEqual({ text: call.followUp });
+    expect(questionFor(call, text)).toEqual({ text: call.followUp });
 });
 
 it("does not imply a test was chosen if the speaker ruled it out", () => {
@@ -62,6 +60,26 @@ it("does not imply a test was chosen if the speaker ruled it out", () => {
     "We don’t need a test.",
     "The test is not relevant.",
   ]) {
-    expect(questionFor(daily, text, false)).toEqual({ text: daily.followUp });
+    expect(questionFor(daily, text)).toEqual({ text: daily.followUp });
+  }
+});
+
+it("changes the partner’s tone without changing the challenge or the quoted words", () => {
+  for (const exercise of exercises) {
+    const choices = [false, true].flatMap((hard) =>
+      [false, true].map(
+        (friendly) => questionFor(exercise, "", { challenge: hard, friendly }).text,
+      ),
+    );
+    expect(new Set(choices).size).toBe(4);
+  }
+  const words = "The checkout still fails.";
+  for (const hard of [false, true]) {
+    const direct = questionFor(daily, words, { challenge: hard });
+    const friendly = questionFor(daily, words, { challenge: hard, friendly: true });
+    expect(friendly.text).not.toBe(direct.text);
+    expect(friendly.evidence).toBe("checkout");
+    expect(friendly.evidence).toBe(direct.evidence);
+    expect(friendly.text.includes("deadline")).toBe(hard);
   }
 });

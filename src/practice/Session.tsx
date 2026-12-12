@@ -36,7 +36,7 @@ export function Session({ exercise, onExit, settings }: SessionProps) {
   const waiting = Boolean(adaptive && previous?.pending);
   const question = first
     ? { text: exercise.prompt }
-    : questionFor(exercise, adaptive ? (previous?.text ?? "") : "", settings.challenge);
+    : questionFor(exercise, adaptive ? (previous?.text ?? "") : "", settings);
 
   async function close(quit = false) {
     await audio.clear(quit);
