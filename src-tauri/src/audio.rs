@@ -2,8 +2,55 @@ use rubato::{Fft, FixedSync, Resampler, audioadapter_buffers::direct::Interleave
 use serde::Serialize;
 use std::sync::atomic::AtomicBool;
 
+use webrtc_vad::{SampleRate, Vad, VadMode};
+
 pub const RATE: usize = 16_000;
+pub const FRAME_MS: usize = 20;
+pub const FRAME: usize = RATE * FRAME_MS / 1000;
+pub const CLIP_LEVEL: f32 = 0.999;
 const PER_MS: usize = RATE / 1000;
+
+pub fn clipping(peaks: usize, samples: usize) -> bool {
+    peaks > samples / 100
+}
+
+pub struct Detector(Vad);
+
+pub struct Frame {
+    pub voiced: bool,
+    pub rms: f32,
+    pub clipped: usize,
+}
+
+impl Detector {
+    pub fn new() -> Self {
+        Self(Vad::new_with_rate_and_mode(
+            SampleRate::Rate16kHz,
+            VadMode::LowBitrate,
+        ))
+    }
+
+    pub fn measure(&mut self, samples: &[f32; FRAME]) -> Result<Frame, &'static str> {
+        let mut pcm = [0i16; FRAME];
+        let mut power = 0.0;
+        let mut clipped = 0;
+        for (dest, &sample) in pcm.iter_mut().zip(samples) {
+            *dest = (sample * i16::MAX as f32) as i16;
+            clipped += usize::from(sample.abs() >= CLIP_LEVEL);
+            power += sample * sample;
+        }
+        let rms = (power / FRAME as f32).sqrt();
+        let detected = self
+            .0
+            .is_voice_segment(&pcm)
+            .map_err(|_| "Speech timing unavailable.")?;
+        Ok(Frame {
+            voiced: detected && rms >= 0.0005,
+            rms,
+            clipped,
+        })
+    }
+}
 
 pub struct Clip {
     pub samples: Vec<f32>,

@@ -13,6 +13,12 @@ fn studio_app() -> tauri::App<MockRuntime> {
         .unwrap()
 }
 
+#[cfg(not(target_os = "macos"))]
+#[test]
+fn desktop_input_access_is_unknown_without_a_reliable_status_query() {
+    assert_eq!(input::microphone_access(), "unknown");
+}
+
 #[test]
 fn a_discarded_take_cannot_be_replayed_or_finish_analysis_on_a_new_answer() {
     let mut studio = Studio::default();
@@ -34,15 +40,55 @@ fn permission_arriving_after_a_reload_cannot_start_capture() {
     let mut studio = Studio::default();
     assert!(studio.prepare_capture().is_err());
     studio.begin().unwrap();
+    assert!(!studio.capturing());
     let permission = studio.prepare_capture().unwrap();
+    assert!(studio.capturing());
+    let previous = studio.recording_id;
     assert!(studio.prepare_capture().is_err());
     studio.clear();
+    assert!(!studio.capturing());
     assert!(studio.idle());
     studio.begin().unwrap();
     let new_request = studio.prepare_capture().unwrap();
+    assert_ne!(studio.recording_id, previous);
     assert!(permission.check().is_err());
     assert!(new_request.check().is_ok());
     assert!(studio.pending);
+}
+
+#[test]
+fn a_window_with_a_saved_recording_is_not_idle_until_the_recording_is_discarded() {
+    let app = studio_app();
+    let state = app.state::<SharedStudio>();
+    let clip = Clip::from_input(vec![0.; RATE], RATE, false).unwrap();
+    let saved = lock(&state).unwrap().insert(clip).unwrap();
+    assert!(!lock(&state).unwrap().in_practice);
+    assert!(!lock(&state).unwrap().idle());
+    discard_clip(state.clone(), saved.id).unwrap();
+    assert!(lock(&state).unwrap().idle());
+}
+
+#[test]
+fn cancelling_a_gesture_refuses_capture_before_permission_or_device_setup() {
+    let mut studio = Studio::default();
+    studio.begin().unwrap();
+    studio.session.cancel();
+    assert!(studio.prepare_capture().is_err());
+    assert!(!studio.capturing());
+}
+
+#[test]
+fn cancellation_does_not_clear_another_take_or_override_a_pending_start() {
+    let app = studio_app();
+    let state = app.state::<SharedStudio>();
+    begin_session(state.clone()).unwrap();
+    let clip = Clip::from_input(vec![0.0; RATE], RATE, false).unwrap();
+    let previous = lock(&state).unwrap().insert(clip).unwrap();
+    assert!(block_on(input::cancel_recording(state.clone())).is_err());
+    let request = lock(&state).unwrap().prepare_capture().unwrap();
+    assert_eq!(block_on(input::cancel_recording(state.clone())), Err(BUSY));
+    assert!(request.check().is_ok());
+    assert!(lock(&state).unwrap().clip(previous.id).is_ok());
 }
 
 #[test]

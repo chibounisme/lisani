@@ -1,13 +1,9 @@
 use crate::{
-    audio::{Clip, RATE},
+    audio::{Clip, Detector, FRAME, FRAME_MS, Frame, RATE, clipping},
     studio,
 };
 use serde::Serialize;
 use std::sync::atomic::Ordering;
-use webrtc_vad::{SampleRate, Vad, VadMode};
-
-const FRAME_MS: usize = 20;
-const FRAME: usize = RATE * FRAME_MS / 1000;
 
 #[derive(Serialize, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -64,6 +60,18 @@ fn gaps(speech: &[bool]) -> Vec<Span> {
     result
 }
 
+pub fn signal(loudest: f32, clipped: usize, samples: usize, speech_ms: usize) -> Signal {
+    if clipping(clipped, samples) {
+        Signal::Clipping
+    } else if loudest > 0.0 && loudest < 0.003 {
+        Signal::Quiet
+    } else if speech_ms < 240 {
+        Signal::NoSpeech
+    } else {
+        Signal::Usable
+    }
+}
+
 pub fn measure(clip: &Clip) -> Result<Delivery, &'static str> {
     let skip = |signal| Delivery {
         signal,
@@ -75,7 +83,7 @@ pub fn measure(clip: &Clip) -> Result<Delivery, &'static str> {
     if clip.interrupted {
         return Ok(skip(Signal::Interrupted));
     }
-    let mut vad = Vad::new_with_rate_and_mode(SampleRate::Rate16kHz, VadMode::LowBitrate);
+    let mut detector = Detector::new();
     let mut speech = Vec::with_capacity(clip.samples.len() / FRAME);
     let mut clipped = 0usize;
     let mut loudest = 0.0_f32;
@@ -85,19 +93,13 @@ pub fn measure(clip: &Clip) -> Result<Delivery, &'static str> {
         if clip.cancelled.load(Ordering::Acquire) {
             return Err("Take discarded.");
         }
-        let mut pcm = [0i16; FRAME];
-        let mut power = 0.0;
-        for (dest, &sample) in pcm.iter_mut().zip(samples) {
-            *dest = (sample * i16::MAX as f32) as i16;
-            clipped += usize::from(sample.abs() >= 0.999);
-            power += sample * sample;
-        }
-        let rms = (power / FRAME as f32).sqrt();
+        let Frame {
+            voiced,
+            rms,
+            clipped: peaks,
+        } = detector.measure(samples)?;
+        clipped += peaks;
         loudest = loudest.max(rms);
-        let detected = vad
-            .is_voice_segment(&pcm)
-            .map_err(|_| "Speech timing unavailable.")?;
-        let voiced = detected && rms >= 0.0005;
         if voiced {
             let i = speech.len();
             levels.push((i, rms));
@@ -110,15 +112,10 @@ pub fn measure(clip: &Clip) -> Result<Delivery, &'static str> {
         }
         speech.push(voiced);
     }
-    if clipped > clip.samples.len() / 100 {
-        return Ok(skip(Signal::Clipping));
-    }
-    if loudest > 0.0 && loudest < 0.003 {
-        return Ok(skip(Signal::Quiet));
-    }
     let speech_ms = speech.iter().filter(|&&yes| yes).count() * FRAME_MS;
-    if speech_ms < 240 {
-        return Ok(skip(Signal::NoSpeech));
+    let quality = signal(loudest, clipped, clip.samples.len(), speech_ms);
+    if quality != Signal::Usable {
+        return Ok(skip(quality));
     }
     let pitch_hz = (pitches.len() >= 12).then(|| {
         pitches.sort_unstable();

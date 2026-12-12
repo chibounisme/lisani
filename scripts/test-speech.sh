@@ -30,6 +30,10 @@ fi
 if [[ ${1:-} == --desktop || ${1:-} == --window ]]; then
   cargo run --locked --manifest-path src-tauri/Cargo.toml --features smoke | tee "$dir/status"
   grep -qx "Native desktop check passed" "$dir/status"
+elif [[ ${1:-} == --timing ]]; then
+  shift
+  cargo test --quiet --locked --manifest-path src-tauri/Cargo.toml "$@" \
+    capture::timing::synthetic_speech_timings -- --exact --ignored --nocapture
 else
   cargo test --locked --manifest-path src-tauri/Cargo.toml local_audio_keeps -- --ignored --nocapture
 fi

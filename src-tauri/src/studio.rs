@@ -23,6 +23,10 @@ const GONE: &str = "This take is no longer available.";
 pub struct Session(Arc<AtomicBool>);
 
 impl Session {
+    pub fn cancel(&self) {
+        self.0.store(true, Ordering::Release);
+    }
+
     pub fn check(&self) -> Result<(), &'static str> {
         if self.0.load(Ordering::Acquire) {
             Err(GONE)
@@ -37,6 +41,7 @@ pub struct Studio {
     pub in_practice: bool,
     pub installing: bool,
     next_id: u32,
+    recording_id: u32,
     pub session: Session,
     pending: bool,
     recording: Option<Recording>,
@@ -45,11 +50,14 @@ pub struct Studio {
 }
 
 impl Studio {
+    pub fn capturing(&self) -> bool {
+        self.pending || self.recording.is_some()
+    }
+
     pub fn idle(&self) -> bool {
         !self.in_practice
             && !self.installing
-            && !self.pending
-            && self.recording.is_none()
+            && !self.capturing()
             && self.clips.is_empty()
             && self.playback.is_none()
     }
@@ -78,7 +86,7 @@ impl Studio {
         if self.installing {
             return Err(INSTALLING);
         }
-        if self.in_practice || self.pending || self.recording.is_some() {
+        if self.in_practice || self.capturing() {
             return Err(BUSY);
         }
         self.clear();
@@ -86,24 +94,35 @@ impl Studio {
         Ok(())
     }
 
-    fn prepare_capture(&mut self) -> Result<Session, &'static str> {
+    pub(crate) fn prepare_capture(&mut self) -> Result<Session, &'static str> {
         if !self.in_practice {
             return Err("Start a practice before recording.");
         }
-        if self.pending || self.recording.is_some() {
+        self.session.check()?;
+        if self.capturing() {
             return Err(BUSY);
         }
+        self.recording_id = self
+            .recording_id
+            .checked_add(1)
+            .ok_or("Restart Lisani to make more recordings.")?;
         self.playback = None;
         self.pending = true;
         Ok(self.session.clone())
     }
 
+    fn end_capture(&mut self) -> Option<Recording> {
+        let recording = self.recording.take()?;
+        recording.meter.cancel_preview();
+        Some(recording)
+    }
+
     pub fn clear(&mut self) {
         self.in_practice = false;
-        self.session.0.store(true, Ordering::Release);
+        self.session.cancel();
         self.session = Session::default();
         self.pending = false;
-        self.recording = None;
+        self.end_capture();
         self.playback = None;
         for (_, clip) in self.clips.drain() {
             clip.cancelled.store(true, Ordering::Release);

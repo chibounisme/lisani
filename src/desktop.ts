@@ -19,12 +19,27 @@ export type Delivery = {
   ending: (Span & { differenceDb: number }) | null;
 };
 
+export type MicAccess = "granted" | "denied" | "restricted" | "prompt" | "unknown";
+export type Meter = {
+  level: number;
+  levels: number[];
+  energy: number[];
+  interrupted: boolean;
+  clipping: boolean;
+  speech: boolean;
+  recordingId: number;
+};
+export type Caption = { text: string; stable: string };
+
 export const audio = {
+  access: () => invoke<MicAccess>("microphone_access"),
+  preview: (recordingId: number) => invoke<Caption>("live_transcript", { recordingId }),
   begin: () => invoke<void>("begin_session"),
   inputs: () => invoke<Microphone[]>("microphones"),
-  start: (deviceId: string | null) => invoke<void>("start_recording", { deviceId }),
-  meter: () => invoke<{ level: number; interrupted: boolean }>("meter"),
+  start: (deviceId: string | null) => invoke<string>("start_recording", { deviceId }),
+  meter: () => invoke<Meter>("meter"),
   finish: () => invoke<Take>("finish_recording"),
+  cancel: () => invoke<void>("cancel_recording"),
   delivery: (id: number) => invoke<Delivery>("delivery", { id }),
   transcript: (id: number) => invoke<Segment[]>("transcribe", { id }),
   play: (id: number, owner: string, startMs: number, endMs: number) =>

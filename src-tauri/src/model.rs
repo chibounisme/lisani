@@ -20,7 +20,7 @@ const SIZE: u64 = 147_964_211;
 const HASH: &str = include_str!("../resources/whisper.sha256");
 const STORAGE: &str = "Couldn’t access the English model. Check your disk space and permissions.";
 const BUSY: &str = "The English model is busy. Try again when the current operation ends.";
-const MISSING: &str = "Enter your words or use the prepared question. For automatic transcripts, download English in Settings.";
+const MISSING: &str = "Download English in Settings for live captions.";
 const DAMAGED: &str = "The English model didn’t pass verification. Download it again in Settings.";
 
 #[derive(Default)]

@@ -12,6 +12,13 @@ use tauri::{
 
 type Desktop = (Builder<Wry>, Context<Wry>);
 
+pub(crate) fn sample() -> Result<Clip, &'static str> {
+    match std::env::var_os("LISANI_TEST_WAV") {
+        Some(file) => wav::from_wav(&fs::read(file).map_err(|_| "Could not load speech fixture.")?),
+        None => Clip::from_input(vec![0.; RATE], RATE, false),
+    }
+}
+
 pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
     let dir = tempfile::tempdir().expect("create isolated data directory");
     context.config_mut().app.app_directories_override =
@@ -31,17 +38,14 @@ pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
                 .build(),
         )
         .setup(move |app| {
-            let fixture = std::env::var_os("LISANI_TEST_WAV");
-            let with_model = fixture.is_some();
+            let with_model = std::env::var_os("LISANI_TEST_WAV").is_some();
             let destination = model::path(app.handle())?;
             assert!(destination.starts_with(dir.path()));
-            let clip = if let Some(file) = fixture {
+            if with_model {
                 fs::create_dir_all(destination.parent().unwrap())?;
                 fs::copy(model::fixture_path(), destination)?;
-                wav::from_wav(&fs::read(file)?)?
-            } else {
-                Clip::from_input(vec![0.; RATE], RATE, false)?
-            };
+            }
+            let clip = sample()?;
             let duration = clip.duration_ms();
             let window = app
                 .get_webview_window("main")

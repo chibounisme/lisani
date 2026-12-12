@@ -1,12 +1,19 @@
-use crate::{audio::Clip, model, studio};
+mod preview;
+pub use preview::{Caption, Preview};
+
+use crate::{
+    audio::{Clip, RATE},
+    model, studio,
+};
 use serde::Serialize;
 use std::{
     ffi::c_void,
     path::Path,
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
     },
+    time::{Duration, Instant},
 };
 use tauri::Manager;
 use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters};
@@ -19,11 +26,34 @@ const UNAVAILABLE: &str =
 pub struct Segment {
     start_ms: usize,
     end_ms: usize,
-    text: String,
+    pub(crate) text: String,
 }
 
 #[derive(Default, Clone)]
-pub struct Recognizer(Arc<Mutex<Option<WhisperContext>>>);
+pub struct Recognizer {
+    context: Arc<Mutex<Option<WhisperContext>>>,
+    waiting: Arc<AtomicUsize>,
+}
+
+struct Abort<'a> {
+    cancelled: &'a AtomicBool,
+    preview: Option<(&'a AtomicUsize, Instant)>,
+}
+
+impl Abort<'_> {
+    fn requested(&self) -> bool {
+        self.cancelled.load(Ordering::Acquire)
+            || self
+                .preview
+                .is_some_and(|(waiting, _)| waiting.load(Ordering::Acquire) > 0)
+            || self.timed_out()
+    }
+
+    fn timed_out(&self) -> bool {
+        self.preview
+            .is_some_and(|(_, started)| started.elapsed() > Duration::from_secs(5))
+    }
+}
 
 fn load(path: &Path) -> Result<WhisperContext, &'static str> {
     whisper_rs::install_logging_hooks();
@@ -34,14 +64,14 @@ fn load(path: &Path) -> Result<WhisperContext, &'static str> {
 }
 
 unsafe extern "C" fn cancelled(flag: *mut c_void) -> bool {
-    // The caller keeps the clip alive until the synchronous decoder has joined its workers.
-    unsafe { (*flag.cast::<AtomicBool>()).load(Ordering::Acquire) }
+    // The synchronous decoder joins its workers before the borrowed abort conditions expire.
+    unsafe { (*flag.cast::<Abort>()).requested() }
 }
 
 impl Recognizer {
     pub fn remove(&self, path: &Path) -> Result<(), &'static str> {
         let mut guard = self
-            .0
+            .context
             .try_lock()
             .map_err(|_| "Finish the current transcription first.")?;
         match std::fs::remove_file(path) {
@@ -53,18 +83,41 @@ impl Recognizer {
         Ok(())
     }
 
-    fn transcribe(&self, path: &Path, clip: &Clip) -> Result<Vec<Segment>, &'static str> {
+    pub(crate) fn transcribe(
+        &self,
+        path: &Path,
+        clip: &Clip,
+    ) -> Result<Vec<Segment>, &'static str> {
         if clip.interrupted || clip.duration_ms() < 500 || clip.cancelled.load(Ordering::Acquire) {
             return Ok(vec![]);
         }
-        let mut model = self.0.lock().map_err(|_| UNAVAILABLE)?;
-        if clip.cancelled.load(Ordering::Acquire) {
-            return Ok(vec![]);
+        self.waiting.fetch_add(1, Ordering::AcqRel);
+        let model = self.context.lock();
+        self.waiting.fetch_sub(1, Ordering::AcqRel);
+        let mut model = model.map_err(|_| UNAVAILABLE)?;
+        let abort = Abort {
+            cancelled: &clip.cancelled,
+            preview: None,
+        };
+        Ok(Self::decode(&mut model, path, &clip.samples, &abort)?.unwrap_or_default())
+    }
+
+    fn decode(
+        model: &mut Option<WhisperContext>,
+        path: &Path,
+        samples: &[f32],
+        abort: &Abort<'_>,
+    ) -> Result<Option<Vec<Segment>>, &'static str> {
+        if abort.requested() {
+            return Ok(None);
         }
         let context = match model.as_ref() {
             Some(ctx) => ctx,
             None => model.insert(load(path)?),
         };
+        if abort.requested() {
+            return Ok(None);
+        }
         let mut state = context.create_state().map_err(|_| UNAVAILABLE)?;
         let mut params = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
         params.set_language(Some("en"));
@@ -77,16 +130,14 @@ impl Recognizer {
         params.set_print_progress(false);
         params.set_print_realtime(false);
         params.set_print_timestamps(false);
-        // No callback outlives full(). The flag is read atomically, never mutated through the raw pointer.
+        // No callback outlives full(). The native callback reads the borrowed conditions only.
         unsafe {
-            params.set_abort_callback_user_data(
-                std::ptr::from_ref(&clip.cancelled).cast_mut().cast(),
-            );
+            params.set_abort_callback_user_data(std::ptr::from_ref(abort).cast_mut().cast());
             params.set_abort_callback(Some(cancelled));
         }
-        let decoded = state.full(params, &clip.samples);
-        if clip.cancelled.load(Ordering::Acquire) {
-            return Ok(vec![]);
+        let decoded = state.full(params, samples);
+        if abort.requested() {
+            return Ok(None);
         }
         decoded.map_err(|_| UNAVAILABLE)?;
         let mut segments = Vec::new();
@@ -97,7 +148,8 @@ impl Recognizer {
                 .trim()
                 .to_string();
             let start_ms = segment.start_timestamp().max(0) as usize * 10;
-            let end_ms = (segment.end_timestamp().max(0) as usize * 10).min(clip.duration_ms());
+            let end_ms = (segment.end_timestamp().max(0) as usize * 10)
+                .min(samples.len().div_ceil(RATE / 1000));
             if !text.is_empty() && end_ms > start_ms && segment.no_speech_probability() < 0.65 {
                 segments.push(Segment {
                     start_ms,
@@ -106,7 +158,7 @@ impl Recognizer {
                 });
             }
         }
-        Ok(segments)
+        Ok(Some(segments))
     }
 }
 
@@ -121,6 +173,16 @@ pub async fn transcribe(app: tauri::AppHandle, id: u32) -> Result<Vec<Segment>, 
 }
 
 #[cfg(test)]
+pub fn synthetic_voice() -> Vec<f32> {
+    let file = std::env::var_os("LISANI_TEST_WAV").expect("run npm run test:speech");
+    hound::WavReader::open(file)
+        .unwrap()
+        .into_samples::<i16>()
+        .map(|value| f32::from(value.unwrap()) / 32768.0)
+        .collect()
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::audio::RATE;
@@ -129,13 +191,7 @@ mod tests {
     #[test]
     #[ignore = "uses the local synthetic voice fixture and downloaded test model"]
     fn local_audio_keeps_the_date_and_reason() {
-        let file = std::env::var_os("LISANI_TEST_WAV").expect("run npm run test:speech");
-        let input = hound::WavReader::open(file)
-            .unwrap()
-            .into_samples::<i16>()
-            .map(|v| f32::from(v.unwrap()) / 32768.0)
-            .collect::<Vec<_>>();
-        let clip = Clip::from_input(input.clone(), RATE, false).unwrap();
+        let clip = Clip::from_input(synthetic_voice(), RATE, false).unwrap();
         let model = model::fixture_path();
         let metrics = crate::delivery::measure(&clip).unwrap();
         assert_eq!(metrics.signal, crate::delivery::Signal::Usable);
@@ -159,7 +215,7 @@ mod tests {
                 .all(|s| s.start_ms < s.end_ms && s.end_ms <= clip.duration_ms())
         );
         let now = Instant::now();
-        assert_eq!(engine.transcribe(&model, &clip).unwrap(), words);
+        assert!(engine.transcribe(&model, &clip).unwrap() == words);
         eprintln!("Warm transcription took {:?}", now.elapsed());
     }
 }
