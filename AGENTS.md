@@ -1,19 +1,29 @@
 # Working on Lisani
 
-Lisani is an offline speaking practice app. Develop, test and package locally on macOS. Keep Windows CI deferred. Do not spend on hosted builds or model calls.
+Test and package on the local Mac. Leave hosted runners off. Keep releases local until the maintainer requests publication.
 
-## Choose the context for the task
+## Pick the change
 
-- Scope, exercises, UI or privacy defaults → [product brief](docs/product.md).
-- Desktop architecture, audio capture, storage, packaging or performance → [engineering](docs/engineering.md).
-- Scientific claims, model comparisons, licenses or provider behavior → [research](docs/research.md). Recheck volatile claims against primary sources before relying on them.
-- Changes to speech markers, coaching language, transcript interpretation or adaptive questions → use [lisani-review-feedback](.agents/skills/lisani-review-feedback/SKILL.md).
-- Choosing the next task or handing work over → [contributing](CONTRIBUTING.md).
+Read the [product brief](docs/product.md) for speaker controls and privacy defaults. For capture, storage or packaging, read [engineering](docs/engineering.md). Use [research](docs/research.md) to check the reasoning behind a claim. Check the original source before changing it.
 
-## Work one change at a time
+Work on one observable outcome per change. Name a case where it should work and one where it should stop. For a bug, reproduce it first. Preserve unrelated work. When changing a speech marker, a transcript rule, advice or a follow-up, use the [feedback review](.agents/skills/lisani-review-feedback/SKILL.md).
 
-1. Identify the requested outcome, one failure case and the boundary of this change. A roadmap entry alone does not authorize the next task.
-2. Keep real recordings, transcripts, credentials and identifying details out of fixtures, logs, screenshots and commits. Use fictional examples.
-3. Update the document that owns a changed decision. Keep proposed methods and measured results separate.
-4. Check the changed behavior or document. For prose, check links, claims and consistency, then run `git diff --check` and `git diff --cached --check`. Inspect new files too.
-5. Report the result, what you checked on macOS and what remains uncertain. Review the diff against the product brief before pushing.
+## Code layout
+
+- Keep each feature’s components, state and unit tests together in `src/<feature>`. Move controls into `src/ui` when two features share them. Keep styles in `src/styles`.
+- Name components `AnswerReview.tsx`, hooks `useAnswers.ts`, modules `feedback.ts` and tests `feedback.test.ts`. Use `tests/*.spec.ts` for cross-screen journeys. Use lowercase words separated by hyphens for scripts and CSS.
+- In `src-tauri/src`, use Rust module names like `history/records.rs`. Keep file access, permissions, recording and network policy native. Register a command in `build.rs`, `main.rs` and the main capability together. Test both allowed and refused input.
+- Split at a change in responsibility. The local check caps source and test files at 250 lines. Extract the smallest coherent unit and give it a name the caller understands. Keep related validation, errors and tests intact.
+- Run `npm run format` before staging. Install the repository hook with `npm run hooks`. It checks the staged snapshot without rewriting files. Fix the cause of a failure before committing.
+
+## Write for the next reader
+
+- Start with the task. Use the exact button label, command or filename. Show the result the reader can check.
+- Cut praise, project slogans, filler and claims that could describe any app. Replace "improved reliability" with the failure that now passes.
+- Keep a fact in one place. Change the relevant paragraph when behavior changes. Link to it elsewhere.
+- Prefer a familiar name and a short function over a new layer. Comment only on a constraint the code cannot express. Explain safety at native calls.
+- Read the diff once for behavior and once for wording. Remove abandoned paths, narrative comments, tool credits and session logs. Keep license notices.
+
+## Before handoff
+
+Use the [contributor checks](CONTRIBUTING.md). Exercise the actual entry point and its cancel or failure path. Identify simulated input and any checks you could not run. Use fictional prompts in tests and screenshots. Keep personal recordings, transcript text and credentials out of logs and commits.

@@ -1,11 +1,11 @@
-## What changes for the speaker or contributor?
+## What changes?
 
-<!-- Explain one outcome and why it matters. Link the relevant decision if there is one. -->
+<!-- Name the user action or developer task. Describe the old and new result. -->
 
-## How did you check it?
+## How to check it
 
-<!-- Give the observed result and a failure case. For desktop work, report macOS and Windows separately. Use fictional examples and remove private data. -->
+<!-- Give the shortest reproduction and its observed result. Include the failure case. Say where you used simulated input. -->
 
-## What remains uncertain?
+## Risk
 
-<!-- Mention untested behavior or the next decision. Remove this section if none. -->
+<!-- Identify changes to stored data, microphone access, network traffic or signing. Include recovery steps if needed. Remove this section if it doesn't apply. -->

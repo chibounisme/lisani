@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+
+git diff --cached --check
+if git ls-files -- '*.bin' '*.gguf' '*.key' '*.p12' '*.wav' '*.flac' '*.m4a' '*.sqlite*' '.env' | grep -q .; then
+  echo "Remove private data, model files and keys from the index." >&2
+  exit 1
+fi
+export PATH="$PWD/.local/bin:$PATH"
+gitleaks git --staged --redact --no-banner
+
+snapshot=$(mktemp -d)
+trap 'rm -rf "$snapshot"' EXIT
+git checkout-index --all --prefix="$snapshot/"
+root=$PWD
+(
+  cd "$snapshot"
+  node "$root/scripts/conventions.mjs"
+  "$root/node_modules/.bin/biome" check --error-on-warnings .
+)
+rustfmt --edition 2024 --check "$snapshot/src-tauri/build.rs" "$snapshot/src-tauri/src/main.rs"
