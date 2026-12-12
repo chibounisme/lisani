@@ -14,7 +14,7 @@
 }
 .toolbar {
   height: 58px;
-  padding-inline: 99px 22px;
+  padding-inline: var(--window-inset, 22px) 22px;
   font-size: 0.9rem;
   user-select: none;
 }

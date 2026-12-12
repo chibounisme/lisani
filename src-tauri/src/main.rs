@@ -1,3 +1,5 @@
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 mod audio;
 mod capture;
 mod delivery;
@@ -63,14 +65,6 @@ fn main() {
                 reset_practice(view.app_handle());
             }
         })
-        .on_web_content_process_terminate(|view| {
-            if view.label() == "main" {
-                reset_practice(view.app_handle());
-                if view.reload().is_err() {
-                    view.app_handle().exit(1);
-                }
-            }
-        })
         .on_window_event(|window, event| {
             if window.label() != "main" {
                 return;
@@ -84,6 +78,15 @@ fn main() {
                 reset_practice(window.app_handle());
             }
         });
+    #[cfg(target_os = "macos")]
+    let builder = builder.on_web_content_process_terminate(|view| {
+        if view.label() == "main" {
+            reset_practice(view.app_handle());
+            if view.reload().is_err() {
+                view.app_handle().exit(1);
+            }
+        }
+    });
     let context = tauri::generate_context!();
     #[cfg(feature = "smoke")]
     let (builder, context) = smoke::prepare(builder, context);

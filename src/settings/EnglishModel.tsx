@@ -68,13 +68,13 @@ export function EnglishModel() {
         <div>
           <strong>English · Whisper base.en</strong>
           <p>
-            148 MB from Hugging Face. Once installed, the model runs on this Mac. You can always
+            148 MB from Hugging Face. Once installed, the model runs on this device. You can always
             type your answer instead.
           </p>
           {status === "installed" && (
             <span className="installed">
               <Check />
-              Installed on this Mac
+              Installed on this device
             </span>
           )}
           {status === "damaged" && (
@@ -100,7 +100,7 @@ export function EnglishModel() {
       </div>
       {received !== null && (
         <Dialog title="Downloading English" onClose={cancel}>
-          <p>Checking the download before installation. Your recordings stay on this Mac.</p>
+          <p>Checking the download before installation. Your recordings stay on this device.</p>
           <progress aria-label="Download progress" max={bytes} value={received} />
           <div className="bar">
             <span className="hint">{format.decimal(received / 1e6)} of 148 MB</span>

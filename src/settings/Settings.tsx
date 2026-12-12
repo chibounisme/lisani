@@ -81,7 +81,7 @@ export function Settings({ settings, update }: Props) {
         {toggle(
           "narration",
           "Read prompts aloud automatically",
-          "Uses an English voice installed on your Mac.",
+          "Uses an English voice installed on your device.",
         )}
         <label className="setting">
           Reading speed

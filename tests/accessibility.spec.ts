@@ -39,10 +39,10 @@ test("practice and settings stay readable with a keyboard and no network", async
   await press(page, "Today");
   await press(page, "Start practice");
   await checkScreen(page, "Prompt");
-  await page.keyboard.press("Meta+Enter");
+  await page.keyboard.press("ControlOrMeta+Enter");
   await expect(page.getByText("Recording", { exact: true })).toBeVisible();
   await checkScreen(page, "Recording");
-  await page.keyboard.press("Meta+Enter");
+  await page.keyboard.press("ControlOrMeta+Enter");
   await checkScreen(page, "Follow-up");
   await press(page, "Start speaking");
   await press(page, "Done speaking");

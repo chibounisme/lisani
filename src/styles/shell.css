@@ -18,7 +18,7 @@
   flex-shrink: 0;
   align-items: center;
   height: 58px;
-  padding-inline: 98px 4px;
+  padding-inline: var(--window-inset, 22px) 4px;
 }
 .sidebar-top {
   justify-content: flex-end;
@@ -164,7 +164,10 @@
   }
 }
 
-html[dir="rtl"] :is(.topbar, .toolbar) {
+html[data-mac] {
+  --window-inset: 99px;
+}
+html[data-mac][dir="rtl"] :is(.topbar, .toolbar) {
   padding-inline-end: 99px;
 }
 html[dir="rtl"]

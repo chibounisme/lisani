@@ -48,7 +48,7 @@ export function AnswerReview({ answer, change, exercise, english, provider, foll
           </button>
         </div>
       )}
-      {answer.pending && <p role="status">Checking the recording on this Mac…</p>}
+      {answer.pending && <p role="status">Checking the recording on this device…</p>}
       {answer.message && <p role="status">{answer.message}</p>}
       {!dismissed && (
         <div className="listening">

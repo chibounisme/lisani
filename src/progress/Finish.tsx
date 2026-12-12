@@ -73,7 +73,7 @@ export function Finish({
           <legend>What would you like to keep?</legend>
           <label className="check">
             <input type="checkbox" checked={save} onChange={(e) => offer(e.target.checked)} />
-            Save a summary on this Mac
+            Save a summary on this device
           </label>
           {save ? (
             <>

@@ -48,20 +48,19 @@
   },
   "bundle": {
     "active": true,
-    "targets": [
-      "app"
-    ],
     "category": "Education",
     "resources": [
       "resources/Whisper-LICENSE.txt"
     ],
     "icon": [
       "icons/icon.icns",
-      "icons/icon.png"
+      "icons/icon.png",
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
     ],
-    "macOS": {
-      "minimumSystemVersion": "13.0",
-      "entitlements": "entitlements.plist"
-    }
+    "shortDescription": "Private speaking practice",
+    "longDescription": "Practise a conversation, replay an answer and review timing and delivery on your device."
   }
 }

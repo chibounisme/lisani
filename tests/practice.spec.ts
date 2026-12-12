@@ -50,10 +50,10 @@ test("the prompt stays still while recording and the keyboard controls the mic",
   await page.getByRole("button", { name: "Start practice" }).click();
   const question = page.getByRole("heading", { level: 1 });
   const before = await question.boundingBox();
-  await page.keyboard.press("Meta+Enter");
+  await page.keyboard.press("ControlOrMeta+Enter");
   await expect(page.getByRole("button", { name: "Done speaking" })).toBeVisible();
   expect(await question.boundingBox()).toEqual(before);
-  await page.keyboard.press("Meta+Enter");
+  await page.keyboard.press("ControlOrMeta+Enter");
   await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
 });
 test("permission denial leaves a route to an answer without a microphone", async ({ page }) => {

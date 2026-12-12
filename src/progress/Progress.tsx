@@ -129,7 +129,7 @@ export function Progress({ browse }: { browse: () => void }) {
       {!!entries?.length && (
         <>
           <p className="hint">
-            Saved on this Mac. Compare measurements after three answers to the same opening
+            Saved on this device. Compare measurements after three answers to the same opening
             question.
           </p>
           {comparisons(entries.filter((entry): entry is Entry => entry.summary !== null)).map(
@@ -183,7 +183,7 @@ export function Progress({ browse }: { browse: () => void }) {
         <Dialog title="Clear your entire history?" onClose={() => ask(false)}>
           <p>
             This permanently removes all saved summaries, audio, text and notes from Lisani on this
-            Mac.
+            device.
           </p>
           <div className="actions">
             <button type="button" className="secondary" onClick={() => ask(false)}>

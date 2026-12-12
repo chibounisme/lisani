@@ -16,7 +16,7 @@ async function practice(page: Page) {
 test("the speaker can discard a session or save only a summary", async ({ page }) => {
   await openDesktop(page);
   await practice(page);
-  await page.getByLabel("Save a summary on this Mac").uncheck();
+  await page.getByLabel("Save a summary on this device").uncheck();
   await press(page, "Finish without saving");
   await press(page, "Progress");
   await expect(page.getByText("No saved practices yet")).toBeVisible();

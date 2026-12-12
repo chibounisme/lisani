@@ -80,7 +80,7 @@ export function Updates() {
               </p>
               <p>
                 Lisani will download the app, verify its signature and version, then restart. Your
-                practices and models stay on this Mac.
+                practices and models stay on this device.
               </p>
               <div className="actions">
                 <button type="button" className="secondary" onClick={() => offer(null)}>

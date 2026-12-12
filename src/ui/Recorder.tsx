@@ -1,6 +1,7 @@
 import { Mic, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { audio, explain, type Take } from "../desktop";
+import { mac, recordKeys } from "../platform";
 import { stopSpeaking } from "./ReadAloud";
 
 type Phase = "ready" | "opening" | "recording" | "stopping";
@@ -53,7 +54,9 @@ export function Recorder({
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
       if (
-        !event.metaKey ||
+        !(mac ? event.metaKey : event.ctrlKey) ||
+        event.shiftKey ||
+        event.altKey ||
         event.key !== "Enter" ||
         event.repeat ||
         event.isComposing ||
@@ -113,7 +116,7 @@ export function Recorder({
         type="button"
         className={active ? "primary recording" : "primary"}
         ref={button}
-        title="⌘ Return"
+        title={recordKeys}
         aria-keyshortcuts="Meta+Enter"
         aria-disabled={locked}
         onClick={toggle}
