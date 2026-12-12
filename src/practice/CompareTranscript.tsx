@@ -2,8 +2,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
 import { audio, type Take } from "../desktop";
 import { format } from "../i18n/format";
-import { actions } from "../i18n/messages";
-import { failure, keyStatus, type Status } from "../openai/client";
+import { keyStatus, type Status } from "../openai/client";
+import { RequestActions } from "../openai/RequestActions";
+import { useRequest } from "../openai/useRequest";
 import { Dialog } from "../ui/Dialog";
 import { Player } from "../ui/Player";
 import { stopSpeaking } from "../ui/ReadAloud";
@@ -20,37 +21,33 @@ export function CompareTranscript(props: Props) {
 
 function Compare({ take, original, accept }: Props) {
   const [open, show] = useState(false);
-  const [pending, wait] = useState(false);
   const [error, report] = useState("");
+  const { pending, request, stopWaiting } = useRequest(report);
   const [alternative, setAlternative] = useState("");
   const [status, setStatus] = useState<Status>();
   const helper = status?.storage === "none";
   const cost = format.dollars((take.durationMs * 0.0045) / 60000);
   const tooLong = take.durationMs > Math.floor((25_000_000 - 44) / 32);
   function close() {
+    stopWaiting();
     show(false);
     setAlternative("");
     setStatus(undefined);
     report("");
   }
-  async function send() {
+  function send() {
     if (pending || tooLong || !status) return;
-    wait(true);
     report("");
-    try {
+    void request(async (signal) => {
       await audio.stop();
-      const next = await invoke<string>("request_transcript", {
+      signal.throwIfAborted();
+      return invoke<string>("request_transcript", {
         id: take.id,
         durationMs: take.durationMs,
         confirmed: true,
         ...(helper ? {} : { revision: status.revision }),
       });
-      setAlternative(next);
-    } catch (e) {
-      report(failure(e));
-    } finally {
-      wait(false);
-    }
+    }, setAlternative);
   }
   return (
     <>
@@ -58,19 +55,19 @@ function Compare({ take, original, accept }: Props) {
         type="button"
         className="link"
         disabled={pending}
-        onClick={async () => {
+        onClick={() => {
           stopSpeaking();
           report("");
-          wait(true);
-          try {
-            await audio.stop();
-            setStatus(await keyStatus());
-            show(true);
-          } catch (error) {
-            report(failure(error));
-          } finally {
-            wait(false);
-          }
+          void request(
+            async () => {
+              await audio.stop();
+              return keyStatus();
+            },
+            (next) => {
+              setStatus(next);
+              show(true);
+            },
+          );
         }}
       >
         Compare with OpenAI
@@ -79,7 +76,6 @@ function Compare({ take, original, accept }: Props) {
       {open && (
         <Dialog
           title={alternative ? "Compare transcripts" : "Send this answer to OpenAI?"}
-          locked={pending}
           onClose={close}
         >
           {alternative ? (
@@ -140,19 +136,13 @@ function Compare({ take, original, accept }: Props) {
                 </p>
               )}
               {error && <p role="alert">{error}</p>}
-              <div className="actions">
-                <button type="button" className="secondary" disabled={pending} onClick={close}>
-                  {actions.cancel}
-                </button>
-                <button
-                  type="button"
-                  className="primary"
-                  disabled={pending || tooLong}
-                  onClick={send}
-                >
-                  {pending ? "Transcribing…" : "Send this recording"}
-                </button>
-              </div>
+              <RequestActions
+                kind="recording"
+                close={close}
+                send={send}
+                pending={pending}
+                disabled={tooLong}
+              />
             </>
           )}
         </Dialog>

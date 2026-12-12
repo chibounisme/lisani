@@ -18,7 +18,7 @@ export type Options = {
   delayStop?: boolean;
   shorterRetry?: boolean;
   outputLost?: boolean;
-  delayed?: "clipping" | "words" | "live" | "opening" | "dictation";
+  delayed?: "clipping" | "words" | "live" | "opening" | "dictation" | "openai" | "send";
   interrupted?: boolean;
   saveError?: boolean;
   damagedEntry?: boolean;
@@ -54,11 +54,6 @@ export async function openDesktop(page: Page, options: Options = {}) {
           window.features.transformCallback(callback),
         async invoke(command: string, args: Record<string, unknown>) {
           switch (command) {
-            case "request_transcript":
-              if (args.id !== 1 || args.durationMs !== 17000 || !args.confirmed)
-                throw "Missing consent.";
-              sessionStorage.setItem("sends", String(Number(sessionStorage.getItem("sends")) + 1));
-              return "We need to run the tests first.";
             case "update_info":
               return {
                 version: "0.1.0",
@@ -174,7 +169,11 @@ export async function openDesktop(page: Page, options: Options = {}) {
               }
               return playing && playing.owner === args.owner ? playhead : null;
             case "stop_playback":
-              if (config.delayStop && playing?.id === 1 && playing.owner === args.owner) {
+              if (
+                playing?.id === 1 &&
+                ((config.delayStop && playing.owner === args.owner) ||
+                  (config.delayed === "send" && !args.owner))
+              ) {
                 await new Promise<void>((resolve) =>
                   window.addEventListener(
                     "finish-stop",

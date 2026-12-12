@@ -8,7 +8,7 @@ In **Settings**, turn on **Offer OpenAI transcription and coaching**. Leave it o
 
 ## Choose what to send
 
-With **Speaking language** set to **English**, review the preview and estimated charge for each request. **Cancel** keeps your work on this device.
+With **Speaking language** set to **English**, review the preview and estimated charge for each request. **Cancel** keeps your work on this device. Once you send, **Stop waiting** closes the preview and ignores the reply. OpenAI may still charge for the request. The same action is unavailable until the request ends.
 
 - **Compare with OpenAI** lets you replay one take. **Send this recording** sends its WAV to [GPT-Transcribe](https://developers.openai.com/api/docs/models/gpt-transcribe) at US$0.0045 per minute. With no active key, this option uses the [local transcription helper](../CONTRIBUTING.md#optional-transcription). **Use this transcript** replaces the words and removes phrase markers. **Keep original** changes nothing.
 - **Ask OpenAI for a suggestion** needs an active key in Lisani. **Send this text** sends the displayed task and answer with coaching instructions. [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) costs US$0.10 per million input tokens and US$0.50 per million output tokens at standard rates. The estimate approximates input size and includes the full 256-token output allowance. Actual charges vary.

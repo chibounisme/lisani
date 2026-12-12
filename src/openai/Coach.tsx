@@ -2,14 +2,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
 import { format } from "../i18n/format";
 import { Dialog } from "../ui/Dialog";
-import {
-  coachingEstimate,
-  experiments,
-  failure,
-  keyStatus,
-  matches,
-  type Suggestion,
-} from "./client";
+import { coachingEstimate, experiments, keyStatus, matches, type Suggestion } from "./client";
+import { RequestActions } from "./RequestActions";
+import { useRequest } from "./useRequest";
 
 type Props = { text: string; task: string };
 
@@ -22,10 +17,14 @@ function Review({ text, task }: Props) {
   const [revision, preview] = useState<number>();
   const [suggestion, suggest] = useState<Suggestion>();
   const [skipped, skip] = useState(false);
-  const [pending, wait] = useState(false);
   const [error, report] = useState("");
+  const { pending, request, stopWaiting } = useRequest(report);
+  function close() {
+    stopWaiting();
+    preview(undefined);
+  }
 
-  async function open() {
+  function open() {
     if (pending) return;
     skip(false);
     report("");
@@ -33,39 +32,25 @@ function Review({ text, task }: Props) {
       report("Choose a shorter task or answer before sending.");
       return;
     }
-    wait(true);
-    try {
-      const status = await keyStatus();
+    void request(keyStatus, (status) => {
       if (status.storage === "none") {
         report("Add your OpenAI key in Settings to ask for a suggestion.");
         return;
       }
       preview(status.revision);
-    } catch (err) {
-      report(failure(err));
-    } finally {
-      wait(false);
-    }
+    });
   }
 
   async function send() {
     if (pending || revision === undefined) return;
-    wait(true);
-    try {
-      const result = await invoke<unknown>("request_coaching", {
-        revision,
-        task,
-        text,
-        confirmed: true,
-      });
-      if (matches(text, result)) suggest(result);
-      else report("The suggestion didn’t match your words. Your answer is unchanged.");
-    } catch (err) {
-      report(failure(err));
-    } finally {
-      preview(undefined);
-      wait(false);
-    }
+    await request(
+      () => invoke<unknown>("request_coaching", { revision, task, text, confirmed: true }),
+      (result) => {
+        if (matches(text, result)) suggest(result);
+        else report("The suggestion didn’t match your words. Your answer is unchanged.");
+      },
+    );
+    preview(undefined);
   }
 
   if (suggestion) {
@@ -111,11 +96,7 @@ function Review({ text, task }: Props) {
       )}
       {error && <p role="alert">{error}</p>}
       {revision !== undefined && (
-        <Dialog
-          title="Send this text to OpenAI?"
-          locked={pending}
-          onClose={() => preview(undefined)}
-        >
+        <Dialog title="Send this text to OpenAI?" onClose={close}>
           <div className="openai-preview">
             <p>
               GPT-6 Luna will look for one phrase to practice. Lisani sends the task and answer
@@ -139,19 +120,7 @@ function Review({ text, task }: Props) {
               Lisani requests no saved response. OpenAI may keep text in abuse monitoring logs for
               up to 30 days by default.
             </p>
-            <div className="actions">
-              <button
-                type="button"
-                className="secondary"
-                disabled={pending}
-                onClick={() => preview(undefined)}
-              >
-                Cancel
-              </button>
-              <button type="button" className="primary" disabled={pending} onClick={send}>
-                {pending ? "Asking…" : "Send this text"}
-              </button>
-            </div>
+            <RequestActions kind="text" pending={pending} close={close} send={send} />
           </div>
         </Dialog>
       )}

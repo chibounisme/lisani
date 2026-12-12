@@ -18,6 +18,12 @@ export function features(config: Options) {
   let revision = 0;
   let storage = "none";
   let mayInsert = false;
+  async function waitForReply() {
+    if (config.delayed !== "openai") return;
+    await new Promise<void>((resolve) =>
+      window.addEventListener("reply-openai", () => resolve(), { once: true }),
+    );
+  }
   Object.defineProperty(window, "isTauri", { value: true });
   Object.defineProperty(window, "__TAURI_EVENT_PLUGIN_INTERNALS__", {
     value: {
@@ -132,6 +138,12 @@ export function features(config: Options) {
           if (sessionStorage.getItem("refuseForget")) throw "Key is still in memory. Try again.";
           storage = "none";
           return { storage, revision: ++revision };
+        case "request_transcript":
+          if (args.id !== 1 || args.durationMs !== 17000 || !args.confirmed)
+            throw "Missing consent.";
+          sessionStorage.setItem("sends", String(Number(sessionStorage.getItem("sends")) + 1));
+          await waitForReply();
+          return "We need to run the tests first.";
         case "request_coaching":
         case "check_openai_model":
           if (!args.confirmed || args.revision !== revision || storage === "none")
@@ -139,6 +151,7 @@ export function features(config: Options) {
           sessionStorage.setItem(command, "sent");
           if (command === "request_coaching") {
             if (args.id || !args.task || !args.text) throw "Unexpected coaching request.";
+            await waitForReply();
             return {
               quote: "I would wait due to the fact that the checkout is broken.",
               focus: "split",
