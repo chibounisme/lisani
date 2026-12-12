@@ -1,4 +1,4 @@
-use crate::{audio::Clip, studio, wav};
+use crate::{audio::Clip, openai, studio, wav};
 use std::{path::Path, sync::atomic::Ordering, time::Duration};
 use tauri::Manager;
 
@@ -99,6 +99,7 @@ pub async fn request_transcript(
     id: u32,
     duration_ms: usize,
     confirmed: bool,
+    revision: Option<u32>,
 ) -> Result<String, &'static str> {
     let clip = {
         let shared = app.state::<studio::SharedStudio>();
@@ -108,16 +109,20 @@ pub async fn request_transcript(
         }
         studio.clip(id)?
     };
-    let path = app
-        .path()
-        .app_local_data_dir()
-        .map_err(|_| INACTIVE)?
-        .join("Provider/transcribe.sock");
     let selected = clip.clone();
     let audio =
         tauri::async_runtime::spawn_blocking(move || prepare(&selected, duration_ms, confirmed))
             .await
             .map_err(|_| FAILED)??;
+    if let Some(revision) = revision {
+        let credentials = app.state::<openai::Credentials>();
+        return openai::transcribe(&credentials, revision, confirmed, &clip, audio).await;
+    }
+    let path = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|_| INACTIVE)?
+        .join("Provider/transcribe.sock");
     send(&path, audio, &clip).await
 }
 

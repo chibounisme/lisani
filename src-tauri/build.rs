@@ -24,6 +24,11 @@ fn main() {
         "update_info",
         "check_update",
         "install_update",
+        "openai_status",
+        "set_openai_key",
+        "forget_openai_key",
+        "check_openai_model",
+        "request_coaching",
         "request_transcript",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))

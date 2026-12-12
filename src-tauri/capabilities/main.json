@@ -33,6 +33,11 @@
     "allow-update-info",
     "allow-check-update",
     "allow-install-update",
+    "allow-openai-status",
+    "allow-set-openai-key",
+    "allow-forget-openai-key",
+    "allow-check-openai-model",
+    "allow-request-coaching",
     "allow-request-transcript"
   ]
 }
