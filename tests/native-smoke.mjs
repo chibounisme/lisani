@@ -55,6 +55,14 @@
   check((await invoke("history")).length === 0, "deletion failed");
   await invoke("remove_model");
   check((await invoke("model_status")) === "missing", "removal failed");
+  await invoke("clear_session", { quit: false });
+  await waitFor(
+    () =>
+      window.speechSynthesis
+        ?.getVoices()
+        .some((voice) => voice.localService && /^en[-_]/i.test(voice.lang)),
+    "no local English voice in WebKit",
+  );
   window.lisaniCheck = "menu";
   await waitFor(() => button("Download English"), "settings did not open");
   window.lisaniCheck = "typing an answer";

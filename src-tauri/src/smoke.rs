@@ -16,11 +16,17 @@ pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
     context.config_mut().app.windows[0].incognito = true;
     let (loaded, page) = mpsc::channel();
     let builder = builder
-        .on_page_load(move |_, payload| {
-            if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
-                let _ = loaded.send(());
-            }
-        })
+        .plugin(
+            tauri::plugin::Builder::<Wry, ()>::new("smoke")
+                .on_page_load(move |view, payload| {
+                    if view.label() == "main"
+                        && matches!(payload.event(), tauri::webview::PageLoadEvent::Finished)
+                    {
+                        let _ = loaded.send(());
+                    }
+                })
+                .build(),
+        )
         .setup(move |app| {
             let destination = model::path(app.handle())?;
             assert!(destination.starts_with(dir.path()));
@@ -29,15 +35,46 @@ pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
             let wav = fs::read(std::env::var_os("LISANI_TEST_WAV").ok_or("missing test WAV")?)?;
             let clip = wav::from_wav(&wav)?;
             let duration = clip.duration_ms();
-            studio::lock(&app.state::<studio::SharedStudio>())?.insert(clip)?;
             let window = app
                 .get_webview_window("main")
                 .ok_or("missing practice window")?;
+            let (ready, secondary) = mpsc::channel();
+            let untrusted = tauri::WebviewWindowBuilder::new(
+                app,
+                "untrusted",
+                tauri::WebviewUrl::App("index.html".into()),
+            )
+            .visible(false)
+            .incognito(true)
+            .on_page_load(move |_, load| {
+                if matches!(load.event(), tauri::webview::PageLoadEvent::Finished) {
+                    let _ = ready.send(());
+                }
+            })
+            .build()?;
             thread::spawn(move || {
                 let result = page
                     .recv_timeout(Duration::from_secs(12))
                     .map_err(|_| "the main page never finished loading".to_string())
-                    .and_then(|()| run(&window, duration));
+                    .and_then(|()| {
+                        secondary
+                            .recv_timeout(Duration::from_secs(10))
+                            .map_err(|_| "second webview did not load")?;
+                        check_access(&untrusted)?;
+                        untrusted.destroy().map_err(|e| e.to_string())?;
+                        let shared = window.state::<studio::SharedStudio>();
+                        studio::begin_session(shared.clone())?;
+                        studio::lock(&shared)?.insert(clip)?;
+                        run(&window, duration)?;
+                        studio::begin_session(shared.clone())?;
+                        window.reload().map_err(|e| e.to_string())?;
+                        page.recv_timeout(Duration::from_secs(10))
+                            .map_err(|_| "main webview failed to reload")?;
+                        if !studio::lock(&shared)?.idle() {
+                            return Err("practice survived a reload".into());
+                        }
+                        Ok(())
+                    });
                 let code = match result {
                     Ok(()) => {
                         println!("Native desktop check passed");
@@ -67,6 +104,25 @@ fn evaluate(window: &WebviewWindow, code: &str) -> Result<String, String> {
         .recv_timeout(Duration::from_secs(3))
         .map_err(|e| e.to_string())?;
     Ok(serde_json::from_str(&text).unwrap_or(text))
+}
+
+fn check_access(view: &WebviewWindow) -> Result<(), String> {
+    view.eval(
+        r#"window.__TAURI_INTERNALS__.invoke("start_recording", {deviceId:"unavailable"})
+        .then(() => window.outcome="allowed", e => window.outcome=String(e))"#,
+    )
+    .map_err(|e| e.to_string())?;
+    for _ in 0..60 {
+        thread::sleep(Duration::from_millis(50));
+        let outcome = evaluate(view, "window.outcome || ''")?;
+        if outcome.contains("not allowed") {
+            return Ok(());
+        }
+        if !outcome.is_empty() {
+            return Err(format!("expected denied input capability: {outcome}"));
+        }
+    }
+    Err("no response from secondary webview".to_string())
 }
 
 fn run(window: &WebviewWindow, duration: usize) -> Result<(), String> {

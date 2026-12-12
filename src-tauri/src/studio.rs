@@ -1,10 +1,17 @@
+pub mod input;
+#[cfg(test)]
+mod tests;
+
 use crate::audio::{Clip, RATE, Take};
-use crate::capture::{self, Recording};
+use crate::capture::Recording;
 use rodio::{DeviceSinkBuilder, MixerDeviceSink, Player, buffer::SamplesBuffer};
 use std::{
     collections::HashMap,
     num::NonZero,
-    sync::{Arc, Mutex, MutexGuard, atomic::Ordering},
+    sync::{
+        Arc, Mutex, MutexGuard,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 use tauri::State;
 
@@ -18,11 +25,24 @@ struct Playback {
     start_ms: usize,
 }
 
+#[derive(Clone, Default)]
+pub struct Session(Arc<AtomicBool>);
+
+impl Session {
+    pub fn check(&self) -> Result<(), &'static str> {
+        if self.0.load(Ordering::Acquire) {
+            Err(GONE)
+        } else {
+            Ok(())
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct Studio {
     pub in_practice: bool,
     next_id: u32,
-    generation: u64,
+    pub session: Session,
     pending: bool,
     recording: Option<Recording>,
     clips: HashMap<u32, Arc<Clip>>,
@@ -55,9 +75,31 @@ impl Studio {
         Ok(take)
     }
 
+    fn begin(&mut self) -> Result<(), &'static str> {
+        if self.in_practice || self.pending || self.recording.is_some() {
+            return Err(BUSY);
+        }
+        self.clear();
+        self.in_practice = true;
+        Ok(())
+    }
+
+    fn prepare_capture(&mut self) -> Result<Session, &'static str> {
+        if !self.in_practice {
+            return Err("Start a practice before recording.");
+        }
+        if self.pending || self.recording.is_some() {
+            return Err(BUSY);
+        }
+        self.playback = None;
+        self.pending = true;
+        Ok(self.session.clone())
+    }
+
     pub fn clear(&mut self) {
         self.in_practice = false;
-        self.generation += 1;
+        self.session.0.store(true, Ordering::Release);
+        self.session = Session::default();
         self.pending = false;
         self.recording = None;
         self.playback = None;
@@ -94,64 +136,6 @@ pub fn lock(state: &SharedStudio) -> Result<MutexGuard<'_, Studio>, &'static str
     state
         .lock()
         .map_err(|_| "Audio is unavailable. Restart Lisani.")
-}
-
-#[tauri::command]
-pub async fn microphones() -> Result<Vec<capture::Input>, &'static str> {
-    capture::inputs()
-}
-
-#[tauri::command]
-pub async fn start_recording(
-    state: State<'_, SharedStudio>,
-    device_id: Option<String>,
-) -> Result<(), &'static str> {
-    let generation = {
-        let mut studio = lock(&state)?;
-        if studio.recording.is_some() || studio.pending {
-            return Err(BUSY);
-        }
-        studio.playback = None;
-        studio.pending = true;
-        studio.generation
-    };
-    let opened = tauri::async_runtime::spawn_blocking(move || Recording::start(device_id)).await;
-    let mut studio = lock(&state)?;
-    if studio.generation != generation {
-        return Err(GONE);
-    }
-    studio.pending = false;
-    studio.recording = Some(opened.map_err(|_| "Could not start recording.")??);
-    Ok(())
-}
-
-#[tauri::command]
-pub fn meter(state: State<'_, SharedStudio>) -> Result<capture::Status, &'static str> {
-    Ok(lock(&state)?
-        .recording
-        .as_ref()
-        .ok_or("Microphone is off.")?
-        .status())
-}
-
-#[tauri::command]
-pub async fn finish_recording(state: State<'_, SharedStudio>) -> Result<Take, &'static str> {
-    let (recording, generation) = {
-        let mut studio = lock(&state)?;
-        let recording = studio
-            .recording
-            .take()
-            .ok_or("There’s no active recording.")?;
-        studio.pending = true;
-        (recording, studio.generation)
-    };
-    let finished = tauri::async_runtime::spawn_blocking(move || recording.finish()).await;
-    let mut studio = lock(&state)?;
-    if generation != studio.generation {
-        return Err(GONE);
-    }
-    studio.pending = false;
-    studio.insert(finished.map_err(|_| "Can’t finish recording.")??)
 }
 
 #[tauri::command]
@@ -198,8 +182,7 @@ pub fn discard_clip(state: State<'_, SharedStudio>, id: u32) -> Result<(), &'sta
 
 #[tauri::command]
 pub fn begin_session(state: State<'_, SharedStudio>) -> Result<(), &'static str> {
-    lock(&state)?.in_practice = true;
-    Ok(())
+    lock(&state)?.begin()
 }
 
 #[tauri::command]
@@ -213,25 +196,4 @@ pub fn clear_session(
         app.exit(0);
     }
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_discarded_take_cannot_be_replayed_or_finish_analysis_on_a_new_answer() {
-        let mut studio = Studio::default();
-        let old = studio
-            .insert(Clip::from_input(vec![0.25; RATE], RATE, false).unwrap())
-            .unwrap();
-        let in_flight = studio.clip(old.id).unwrap();
-        studio.clear();
-        let new = studio
-            .insert(Clip::from_input(vec![0.12; RATE], RATE, false).unwrap())
-            .unwrap();
-        assert!(in_flight.cancelled.load(Ordering::Acquire));
-        assert!(studio.clip(old.id).is_err());
-        assert_eq!(studio.clip(new.id).unwrap().duration_ms(), 1000);
-    }
 }

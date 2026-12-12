@@ -36,7 +36,7 @@ pub fn inputs() -> Result<Vec<Input>, &'static str> {
 mod permission;
 
 #[derive(Default)]
-struct Meter {
+pub struct Meter {
     level: AtomicU32,
     interrupted: AtomicBool,
     started: AtomicBool,
@@ -49,6 +49,17 @@ pub struct Status {
 }
 
 impl Meter {
+    pub fn wait_for_audio(&self) -> Result<(), &'static str> {
+        let opened = Instant::now();
+        while !self.started.load(Ordering::Acquire) {
+            if opened.elapsed() > Duration::from_secs(2) || self.status().interrupted {
+                return Err(NO_DEVICE);
+            }
+            thread::sleep(Duration::from_millis(5));
+        }
+        Ok(())
+    }
+
     fn status(&self) -> Status {
         Status {
             level: f32::from_bits(self.level.load(Ordering::Relaxed)),
@@ -117,7 +128,7 @@ pub struct Recording {
 }
 
 impl Recording {
-    pub fn start(device_id: Option<String>) -> Result<Self, &'static str> {
+    pub fn prepare(device_id: Option<String>) -> Result<Self, &'static str> {
         #[cfg(target_os = "macos")]
         permission::authorize()?;
         let host = cpal::default_host();
@@ -163,14 +174,6 @@ impl Recording {
                 None,
             )
             .map_err(|_| NO_DEVICE)?;
-        stream.play().map_err(|_| NO_DEVICE)?;
-        let opened = Instant::now();
-        while !meter.started.load(Ordering::Acquire) {
-            if opened.elapsed() > Duration::from_secs(2) || meter.status().interrupted {
-                return Err(NO_DEVICE);
-            }
-            thread::sleep(Duration::from_millis(5));
-        }
         let worker_meter = meter.clone();
         let worker = thread::Builder::new()
             .name("capture".into())
@@ -182,6 +185,11 @@ impl Recording {
             meter,
             rate,
         })
+    }
+
+    pub fn start(&self) -> Result<Arc<Meter>, &'static str> {
+        self.stream.play().map_err(|_| NO_DEVICE)?;
+        Ok(self.meter.clone())
     }
 
     pub fn status(&self) -> Status {
