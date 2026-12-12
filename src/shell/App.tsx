@@ -1,13 +1,18 @@
 import { PanelLeft, SquarePen } from "lucide-react";
-import { useLayoutEffect, useState } from "react";
+import { useRef, useState } from "react";
+import { Breath } from "../breath/Breath";
 import { audio, explain } from "../desktop";
+import { Drill } from "../drills/Drill";
 import { navigation } from "../i18n/messages";
-import { daily, type Exercise, type Topic } from "../practice/exercises";
+import { daily, type Topic } from "../practice/exercises";
+import { free } from "../practice/personal";
 import { Session } from "../practice/Session";
 import { type Preferences, preferences, savePreferences } from "../preferences";
 import { Progress } from "../progress/Progress";
 import { Settings } from "../settings/Settings";
+import { useAppearance } from "../ui/useAppearance";
 import { Library, Today } from "./Library";
+import type { Practice } from "./PracticeTools";
 import { Rehearsal } from "./Rehearsal";
 import { Shortcuts } from "./Shortcuts";
 import { type Page, Sidebar } from "./Sidebar";
@@ -19,25 +24,17 @@ export function App() {
   const [collapsed, collapse] = useState(false);
   const [rehearsal, custom] = useState(false);
   const [help, showHelp] = useState(false);
-  const [session, setSession] = useState<Exercise | null>(null);
+  const [session, setSession] = useState<Practice | null>(null);
+  const starting = useRef(false);
   const [settings, setSettings] = useState(preferences);
   const [warning, showWarning] = useState("");
 
-  useLayoutEffect(() => {
-    const dark = window.matchMedia("(prefers-color-scheme: dark)");
-    const apply = () => {
-      const root = document.documentElement;
-      root.dataset.theme =
-        settings.theme === "system" ? (dark.matches ? "dark" : "light") : settings.theme;
-      root.classList.toggle("large", settings.largeText);
-    };
-    apply();
-    dark.addEventListener("change", apply);
-    return () => dark.removeEventListener("change", apply);
-  }, [settings.theme, settings.largeText]);
+  useAppearance(settings);
 
+  const latest = useRef(settings);
   function update(patch: Partial<Preferences>) {
-    const next = { ...settings, ...patch };
+    const next = { ...latest.current, ...patch };
+    latest.current = next;
     setSettings(next);
     try {
       savePreferences(next);
@@ -51,23 +48,43 @@ export function App() {
     setTopic(skill ?? null);
     setPage(to);
   }
-  async function start(exercise: Exercise) {
+  async function start(exercise: Practice) {
+    if (starting.current) return;
+    if (exercise === "breath") {
+      setSession(exercise);
+      return;
+    }
+    starting.current = true;
     custom(false);
     try {
       await audio.begin();
       setSession(exercise);
     } catch (e) {
+      setSession(null);
       showWarning(explain(e));
+    } finally {
+      starting.current = false;
     }
   }
   useMenu((action) => {
+    if (starting.current) return;
     if (session) return;
     switch (action) {
+      case "free":
+        void start(free);
+        break;
+      case "call":
+      case "pacing":
+        void start(action);
+        break;
       case "settings":
       case "today":
       case "practice":
       case "progress":
         navigate(action);
+        break;
+      case "breath":
+        void start("breath");
         break;
       case "start":
         void start(daily);
@@ -83,6 +100,15 @@ export function App() {
         break;
     }
   });
+  if (session === "breath")
+    return (
+      <Breath
+        onExit={() => setSession(null)}
+        start={(mode) => void start(mode === "free" ? free : mode)}
+      />
+    );
+  if (typeof session === "string")
+    return <Drill mode={session} settings={settings} onExit={() => setSession(null)} />;
   if (session)
     return <Session exercise={session} settings={settings} onExit={() => setSession(null)} />;
   return (

@@ -3,9 +3,10 @@ import { format } from "../i18n/format";
 import { navigation, pages, skills } from "../i18n/messages";
 import { daily, type Exercise, exercises, type Topic, topics } from "../practice/exercises";
 import { Soundscape } from "../ui/Soundscape";
+import { type Practice, PracticeTools } from "./PracticeTools";
 import { icons } from "./Sidebar";
 
-type Start = (exercise: Exercise) => void;
+type Start = (exercise: Practice) => void;
 
 function Row({ exercise, start }: { exercise: Exercise; start: Start }) {
   const Icon = icons[exercise.skill];
@@ -55,6 +56,7 @@ export function Today({ start, browse }: { start: Start; browse: () => void }) {
           </div>
         </div>
       </section>
+      <PracticeTools start={start} quick />
       <section className="exercise-list">
         <div className="bar">
           <h2>{navigation.explore}</h2>
@@ -85,6 +87,7 @@ export function Library({ start, topic }: { start: Start; topic: Topic | null })
           {navigation.surprise}
         </button>
       </header>
+      <PracticeTools start={start} topic={topic} />
       {(topic ? [topic] : topics).map((skill) => (
         <section key={skill} className="exercise-list">
           {!topic && <h2>{skills[skill]}</h2>}

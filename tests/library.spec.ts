@@ -1,10 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
 
-test("browse all twelve exercises or narrow the library to one skill", async ({ page }) => {
+test("browse twelve prompts alongside guided practice or narrow the library to one skill", async ({
+  page,
+}) => {
   await openDesktop(page);
   await press(page, "Practice");
-  const items = page.getByRole("main").locator("section").getByRole("button");
+  const items = page.getByRole("main").locator(".exercise-row");
+  await expect(page.getByRole("button", { name: "Practice call", exact: true })).toBeVisible();
   await expect(items).toHaveCount(12);
   await press(page, "Everyday life");
   await expect(items).toHaveCount(3);
