@@ -8,7 +8,7 @@ export function useMenu(handle: (id: string) => void) {
     if (!isTauri()) return;
     let active = true;
     const registered = listen<string>("menu-command", ({ payload }) => {
-      if (active && !document.querySelector("dialog[open]")) act(payload);
+      if (active) act(payload);
     });
     return () => {
       active = false;

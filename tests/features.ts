@@ -114,6 +114,9 @@ export function features(config: Options) {
         case "dictation_frame":
           sessionStorage.setItem("indicatorClipping", String(args.clipping));
           return;
+        case "decline_dictation":
+          sessionStorage.setItem("declined", "yes");
+          return;
         case "dismiss_indicator":
           return;
         case "transcribe_dictation": {

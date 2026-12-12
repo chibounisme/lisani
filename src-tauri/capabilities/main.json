@@ -45,6 +45,7 @@
     "allow-configure-shortcut",
     "allow-dictation-access",
     "allow-prepare-dictation",
+    "allow-decline-dictation",
     "allow-dictation-frame",
     "allow-transcribe-dictation",
     "allow-dismiss-indicator",

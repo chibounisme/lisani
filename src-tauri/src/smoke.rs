@@ -197,6 +197,7 @@ fn run(window: &WebviewWindow, duration: usize, with_model: bool) -> Result<(), 
                 .app_handle()
                 .emit_to("main", "menu-command", "settings")
                 .map_err(|e| e.to_string())?,
+            "blocked dictation" => dictation::blocked(window)?,
             "start dictation" => dictation::start(window, with_model, dwell)?,
             "find preview" => dictation::reopen(window)?,
             "stop dictation" => crate::dictation::trigger(window.app_handle(), "dictation-stop")

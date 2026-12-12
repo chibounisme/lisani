@@ -198,6 +198,18 @@ pub async fn transcribe_dictation(app: AppHandle, id: u32) -> Result<ResultText,
 }
 
 #[tauri::command]
+pub fn decline_dictation(app: AppHandle) {
+    let pending = app
+        .state::<Dictation>()
+        .0
+        .lock()
+        .is_ok_and(|mut gate| gate.decline());
+    if pending {
+        tray::reveal(&app);
+    }
+}
+
+#[tauri::command]
 pub fn dismiss_indicator(app: AppHandle, reveal: bool) {
     clear(&app);
     if reveal {

@@ -1,5 +1,5 @@
 import { setTheme } from "@tauri-apps/api/app";
-import { isTauri } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { PanelLeft, SquarePen } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Breath } from "../breath/Breath";
@@ -87,7 +87,14 @@ export function App() {
     }
   }
   useMenu((action) => {
-    if (starting.current) return;
+    const modal = document.querySelector("dialog[open]");
+    if (
+      (action === "dictate" || action === "dictate-hold") &&
+      (session || starting.current || modal)
+    ) {
+      void invoke("decline_dictation").catch((error) => showWarning(explain(error)));
+    }
+    if (starting.current || modal) return;
     if (action.startsWith("dictat") || action === "quit") {
       setSession((current) => {
         if (current === null && (action === "dictate" || action === "dictate-hold"))

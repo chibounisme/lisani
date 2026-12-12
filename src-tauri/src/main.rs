@@ -83,6 +83,7 @@ fn main() {
             shortcut::configure_shortcut,
             dictation::dictation_access,
             dictation::prepare_dictation,
+            dictation::decline_dictation,
             dictation::dictation_frame,
             dictation::transcribe_dictation,
             dictation::dismiss_indicator,

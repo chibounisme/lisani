@@ -23,6 +23,23 @@ test("the in-app fallback and a tray exercise leave an existing practice alone",
   expect(await page.evaluate(() => sessionStorage.getItem("micStarts"))).toBeNull();
 });
 
+test("a dictation shortcut returns to a draft without erasing it or recording", async ({
+  page,
+}) => {
+  await openDesktop(page);
+  await press(page, "New rehearsal");
+  const situation = page.getByRole("textbox", { name: "What’s happening?" });
+  await situation.fill("The morning train is late.");
+  await command(page, "dictate");
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("declined"))).toBe("yes");
+  await expect(situation).toHaveValue("The morning train is late.");
+  expect(await page.evaluate(() => sessionStorage.getItem("micStarts"))).toBeNull();
+  await press(page, "Cancel");
+  await command(page, "dictate");
+  await expect(page.getByRole("button", { name: "Stop dictation" })).toBeVisible();
+  await command(page, "dictation-cancel");
+});
+
 test("external dictation previews locally and expires without saving", async ({ page }) => {
   await page.clock.install();
   await openDesktop(page);

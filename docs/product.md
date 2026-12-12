@@ -49,7 +49,7 @@ Choose **Try again** to change one thing. For the checkout question, start with 
 
 Install English and choose **Settings → Try dictation**. Speak a sentence, stop and check the text. Turn on **Review my delivery** for replay and timing. Dictation stays out of Progress. The preview clears after two idle minutes. Anything you copy or insert can remain in the clipboard or destination app.
 
-- Use **Start Dictation** in the menu bar or tray. For a shortcut, choose **Global shortcut**, then press to start and stop or select **Hold to talk**. The indicator shows your signal and draft words. **Input too loud** means the microphone has picked up repeated peaks near its limit. Move back a little. You can stop or cancel from the indicator.
+- Use **Start Dictation** in the menu bar or tray. For a shortcut, choose **Global shortcut**, then press to start and stop or select **Hold to talk**. The indicator shows your signal and draft words. **Input too loud** means the microphone has picked up repeated peaks near its limit. Move back a little. You can stop or cancel from the indicator. If a dialog, setup or another exercise is open, the shortcut brings you back to it. Close it before dictating.
 - On macOS, **Insert into the focused text field** needs Accessibility access. Use it only in an ordinary editable field. Keep the same cursor in place. If Lisani can’t verify the destination, check the preview and copy the text yourself.
 - Windows and Linux use the preview. If your desktop has no tray or global shortcuts, use **Try dictation**.
 

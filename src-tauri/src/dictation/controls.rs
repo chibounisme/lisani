@@ -14,6 +14,10 @@ impl Gate {
         self.pressed.is_none() && self.active.as_ref().is_none_or(|run| !run.external)
     }
 
+    pub(super) fn decline(&mut self) -> bool {
+        self.active.is_none() && self.pressed.take().is_some()
+    }
+
     pub(super) fn stop(&mut self, event: &str) -> Action {
         if event == "dictate-hold" || (event == "dictation-release" && !self.hold) {
             return Action::Forward;

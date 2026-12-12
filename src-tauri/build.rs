@@ -36,6 +36,7 @@ fn main() {
         "configure_shortcut",
         "dictation_access",
         "prepare_dictation",
+        "decline_dictation",
         "dictation_frame",
         "transcribe_dictation",
         "dismiss_indicator",

@@ -44,6 +44,20 @@ fn opening() -> Gate {
 }
 
 #[test]
+fn a_busy_screen_can_decline_a_new_gesture_but_cannot_stop_a_started_take() {
+    let mut gate = Gate {
+        pressed: Some(Gesture::at_press(None, false, || None)),
+        ..Default::default()
+    };
+    assert!(gate.decline());
+    assert!(!gate.decline());
+    assert!(Gesture::take(&mut gate.pressed, true).is_err());
+    let mut gate = opening();
+    assert!(!gate.decline());
+    assert!(gate.active.unwrap().session.check().is_ok());
+}
+
+#[test]
 fn release_revokes_a_pending_gesture_and_prevents_a_late_microphone_start() {
     let mut gate = Gate {
         hold: true,

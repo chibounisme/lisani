@@ -63,6 +63,25 @@ pub(super) fn start(
         .map_err(|e| e.to_string())
 }
 
+pub(super) fn blocked(window: &WebviewWindow) -> Result<(), String> {
+    window.hide().map_err(|e| e.to_string())?;
+    dictation::trigger(window.app_handle(), "dictate-hold").map_err(|e| e.to_string())?;
+    let deadline = Instant::now() + Duration::from_secs(4);
+    while !window.is_visible().map_err(|e| e.to_string())? {
+        if Instant::now() >= deadline {
+            return Err("A shortcut left the manual dictation screen hidden.".into());
+        }
+        thread::sleep(Duration::from_millis(50));
+    }
+    if !studio::lock(&window.state::<studio::SharedStudio>())?.idle() {
+        return Err("A shortcut started a microphone test without permission.".into());
+    }
+    dictation::trigger(window.app_handle(), "dictation-release").map_err(|e| e.to_string())?;
+    window
+        .eval("window.manualReopened = true")
+        .map_err(|e| e.to_string())
+}
+
 pub(super) fn reopen(window: &WebviewWindow) -> Result<(), String> {
     window.hide().map_err(|e| e.to_string())?;
     dictation::trigger(window.app_handle(), "dictate").map_err(|e| e.to_string())?;

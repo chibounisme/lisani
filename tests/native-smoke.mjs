@@ -121,6 +121,13 @@
   );
   await press("Back to Settings");
   check((await invoke("history")).length === 0, "mic check added history");
+  await press("Try dictation");
+  await waitFor(() => button("Start dictation"), "manual dictation was unavailable");
+  window.lisaniCheck = "blocked dictation";
+  await waitFor(() => window.manualReopened, "shortcut ignored manual dictation");
+  check(button("Start dictation"), "shortcut replaced the manual screen");
+  await press("Close dictation");
+  await waitFor(() => button("Try dictation"), "manual dictation did not return to Settings");
   window.lisaniCheck = "start dictation";
   if (window.testModel) {
     await new Promise((resolve) => {
