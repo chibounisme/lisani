@@ -16,6 +16,7 @@ use std::{
 use tauri::State;
 
 const BUSY: &str = "Finish your current recording first.";
+const INSTALLING: &str = "An update is being installed.";
 const GONE: &str = "This take is no longer available.";
 const OUTPUT_ERROR: &str = "Can’t play audio. Check your output device.";
 
@@ -41,6 +42,7 @@ impl Session {
 #[derive(Default)]
 pub struct Studio {
     pub in_practice: bool,
+    pub installing: bool,
     next_id: u32,
     pub session: Session,
     pending: bool,
@@ -52,6 +54,7 @@ pub struct Studio {
 impl Studio {
     pub fn idle(&self) -> bool {
         !self.in_practice
+            && !self.installing
             && !self.pending
             && self.recording.is_none()
             && self.clips.is_empty()
@@ -63,6 +66,9 @@ impl Studio {
     }
 
     pub fn insert(&mut self, clip: Clip) -> Result<Take, &'static str> {
+        if self.installing {
+            return Err(INSTALLING);
+        }
         if self.clips.len() >= 6 {
             return Err("Finish this practice before starting another take.");
         }
@@ -76,6 +82,9 @@ impl Studio {
     }
 
     fn begin(&mut self) -> Result<(), &'static str> {
+        if self.installing {
+            return Err(INSTALLING);
+        }
         if self.in_practice || self.pending || self.recording.is_some() {
             return Err(BUSY);
         }

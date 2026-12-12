@@ -102,12 +102,16 @@ pub async fn check_update(
 }
 
 #[tauri::command]
-pub async fn install_update(
-    app: tauri::AppHandle,
+pub async fn install_update<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     state: State<'_, Pending>,
     version: String,
     progress: Channel<u64>,
 ) -> Result<(), &'static str> {
+    let studio = app.state::<studio::SharedStudio>();
+    if !studio::lock(&studio)?.idle() {
+        return Err(IN_USE);
+    }
     let update = state
         .0
         .lock()
@@ -115,10 +119,6 @@ pub async fn install_update(
         .take()
         .filter(|update| update.version == version)
         .ok_or(CHECK_AGAIN)?;
-    let studio = app.state::<studio::SharedStudio>();
-    if !studio::lock(&studio)?.idle() {
-        return Err(IN_USE);
-    }
     let mut count = 0;
     let mut sent = 0;
     let bytes = update
@@ -134,15 +134,18 @@ pub async fn install_update(
         )
         .await
         .map_err(|_| "Couldn’t download and verify the update. Your current app is unchanged.")?;
-    if !studio::lock(&studio)?.idle() {
-        return Err(IN_USE);
+    {
+        let mut audio = studio::lock(&studio)?;
+        if !audio.idle() {
+            return Err(IN_USE);
+        }
+        audio.installing = true;
     }
-    tauri::async_runtime::spawn_blocking(move || update.install(bytes))
-        .await
-        .map_err(|_| FAILED)?
-        .map_err(
-            |_| "Couldn’t install the update. Check your Applications folder and disk space.",
-        )?;
+    let installed = tauri::async_runtime::spawn_blocking(move || update.install(bytes)).await;
+    if !matches!(installed, Ok(Ok(()))) {
+        studio::lock(&studio)?.installing = false;
+        return Err("Couldn’t install the update. Check your Applications folder and disk space.");
+    }
     app.request_restart();
     Ok(())
 }

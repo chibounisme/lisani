@@ -35,6 +35,8 @@ fn verify_signed_update() {
         .0
         .insert("updater".into(), settings.clone());
     let app = mock_builder()
+        .manage(studio::SharedStudio::default())
+        .manage(Pending::default())
         .plugin(
             tauri_plugin_updater::Builder::new()
                 .pubkey(public.trim())
@@ -53,6 +55,17 @@ fn verify_signed_update() {
     manifest["version"] = json!("999.0.2");
     let altered = updater.restore_update(manifest.clone()).unwrap().unwrap();
     assert!(altered.verify(&archive).is_err());
+    let version = update.version.clone();
+    *app.state::<Pending>().0.lock().unwrap() = Some(update.clone());
+    studio::begin_session(app.state()).unwrap();
+    let attempt = tauri::async_runtime::block_on(install_update(
+        app.handle().clone(),
+        app.state(),
+        version,
+        Channel::new(|_| Ok(())),
+    ));
+    assert_eq!(attempt, Err(IN_USE));
+    assert!(app.state::<Pending>().0.lock().unwrap().is_some());
     archive[0] ^= 1;
     assert!(update.verify(&archive).is_err());
     for v in ["0.0.0", "999.0.3-beta.1"] {

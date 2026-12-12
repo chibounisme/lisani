@@ -31,3 +31,19 @@ fn permission_arriving_after_a_reload_cannot_start_capture() {
     assert!(new_request.check().is_ok());
     assert!(studio.pending);
 }
+
+#[test]
+fn an_installation_blocks_new_practice_and_history_playback() {
+    let mut studio = Studio {
+        installing: true,
+        ..Studio::default()
+    };
+    assert!(!studio.idle());
+    assert_eq!(studio.begin(), Err(INSTALLING));
+    let clip = Clip::from_input(vec![0.0; RATE], RATE, false).unwrap();
+    assert_eq!(studio.insert(clip).err(), Some(INSTALLING));
+    studio.clear();
+    assert!(studio.installing);
+    studio.installing = false;
+    studio.begin().unwrap();
+}
