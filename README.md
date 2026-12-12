@@ -5,39 +5,67 @@
 [![Local release](docs/assets/release.svg)](docs/releases.md)
 [![Offline practice](docs/assets/practice.svg)](docs/product.md)
 
-Lisani is a desktop app for practising conversations. Say what you think, answer a follow-up and listen back. You decide when the microphone stops.
+**Lisani** is a speaking practice app for **macOS, Windows and Linux**. Rehearse a conversation, answer a follow-up and listen back. You can practise offline without an account.
+
+[Run from source](#run-from-source) · [Practice guide](docs/product.md) · [Contributing](CONTRIBUTING.md)
+
+## Try a first take
+
+Choose **Start practice**. A teammate asks you to make a decision.
 
 > Your team can ship today, but two customers still can’t check out. What do you recommend?
 
-Answer as if a teammate just asked you in a meeting. Play the first sentence back. Could they repeat your decision and the reason for it?
+Take a moment to think. A pause won’t end your turn. Answer the follow-up, then play back your opening. How long does it take to hear your decision?
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/replay-dark.png">
+  <img src="docs/assets/replay.png" width="680" alt="Listen back shows a marked moment on the recording and asks whether a teammate could repeat the decision and its reason.">
+</picture>
+
+Mark the moment you made your point. Choose **Try again**, lead with your decision and listen to both takes at the same timestamp.
+
+## Choose a situation
+
+Pick from twelve exercises or choose **Surprise me** for a random prompt.
+
+| Skill | Example |
+| --- | --- |
+| On the spot | Describe a phone charger without saying “charger”. |
+| At work | Explain an outage to an engineer, then to a customer who lost work. |
+| Everyday life | Reschedule an appointment when the first time offered doesn’t work. |
+| Pace & expression | Ask for a revised quote by Friday. Say it again so the deadline stands out. |
+
+For a conversation of your own, open **New rehearsal**. Describe the situation, who’s listening and what you want to happen.
+
+## Feedback and privacy
+
+Replay speech in any language, listen around pauses and check the volume of your last words.
+
+For English feedback, type what you said or choose **Settings → Download English**. The optional 148 MB model transcribes speech on your device. Lisani can use the words in your answer to pick a follow-up and suggest edits.
+
+Finish without saving or keep a summary. You can also save one recording, its text and a private note. **Progress** compares your last three answers to the same opening question. You can delete any practice.
+
+[Optional OpenAI transcription](CONTRIBUTING.md#optional-transcription) uses your own paid API access. Preview the recording and estimated cost before deciding whether to send it.
 
 ## Run from source
 
-Choose the setup guide for your computer. The guides cover native dependencies, microphone permissions and how to check an installer.
+Choose your setup guide, then install the [shared build tools](CONTRIBUTING.md#start-the-app).
 
-| Platform | Recording shortcut | Local package |
+| Platform | Target | Verification |
 | --- | --- | --- |
-| [macOS on Apple silicon](docs/platforms/macos.md) | ⌘ Return | ZIP |
-| [Windows x64](docs/platforms/windows.md) | Ctrl Enter | Setup executable |
-| [Ubuntu x64 or ARM64](docs/platforms/linux.md) | Ctrl Enter | Debian package |
+| [macOS](docs/platforms/macos.md) | Apple silicon | Launched the app from the ZIP. |
+| [Windows](docs/platforms/windows.md) | x64 | Cross-built and inspected the installer. Native testing is still needed. |
+| [Linux](docs/platforms/linux.md) | Ubuntu 24.04, x64 or ARM64 | Installed the Debian package on ARM64 and tested recording and replay with virtual audio. |
 
-With the [build tools](CONTRIBUTING.md#start-the-app) installed, run these commands in the repository root.
+Start Lisani from the repository root.
 
 ```sh
 npm ci --ignore-scripts
 npm run tauri dev
 ```
 
-Choose **Start practice**, then **Start speaking**. To practise without the microphone, choose **Continue without recording**.
+Choose **Start practice**, then **Start speaking** or **Continue without recording**.
 
-## What you can practise
+If something goes wrong, [open an issue](https://github.com/chibounisme/lisani/issues). Include your operating system and steps to reproduce the problem. Keep recordings, transcripts and API keys private.
 
-Pick from twelve exercises or open **New rehearsal** for a conversation of your own. Ask for a cue, hear the question aloud or try a second take. Choose **See details** to replay a pause, check the ending of a sentence or edit a transcript.
-
-Record, replay and measure timing offline. For English transcripts, choose **Settings → Download English**. The 148 MB model is optional and stays outside the app bundle.
-
-## What you keep
-
-Finish without saving, keep a summary, or choose a recording and text to keep. Delete practices from **Progress**. No account is required. [Optional OpenAI transcription](CONTRIBUTING.md#optional-transcription) uses your own API access and asks before sending one recording. Charges can apply.
-
-[Practice guide](docs/product.md) · [Speech research](docs/research.md) · [How it works](docs/engineering.md) · [Contributing](CONTRIBUTING.md) · [Release notes](docs/release-notes.md)
+[How it works](docs/engineering.md) · [Speech research](docs/research.md) · [Testing](docs/testing.md) · [Release notes](docs/release-notes.md)
