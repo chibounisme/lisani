@@ -59,15 +59,15 @@
   width: 21px;
   height: 21px;
 }
-.skill-symbol[data-topic="Everyday life"] {
+.skill-symbol[data-topic="everyday"] {
   background: #e4eefb;
   color: #336091;
 }
-.skill-symbol[data-topic="On the spot"] {
+.skill-symbol[data-topic="impromptu"] {
   background: #fdf0d6;
   color: #975d19;
 }
-.skill-symbol[data-topic="Pace & expression"] {
+.skill-symbol[data-topic="expression"] {
   background: #eeeafb;
   color: #685599;
 }

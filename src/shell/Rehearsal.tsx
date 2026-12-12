@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { actions, navigation } from "../i18n/messages";
 import { type Exercise, rehearsal } from "../practice/exercises";
 import { Dialog } from "../ui/Dialog";
 
@@ -14,7 +15,7 @@ export function Rehearsal({
   const [goal, setGoal] = useState("");
   const ready = situation.trim() && listener.trim() && goal.trim();
   return (
-    <Dialog title="New rehearsal" onClose={close}>
+    <Dialog title={navigation.newRehearsal} onClose={close}>
       <p>Practise a conversation you have coming up. These details stay in this session.</p>
       <form
         onSubmit={(event) => {
@@ -57,7 +58,7 @@ export function Rehearsal({
         </label>
         <div className="actions">
           <button type="button" className="secondary" onClick={close}>
-            Cancel
+            {actions.cancel}
           </button>
           <button type="submit" className="primary" disabled={!ready}>
             Begin rehearsal

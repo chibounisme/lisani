@@ -1,6 +1,8 @@
 import { Bookmark, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { audio, duration, explain } from "../desktop";
+import { audio, explain } from "../desktop";
+import { format } from "../i18n/format";
+import { actions } from "../i18n/messages";
 import { Dialog } from "../ui/Dialog";
 import { type Playback, Player } from "../ui/Player";
 import {
@@ -63,7 +65,7 @@ export function SavedPractice({
   return (
     <Dialog title={title(entry)} onClose={close}>
       <p>
-        {new Date(entry.createdMs).toLocaleString()}
+        {format.stamp(entry.createdMs)}
         {summary && (summary.followUp ? " · Follow-up" : " · Answer")}
       </p>
       {error && <p role="alert">{error}</p>}
@@ -72,7 +74,7 @@ export function SavedPractice({
           <p>Delete this summary and any recording, transcript and note saved with it?</p>
           <div className="actions">
             <button type="button" className="secondary" onClick={() => ask(false)}>
-              Cancel
+              {actions.cancel}
             </button>
             <button type="button" className="primary danger" onClick={remove}>
               Delete practice
@@ -93,7 +95,7 @@ export function SavedPractice({
               onClick={() => player.current?.listen({ startMs: mark, endMs: mark + 1200 })}
             >
               <Bookmark />
-              Marked at {duration(mark)}
+              Marked at {format.duration(mark)}
             </button>
           )}
           {details?.transcript && (
@@ -116,24 +118,24 @@ export function SavedPractice({
             <dl className="stats">
               <div>
                 <dt>Recording</dt>
-                <dd>{duration(summary.durationMs)}</dd>
+                <dd>{format.duration(summary.durationMs)}</dd>
               </div>
               {summary.speechMs != null && (
                 <div>
                   <dt>Speech</dt>
-                  <dd>{(summary.speechMs / 1000).toFixed(1)} s</dd>
+                  <dd>{format.decimal(summary.speechMs / 1000)} s</dd>
                 </div>
               )}
               {summary.gaps != null && (
                 <div>
                   <dt>Gaps</dt>
-                  <dd>{summary.gaps}</dd>
+                  <dd>{format.count(summary.gaps)}</dd>
                 </div>
               )}
               {summary.wpm != null && (
                 <div>
                   <dt>Pace</dt>
-                  <dd>{summary.wpm} wpm</dd>
+                  <dd>{format.count(summary.wpm)} wpm</dd>
                 </div>
               )}
             </dl>

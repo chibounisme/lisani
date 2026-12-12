@@ -1,6 +1,8 @@
 import { ChevronRight, Clock3, FileText, History, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { duration, explain } from "../desktop";
+import { explain } from "../desktop";
+import { format } from "../i18n/format";
+import { actions, pages } from "../i18n/messages";
 import { Dialog } from "../ui/Dialog";
 import {
   areas,
@@ -34,10 +36,7 @@ function Compare({ items }: { items: Entry[] }) {
             <th scope="col">Measure</th>
             {items.map((e) => (
               <th key={e.id} scope="col">
-                {new Date(e.createdMs).toLocaleDateString(undefined, {
-                  month: "short",
-                  day: "numeric",
-                })}
+                {format.day(e.createdMs)}
               </th>
             ))}
           </tr>
@@ -106,7 +105,7 @@ export function Progress({ browse }: { browse: () => void }) {
   return (
     <>
       <header className="page-title">
-        <h1>Progress</h1>
+        <h1>{pages.progress}</h1>
         {(!!entries?.length || error) && (
           <button type="button" className="quiet" onClick={() => ask(true)}>
             Clear history
@@ -158,10 +157,10 @@ export function Progress({ browse }: { browse: () => void }) {
                 <span>
                   <strong>{title(entry)}</strong>
                   <span>
-                    {new Date(entry.createdMs).toLocaleString()}
+                    {format.stamp(entry.createdMs)}
                     {entry.summary && (entry.summary.followUp ? " · Follow-up" : " · Answer")}
                     {entry.summary?.durationMs != null &&
-                      ` · ${duration(entry.summary.durationMs)}`}
+                      ` · ${format.duration(entry.summary.durationMs)}`}
                   </span>
                 </span>
                 <ChevronRight className="trailing" />
@@ -188,7 +187,7 @@ export function Progress({ browse }: { browse: () => void }) {
           </p>
           <div className="actions">
             <button type="button" className="secondary" onClick={() => ask(false)}>
-              Cancel
+              {actions.cancel}
             </button>
             <button type="button" className="primary danger" onClick={clear}>
               Delete all practices

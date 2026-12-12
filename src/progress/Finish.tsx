@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import { useRef, useState } from "react";
 import { explain } from "../desktop";
+import { takeLabel } from "../i18n/messages";
 import type { Exercise } from "../practice/exercises";
 import type { Answer } from "../practice/useAnswers";
 import { StepTitle } from "../ui/StepTitle";
@@ -80,7 +81,7 @@ export function Finish({
                 Take to keep
                 <select value={index} onChange={(e) => select(Number(e.target.value))}>
                   {answers.map((a, i) => {
-                    const label = `${i % 2 === 0 ? "Answer" : "Follow-up"} · Take ${Math.floor(i / 2) + 1}`;
+                    const label = takeLabel(i, answers.length > 2);
                     return (
                       <option value={i} key={a.take?.id ?? label}>
                         {label}

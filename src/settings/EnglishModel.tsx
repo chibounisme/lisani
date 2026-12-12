@@ -2,6 +2,7 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 import { Check, Download } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { explain } from "../desktop";
+import { format } from "../i18n/format";
 import { Dialog } from "../ui/Dialog";
 
 type Status = "missing" | "damaged" | "installed";
@@ -102,7 +103,7 @@ export function EnglishModel() {
           <p>Checking the download before installation. Your recordings stay on this Mac.</p>
           <progress aria-label="Download progress" max={bytes} value={received} />
           <div className="bar">
-            <span className="hint">{(received / 1e6).toFixed(1)} of 148 MB</span>
+            <span className="hint">{format.decimal(received / 1e6)} of 148 MB</span>
             <button type="button" className="secondary" onClick={cancel}>
               Cancel download
             </button>

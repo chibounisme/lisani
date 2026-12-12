@@ -1,6 +1,7 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 import { explain } from "../desktop";
+import { format } from "../i18n/format";
 import { Dialog } from "../ui/Dialog";
 
 type Build = { version: string; enabled: boolean };
@@ -93,7 +94,9 @@ export function Updates() {
           ) : (
             <>
               <progress aria-label="Installing update" />
-              <p>Downloading and verifying the update. {(bytes / 1e6).toFixed(1)} MB received.</p>
+              <p>
+                Downloading and verifying the update. {format.decimal(bytes / 1e6)} MB received.
+              </p>
             </>
           )}
         </Dialog>

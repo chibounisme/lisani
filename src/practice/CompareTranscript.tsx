@@ -1,6 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
-import { audio, duration, explain, type Take } from "../desktop";
+import { audio, explain, type Take } from "../desktop";
+import { format } from "../i18n/format";
+import { actions } from "../i18n/messages";
 import { Dialog } from "../ui/Dialog";
 import { Player } from "../ui/Player";
 import { stopSpeaking } from "../ui/ReadAloud";
@@ -18,7 +20,7 @@ export function CompareTranscript({
   const [pending, wait] = useState(false);
   const [error, report] = useState("");
   const [alternative, setAlternative] = useState("");
-  const cost = ((take.durationMs * 0.0045) / 60_000).toFixed(5);
+  const cost = format.dollars((take.durationMs * 0.0045) / 60000);
   const tooLong = take.durationMs > Math.floor((25_000_000 - 44) / 32);
   function close() {
     show(false);
@@ -100,8 +102,8 @@ export function CompareTranscript({
           ) : (
             <>
               <p>
-                Only this {duration(take.durationMs)} recording will go to OpenAI through your local
-                helper. Your notes, prompts and other takes stay here.
+                Only this {format.duration(take.durationMs)} recording will go to OpenAI through
+                your local helper. Your notes, prompts and other takes stay here.
               </p>
               <Player take={take} />
               {tooLong ? (
@@ -115,7 +117,7 @@ export function CompareTranscript({
               {error && <p role="alert">{error}</p>}
               <div className="actions">
                 <button type="button" className="secondary" disabled={pending} onClick={close}>
-                  Cancel
+                  {actions.cancel}
                 </button>
                 <button
                   type="button"

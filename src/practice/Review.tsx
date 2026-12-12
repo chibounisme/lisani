@@ -1,4 +1,5 @@
 import { RotateCcw } from "lucide-react";
+import { actions, takeLabel } from "../i18n/messages";
 import { StepTitle } from "../ui/StepTitle";
 import { AnswerReview } from "./AnswerReview";
 import type { Exercise } from "./exercises";
@@ -34,12 +35,11 @@ export function Review({
         {answers.map((item, i) => (
           <button
             type="button"
-            key={item.take?.id ?? `typed-${Math.floor(i / 2)}-${i % 2}`}
+            key={item.take?.id ?? `typed-${i}`}
             aria-pressed={i === index}
             onClick={() => select(i)}
           >
-            {answers.length > 2 && `Take ${Math.floor(i / 2) + 1} · `}
-            {i % 2 === 0 ? "Answer" : "Follow-up"}
+            {takeLabel(i, answers.length > 2)}
           </button>
         ))}
       </fieldset>
@@ -56,11 +56,11 @@ export function Review({
         {answers.length < 4 && (
           <button type="button" className="secondary" onClick={onRetry}>
             <RotateCcw />
-            Try again
+            {actions.retry}
           </button>
         )}
         <button type="button" className="primary" onClick={onFinish}>
-          Finish
+          {actions.finish}
         </button>
       </div>
     </main>

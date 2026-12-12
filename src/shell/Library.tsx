@@ -1,10 +1,11 @@
 import { ArrowRight, AudioLines, ChevronRight, Clock3, Shuffle } from "lucide-react";
+import { format } from "../i18n/format";
+import { navigation, pages, skills } from "../i18n/messages";
 import { daily, type Exercise, exercises, type Topic, topics } from "../practice/exercises";
 import { Soundscape } from "../ui/Soundscape";
 import { icons } from "./Sidebar";
 
 type Start = (exercise: Exercise) => void;
-const date = new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric" });
 
 function Row({ exercise, start }: { exercise: Exercise; start: Start }) {
   const Icon = icons[exercise.skill];
@@ -31,13 +32,13 @@ export function Today({ start, browse }: { start: Start; browse: () => void }) {
   return (
     <>
       <header className="page-title">
-        <h1>Today</h1>
-        <time>{date.format(new Date())}</time>
+        <h1>{pages.today}</h1>
+        <time>{format.today(new Date())}</time>
       </header>
       <section className="hero">
         <Soundscape />
         <div className="hero-copy">
-          <p className="kicker">Featured practice</p>
+          <p className="kicker">{navigation.featured}</p>
           <h2>{daily.title}</h2>
           <p>
             <bdi>{daily.intro}</bdi>
@@ -45,20 +46,20 @@ export function Today({ start, browse }: { start: Start; browse: () => void }) {
           <div className="actions">
             <button type="button" className="primary" onClick={() => start(daily)}>
               <AudioLines />
-              Start practice
+              {navigation.start}
             </button>
             <span className="duration">
               <Clock3 />
-              <bdi>5–10 min</bdi>
+              <bdi>{navigation.duration}</bdi>
             </span>
           </div>
         </div>
       </section>
       <section className="exercise-list">
         <div className="bar">
-          <h2>Explore another skill</h2>
+          <h2>{navigation.explore}</h2>
           <button className="link" type="button" onClick={browse}>
-            All exercises <ArrowRight />
+            {navigation.all} <ArrowRight />
           </button>
         </div>
         {others.map((exercise) => (
@@ -78,15 +79,15 @@ export function Library({ start, topic }: { start: Start; topic: Topic | null })
   return (
     <>
       <header className="page-title">
-        <h1>{topic ?? "Practice"}</h1>
+        <h1>{topic ? skills[topic] : pages.practice}</h1>
         <button type="button" className="secondary" onClick={choose}>
           <Shuffle />
-          Surprise me
+          {navigation.surprise}
         </button>
       </header>
       {(topic ? [topic] : topics).map((skill) => (
         <section key={skill} className="exercise-list">
-          {!topic && <h2>{skill}</h2>}
+          {!topic && <h2>{skills[skill]}</h2>}
           {choices
             .filter((e) => e.skill === skill)
             .map((e) => (

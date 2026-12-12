@@ -1,4 +1,4 @@
-export const topics = ["On the spot", "At work", "Everyday life", "Pace & expression"] as const;
+export const topics = ["impromptu", "work", "everyday", "expression"] as const;
 export type Topic = (typeof topics)[number];
 export type Exercise = {
   id: string;
@@ -16,7 +16,7 @@ export type Exercise = {
 
 export const daily: Exercise = {
   id: "release",
-  skill: "At work",
+  skill: "work",
   title: "Make the call",
   intro: "Explain a difficult decision to a teammate, then respond to a follow-up.",
   prompt:
@@ -32,7 +32,7 @@ export const exercises: Exercise[] = [
   daily,
   {
     id: "tool",
-    skill: "On the spot",
+    skill: "impromptu",
     title: "One thing you’d miss",
     intro: "Think of a familiar object and tell a short story about it.",
     prompt: "If one ordinary tool vanished from your day tomorrow, which one would you miss most?",
@@ -44,7 +44,7 @@ export const exercises: Exercise[] = [
   },
   {
     id: "turn",
-    skill: "On the spot",
+    skill: "impromptu",
     title: "A change of plan",
     intro: "Tell a story with a turning point your listener can follow.",
     prompt: "Tell me about a time a plan went wrong and you had to improvise.",
@@ -56,7 +56,7 @@ export const exercises: Exercise[] = [
   },
   {
     id: "describe",
-    skill: "On the spot",
+    skill: "impromptu",
     title: "Find another word",
     intro: "Keep an idea moving when the right word won’t come.",
     prompt:
@@ -69,7 +69,7 @@ export const exercises: Exercise[] = [
   },
   {
     id: "review",
-    skill: "At work",
+    skill: "work",
     title: "Defend a fix",
     intro: "Explain how you would verify a change written by someone else.",
     prompt:
@@ -82,7 +82,7 @@ export const exercises: Exercise[] = [
   },
   {
     id: "outage",
-    skill: "At work",
+    skill: "work",
     title: "Switch audiences",
     intro: "Explain the same issue to an engineer and a customer.",
     prompt:
@@ -95,7 +95,7 @@ export const exercises: Exercise[] = [
   },
   {
     id: "call",
-    skill: "Everyday life",
+    skill: "everyday",
     title: "Move an appointment",
     intro: "Open a phone call and ask for a different time.",
     prompt:
@@ -108,7 +108,7 @@ export const exercises: Exercise[] = [
   },
   {
     id: "plans",
-    skill: "Everyday life",
+    skill: "everyday",
     title: "Say what works for you",
     intro: "Offer another option when a friend changes plans.",
     prompt: "A friend wants to meet two hours later. You need an early night. How do you respond?",
@@ -120,7 +120,7 @@ export const exercises: Exercise[] = [
   },
   {
     id: "train",
-    skill: "Everyday life",
+    skill: "everyday",
     title: "A useful voice note",
     intro: "Give a short update someone can act on.",
     prompt:
@@ -133,7 +133,7 @@ export const exercises: Exercise[] = [
   },
   {
     id: "quote",
-    skill: "Pace & expression",
+    skill: "expression",
     title: "Change the emphasis",
     intro: "Use the same words to clarify two different things.",
     prompt:
@@ -146,7 +146,7 @@ export const exercises: Exercise[] = [
   },
   {
     id: "directions",
-    skill: "Pace & expression",
+    skill: "expression",
     title: "Room between ideas",
     intro: "Use pauses to give someone time to follow directions.",
     prompt: "Describe the route from your front door to a familiar place in three stages.",
@@ -158,7 +158,7 @@ export const exercises: Exercise[] = [
   },
   {
     id: "deadline",
-    skill: "Pace & expression",
+    skill: "expression",
     title: "Land the last words",
     intro: "Keep the end of an update easy to hear.",
     prompt: "Give your team a brief update that ends with “the draft is due at four”.",
@@ -173,7 +173,7 @@ export const exercises: Exercise[] = [
 export function rehearsal(situation: string, listener: string, goal: string): Exercise {
   return {
     id: "personal",
-    skill: "Everyday life",
+    skill: "everyday",
     title: "Your rehearsal",
     intro: goal,
     prompt: situation,

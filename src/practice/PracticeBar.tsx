@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import { explain } from "../desktop";
+import { actions } from "../i18n/messages";
 import { useMenu } from "../shell/useMenu";
 import { Dialog } from "../ui/Dialog";
 import { stopSpeaking } from "../ui/ReadAloud";
@@ -57,8 +58,8 @@ export function PracticeBar({ title, busy, hasAnswers, close }: Props) {
         <button
           type="button"
           className="icon"
-          title={busy ? "Finish this step first" : "End practice"}
-          aria-label="End practice"
+          title={busy ? "Finish this step first" : actions.end}
+          aria-label={actions.end}
           disabled={busy}
           onClick={end}
         >
@@ -79,7 +80,7 @@ export function PracticeBar({ title, busy, hasAnswers, close }: Props) {
           {error && <p role="alert">{error}</p>}
           <div className="actions">
             <button type="button" className="secondary" onClick={() => ask(null)}>
-              Continue
+              {actions.continue}
             </button>
             <button type="button" className="primary danger" onClick={discard}>
               {confirm === "quit" ? "Discard and quit" : "Discard session"}

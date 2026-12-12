@@ -1,6 +1,7 @@
 import { Lightbulb, Pencil } from "lucide-react";
 import { useState } from "react";
 import { audio, explain, type Take } from "../desktop";
+import { skills } from "../i18n/messages";
 import type { Preferences } from "../preferences";
 import { Finish } from "../progress/Finish";
 import { Player } from "../ui/Player";
@@ -82,7 +83,7 @@ export function Session({ exercise, onExit, settings }: SessionProps) {
         <main className="focus">
           <span className="kicker">
             {first
-              ? `Your answer · ${exercise.skill}`
+              ? `Your answer · ${skills[exercise.skill]}`
               : waiting
                 ? "Microphone off"
                 : question.evidence

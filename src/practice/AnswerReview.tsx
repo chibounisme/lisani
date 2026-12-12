@@ -1,6 +1,7 @@
 import { Bookmark, ChevronDown, Headphones, Play } from "lucide-react";
 import { useRef, useState } from "react";
-import { duration, type Span } from "../desktop";
+import type { Span } from "../desktop";
+import { format } from "../i18n/format";
 import { type Playback, Player } from "../ui/Player";
 import type { Exercise } from "./exercises";
 import { hasNonLatinText, languageNotes, wordsPerMinute } from "./feedback";
@@ -40,7 +41,7 @@ export function AnswerReview({ answer, change, exercise, english, provider, foll
             onClick={() => play({ startMs: bookmark, endMs: bookmark + 1200 })}
           >
             <Bookmark />
-            Your moment at {duration(bookmark)}
+            Your moment at {format.duration(bookmark)}
           </button>
           <button type="button" className="quiet" onClick={() => change({ bookmark: undefined })}>
             Remove mark
@@ -59,8 +60,8 @@ export function AnswerReview({ answer, change, exercise, english, provider, foll
           {lowEnding ? (
             <>
               <p>
-                The last part of your voice was about {Math.abs(ending.differenceDb)} dB quieter
-                than the earlier speech. A change in mic distance can also cause this.
+                The last part of your voice was about {format.count(Math.abs(ending.differenceDb))}{" "}
+                dB quieter than the earlier speech. A change in mic distance can also cause this.
               </p>
               <button type="button" className="link" onClick={() => play(ending)}>
                 Replay the ending
@@ -94,22 +95,22 @@ export function AnswerReview({ answer, change, exercise, english, provider, foll
               <dl className="stats">
                 <div>
                   <dt>Speech</dt>
-                  <dd>{(delivery.speechMs / 1000).toFixed(1)} s</dd>
+                  <dd>{format.decimal(delivery.speechMs / 1000)} s</dd>
                 </div>
                 <div>
                   <dt>Internal gaps</dt>
-                  <dd>{delivery.gaps.length}</dd>
+                  <dd>{format.count(delivery.gaps.length)}</dd>
                 </div>
                 {wpm !== null && (
                   <div>
                     <dt>Overall pace</dt>
-                    <dd>{wpm} wpm</dd>
+                    <dd>{format.count(wpm)} wpm</dd>
                   </div>
                 )}
                 {delivery.pitchHz && (
                   <div>
                     <dt>Pitch range</dt>
-                    <dd>{delivery.pitchHz.join(" to ")} Hz</dd>
+                    <dd>{delivery.pitchHz.map((n) => format.count(n)).join(" to ")} Hz</dd>
                   </div>
                 )}
               </dl>
@@ -122,11 +123,11 @@ export function AnswerReview({ answer, change, exercise, english, provider, foll
                 <p>
                   <button type="button" className="link" onClick={() => play(ending)}>
                     <Play />
-                    Ending at {duration(ending.startMs)}
+                    Ending at {format.duration(ending.startMs)}
                   </button>{" "}
                   {ending.differenceDb === 0
                     ? "About the same level as earlier speech."
-                    : `About ${Math.abs(ending.differenceDb)} dB ${ending.differenceDb > 0 ? "louder" : "quieter"} than earlier speech.`}
+                    : `About ${format.count(Math.abs(ending.differenceDb))} dB ${ending.differenceDb > 0 ? "louder" : "quieter"} than earlier speech.`}
                 </p>
               )}
               {delivery.gaps.length > 0 && (
@@ -141,7 +142,8 @@ export function AnswerReview({ answer, change, exercise, english, provider, foll
                         onClick={() => play(gap)}
                       >
                         <Play />
-                        {duration(gap.startMs)} · {((gap.endMs - gap.startMs) / 1000).toFixed(1)} s
+                        {format.duration(gap.startMs)} ·{" "}
+                        {format.decimal((gap.endMs - gap.startMs) / 1000)} s
                       </button>
                     ))}
                   </div>
@@ -172,7 +174,7 @@ export function AnswerReview({ answer, change, exercise, english, provider, foll
                       title={s.text}
                     >
                       <Play />
-                      Phrase {i + 1} · {duration(s.startMs)}
+                      Phrase {i + 1} · {format.duration(s.startMs)}
                     </button>
                   ))}
                 </div>

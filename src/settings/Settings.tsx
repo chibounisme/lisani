@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { audio, explain, type Microphone } from "../desktop";
+import { pages } from "../i18n/messages";
 import type { Preferences } from "../preferences";
 import { EnglishModel } from "./EnglishModel";
 import { Updates } from "./Updates";
@@ -44,9 +45,9 @@ export function Settings({ settings, update }: Props) {
   }
   return (
     <div className="settings">
-      <h1>Settings</h1>
+      <h1>{pages.settings}</h1>
       <section>
-        <h2>Practice</h2>
+        <h2>{pages.practice}</h2>
         <label className="setting">
           Microphone
           <select

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { actions } from "../i18n/messages";
 import { Dialog } from "../ui/Dialog";
 import { CompareTranscript } from "./CompareTranscript";
 import type { Answer } from "./useAnswers";
@@ -61,7 +62,7 @@ export function Transcript({
           </label>
           <div className="actions">
             <button type="button" className="secondary" onClick={() => setDraft(null)}>
-              Cancel
+              {actions.cancel}
             </button>
             <button type="button" className="primary" onClick={() => save(draft, "speaker")}>
               Use correction

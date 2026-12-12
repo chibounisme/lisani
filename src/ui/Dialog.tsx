@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
+import { actions } from "../i18n/messages";
 
 export function Dialog({
   title,
@@ -35,7 +36,7 @@ export function Dialog({
           disabled={locked}
           className="icon"
           onClick={onClose}
-          aria-label="Close"
+          aria-label={actions.close}
         >
           <X />
         </button>

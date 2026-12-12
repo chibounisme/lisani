@@ -1,6 +1,7 @@
 import { PanelLeft, SquarePen } from "lucide-react";
 import { useLayoutEffect, useState } from "react";
 import { audio, explain } from "../desktop";
+import { navigation } from "../i18n/messages";
 import { daily, type Exercise, type Topic } from "../practice/exercises";
 import { Session } from "../practice/Session";
 import { type Preferences, preferences, savePreferences } from "../preferences";
@@ -13,7 +14,7 @@ import { type Page, Sidebar } from "./Sidebar";
 import { useMenu } from "./useMenu";
 
 export function App() {
-  const [page, setPage] = useState<Page>("Today");
+  const [page, setPage] = useState<Page>("today");
   const [topic, setTopic] = useState<Topic | null>(null);
   const [collapsed, collapse] = useState(false);
   const [rehearsal, custom] = useState(false);
@@ -63,16 +64,10 @@ export function App() {
     if (session) return;
     switch (action) {
       case "settings":
-        navigate("Settings");
-        break;
       case "today":
-        navigate("Today");
-        break;
       case "practice":
-        navigate("Practice");
-        break;
       case "progress":
-        navigate("Progress");
+        navigate(action);
         break;
       case "start":
         void start(daily);
@@ -100,8 +95,8 @@ export function App() {
           {collapsed && (
             <button
               type="button"
-              aria-label="Show sidebar"
-              title="Show sidebar"
+              aria-label={navigation.showSidebar}
+              title={navigation.showSidebar}
               className="icon"
               onClick={() => collapse(false)}
             >
@@ -110,16 +105,16 @@ export function App() {
           )}
           <button className="quiet new" type="button" onClick={() => custom(true)}>
             <SquarePen />
-            New rehearsal
+            {navigation.newRehearsal}
           </button>
         </header>
         <main className="content" key={topic ?? page}>
           <div className="page">
             {warning && <p role="alert">{warning}</p>}
-            {page === "Today" && <Today start={start} browse={() => navigate("Practice")} />}
-            {page === "Practice" && <Library topic={topic} start={start} />}
-            {page === "Progress" && <Progress browse={() => navigate("Practice")} />}
-            {page === "Settings" && <Settings settings={settings} update={update} />}
+            {page === "today" && <Today start={start} browse={() => navigate("practice")} />}
+            {page === "practice" && <Library topic={topic} start={start} />}
+            {page === "progress" && <Progress browse={() => navigate("practice")} />}
+            {page === "settings" && <Settings settings={settings} update={update} />}
           </div>
         </main>
       </div>

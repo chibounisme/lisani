@@ -10,20 +10,21 @@ import {
   Zap,
 } from "lucide-react";
 import logo from "../assets/lisani.png";
+import { navigation, pages, skills } from "../i18n/messages";
 import { type Topic, topics } from "../practice/exercises";
 
 const destinations = {
-  Today: CalendarDays,
-  Practice: Compass,
-  Progress: ChartNoAxesCombined,
-  Settings,
+  today: CalendarDays,
+  practice: Compass,
+  progress: ChartNoAxesCombined,
+  settings: Settings,
 };
 export type Page = keyof typeof destinations;
 export const icons = {
-  "On the spot": Zap,
-  "At work": BriefcaseBusiness,
-  "Everyday life": MessagesSquare,
-  "Pace & expression": AudioLines,
+  impromptu: Zap,
+  work: BriefcaseBusiness,
+  everyday: MessagesSquare,
+  expression: AudioLines,
 };
 
 type Props = {
@@ -44,7 +45,7 @@ export function Sidebar({ page, topic, navigate, toggle }: Props) {
         onClick={() => navigate(name)}
       >
         <Icon />
-        {name}
+        {pages[name]}
       </button>
     );
   }
@@ -54,8 +55,8 @@ export function Sidebar({ page, topic, navigate, toggle }: Props) {
         <button
           type="button"
           className="icon"
-          aria-label="Hide sidebar"
-          title="Hide sidebar"
+          aria-label={navigation.hideSidebar}
+          title={navigation.hideSidebar}
           onClick={toggle}
         >
           <PanelLeft />
@@ -65,11 +66,11 @@ export function Sidebar({ page, topic, navigate, toggle }: Props) {
         <img src={logo} alt="" draggable={false} />
         Lisani
       </div>
-      <nav aria-label="Main">
-        {item("Today")}
-        {item("Practice")}
-        {item("Progress")}
-        <h2>Skills</h2>
+      <nav aria-label={navigation.main}>
+        {item("today")}
+        {item("practice")}
+        {item("progress")}
+        <h2>{navigation.skills}</h2>
         {topics.map((name) => {
           const Icon = icons[name];
           return (
@@ -77,15 +78,15 @@ export function Sidebar({ page, topic, navigate, toggle }: Props) {
               key={name}
               type="button"
               aria-current={name === topic ? "page" : undefined}
-              onClick={() => navigate("Practice", name)}
+              onClick={() => navigate("practice", name)}
             >
               <Icon />
-              {name}
+              {skills[name]}
             </button>
           );
         })}
       </nav>
-      <div className="sidebar-foot">{item("Settings")}</div>
+      <div className="sidebar-foot">{item("settings")}</div>
     </aside>
   );
 }

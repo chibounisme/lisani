@@ -1,5 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
 import { useState } from "react";
+import { actions } from "../i18n/messages";
 import { Dialog } from "../ui/Dialog";
 
 export function TypedAnswer({
@@ -25,10 +26,10 @@ export function TypedAnswer({
       </label>
       <div className="actions">
         <button type="button" className="secondary" onClick={close}>
-          Cancel
+          {actions.cancel}
         </button>
         <button type="button" className="primary" onClick={() => submit(typed.trim())}>
-          Continue
+          {actions.continue}
           <ArrowUpRight />
         </button>
       </div>

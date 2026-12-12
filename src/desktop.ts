@@ -38,8 +38,3 @@ export const audio = {
 export function explain(error: unknown) {
   return typeof error === "string" ? error : "That didn’t work. Please try again.";
 }
-
-export function duration(ms: number) {
-  const s = Math.floor(ms / 1000);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-}

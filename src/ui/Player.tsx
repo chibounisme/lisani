@@ -1,6 +1,7 @@
 import { Bookmark, Pause, Play } from "lucide-react";
 import { type Ref, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
-import { audio, duration, explain, type Span, type Take } from "../desktop";
+import { audio, explain, type Span, type Take } from "../desktop";
+import { format } from "../i18n/format";
 import { stopSpeaking } from "./ReadAloud";
 
 export type Playback = { listen: (span: Span) => void };
@@ -141,12 +142,12 @@ export function Player({
           max={end}
           value={offset}
           step={100}
-          aria-valuetext={duration(offset)}
+          aria-valuetext={format.duration(offset)}
           onChange={(e) => seek(e.currentTarget.valueAsNumber)}
         />
       </div>
       <span className="time">
-        {duration(offset)} / {duration(end)}
+        {format.duration(offset)} / {format.duration(end)}
       </span>
       {mark && (
         <button
