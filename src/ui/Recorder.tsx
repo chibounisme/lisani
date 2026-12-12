@@ -1,6 +1,6 @@
 import { Mic, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { audio, explain, type Take } from "../desktop";
+import { audio, explain, type MicAccess, type Take } from "../desktop";
 import { mac, recordKeys } from "../platform";
 import { LiveInput } from "./LiveInput";
 import { MicrophonePicker } from "./MicrophonePicker";
@@ -9,6 +9,7 @@ import { stopSpeaking } from "./ReadAloud";
 type Phase = "ready" | "opening" | "recording" | "stopping";
 
 export function Recorder({
+  access,
   english = true,
   showPicker = true,
   device,
@@ -17,6 +18,7 @@ export function Recorder({
   onTake,
   onActive,
 }: {
+  access?: MicAccess;
   english?: boolean;
   showPicker?: boolean;
   device: string | null;
@@ -27,9 +29,16 @@ export function Recorder({
 }) {
   const [phase, setPhase] = useState<Phase>("ready");
   const [input, setInput] = useState("");
-  const [error, setError] = useState("");
+  const [failure, setFailure] = useState<{ device: string | null; message: string }>();
+  const previousAccess = useRef(access);
   const busy = useRef(false);
   const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const before = previousAccess.current;
+    previousAccess.current = access;
+    if (access === "granted" && (before === "denied" || before === "restricted"))
+      setFailure(undefined);
+  }, [access]);
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
       const modifier = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
@@ -62,7 +71,7 @@ export function Recorder({
         else onTake(await audio.finish());
         setPhase("ready");
         onActive(false);
-        setError("");
+        setFailure(undefined);
       } else {
         onActive(true);
         stopSpeaking();
@@ -72,7 +81,7 @@ export function Recorder({
       }
     } catch (error) {
       onActive(false);
-      setError(explain(error));
+      setFailure({ device, message: explain(error) });
       setPhase("ready");
     } finally {
       busy.current = false;
@@ -81,9 +90,9 @@ export function Recorder({
   return (
     <div className="recorder">
       <div className="input-space">
-        {!active && (error || checkInput) && (
+        {!active && (failure || checkInput) && (
           <div inert={active || locked}>
-            {error && <p role="alert">{error}</p>}
+            {!locked && failure?.device === device && <p role="alert">{failure.message}</p>}
             {showPicker && (
               <MicrophonePicker
                 label="Microphone for this practice"

@@ -31,6 +31,77 @@ test("onboarding verifies a download and a private mic check without retaining i
   await expect(page.getByRole("heading", { name: "Welcome to Lisani" })).toBeVisible();
 });
 
+test("a sample with speech but no words offers replay and a full sentence retry", async ({
+  page,
+}) => {
+  await openDesktop(page, { firstRun: true, transcript: "empty" });
+  for (const label of ["Continue", "Start speaking", "Done speaking"]) await press(page, label);
+  await expect(page.getByText(/full English sentence/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Speech detected" })).toBeVisible();
+  await expect(page.getByText(/enter them yourself/)).toHaveCount(0);
+  await press(page, "Play answer");
+  await press(page, "Try another recording");
+  await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
+  await expect(page.getByText(/full English sentence/)).toHaveCount(0);
+});
+
+test("a failed decoder and a silent retry give different microphone guidance", async ({ page }) => {
+  await openDesktop(page, { transcript: "unavailable" });
+  for (const label of ["Settings", "Test microphone", "Start speaking", "Done speaking"])
+    await press(page, label);
+  await expect(page.getByText(/couldn’t transcribe this sample/)).toBeVisible();
+  await expect(page.getByText(/prepared question|Type what you said/)).toHaveCount(0);
+  await press(page, "Try another recording");
+  await page.evaluate(() => sessionStorage.setItem("noSpeech", "true"));
+  await press(page, "Start speaking");
+  await press(page, "Done speaking");
+  await expect(page.getByText(/enough clear speech/)).toBeVisible();
+  await expect(page.getByText(/couldn’t transcribe this sample/)).toHaveCount(0);
+  await press(page, "Back to Settings");
+});
+
+test("a missing model offers the download without asking for another sample", async ({ page }) => {
+  await openDesktop(page, { firstRun: true, model: "missing" });
+  for (const label of ["Continue", "Start speaking", "Done speaking"]) await press(page, label);
+  await expect(page.getByText(/Download English to transcribe this sample/)).toBeVisible();
+  await expect(page.getByText(/full English sentence/)).toHaveCount(0);
+  await press(page, "Download English");
+  await expect(page.getByText(/checkout is broken/)).toBeVisible();
+});
+
+test("choosing a new microphone clears the previous input error without starting it", async ({
+  page,
+}) => {
+  await openDesktop(page, { firstRun: true, deviceBusy: true });
+  await press(page, "Continue");
+  await press(page, "Start speaking");
+  await expect(page.getByRole("alert")).toContainText("busy");
+  await page.getByRole("combobox", { name: "Microphone" }).selectOption("usb");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByText("Microphone off")).toBeVisible();
+  await press(page, "Start speaking");
+  await expect(page.locator(".mic-status").getByText("USB microphone")).toBeVisible();
+  await press(page, "Cancel recording");
+});
+
+test("restoring access clears the denial without opening the microphone", async ({ page }) => {
+  await openDesktop(page, { firstRun: true, denied: true, mac: true });
+  await press(page, "Continue");
+  await expect(page.getByText(/Access denied/)).toBeVisible();
+  await press(page, "Start speaking");
+  await expect(page.getByRole("alert")).toContainText("System Settings");
+  await page.evaluate(() => {
+    sessionStorage.setItem("granted", "true");
+    window.dispatchEvent(new Event("focus"));
+  });
+  await expect(page.getByText("Microphone access allowed.")).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByText("Microphone off")).toBeVisible();
+  await press(page, "Start speaking");
+  await press(page, "Done speaking");
+  await expect(page.getByText(/checkout is broken/)).toBeVisible();
+});
+
 test("a denied microphone leaves guided practice and settings reachable", async ({ page }) => {
   await openDesktop(page, { firstRun: true, denied: true, mac: true });
   await press(page, "Continue");

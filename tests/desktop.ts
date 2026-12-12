@@ -12,6 +12,7 @@ export type Options = {
   conflict?: boolean;
   noShortcut?: boolean;
   model?: "installed" | "missing" | "damaged";
+  transcript?: "empty" | "unavailable";
   denied?: boolean;
   deviceBusy?: boolean;
   delayDiscard?: boolean;
@@ -132,7 +133,8 @@ export async function openDesktop(page: Page, options: Options = {}) {
               sessionStorage.setItem("studio", "busy");
               return;
             case "start_recording":
-              if (config.denied) throw "Allow microphone access in System Settings.";
+              if (config.denied && !sessionStorage.getItem("granted"))
+                throw "Allow microphone access in System Settings.";
               if (config.deviceBusy && args.deviceId !== "usb") throw "The microphone is busy.";
               if (recording) throw new Error("Already recording");
               playing = undefined;
@@ -230,13 +232,11 @@ export async function openDesktop(page: Page, options: Options = {}) {
                 );
               }
               if (!installed) throw "Download English in Settings.";
-              return [
-                {
-                  startMs: 0,
-                  endMs: 16000,
-                  text: "I would wait due to the fact that the checkout is broken.",
-                },
-              ];
+              if (config.transcript === "empty") return [];
+              if (config.transcript === "unavailable")
+                throw "Local transcription is unavailable. Type what you said or use a prepared question.";
+              const text = "I would wait due to the fact that the checkout is broken.";
+              return [{ startMs: 0, endMs: 16000, text }];
             }
             default:
               return window.features.invoke(command, args, model);

@@ -46,21 +46,22 @@ export function MicCheck({
   }, [active, ready, answer, model.installation]);
   useEffect(() => {
     if (active) return;
-    let current = true;
+    let request = 0;
     function refresh() {
+      const current = ++request;
       audio.access().then(
         (result) => {
-          if (current) setAccess(result);
+          if (current === request) setAccess(result);
         },
         () => {
-          if (current) setAccess("unknown");
+          if (current === request) setAccess("unknown");
         },
       );
     }
     refresh();
     window.addEventListener("focus", refresh);
     return () => {
-      current = false;
+      request++;
       window.removeEventListener("focus", refresh);
     };
   }, [active]);
@@ -89,15 +90,18 @@ export function MicCheck({
               {answer.delivery ? "Transcribing on this device…" : "Checking this recording…"}
             </p>
           )}
-          {!active && answer.message && answer.missingModelAt === undefined && (
-            <p role="status">{answer.message}</p>
-          )}
+          {!active && !answer.delivery && answer.message && <p role="status">{answer.message}</p>}
           {!active && answer.delivery && (
             <div className="listening">
               <h2>{answer.text ? "Does this match what you said?" : "Speech detected"}</h2>
               {answer.text ? (
                 <p dir="auto" className="quotation">
                   {answer.text}
+                </p>
+              ) : ready && answer.message && answer.missingModelAt === undefined ? (
+                <p role="status">
+                  Lisani couldn’t transcribe this sample. Listen back or try recording a full
+                  English sentence.
                 </p>
               ) : (
                 <p>Play the sample and check that you can hear each word.</p>
@@ -124,6 +128,7 @@ export function MicCheck({
               : "Say a short sentence in your own language."}
           </p>
           <Recorder
+            access={access}
             device={settings.device}
             selectDevice={(device) => update({ device })}
             english={ready && settings.captions}

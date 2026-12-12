@@ -57,6 +57,7 @@ export function features(config: Options) {
           sessionStorage.setItem("nativeTheme", String(args.theme ?? "system"));
           return;
         case "microphone_access":
+          if (sessionStorage.getItem("granted")) return "granted";
           return config.denied ? "denied" : recordingId ? "granted" : "prompt";
         case "meter": {
           const signal = sessionStorage.getItem("signal");
