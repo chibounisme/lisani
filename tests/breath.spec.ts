@@ -146,6 +146,17 @@ test("the tray window keeps Done available if the desktop refuses a handoff", as
   );
 });
 
+test("the smallest tray window shows the whole breathing note with larger text", async ({
+  page,
+}) => {
+  await openBreakWindow(page);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(page.locator(".breath-note")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Rest your hands instead" })).toBeInViewport({
+    ratio: 1,
+  });
+});
+
 test("a large-text break fits the tray window with the visual guide available", async ({
   page,
 }) => {
