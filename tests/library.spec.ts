@@ -4,7 +4,7 @@ import { openDesktop, press } from "./desktop";
 test("browse all twelve exercises or narrow the library to one skill", async ({ page }) => {
   await openDesktop(page);
   await press(page, "Practice");
-  const items = page.getByRole("main").getByRole("button", { name: /Start exercise/ });
+  const items = page.getByRole("main").locator("section").getByRole("button");
   await expect(items).toHaveCount(12);
   await press(page, "Everyday life");
   await expect(items).toHaveCount(3);

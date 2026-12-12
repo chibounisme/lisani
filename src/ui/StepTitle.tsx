@@ -1,0 +1,11 @@
+function focus(heading: HTMLHeadingElement | null) {
+  heading?.focus({ preventScroll: true });
+}
+
+export function StepTitle({ children }: { children: string }) {
+  return (
+    <h1 tabIndex={-1} ref={focus} aria-live="polite">
+      {children}
+    </h1>
+  );
+}

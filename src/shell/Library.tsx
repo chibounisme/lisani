@@ -9,12 +9,7 @@ const date = new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day
 function Row({ exercise, start }: { exercise: Exercise; start: Start }) {
   const Icon = icons[exercise.skill];
   return (
-    <button
-      type="button"
-      className="exercise-row"
-      aria-label={`Start exercise · ${exercise.title}. ${exercise.intro}`}
-      onClick={() => start(exercise)}
-    >
+    <button type="button" className="exercise-row" onClick={() => start(exercise)}>
       <span className="skill-symbol" data-topic={exercise.skill}>
         <Icon />
       </span>

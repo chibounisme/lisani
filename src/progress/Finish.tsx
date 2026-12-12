@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { explain } from "../desktop";
 import type { Exercise } from "../practice/exercises";
 import type { Answer } from "../practice/useAnswers";
+import { StepTitle } from "../ui/StepTitle";
 import { areas, buildSave, history, type Keep, levels, questions, type Ratings } from "./history";
 
 type Props = {
@@ -59,7 +60,7 @@ export function Finish({
   }
   return (
     <main className="finish page">
-      <h1>Finish practice</h1>
+      <StepTitle>Finish practice</StepTitle>
       <div className="listening">
         <span className="kicker">Try this next</span>
         <h2>{exercise.realWorld}</h2>

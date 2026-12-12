@@ -1,3 +1,14 @@
+.session {
+  height: 100dvh;
+  overflow: auto;
+  scroll-padding-block: 65px 86px;
+}
+.session .toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+}
 .focus {
   min-height: calc(100dvh - 120px);
   padding: 42px 0;

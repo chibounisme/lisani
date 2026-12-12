@@ -1,4 +1,5 @@
 import { RotateCcw } from "lucide-react";
+import { StepTitle } from "../ui/StepTitle";
 import { AnswerReview } from "./AnswerReview";
 import type { Exercise } from "./exercises";
 import type { Answer } from "./useAnswers";
@@ -28,7 +29,7 @@ export function Review({
   if (!answer) return null;
   return (
     <main className="review page">
-      <h1>Listen back</h1>
+      <StepTitle>Listen back</StepTitle>
       <fieldset className="tabs" aria-label="Compare your answers">
         {answers.map((item, i) => (
           <button

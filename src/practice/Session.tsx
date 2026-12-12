@@ -8,6 +8,7 @@ import { Dialog } from "../ui/Dialog";
 import { Player } from "../ui/Player";
 import { ReadAloud, stopSpeaking } from "../ui/ReadAloud";
 import { Recorder } from "../ui/Recorder";
+import { StepTitle } from "../ui/StepTitle";
 import type { Exercise } from "./exercises";
 import { questionFor } from "./feedback";
 import { Review } from "./Review";
@@ -90,7 +91,7 @@ export function Session({ exercise, onExit, settings = defaults }: SessionProps)
   }
 
   return (
-    <div className="session">
+    <div className="session" key={step}>
       <header className="toolbar" data-tauri-drag-region="">
         <span>{exercise.title}</span>
         <button
@@ -120,7 +121,7 @@ export function Session({ exercise, onExit, settings = defaults }: SessionProps)
                   ? "Follow-up · Based on your answer"
                   : "Prepared follow-up"}
           </span>
-          <h1>{waiting ? "Listening back to your answer…" : question.text}</h1>
+          <StepTitle>{waiting ? "Listening back to your answer…" : question.text}</StepTitle>
           {!waiting && (
             <div className="chips prompt-tools" inert={active}>
               <ReadAloud
@@ -171,9 +172,7 @@ export function Session({ exercise, onExit, settings = defaults }: SessionProps)
               </div>
             </section>
           )}
-          {!waiting && (
-            <Recorder key={step} device={settings.device} onActive={setActive} onTake={complete} />
-          )}
+          {!waiting && <Recorder device={settings.device} onActive={setActive} onTake={complete} />}
           {!waiting && (
             <button type="button" inert={active} className="quiet" onClick={() => setTyping(true)}>
               <Pencil />
