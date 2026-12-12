@@ -15,7 +15,13 @@ if (deb) {
   assert.equal(field("Package"), "lisani");
   assert.equal(field("Version"), version);
   assert.equal(field("Architecture"), run("dpkg", "--print-architecture"));
-  for (const pkg of ["libasound2t64", "libssl3t64", "libwebkit2gtk-4.1-0", "libgtk-3-0"])
+  for (const pkg of [
+    "libasound2t64",
+    "libssl3t64",
+    "libwebkit2gtk-4.1-0",
+    "libgtk-3-0",
+    "libayatana-appindicator3-1",
+  ])
     assert.ok(field("Depends").split(/,\s*/).includes(pkg), `Missing dependency ${pkg}`);
   run("dpkg-deb", "--extract", installer, output);
   assert.match(
