@@ -1,8 +1,10 @@
 mod audio;
 mod capture;
 mod delivery;
+mod history;
 mod speech;
 mod studio;
+mod wav;
 
 use tauri::Manager;
 
@@ -22,6 +24,11 @@ fn main() {
             studio::clear_session,
             delivery::delivery,
             speech::transcribe,
+            history::save_session,
+            history::history,
+            history::session_details,
+            history::delete_session,
+            history::delete_history,
         ])
         .on_window_event(|window, event| {
             if matches!(event, tauri::WindowEvent::Destroyed)

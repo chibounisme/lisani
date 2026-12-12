@@ -11,6 +11,11 @@ fn main() {
         "clear_session",
         "delivery",
         "transcribe",
+        "save_session",
+        "history",
+        "session_details",
+        "delete_session",
+        "delete_history",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
         .expect("Invalid desktop manifest");

@@ -19,6 +19,11 @@
     "allow-discard-clip",
     "allow-clear-session",
     "allow-delivery",
-    "allow-transcribe"
+    "allow-transcribe",
+    "allow-save-session",
+    "allow-history",
+    "allow-session-details",
+    "allow-delete-session",
+    "allow-delete-history"
   ]
 }
