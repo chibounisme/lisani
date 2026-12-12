@@ -10,6 +10,20 @@ Participants in the [Conversate interview study](https://arxiv.org/pdf/2410.0557
 
 Repeating a question makes it familiar. A [study of repeated narratives](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/D28EDD7E3D0FA15630165538D706E80F/S0272263121000358a.pdf) found mixed changes in fluency and limited transfer to a different task. A useful check outside the app is to ask a colleague what decision they heard and why.
 
+## What an exercise can test
+
+A caller says “Thursday at three.” Did the listener hear the right day? In [recorded conversations across twelve languages](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0136100), listeners asked for repetition, asked specific questions and proposed interpretations. The [practice call](../src/drills/calls.ts) uses a readback so the speaker can catch the wrong time. The written partner can only follow the choices in the scene.
+
+For **Present and take questions**, ask a listener to name the recommendation and the evidence for it. A [controlled study of presentation feedback](https://bera-journals.onlinelibrary.wiley.com/doi/abs/10.1111/bjet.12987) found that gains differed by skill. A single score could hide whether someone explained the chart or answered the objection.
+
+For **Change emphasis**, the listener identifies the detail that changed. In a small [study of contrastive stress](https://files.eric.ed.gov/fulltext/EJ1174193.pdf#page=14), listeners’ ratings of ease of understanding and fluency differed. Lisani doesn’t infer comprehension from pitch. **Give directions** asks the listener to pick a door. **Switch audiences** changes what the listener already knows, a distinction explored in a [study of shared descriptions](https://web.stanford.edu/~clark/1990s/Wilkes-Gibbs.Clark.92.pdf).
+
+### Breathing and phrasing
+
+**Quick breath** offers a quiet interval. The [NHS exercise](https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/breathing-exercises-for-stress/) describes gentle breathing without forcing a breath. The [Cambridge relaxation guide](https://www.cuh.nhs.uk/patient-information/leaflet-9-relaxation-and-mindfulness-scripts/) includes attending to the shoulders and hands. The one-minute option is a convenience. Neither guide establishes an ideal preparation time for a call.
+
+[Measurements of breathing during reading and spontaneous speech](https://pubmed.ncbi.nlm.nih.gov/20588052/) show differences in where people inhale. In **Pace a sentence**, place your own marks and try a request without them. In **Read a verse**, try a voice message afterwards. [Comparisons with airflow measurements](https://pubmed.ncbi.nlm.nih.gov/22362007/) show why a pause alone can’t identify an inhalation. The app never labels a gap as a missed breath.
+
 ## What the microphone measures
 
 [Delivery analysis](../src-tauri/src/delivery.rs) uses sound alone. A prompt can be in English and the answer in another language. Background noise, a second speaker and automatic microphone gain can all change the result.
@@ -21,6 +35,8 @@ Repeating a question makes it familiar. A [study of repeated narratives](https:/
 | Ending level | Lisani compares the average power in the final 600 ms of detected speech with earlier speech in that take. | Turning away from the mic can make the last words quieter. Without [microphone calibration](https://praat.org/manual/sound_pressure_calibration.html), comparing volumes across devices is unreliable. |
 | Overall pace | Count the words in the English transcript and divide by the whole recording time. | Thinking time counts. Ten words in ten seconds gives 60 words per minute, even if five seconds were silent. |
 
+The live graph shows peak and average signal levels. **Speech detected** needs at least three voiced frames among the last ten. That says nothing about which words the recognizer heard. A [study of live caption stability](https://research.google/pubs/modeling-and-improving-text-stability-in-live-captions/) found that changing text made reading harder. Lisani marks words that may change, lets you hide them and transcribes the completed recording again.
+
 The 400 ms gap rule sets a minimum for replay markers. It says nothing about how long a pause should be. [Speaking rates vary across languages](https://www.isca-archive.org/speechprosody_2004/pellegrino04_speechprosody.pdf). An alternative for comparing pace within one language is to estimate syllables using [Tempo](https://github.com/hugoquene/tempo). Its intensity peaks can miss unstressed syllables.
 
 ## Wording and grammar
@@ -31,7 +47,9 @@ The [English rules](../src/practice/feedback.ts) quote a phrase before offering 
 
 [Follow-ups](../src/practice/followUp.ts) match [phrases](../src/practice/listenerCues.ts) from the answer to written questions. The tone setting changes the wording of the question. For “I can’t do Monday. I can do Friday.” the prompt quotes Friday. For “Monday or Friday?” it uses the prepared question. These rules can miss an offer. **Misheard me** lets the speaker change the text.
 
-English edits and word counts are withheld when the transcript includes letters from another script. This check can’t tell English from other languages written in the Latin alphabet. Turn off **English feedback** when practising in another language.
+English edits and word counts are withheld when the transcript includes letters from another script. This check can’t tell English from other languages written in the Latin alphabet. Choose **Any language** when practising in another language.
+
+[Optional OpenAI coaching](openai.md) uses the displayed task and answer only. The app checks for an exact sentence and a known type of suggestion. A quote can be accurate yet misleading. For “I can publish it. No, I can’t publish it”, withhold advice to lead with the earlier promise. [Native](../src-tauri/src/openai/tests/boundary.rs) and [interface](../src/openai/client.test.ts) tests cover that pair. New wording can still fool both checks.
 
 ## Other open-source tools
 

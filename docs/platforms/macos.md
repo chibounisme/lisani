@@ -16,9 +16,13 @@ Expect `arm64` and a path to Clang. If the architecture is `x86_64`, open a nati
 
 ## Check the window
 
-Choose **Start practice**. Press ⌘ Return, grant microphone access, say a sentence and press ⌘ Return again. If you declined access, open **System Settings → Privacy & Security → Microphone**. Check the app or terminal that requested permission. Retry or choose **Continue without recording**.
+In setup or **Settings → Test microphone**, press ⌘ Return, grant microphone access, say a sentence and press ⌘ Return again. Play it back. With English installed, compare the final words with the live draft. If you declined access, open **System Settings → Privacy & Security → Microphone**. Check the app or terminal that requested permission. Retry or choose **Continue without recording**.
 
 Use ⌘ , for Settings. Collapse the sidebar, resize to the smallest window and check that the title bar buttons stay clear of the app controls. Try [VoiceOver](https://support.apple.com/guide/voiceover/welcome/mac) through replay and deletion.
+
+With **Theme → System**, switch the Mac between light and dark appearance. Check **Quick Breath** in the menu bar. It should open without asking for the microphone.
+
+To try [dictation](../product.md#dictate-outside-a-practice), enable a shortcut and start in an empty TextEdit document. An explicit opt-in and **System Settings → Privacy & Security → Accessibility** are needed for insertion. Try moving the cursor before stopping. Expect a preview. Check that the shortcut releases the microphone and that **Quit Lisani** removes the menu bar item. Closing an idle main window leaves Lisani running if the shortcut and menu bar item are active.
 
 ## Test a package
 

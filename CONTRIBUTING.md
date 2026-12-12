@@ -9,7 +9,7 @@ npm ci --ignore-scripts
 npm run tauri dev
 ```
 
-The first build fetches native dependencies. Choose **Start practice** and try a typed answer. Running `npm run dev` alone starts the browser preview without the native bridge.
+The first build fetches native dependencies. Choose **Skip setup → Start practice → Continue without recording** for a typed answer. No model or key is required. For a voice check, use [the setup steps](docs/product.md). Running `npm run dev` alone starts the browser preview without the native bridge.
 
 ## Set up the checks
 
@@ -36,6 +36,7 @@ The hook installer sets `core.hooksPath` for this checkout. [Pre-commit](.githoo
 | Run the [desktop CI job](docs/testing.md#run-the-desktop-job) locally, including package inspection | `npm run ci` |
 | Fetch a separate model for development tests | `npm run test:model` |
 | Test speech recognition with a local synthetic voice in addition to the code, browsers and window | `npm run verify` |
+| Measure latency with a synthetic 30-second recording | `npm run test:speech -- --timing --release` |
 | Refresh security advisories and scan Git history for secrets | `npm run security` |
 
 Run `npm run test:model` once before `npm run verify`. The fixture lives under `.local/models`. Deleting it leaves the model in Settings alone. See the platform guide for the voice the test uses. The provider test uses a local stand-in and costs nothing.
@@ -68,8 +69,8 @@ A user-visible fix, a new practice capability or a security fix can justify a re
 
 ## Optional transcription
 
-Run `npm run provider` from a trusted checkout. The helper prompts for your own OpenAI API key with typing hidden, or reads `OPENAI_API_KEY` from its environment. Use a restricted project key. Avoid putting a key in a command, file, issue or screenshot.
+Most speakers can [enter a key from Settings](docs/openai.md). To test transcription through a separate process, leave the in-app key unset and run `npm run provider` from a trusted checkout. The helper prompts for your own OpenAI API key with typing hidden, or reads `OPENAI_API_KEY` from its environment. Use a restricted project key. Avoid putting a key in a command, file, issue or screenshot.
 
-In **Settings**, turn on **Offer OpenAI transcription**. After a recording, **Compare with OpenAI** shows the audio and estimated charge. **Send this recording** sends just that take through the helper. Keep the original wording or use the second transcript. A failed request may still incur a charge. Check your account before retrying.
+In **Settings**, turn on **Offer OpenAI transcription and coaching**. After a recording, **Compare with OpenAI** shows the audio and estimated charge. **Send this recording** sends just that take through the helper. Keep the original wording or use the second transcript. A failed request may still incur a charge. Check your account before retrying.
 
 Press Control-C to stop the helper. The app can still record and replay offline. [API key safety](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety) · [Data controls](https://developers.openai.com/api/docs/guides/your-data).

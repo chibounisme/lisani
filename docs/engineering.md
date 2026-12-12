@@ -4,13 +4,22 @@
 
 ## Follow a recording
 
-1. [Recorder](../src/ui/Recorder.tsx) starts capture on a click or the recording shortcut. [AVFoundation](../src-tauri/src/capture/permission.rs) checks microphone access on macOS. [CPAL](https://github.com/RustAudio/cpal) opens the selected device through Core Audio, WASAPI or ALSA. If permission is denied, the speaker can still answer without recording.
-2. The [capture callback](../src-tauri/src/capture.rs) mixes channels to mono, writes into a [ring buffer](https://docs.rs/rtrb/latest/rtrb/) and updates the level meter. The worker drains the buffer. Keep [allocation, locks, logging and file access](https://files.portaudio.com/docs/v19-doxydocs/writing_a_callback.html) off the callback. A missing stream, lost frames or the memory limit flags the take as interrupted. Silence still produces frames.
-3. [Studio](../src-tauri/src/studio.rs) stops capture and returns a [16 kHz take](../src-tauri/src/audio.rs). Playback can start before analysis finishes. Discarding a take cancels local analysis. [The input handler](../src-tauri/src/studio/input.rs) checks that the same practice is open before starting the stream. Closing or reloading the window releases the microphone.
-4. [Delivery](../src-tauri/src/delivery.rs) checks the signal and locates speech. [Transcription](../src-tauri/src/speech.rs) runs on a worker when English feedback is on and the signal is usable. The recognizer reuses its model between takes.
-5. [useAnswers](../src/practice/useAnswers.ts) matches results by take ID. Edits take precedence over late transcripts. [Feedback](../src/practice/feedback.ts) uses the selected text to choose a question and quote any phrases it suggests changing.
+1. [Recorder](../src/ui/Recorder.tsx) starts capture on a click or the recording shortcut. [AVFoundation](../src-tauri/src/capture/permission.rs) checks microphone access on macOS. The [recorder](../src-tauri/src/capture/recording.rs) opens the selected device with [CPAL](https://github.com/RustAudio/cpal) through Core Audio, WASAPI or ALSA. If permission is denied, the speaker can still answer without recording.
+2. The [capture callback](../src-tauri/src/capture.rs) mixes channels to mono, writes into a [ring buffer](https://docs.rs/rtrb/latest/rtrb/) and updates the level meter. A worker drains the buffer. The [monitor](../src-tauri/src/capture/monitor.rs) keeps two seconds of peak and root mean square levels for the graph and up to twelve seconds of audio for a new caption. Keep [allocation, locks, logging and file access](https://files.portaudio.com/docs/v19-doxydocs/writing_a_callback.html) off the callback. Missing frames for three seconds, dropped samples or a recording exceeding 67,108,864 input samples flag an interruption. Silence still produces frames.
+3. [Live input](../src/ui/LiveInput.tsx) polls the graph separately from [draft words](../src-tauri/src/speech/preview.rs). A caption request waits for the previous one to return. Two drafts can agree and still be wrong. Draft words never reach a follow-up or another app. Follow-ups use the final transcript or the speaker’s own text.
+4. [Studio](../src-tauri/src/studio.rs) stops capture and returns a [16 kHz take](../src-tauri/src/audio.rs). Playback can start before analysis finishes. Discarding a take cancels local analysis. [The input handler](../src-tauri/src/studio/input.rs) checks that the same practice is open before starting the stream. Closing or reloading the window releases the microphone.
+5. [Delivery](../src-tauri/src/delivery.rs) checks the signal and locates speech. [Transcription](../src-tauri/src/speech.rs) runs on a worker when the speaking language is English and the signal is usable. The recognizer reuses its model. A pending final decode takes priority over previews.
+6. [useAnswers](../src/practice/useAnswers.ts) matches results by take ID. Installing the model can resume a pending take. A correction takes precedence over late transcripts, and the prompt stays fixed during an answer. [Feedback](../src/practice/feedback.ts) uses the selected text to choose a question and quote any phrases it suggests changing.
 
 [Replay](../src-tauri/src/studio/playback.rs) uses the system default output. If it fails to open, try other formats on the same device. Avoid [Rodio’s automatic device fallback](https://github.com/RustAudio/rodio/blob/v0.23.0/src/stream.rs). A private recording could otherwise play through another speaker. The operating system controls the route when a device disconnects.
+
+## Dictation and the tray
+
+The [tray](../src-tauri/src/tray.rs) opens a small [Quick breath window](../src-tauri/src/breath.rs) without starting a session. An exercise request goes back to the main window. A request leaves an existing practice intact.
+
+A global [shortcut](../src-tauri/src/shortcut.rs) or tray action begins [dictation](../src-tauri/src/dictation.rs). The main window owns the recording. A separate [indicator](../src-tauri/src/indicator.rs) shows the signal and draft text while the user works in another app. Releasing a hold during startup cancels that attempt. Stop ends an active recording. Cancel revokes permission to insert the result.
+
+On macOS the opt-in [insertion path](../src-tauri/src/selection.rs) captures a supported text field and cursor position when the speaker starts. It checks the destination again before writing. Failure leaves the text for review. Windows and Linux use this preview for every result. Copy is always a separate action. Review and draft text never enter practice history.
 
 ## Desktop configuration
 
@@ -38,21 +47,23 @@ The system webview stores [preferences](../src/preferences.ts) separately. Lisan
 
 ## Boundaries
 
-Declare native commands in [build.rs](../src-tauri/build.rs) and [main.rs](../src-tauri/src/main.rs). The [main capability](../src-tauri/capabilities/main.json) names the local webview and grants each operation explicitly. [Tauri combines permissions across matching capabilities](https://v2.tauri.app/security/capabilities/). Avoid wildcard grants. Rust validates IDs and time ranges, chooses file paths and fixes the network destinations.
+Declare native commands in [build.rs](../src-tauri/build.rs) and [main.rs](../src-tauri/src/main.rs). The [main capability](../src-tauri/capabilities/main.json) names the local webview and grants each operation explicitly. [Tauri combines permissions across matching capabilities](https://v2.tauri.app/security/capabilities/). The [breath window](../src-tauri/capabilities/breath.json) can only finish a break. The [indicator](../src-tauri/capabilities/indicator.json) can read its display and request stop or cancel. Avoid wildcard grants. Rust validates IDs and time ranges, chooses file paths and fixes the network destinations.
 
 - **Download English** fetches a pinned model from Hugging Face. An incomplete file never becomes the installed model.
-- **Send this recording** passes one WAV to the local helper. Only the helper holds the API key. It uses a private socket directory on macOS and Linux. On Windows the [client checks the named pipe](../src-tauri/src/provider/pipe.rs) before sending audio. Treat the session file as a credential. The [transcription client](../src-tauri/src/provider.rs) rejects redirects and disables retries.
+- [OpenAI](openai.md) is off by default. A masked operating system prompt passes a project key to [native code](../src-tauri/src/openai/credentials.rs). The main webview gets a storage state and revision. Changing the key invalidates outstanding requests. Saving to macOS Keychain is optional.
+- [Network requests](../src-tauri/src/openai/network.rs) use fixed endpoints. **Check model** requests metadata. **Send this recording** sends one WAV. **Send this text** sends the task, answer and coaching instructions. [Native validation](../src-tauri/src/openai/coaching.rs) and the [renderer](../src/openai/client.ts) restrict feedback to a known exercise and a sentence from the answer. Test refusals, corrections and conflicting meanings in both.
+- Without an active in-app key, the [optional helper](../CONTRIBUTING.md#optional-transcription) can handle WAV transcription. It uses a private socket directory on macOS and Linux. On Windows the [client checks the named pipe](../src-tauri/src/provider/pipe.rs). Treat the pipe session file as a credential.
 - **Check for updates** uses GitHub in a build with an update key. The [updater](../src-tauri/src/updates.rs) accepts stable, newer versions and checks the archive location. Tauri verifies the signature and signed version before installation. See [Releases](releases.md).
 
 ## Check a regression
 
-Use the [native desktop test](../tests/native-smoke.mjs) for command permissions, the system webview, offline recognition and storage. The [test harness](../src-tauri/src/smoke.rs) uses temporary directories and a private webview. Release builds reject the smoke feature.
+Use the [native desktop test](../tests/native-smoke.mjs) for command permissions, the system webview, offline recognition and storage. The [test harness](../src-tauri/src/smoke.rs) uses temporary directories and a private webview. The smoke feature offers synthetic input in place of the system microphone. Release builds reject it.
 
 For a delay, measure the time from **Done speaking** to replay separately from transcription. Time the same recording twice with a fresh process. Report the clip length, OS, processor, model and both timings. For dropped audio, check the capture worker while resizing the window and changing input devices. A successful synthetic test can’t verify hardware.
 
 ## Language and direction
 
-Lisani’s interface and written exercises are in English. A speaker can use Arabic in a rehearsal, keep an English menu and use the system’s regional number format. Turning off **English feedback** leaves recording, timing, typed answers and replay available.
+Lisani’s interface and written exercises are in English. A speaker can use Arabic in a rehearsal, keep an English menu and use the system’s regional number format. Choosing **Any language** leaves recording, timing, typed answers and replay available.
 
 - Use [stable identifiers](../src/practice/exercises.ts) for exercises and skills. Keep labels and complete phrases in [messages](../src/i18n/messages.ts). Give translators a complete [message with its variables](https://www.w3.org/International/articles/composite-messages/) so they can reorder a name, number or unit.
 - Format dates, amounts and durations at the display boundary with [Intl](../src/i18n/format.ts). Store numbers in their original units. Never parse a translated label to recover a setting.

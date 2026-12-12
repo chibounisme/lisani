@@ -5,67 +5,54 @@
 [![Local release](docs/assets/release.svg)](docs/releases.md)
 [![Offline practice](docs/assets/practice.svg)](docs/product.md)
 
-**Lisani** is a speaking practice app for **macOS, Windows and Linux**. Rehearse a conversation, answer a follow-up and listen back. You can practise offline without an account.
+**Lisani** is a free speaking practice app for macOS, Windows and Linux. Rehearse a call, explain a decision or practise a talk. Listen to the part you want to change and try it again.
 
 [Run from source](#run-from-source) · [Practice guide](docs/product.md) · [Contributing](CONTRIBUTING.md)
 
 ## Try a first take
 
-Choose **Start practice**. A teammate asks you to make a decision.
+Choose **Today → Start practice**. A teammate needs your recommendation.
 
 > Your team can ship today, but two customers still can’t check out. What do you recommend?
 
-Take a moment to think. A pause won’t end your turn. Answer the follow-up, then play back your opening. How long does it take to hear your decision?
+Select **Start speaking**. Watch the sound level and, if you’ve downloaded English, follow the draft transcript. Take as long as you need. Choose **Done speaking** to listen back.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/replay-dark.png">
-  <img src="docs/assets/replay.png" width="680" alt="Listen back shows a marked moment on the recording and asks whether a teammate could repeat the decision and its reason.">
+  <img src="docs/assets/replay.png" width="800" alt="Listen back shows the waveform and transcript. Lisani highlights “due to the fact that” and suggests trying “because” in a second take.">
 </picture>
 
-Mark the moment you made your point. Choose **Try again**, lead with your decision and listen to both takes at the same timestamp.
+Choose **Try again** and lead with your decision. Can a teammate tell what you want to do from the first sentence? Compare your two openings or choose **Ask a follow-up**.
 
-## Choose a situation
+## What to practise
 
-Pick from twelve exercises or choose **Surprise me** for a random prompt.
-
-| Skill | Example |
+| If you have… | Try |
 | --- | --- |
-| On the spot | Describe a phone charger without saying “charger”. |
-| At work | Explain an outage to an engineer, then to a customer who lost work. |
-| Everyday life | Reschedule an appointment when the first time offered doesn’t work. |
-| Pace & expression | Ask for a revised quote by Friday. Say it again so the deadline stands out. |
+| A call to make | **Practice call**. Ask to move a visit, respond to the alternatives and check the final time. |
+| A presentation | **Present and take questions**. Explain a chart and answer an objection. |
+| A message to get across | **Switch audiences**. Explain the same change to two people who need different information. |
+| A minute before a meeting | Open **Quick breath** from the menu bar or tray. Rest your hands, then practise your first line. |
+| Your own situation | **New rehearsal**. Describe your listener and what you want them to do. |
 
-For a conversation of your own, open **New rehearsal**. Describe the situation, who’s listening and what you want to happen.
+Open **Practice** for the full [exercise list](docs/product.md#pick-an-exercise), including reading aloud, pacing, directions and impromptu questions. **Settings → Try dictation** lets you practise a sentence for another app.
 
-## Feedback and privacy
+## Your voice and your data
 
-Replay speech in any language, listen around pauses and check the volume of your last words.
+Recording, replay and speech timing work offline in any language. The interface and prompts are in English. **Download English** adds live captions, local transcription and dictation. The optional Whisper model is a separate 148 MB download.
 
-For English feedback, type what you said or choose **Settings → Download English**. The optional 148 MB model transcribes speech on your device. Lisani can use the words in your answer to pick a follow-up and suggest edits.
+You decide whether to save a summary, a recording, text or a note. **Progress** compares answers to the same opening question. You can finish without saving.
 
-Finish without saving or keep a summary. You can also save one recording, its text and a private note. **Progress** compares your last three answers to the same opening question. You can delete any practice.
-
-[Optional OpenAI transcription](CONTRIBUTING.md#optional-transcription) uses your own paid API access. Preview the recording and estimated cost before deciding whether to send it.
+[OpenAI transcription and coaching](docs/openai.md) are optional and use your own paid API access. Lisani shows what it would send and asks you to confirm each request.
 
 ## Run from source
 
-Choose your setup guide, then install the [shared build tools](CONTRIBUTING.md#start-the-app).
-
-| Platform | Target | Verification |
-| --- | --- | --- |
-| [macOS](docs/platforms/macos.md) | Apple silicon | Launched the app from the ZIP. |
-| [Windows](docs/platforms/windows.md) | x64 | Cross-built and inspected the installer. Native testing is still needed. |
-| [Linux](docs/platforms/linux.md) | Ubuntu 24.04, x64 or ARM64 | Installed the Debian package on ARM64 and tested recording and replay with virtual audio. |
-
-Start Lisani from the repository root.
+Install the tools for [macOS on Apple silicon](docs/platforms/macos.md), [Windows x64](docs/platforms/windows.md) or [Ubuntu](docs/platforms/linux.md), then follow the [shared setup](CONTRIBUTING.md#start-the-app).
 
 ```sh
 npm ci --ignore-scripts
 npm run tauri dev
 ```
 
-Choose **Start practice**, then **Start speaking** or **Continue without recording**.
-
-If something goes wrong, [open an issue](https://github.com/chibounisme/lisani/issues). Include your operating system and steps to reproduce the problem. Keep recordings, transcripts and API keys private.
+For microphone problems, start with **Settings → Test microphone**. To [report a problem](https://github.com/chibounisme/lisani/issues), include your operating system and steps to reproduce it. Keep recordings, transcripts and keys private.
 
 [How it works](docs/engineering.md) · [Speech research](docs/research.md) · [Testing](docs/testing.md) · [Release notes](docs/release-notes.md)

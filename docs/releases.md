@@ -21,6 +21,9 @@ Use a spare account on each OS and architecture you intend to ship. Install the 
 
 - Disconnect the network before first launch. Record, pause for fifteen seconds, finish and replay. Deny permission and complete a typed session. Disconnect a headset mid-answer.
 - Reconnect for a model download. Cancel once and retry. Disconnect again. Check that transcription works after quitting and reopening the app.
+- Release a dictation shortcut while the microphone is opening. No text should appear. Stop another take, switch fields before recognition finishes and verify nothing was inserted. Check **Cancel Dictation** and quit with a saved replay open.
+- Open **Quick Breath** before granting any permissions. Return to an active practice. Check **System**, then override the theme in Settings. Test the small windows as well.
+- Test consent and key replacement with fictional data and the [local provider checks](testing.md#pick-a-test). Confirm no automatic requests on startup, stop, retry or reload.
 - Save one summary and one recording. Install over the previous release. Replay the recording and delete it. Confirm the summary survives. Clear history and restart.
 - Complete a practice using the keyboard and the system screen reader. Check larger text, reduced motion, light and dark appearance at the minimum window size.
 

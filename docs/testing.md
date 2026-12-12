@@ -8,10 +8,13 @@ Start with the [platform setup](../CONTRIBUTING.md#start-the-app). Pick a case t
 | --- | --- | --- |
 | Prompt or wording | [Practice tests](../src/practice/feedback.test.ts) and [follow-ups](../src/practice/exercises.test.ts) | “I can’t do Monday. I can do Friday.” The question must leave Monday alone. |
 | Audio or storage | [Capture](../src-tauri/src/capture.rs), [studio](../src-tauri/src/studio/tests.rs) and [history](../src-tauri/src/history/tests.rs) | A late permission grant reaches a different practice. One damaged row hides the remaining recordings. |
+| Setup or captions | [Setup](../tests/setup.spec.ts), [live input](../tests/live.spec.ts) and [recovery](../tests/recover.spec.ts) | Stop before words arrive. Install English during the follow-up. Keep the current recording and the speaker’s edits intact. |
+| Guided practice | [Drills](../tests/drills.spec.ts) and [turns](../tests/drillHandoffs.spec.ts) | Replace a turn after a listener check. End a test before a delayed signal check finishes. |
+| Dictation and tray | [Shortcut](../tests/dictation.spec.ts), [indicator](../tests/indicator.spec.ts) and [Quick breath](../tests/breath.spec.ts) | Release a hold during startup. Change fields before the final transcript. Cancel while a draft is visible. |
 | Controls or keyboard | [Playwright tests](../tests) in WebKit and Chromium | Start recording while the prompt is queued. Use the recording shortcut during **Redo answer**. |
 | Screen layout | [Direction](../tests/direction.spec.ts) and [accessibility](../tests/accessibility.spec.ts) | Try an Arabic answer, a Hebrew note and Latin identifiers. Check focus after scrolling and changing steps. |
 | Native bridge | [Native window test](../tests/native-smoke.mjs) with [disposable storage](../src-tauri/src/smoke.rs) | A second webview tries to start capture. A reload leaves a session behind. |
-| External transcription | [Local helper test](../scripts/test-provider.mjs) | Count requests before consent and after a provider error. No key or external request is needed. |
+| Optional OpenAI requests | [Preview](../tests/openai.spec.ts), [response checks](../src-tauri/src/openai/tests.rs) and [local helper](../scripts/test-provider.mjs) | Cancel before sending. Replace a key during a request. Reject a partial quote or a changed negative. Use fake replies and no paid calls. |
 | Updates and packaging | [Signature tests](../src-tauri/src/updates/tests.rs) and [Mac ZIP](../scripts/check-app.sh) and [installer checks](../scripts/check-installer.mjs) | Alter the archive, change the version, start a practice or add an unexpected file. |
 
 Run `npm run check` for code, local integrations and repository checks. Run `npm run verify` for those checks plus both browsers, offline transcription and the native window. See [fixture setup](../CONTRIBUTING.md#set-up-the-checks) before the first run. The model download is a separate choice. Security checks refresh advisories with `npm run security`.
@@ -20,7 +23,12 @@ Run `npm run check` for code, local integrations and repository checks. Run `npm
 
 The [browser fixture](../tests/desktop.ts) stands in for the native bridge. It can delay a command, deny permission or interrupt a recording. A browser pass alone says nothing about the microphone or file permissions on a real device.
 
-`npm run test:window` uses a silent sample in a real desktop window. It checks command permissions, a missing model, persistence, deletion and reload. `npm run test:native` also loads the opt-in model and checks the words in synthetic speech. With a default audio output, run `npm run test:playback` to check that a silent sample advances and switching players keeps the new replay active. The speech test reports cold and warm timings for the same clip. Measure [replay and recognition separately](engineering.md#check-a-regression).
+The native window tests substitute [synthetic input](../src-tauri/src/capture/recording.rs) for a hardware stream. Both go through **Test microphone**, the native dictation action, cancellation, a new take and **Listen back**. The action bypasses the physical keyboard and never inserts text in an outside app. They also check permissions, secondary windows, persistence, deletion and reload.
+
+- `npm run test:window` supplies silence with no model. Expect an explanation of the missing speech.
+- `npm run test:native` uses the downloaded test model and an operating system voice. Check for “Thursday” during the sample and in the completed take.
+- `npm run test:playback` opens a default output, plays silence and checks ownership when switching players.
+- `npm run test:speech -- --timing --release` measures [replay and recognition separately](engineering.md#check-a-regression) on a repeated 30-second sample. It also sends shorter fragments in real time through the native buffer, checks the first two words, silence and a fifteen-second gap. Report the processor, model, cold start, median and 95th percentile. Device latency and painting the words on screen are outside the timer.
 
 For a visual change, inspect the affected screen at 760 × 580 and at the normal window size. Check both appearances, larger text, reduced motion and increased contrast. Follow the focus ring through the entire task. Compare a shortcut’s menu label, [`aria-keyshortcuts`](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-keyshortcuts) and actual behavior on each platform. [Automated accessibility checks](https://playwright.dev/docs/accessibility-testing) miss problems a screen reader user can hear. Test the system screen reader and the physical microphone on the [release candidate](releases.md#decide-whether-to-ship).
 
