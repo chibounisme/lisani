@@ -2,7 +2,7 @@
 set -eu
 
 git diff --cached --check
-if git ls-files -- '*.bin' '*.gguf' '*.key' '*.p12' '*.wav' '*.flac' '*.m4a' '*.sqlite*' '.env' | grep -q .; then
+if git ls-files -- '*.bin' '*.gguf' '*.key' '*.p12' '*.pfx' '*.wav' '*.flac' '*.m4a' '*.sqlite*' '.env' '.env.*' ':!.env.example' | grep -q .; then
   echo "Remove private data, model files and keys from the index." >&2
   exit 1
 fi
@@ -16,6 +16,8 @@ root=$PWD
 (
   cd "$snapshot"
   node "$root/scripts/conventions.mjs"
+  node "$root/scripts/check-docs.mjs"
+  node "$root/scripts/version.mjs"
   "$root/node_modules/.bin/biome" check --error-on-warnings .
 )
 rustfmt --edition 2024 --check "$snapshot/src-tauri/build.rs" "$snapshot/src-tauri/src/main.rs"
