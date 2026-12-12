@@ -1,6 +1,6 @@
 # Working on Lisani
 
-Test and package on the local Mac. Leave hosted runners off. Keep releases local until the maintainer requests publication.
+Start with the setup for [macOS](docs/platforms/macos.md), [Windows](docs/platforms/windows.md) or [Ubuntu](docs/platforms/linux.md). Use the local [desktop job](docs/testing.md#run-the-desktop-job). Keep hosted jobs disabled for private repositories. Release files stay local until the maintainer requests publication.
 
 ## Pick the change
 
@@ -21,6 +21,7 @@ Work on one observable outcome per change. Name a case where it should work and 
 - Put state where the decision happens. Derive a value from existing state when possible. For mutually exclusive phases, use a single [state or reducer](https://react.dev/learn/choosing-the-state-structure). Keep speech rules deterministic and separate from rendering and storage.
 - Keep a resource and its cleanup together. Test a late result after a cancel, a different take, a reload or a window close. Exercise native permissions in the real window. A browser fixture bypasses the access rules.
 - Follow [language and direction](docs/engineering.md#language-and-direction). Preserve stable identifiers. Check the smallest window with larger text, mixed scripts, mirrored navigation and long labels. Keep dates and numbers in data independent of the display format.
+- Keep platform differences at the host boundary. Read [desktop configuration](docs/engineering.md#desktop-configuration) before changing an installer, menu, shortcut, path or permission. Prefer shared controls and system window decorations. Preserve Control and Command behavior for each host.
 - Use the [test guide](docs/testing.md) to choose the smallest regression case. Check the actual workflow too when it crosses a screen, device, process or permission boundary.
 
 ## Write for the next reader
@@ -33,6 +34,10 @@ Work on one observable outcome per change. Name a case where it should work and 
 - Comment on a constraint the code cannot express. Explain safety at native calls. Preserve validation at trust boundaries. Fix the cause of a type error or failed check instead of adding a cast, blanket catch or suppression.
 - Read the diff once for behavior and once for wording. Remove narrative comments, tool credits and session logs. Keep authorship out of branch names, commit trailers and pull request copy. Preserve required license notices.
 
+## Keep the guides usable
+
+Put the first practice in [the practice guide](docs/product.md), shared build commands in [Contributing](CONTRIBUTING.md), and platform tools and troubleshooting in the relevant platform guide. Follow one path from a fresh checkout. Keep an example of the expected result beside any command with a surprising outcome. When CI or the release process changes, update the [workflow checks](docs/testing.md#change-the-workflow) or [release guide](docs/releases.md) with it.
+
 ## Before handoff
 
-Use the [contributor checks](CONTRIBUTING.md). Exercise the actual entry point and its cancel or failure path. Identify simulated input and any checks you could not run. Use fictional prompts in tests and screenshots. Keep personal recordings, transcript text and credentials out of logs and commits.
+Use the [contributor checks](CONTRIBUTING.md). Exercise the actual entry point and its cancel or failure path. Report OS, architecture and whether each result came from a real device, a virtual display, a cross-build or simulated input. Identify any checks you could not run. Use fictional prompts in tests and screenshots. Keep personal recordings, transcript text and credentials out of logs and commits.

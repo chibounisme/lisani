@@ -4,11 +4,11 @@ Open **Today** and choose **Start practice**. You’ll see a situation before th
 
 > Your team can ship today, but two customers still can’t check out. What do you recommend?
 
-Give the answer you’d give a teammate. If you need a starting point, choose **Give me a cue**. Use **Read aloud** to hear the question through an English voice installed on your Mac.
+Give the answer you’d give a teammate. If you need a starting point, choose **Give me a cue**. Use **Read aloud** to hear the question through a locally installed English voice, if your system makes one available.
 
 ## Take your time
 
-Select **Start speaking** or press ⌘ Return. Pause as long as you need. Choose **Done speaking** or press the shortcut again to finish the turn. If you’d prefer to leave the microphone off, choose **Continue without recording**. You can say your answer aloud and enter as much of it as you like.
+Select **Start speaking**. The shortcut is ⌘ Return on macOS and Ctrl Enter on Windows and Linux. Pause as long as you need. Choose **Done speaking** or press the shortcut again to finish the turn. If you’d prefer to leave the microphone off, choose **Continue without recording**. You can say your answer aloud and enter as much of it as you like.
 
 A prepared follow-up for this exercise asks what would change your mind. If your answer mentions checkout, Lisani can ask what you’d want to see at checkout before deciding. Choose **Misheard me** to correct the words. **Use a prepared question** lets you move on without waiting.
 
@@ -26,7 +26,7 @@ In **Listen back**, switch between your answer and the follow-up. Drag the playh
 
 Try a second take with one change. For the checkout example, give your recommendation before the background. Listen to both openings. Which one would make it easier for a teammate to act?
 
-**Finish** lets you choose one take to keep. A summary contains the exercise, session time, available measures and any reflections you select. Saving the recording, answer text or a private note is optional. The other takes are discarded. Uncheck **Save a summary on this Mac** to finish without saving anything.
+**Finish** lets you choose one take to keep. A summary contains the exercise, session time, available measures and any reflections you select. Saving the recording, answer text or a private note is optional. The other takes are discarded. Uncheck **Save a summary on this device** to finish without saving anything.
 
 **Progress** compares the last three answers to the same opening question when they share a measure. Rehearsals and follow-ups can ask different questions, so they stay out of comparisons. Open a practice to see what you kept or delete it. **Clear history** removes all saved practices from the app.
 

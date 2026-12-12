@@ -1,0 +1,26 @@
+# Run Lisani on Linux
+
+The Debian package targets Ubuntu 24.04 on x64 with AVX2 or ARM64. [WebKitGTK](https://v2.tauri.app/start/prerequisites/) renders the window. [CPAL](https://github.com/RustAudio/cpal) needs the ALSA development files even on a PipeWire desktop.
+
+## Build from source
+
+Review the [Ubuntu package list](../../scripts/setup-ubuntu.sh), then run it from the repository root. It uses sudo for apt.
+
+```sh
+sh scripts/setup-ubuntu.sh
+pkg-config --modversion webkit2gtk-4.1 alsa
+```
+
+Both libraries should print a version. Follow the [shared build steps](../../CONTRIBUTING.md#start-the-app). Install Playwright’s browsers and system libraries with `npx --no-install playwright install --with-deps webkit chromium` before the browser checks.
+
+## Check the window
+
+Choose **Start practice**. Use Ctrl Enter to record and the same keys to finish. If no audio arrives, check the selected input in **Settings** and the input level in your desktop’s sound controls. Try [Orca](https://help.gnome.org/orca/introduction.html) for the keyboard journey. Check window scaling and the View menu on the display server you ship for.
+
+On a machine without a graphical session, use `xvfb-run -a dbus-run-session -- npm run ci` from a clean checkout. This exercises WebKitGTK on a virtual display. Test a physical microphone, headset changes, screen reading and the desktop launcher in a normal login session. The optional speech fixture uses eSpeak NG and SoX.
+
+## Test a package
+
+Follow the [local release steps](../releases.md#prepare-a-candidate). In `releases/`, run `sha256sum -c *.deb.sha256` and inspect the package with `dpkg-deb --info`. In a disposable Ubuntu account, install the exact file with `sudo apt install ./<filename>.deb`. Launch **Lisani** from the application menu. Check the icon, audio and an upgrade over a saved practice.
+
+Build on the [oldest supported system](https://v2.tauri.app/distribute/appimage/). Newer versions of glibc can make the binary unusable on an older installation.

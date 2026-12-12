@@ -1,30 +1,29 @@
 # Contributing to Lisani
 
-## Run it on a Mac
+## Start the app
 
-Use an Apple silicon Mac with Xcode Command Line Tools, [Rustup](https://rustup.rs/), CMake and the Node version in [.nvmrc](.nvmrc). Rustup reads [rust-toolchain.toml](rust-toolchain.toml) when you run Cargo in this checkout.
+Install the native tools for [macOS](docs/platforms/macos.md), [Windows](docs/platforms/windows.md) or [Ubuntu](docs/platforms/linux.md). Use the [project’s Node version](.nvmrc) and [Rustup](https://rustup.rs/). Cargo picks up the [Rust toolchain](rust-toolchain.toml) in this directory. On Windows, use Git Bash with the settings in the Windows guide.
 
 ```sh
-nvm install
 npm ci --ignore-scripts
-cargo fetch --target aarch64-apple-darwin --locked --manifest-path src-tauri/Cargo.toml
 npm run tauri dev
 ```
 
-Choose **Start practice**. If you want automatic transcripts, choose **Settings → Download English** before practising. The app builds without model files.
+The first build fetches native dependencies. Choose **Start practice** and try a typed answer. Running `npm run dev` alone starts the browser preview without the native bridge.
 
 ## Set up the checks
 
-Install [Gitleaks](https://github.com/gitleaks/gitleaks) and [cargo-audit](https://github.com/rustsec/rustsec/tree/main/cargo-audit). With Homebrew and Cargo, run the following from the repository root.
+Install [Gitleaks](https://github.com/gitleaks/gitleaks) on your PATH or run `bash scripts/ci-tools.sh` for a [checksum-verified copy](scripts/ci-tools.sh) in `.local/bin`. The second option also installs workflow tools on Linux x64. Before running the checks on a fresh checkout, fetch the locked crates for your host.
 
 ```sh
-brew install cmake gitleaks
-cargo install --locked cargo-audit
-npx playwright install webkit chromium
+cargo fetch --locked --manifest-path src-tauri/Cargo.toml --target "$(rustc -vV | tr -d '\r' | sed -n 's/^host: //p')"
+npx --no-install playwright install webkit chromium
 npm run hooks
 ```
 
-The installer sets `core.hooksPath` for this checkout. [Pre-commit](.githooks/pre-commit) checks the staged snapshot for formatting, naming, size, documentation links, credentials and private files. It leaves unstaged edits alone. [Commit-msg](.githooks/commit-msg) checks the subject. If you already use hooks, call each Lisani hook with `"$@"` from the matching script in your hooks directory.
+On Linux, include `--with-deps` when installing the browsers. For security scans, install [cargo-audit](https://github.com/rustsec/rustsec/tree/main/cargo-audit) with `cargo install --locked --version 0.23.0 cargo-audit`.
+
+The hook installer sets `core.hooksPath` for this checkout. [Pre-commit](.githooks/pre-commit) checks the staged snapshot for formatting, naming, size, documentation links, credentials and private files. It leaves unstaged edits alone. [Commit-msg](.githooks/commit-msg) checks the subject. If you already use hooks, call each Lisani hook with `"$@"` from the matching script in your hooks directory. Changes to the workflow also need the [workflow checks](docs/testing.md#change-the-workflow).
 
 | Task | Command |
 | --- | --- |
@@ -33,11 +32,13 @@ The installer sets `core.hooksPath` for this checkout. [Pre-commit](.githooks/pr
 | Test native code | `npm run test:rust` |
 | Exercise screens with simulated audio in WebKit and Chromium | `npm run e2e` |
 | Check the code, docs, tests, hook, provider and update signatures | `npm run check` |
+| Exercise the native window with a silent clip and no model | `npm run test:window` |
+| Run the [desktop CI job](docs/testing.md#run-the-desktop-job) locally, including package inspection | `npm run ci` |
 | Fetch a separate model for development tests | `npm run test:model` |
-| Run all local checks, including a synthetic Mac voice and a real desktop window | `npm run verify` |
+| Test speech recognition with a local synthetic voice in addition to the code, browsers and window | `npm run verify` |
 | Refresh security advisories and scan Git history for secrets | `npm run security` |
 
-Run `npm run test:model` once before `npm run verify`. The fixture lives under `.local/models`. Deleting it leaves the model in Settings alone. Tests use the Samantha system voice. The provider test uses a local stand-in and costs nothing.
+Run `npm run test:model` once before `npm run verify`. The fixture lives under `.local/models`. Deleting it leaves the model in Settings alone. See the platform guide for the voice the test uses. The provider test uses a local stand-in and costs nothing.
 
 ## Write a commit
 
@@ -57,9 +58,9 @@ Start with the smallest action someone can repeat. For a bug, make it fail in a 
 
 Follow the [file layout](AGENTS.md#code-layout). If a practice suggestion changes, include an example where the suggestion should disappear. Check [the evidence](docs/research.md#how-to-test-a-change) before changing a speech threshold.
 
-In the [pull request](.github/pull_request_template.md), describe what the reviewer should try and what you observed. Name the Mac and input you tested. Say which steps used simulated audio. Include a small screenshot for a visual change. Use fictional material and omit keys, private transcripts and recordings.
+In the [pull request](.github/pull_request_template.md), describe what the reviewer should try and what you observed. Name the OS, processor architecture and input you tested. Say which steps used simulated audio. Include a small screenshot for a visual change. Use fictional material and omit keys, private transcripts and recordings.
 
-Choose a [regression test](docs/testing.md) and run `npm run verify` locally. Check both the successful path and a refusal, cancellation or recovery. For interface changes, check [text direction and regional formatting](docs/engineering.md#language-and-direction). A reviewer should be able to [follow the change](https://docs.github.com/en/pull-requests/concepts/helping-others-review-your-changes) from the control to the native boundary. Keep hosted jobs off.
+Choose a [regression test](docs/testing.md). Run `npm run ci` from a clean commit. For speech changes, include `npm run verify`. Check both the successful path and a refusal, cancellation or recovery. For interface changes, check [text direction and regional formatting](docs/engineering.md#language-and-direction). A reviewer should be able to [follow the change](https://docs.github.com/en/pull-requests/concepts/helping-others-review-your-changes) from the control to the native boundary.
 
 ## When a change warrants a release
 

@@ -4,7 +4,7 @@
 
 ## How to check it
 
-<!-- Give the shortest reproduction and its observed result. Include the failure case. Say where you used simulated input. -->
+<!-- Give the shortest reproduction, result and failure case. Name the OS and architecture. Separate device tests, simulated input and cross-builds. A skipped job gives no result. -->
 
 ## Risk
 

@@ -12,26 +12,36 @@ Never reuse a published version. A release that needs to be withdrawn gets a hig
 
 1. Review the change since the last tag. Run `npm version patch --no-git-tag-version` or choose `minor` or `major`. Check the package versions, lockfiles and README badge in the diff.
 2. Replace the [release notes](release-notes.md) with a short description for the person installing this version. Lead with the action they can take. Mention any changes to stored data, access, models, costs or compatibility. Include recovery instructions if the upgrade can affect existing data.
-3. Run `npm run test:model` if this checkout has no speech test fixture. Commit the reviewed files. From a clean checkout, run `npm run release:local`. This runs the local checks and security scans, builds the Mac app and verifies an extracted copy of the ZIP.
-4. Find the ZIP, checksum and notes in `releases/`. Check the checksum from that directory with `shasum -a 256 -c *.sha256`. Keep local packages off the public update feed.
+3. Run `npm run test:model` if this checkout has no speech test fixture. Commit the reviewed files. From a clean checkout, run `npm run release:local`. This runs the code, speech, native and security checks and verifies the extracted package. The first bundle can download Tauri packaging tools.
+4. Check the installer, checksum, `revision.txt` and `notes.md` in `releases/`. Follow the package instructions for [macOS](platforms/macos.md#test-a-package), [Windows](platforms/windows.md#test-a-package) or [Ubuntu](platforms/linux.md#test-a-package). Keep local packages off the public update feed.
 
 ## Decide whether to ship
 
-Use a spare Mac account. Install the exact candidate and exercise these cases with a real microphone.
+Use a spare account on each OS and architecture you intend to ship. Install the exact candidate and exercise these cases with a real microphone.
 
 - Disconnect the network before first launch. Record, pause for fifteen seconds, finish and replay. Deny permission and complete a typed session. Disconnect a headset mid-answer.
 - Reconnect for a model download. Cancel once and retry. Disconnect again. Check that transcription works after quitting and reopening the app.
 - Save one summary and one recording. Install over the previous release. Replay the recording and delete it. Confirm the summary survives. Clear history and restart.
-- Complete a practice using the keyboard and [VoiceOver](https://support.apple.com/guide/voiceover/welcome/mac). Check larger text, reduced motion, light and dark appearance at the minimum window size.
+- Complete a practice using the keyboard and the system screen reader. Check larger text, reduced motion, light and dark appearance at the minimum window size.
 
-Hold the release if any gate fails, a microphone stays active after a turn, a recording goes missing or unexpected traffic leaves the Mac. Record the device, observed results and any remaining limitations in the release review.
+Hold the release if any gate fails, a microphone stays active after a turn, a recording goes missing or unexpected traffic leaves the device. Record the device, observed results and any remaining limitations in the release review.
 
 ## Public distribution
 
-The local package uses an ad hoc signature. Public distribution also needs an approved project license, third-party notices, a Developer ID, [notarization and a stapled ticket](https://v2.tauri.app/distribute/sign/macos/), a public release location and a protected [updater signing key](https://v2.tauri.app/plugin/updater/). Keep the private key and its backup outside the checkout. Never expose signing credentials to a pull request.
+Choose a project license and review third-party notices before distributing the app. Local packages use an ad hoc signature on macOS and have no publisher signature on Windows or Linux. Keep credentials out of pull requests and the checkout.
 
-For a public candidate, configure the Tauri build with `plugins.updater.pubkey` set to the public key contents and `bundle.createUpdaterArtifacts` set to `true`. The signing environment supplies `TAURI_SIGNING_PRIVATE_KEY` and its password. Verify the signed app with `codesign --verify --deep --strict`, `xcrun stapler validate` and `spctl --assess --type execute`.
+| Candidate | Check before publishing |
+| --- | --- |
+| macOS ZIP | Use a Developer ID, [notarize and staple](https://v2.tauri.app/distribute/sign/macos/). Verify with `codesign --verify --deep --strict`, `xcrun stapler validate` and `spctl --assess --type execute`. |
+| Windows setup | Build with MSVC. Use [Windows code signing](https://v2.tauri.app/distribute/sign/windows/) and check Authenticode on the installer and installed app. Test WebView2 on a separate machine. |
+| Ubuntu package | Build on the supported Ubuntu baseline. Inspect the [package dependencies](https://v2.tauri.app/distribute/debian/), authenticate the distribution and test install, upgrade and removal. |
 
-Place `Lisani.app.tar.gz`, its `.sig` and `notes.md` together. Run `node scripts/release-manifest.mjs <directory> <version>`. Test the update from a previous signed build on a disposable installation. Verify history and the model stay intact. Confirm that a damaged archive and a mismatched version are refused.
+## Sign an update
 
-Publish only after review. Attach the verified install ZIP, checksum, update archive, signature and `latest.json` to the same draft GitHub release tagged `v<version>`. Check every asset before marking it stable. Only stable, signed releases belong on the update channel. No script in this repository publishes a release.
+A local build has an empty public key and never asks GitHub for updates. Use a public release location and a protected [updater signing key](https://v2.tauri.app/plugin/updater/) before enabling checks. Keep an offline backup of the private key. Losing it can strand installed copies.
+
+1. Set `plugins.updater.pubkey` to the public key in the release configuration and `bundle.createUpdaterArtifacts` to `true`. Provide `TAURI_SIGNING_PRIVATE_KEY` and its password only in the signing environment.
+2. Use a fresh directory for each release. Include `notes.md` and each approved [platform asset](../src-tauri/resources/update-assets.json) with its matching `.sig`. Preserve the signed bytes. Leave out targets that have not passed the release checks.
+3. Run `node scripts/release-manifest.mjs <directory> <version>`. Review `latest.json` against the intended packages. Manifest generation checks file presence. It cannot authenticate a signature.
+4. Test the update from a previous signed build on a disposable installation. Verify that history and the model stay intact. Try a damaged archive and a mismatched version. Both must fail before installation.
+5. After approval, attach verified installers, checksums, update assets, signatures and the manifest to the same draft tagged `v<version>`. Confirm each download works for the intended audience before marking it stable. No repository script publishes a release.
