@@ -56,6 +56,10 @@ tauri = { version = "2.13", features = ["test"] }
 [profile.dev.package.lisani]
 opt-level = 1
 
+# Dictation verifies the entire English model before opening the input.
+[profile.dev.package.sha2]
+opt-level = 3
+
 [profile.dev.package."whisper-rs-sys"]
 opt-level = 3
 
