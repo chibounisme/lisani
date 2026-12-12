@@ -118,7 +118,7 @@ export function Recorder({
         className={active ? "primary recording" : "primary"}
         ref={button}
         title={recordKeys}
-        aria-keyshortcuts="Meta+Enter"
+        aria-keyshortcuts={mac ? "Meta+Enter" : "Control+Enter"}
         aria-disabled={locked}
         onClick={toggle}
       >

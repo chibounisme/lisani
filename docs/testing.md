@@ -22,7 +22,7 @@ The [browser fixture](../tests/desktop.ts) stands in for the native bridge. It c
 
 `npm run test:window` uses a silent sample in a real desktop window. It checks command permissions, a missing model, persistence, deletion and reload. `npm run test:native` also loads the opt-in model and checks the words in synthetic speech. With a default audio output, run `npm run test:playback` to check that a silent sample advances and switching players keeps the new replay active. The speech test reports cold and warm timings for the same clip. Measure [replay and recognition separately](engineering.md#check-a-regression).
 
-For a visual change, inspect the affected screen at 760 × 580 and at the normal window size. Check both appearances, larger text, reduced motion and increased contrast. Follow the focus ring through the entire task. [Automated accessibility checks](https://playwright.dev/docs/accessibility-testing) miss problems a screen reader user can hear. Test the system screen reader and the physical microphone on the [release candidate](releases.md#decide-whether-to-ship).
+For a visual change, inspect the affected screen at 760 × 580 and at the normal window size. Check both appearances, larger text, reduced motion and increased contrast. Follow the focus ring through the entire task. Compare a shortcut’s menu label, [`aria-keyshortcuts`](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-keyshortcuts) and actual behavior on each platform. [Automated accessibility checks](https://playwright.dev/docs/accessibility-testing) miss problems a screen reader user can hear. Test the system screen reader and the physical microphone on the [release candidate](releases.md#decide-whether-to-ship).
 
 ## Run the desktop job
 
