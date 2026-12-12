@@ -33,7 +33,15 @@ export function PracticeBar({ title, busy, hasAnswers, close }: Props) {
   }
 
   const handleEscape = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key === "Escape" && !document.querySelector("dialog[open]")) end();
+    if (event.key !== "Escape" || event.isComposing || event.defaultPrevented) return;
+    if (event.repeat) {
+      event.preventDefault();
+      return;
+    }
+    if (document.querySelector("dialog[open]")) return;
+    // Keep the same keypress from cancelling the dialog it opens.
+    event.preventDefault();
+    end();
   });
   useEffect(() => {
     const keyDown = (event: KeyboardEvent) => handleEscape(event);

@@ -67,3 +67,24 @@ test("permission denial leaves a route to an answer without a microphone", async
   await press("Continue");
   await expect(page.getByRole("heading", { name: /test covers/ })).toBeVisible();
 });
+
+test("Escape asks before discarding and a second press returns to review", async ({ page }) => {
+  await openDesktop(page);
+  for (const name of [
+    "Start practice",
+    "Start speaking",
+    "Done speaking",
+    "Start speaking",
+    "Done speaking",
+  ])
+    await page.getByRole("button", { name, exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "End this practice?" });
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).not.toBeVisible();
+  await expect(page.getByRole("heading", { name: "Listen back" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Discard session" }).click();
+  await expect(page.getByRole("button", { name: "Start practice" })).toBeVisible();
+});
