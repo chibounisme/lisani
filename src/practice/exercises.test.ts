@@ -36,11 +36,20 @@ describe("individual exercises", () => {
 it("only quotes an available time when someone reschedules", () => {
   const call = exercises.find((e) => e.id === "call");
   if (!call) throw new Error("Missing appointment exercise");
+  expect(questionFor(call, "Friday afternoon works for me.").evidence).toBe("Friday afternoon");
+  expect(questionFor(call, "Friday afternoon would be perfect.").evidence).toBe("Friday afternoon");
+  expect(questionFor(call, "Friday afternoon would work.").evidence).toBe("Friday afternoon");
+  expect(questionFor(call, "Would Friday afternoon work for you?").evidence).toBe(
+    "Friday afternoon",
+  );
   for (const text of [
     "I cannot do Monday. I can do Friday.",
     "I’m busy on Tuesday, but Friday works.",
     "Tuesday, sorry, Friday.",
     "Can we try Friday instead of Monday?",
+    "Can I move the appointment to Friday?",
+    "I'm available on Friday.",
+    "Friday is good for me.",
   ])
     expect(questionFor(call, text).evidence).toBe("Friday");
   for (const text of [
@@ -50,6 +59,20 @@ it("only quotes an available time when someone reschedules", () => {
     "I am unavailable on Friday.",
     "Not Friday or Monday.",
     "Monday or Friday?",
+    "Friday afternoon doesn’t work.",
+    "I have to work Friday afternoon.",
+    "I work on Friday afternoon.",
+    "My shift at work is Friday afternoon.",
+    "I have a work meeting on Friday afternoon.",
+    "I work on Friday afternoon and I'm free later.",
+    "I'm only available after Friday afternoon.",
+    "I have a good reason to work on Friday afternoon.",
+    "Friday afternoon works badly for me.",
+    "Friday afternoon or Saturday morning.",
+    "Friday afternoon would conflict with another appointment.",
+    "Friday afternoon would be the worst time for me.",
+    "I wish I could do Friday afternoon.",
+    "I can’t do Friday afternoon but I could do Monday if we move the team meeting.",
   ])
     expect(questionFor(call, text)).toEqual({ text: call.followUp });
 });

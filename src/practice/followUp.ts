@@ -5,7 +5,7 @@ import { shared, situations } from "./listenerCues";
 export type Question = { text: string; evidence?: string };
 
 const times =
-  /\b(?:morning|afternoon|evening|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|today)\b/gi;
+  /\b(?:(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|today)(?:\s+(?:morning|afternoon|evening))?|morning|afternoon|evening|weekend)\b/gi;
 
 function offeredTime(text: string) {
   const last =
@@ -17,10 +17,19 @@ function offeredTime(text: string) {
   const offer = last.split(/\b(?:instead of|rather than)\b/i)[0] ?? "";
   const matches = offer.match(times);
   const rejected =
-    /\b(?:not|no|never|cannot|unavailable|bad|impossible|busy|except|avoid|booked|unable|unfortunately)\b|n['’]t\b/i;
+    /\b(?:not|no|never|cannot|unavailable|bad|badly|poorly|impossible|busy|except|avoid|booked|unable|unfortunately|wish|if|unless|conflicts?|worst|problem|difficult)\b|n['’]t\b/i;
   if (matches?.length !== 1 || rejected.test(offer)) return;
-  const proposed = /\b(works?|free|can|could|prefer|available|how about|would|good|possible)\b/i;
-  if (offer.trim() === matches[0] || proposed.test(offer)) return matches[0];
+  const time = matches[0];
+  const [before = "", after = ""] = offer.split(time);
+  if (offer.trim() === time) return time;
+  if (/\b(?:free|available|prefer|how about)(?: on| for)?\s+$/i.test(before)) return time;
+  const request =
+    /\b(?:can|could) (?:(?:i|we|you) )?(?:do|make|meet|come|move|try|take)(?: it| the appointment)?(?: on| to| for)?\s+$/i;
+  if (request.test(before)) return time;
+  const works =
+    /^\s+(?:works|(?:would|will|could|should|can) work|(?:is|would be) (?:perfect|good|fine|ideal|possible))\b/i;
+  if (works.test(after)) return time;
+  if (/\b(?:would|could|does)\s+$/i.test(before) && /^\s+work\b/i.test(after)) return time;
 }
 
 function declinedOption(text: string) {
