@@ -123,3 +123,14 @@ test("compare the same time on two takes without copying the mark", async ({ pag
   await expect(page.getByText("This take ends before the other mark at 0:16.")).toBeVisible();
   await expect(page.getByRole("button", { name: /Play at the other/ })).toHaveCount(0);
 });
+
+test("losing the output leaves the take ready for another try", async ({ page }) => {
+  await openDesktop(page, { outputLost: true });
+  for (const name of ["Start practice", "Start speaking", "Done speaking", "Play answer"])
+    await press(page, name);
+  await expect(page.getByRole("alert")).toContainText("Check your output device");
+  await press(page, "Play answer");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Pause playback" })).toBeVisible();
+  await expect(page.getByRole("slider")).toHaveValue("500");
+});

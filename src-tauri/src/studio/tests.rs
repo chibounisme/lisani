@@ -1,5 +1,17 @@
 use super::*;
 use crate::audio::RATE;
+use tauri::{
+    Manager,
+    async_runtime::block_on,
+    test::{MockRuntime, mock_builder, mock_context, noop_assets},
+};
+
+fn studio_app() -> tauri::App<MockRuntime> {
+    mock_builder()
+        .manage(SharedStudio::default())
+        .build(mock_context(noop_assets()))
+        .unwrap()
+}
 
 #[test]
 fn a_discarded_take_cannot_be_replayed_or_finish_analysis_on_a_new_answer() {
@@ -53,16 +65,8 @@ fn an_installation_blocks_new_practice_and_history_playback() {
 #[ignore = "opens the default audio output and plays a silent sample"]
 fn silent_playback_belongs_to_the_active_player() {
     use playback::{play_clip, position, stop_playback};
-    use tauri::{
-        Manager,
-        async_runtime::block_on,
-        test::{mock_builder, mock_context, noop_assets},
-    };
 
-    let app = mock_builder()
-        .manage(SharedStudio::default())
-        .build(mock_context(noop_assets()))
-        .unwrap();
+    let app = studio_app();
     let state = app.state::<SharedStudio>();
     let insert = || {
         lock(&state)
@@ -92,11 +96,6 @@ fn silent_playback_belongs_to_the_active_player() {
 fn virtual_microphone_preserves_speech_and_releases_the_input() {
     use crate::delivery::{Signal, measure};
     use cpal::traits::{DeviceTrait, HostTrait};
-    use tauri::{
-        Manager,
-        async_runtime::block_on,
-        test::{mock_builder, mock_context, noop_assets},
-    };
 
     let fixture = std::env::var("LISANI_TEST_SPEECH").unwrap();
     assert_eq!(std::env::var("PULSE_SOURCE").unwrap(), "lisani.monitor");
@@ -106,10 +105,7 @@ fn virtual_microphone_preserves_speech_and_releases_the_input() {
         .filter_map(|device| device.id().ok())
         .find(|id| id.id() == "lisani_monitor")
         .expect("private monitor");
-    let app = mock_builder()
-        .manage(SharedStudio::default())
-        .build(mock_context(noop_assets()))
-        .unwrap();
+    let app = studio_app();
     let state = app.state::<SharedStudio>();
     begin_session(state.clone()).unwrap();
     block_on(input::start_recording(
@@ -132,4 +128,36 @@ fn virtual_microphone_preserves_speech_and_releases_the_input() {
     assert!(take.duration_ms > 1000);
     let clip = lock(&state).unwrap().clip(take.id).unwrap();
     assert_eq!(measure(&clip).unwrap().signal, Signal::Usable);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+#[ignore = "requires an unavailable default and a working second output"]
+fn a_failed_default_output_never_routes_a_take_to_another_device() {
+    use cpal::traits::{DeviceTrait, HostTrait};
+
+    assert_eq!(std::env::var("PULSE_SINK").unwrap(), "lisani");
+    let backup = cpal::default_host()
+        .output_devices()
+        .unwrap()
+        .find(|device| device.id().is_ok_and(|id| id.id() == "lisani_backup"))
+        .expect("available second output");
+    backup.default_output_config().unwrap();
+    let app = studio_app();
+    let state = app.state::<SharedStudio>();
+    let take = lock(&state)
+        .unwrap()
+        .insert(Clip::from_input(vec![0.; RATE], RATE, false).unwrap())
+        .unwrap();
+    assert!(
+        block_on(playback::play_clip(
+            state.clone(),
+            take.id,
+            "test".into(),
+            0,
+            1000
+        ))
+        .is_err()
+    );
+    assert!(lock(&state).unwrap().playback.is_none());
 }

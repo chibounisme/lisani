@@ -10,6 +10,8 @@
 4. [Delivery](../src-tauri/src/delivery.rs) checks the signal and locates speech. [Transcription](../src-tauri/src/speech.rs) runs on a worker when English feedback is on and the signal is usable. The recognizer reuses its model between takes.
 5. [useAnswers](../src/practice/useAnswers.ts) matches results by take ID. Edits take precedence over late transcripts. [Feedback](../src/practice/feedback.ts) uses the selected text to choose a question and quote any phrases it suggests changing.
 
+[Replay](../src-tauri/src/studio/playback.rs) uses the system default output. If it fails to open, try other formats on the same device. Avoid [Rodio’s automatic device fallback](https://github.com/RustAudio/rodio/blob/v0.23.0/src/stream.rs). A private recording could otherwise play through another speaker. The operating system controls the route when a device disconnects.
+
 ## Desktop configuration
 
 [Tauri merges](https://v2.tauri.app/develop/configuration-files/) the [shared configuration](../src-tauri/tauri.conf.json) with one platform file. Arrays replace their common value. Keep the window, security policy and shared resources in the common file. Check the resulting bundle after changing a target.

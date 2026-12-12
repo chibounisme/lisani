@@ -11,6 +11,7 @@ type Options = {
   delayDiscard?: boolean;
   delayStop?: boolean;
   shorterRetry?: boolean;
+  outputLost?: boolean;
   delayed?: "clipping" | "words";
   interrupted?: boolean;
   saveError?: boolean;
@@ -142,6 +143,11 @@ export async function openDesktop(page: Page, options: Options = {}) {
               playhead = Number(args.startMs) + 500;
               return;
             case "position":
+              if (config.outputLost && playing?.owner === args.owner) {
+                config.outputLost = false;
+                playing = undefined;
+                throw "Can’t play audio. Check your output device.";
+              }
               return playing && playing.owner === args.owner ? playhead : null;
             case "stop_playback":
               if (config.delayStop && playing?.id === 1 && playing.owner === args.owner) {

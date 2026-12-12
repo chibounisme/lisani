@@ -28,7 +28,7 @@ sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils liba
 npm run test:audio
 ```
 
-The [test](../../scripts/test-audio.sh) starts a private sound server with one [virtual output](https://wiki.freedesktop.org/Software/PulseAudio/Documentation/User/Modules/#module-null-sink). It refuses to record unless the only source is `lisani.monitor`. Expect two passing tests. The first records synthetic speech and checks the result. The second switches players during a replay. The server exits with the test.
+The [test](../../scripts/test-audio.sh) starts a private sound server with one [virtual output](https://wiki.freedesktop.org/Software/PulseAudio/Documentation/User/Modules/#module-null-sink). It refuses to record unless the only source is `lisani.monitor`. Expect three passing tests. They record synthetic speech, switch players during replay and verify that an unavailable output never sends a recording to another device. The final test deliberately disconnects the default output, so ALSA can log a refused connection. The server exits with the test.
 
 To test the packaged window, build with `npm run ci` on a virtual display as above. In the same disposable VM, run the following commands.
 

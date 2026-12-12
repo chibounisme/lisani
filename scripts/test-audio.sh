@@ -48,6 +48,22 @@ espeak-ng -w "$LISANI_TEST_SPEECH" "I can send the final version after lunch."
 cargo test --locked --manifest-path src-tauri/Cargo.toml virtual_microphone -- --ignored
 npm run test:playback
 
+cat > "$dir/missing-output.conf" <<EOF
+pcm.!default {
+  type pulse
+  server "unix:$dir/unavailable"
+  hint { show on description "Unavailable default" }
+}
+pcm.lisani_backup {
+  type pulse
+  server "$PULSE_SERVER"
+  device "lisani"
+  hint { show on description "Other output" }
+}
+EOF
+ALSA_CONFIG_PATH="$dir/missing-output.conf" \
+  cargo test --locked --manifest-path src-tauri/Cargo.toml a_failed_default_output -- --ignored
+
 if [[ ${1:-} == --package ]]; then
   version=$(node -p "require('./package.json').version")
   package="Lisani_${version}_$(dpkg --print-architecture).deb"
