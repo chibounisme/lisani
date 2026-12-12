@@ -6,6 +6,6 @@ Rehearse a decision, an everyday conversation or an answer you have to think up 
 - Compare three answers to the same question in Progress. Keep a summary without saving the recording.
 - Download English from Settings for offline transcription. Correct the words before using them for a follow-up.
 
-Recording, playback and timing work without a model. The separate OpenAI option requires your own API access and approval for each recording.
+Recording, playback and timing work without a model. OpenAI transcription uses your own API access and can incur charges. Review the estimate and choose whether to send each recording.
 
 This package targets Apple silicon. A local build has no public update channel.

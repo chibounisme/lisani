@@ -22,7 +22,7 @@ fn prepare(clip: &Clip, duration_ms: usize, confirmed: bool) -> Result<Vec<u8>, 
 }
 
 #[cfg(unix)]
-async fn send(socket: &Path, audio: Vec<u8>) -> Result<String, &'static str> {
+async fn send(socket: &Path, audio: Vec<u8>, clip: &Clip) -> Result<String, &'static str> {
     use std::os::unix::fs::{FileTypeExt, MetadataExt};
     let parent = socket
         .parent()
@@ -45,6 +45,9 @@ async fn send(socket: &Path, audio: Vec<u8>) -> Result<String, &'static str> {
         .timeout(Duration::from_secs(130))
         .build()
         .map_err(|_| INACTIVE)?;
+    if clip.cancelled.load(Ordering::Acquire) {
+        return Err("This recording was discarded before sending.");
+    }
     let mut response = client
         .post("http://localhost/transcribe")
         .header("Content-Type", "audio/wav")
@@ -82,17 +85,25 @@ pub async fn request_transcript(
     duration_ms: usize,
     confirmed: bool,
 ) -> Result<String, &'static str> {
-    let clip = studio::lock(&app.state::<studio::SharedStudio>())?.clip(id)?;
+    let clip = {
+        let shared = app.state::<studio::SharedStudio>();
+        let studio = studio::lock(&shared)?;
+        if !studio.in_practice {
+            return Err("Choose an answer from this practice.");
+        }
+        studio.clip(id)?
+    };
     let path = app
         .path()
         .app_local_data_dir()
         .map_err(|_| INACTIVE)?
         .join("Provider/transcribe.sock");
+    let selected = clip.clone();
     let audio =
-        tauri::async_runtime::spawn_blocking(move || prepare(&clip, duration_ms, confirmed))
+        tauri::async_runtime::spawn_blocking(move || prepare(&selected, duration_ms, confirmed))
             .await
             .map_err(|_| FAILED)??;
-    send(&path, audio).await
+    send(&path, audio, &clip).await
 }
 
 #[cfg(test)]
@@ -106,8 +117,14 @@ mod tests {
         let path = std::env::var_os("LISANI_TEST_SOCKET").unwrap();
         let clip = Clip::from_input(vec![0.0; RATE], RATE, false).unwrap();
         let wav = prepare(&clip, 1000, true).unwrap();
-        let response = tauri::async_runtime::block_on(send(Path::new(&path), wav)).unwrap();
+        let response =
+            tauri::async_runtime::block_on(send(Path::new(&path), wav.clone(), &clip)).unwrap();
         assert_eq!(response, "Keep the date.");
+        clip.cancelled.store(true, Ordering::Release);
+        assert_eq!(
+            tauri::async_runtime::block_on(send(Path::new(&path), wav, &clip)),
+            Err("This recording was discarded before sending.")
+        );
     }
 
     #[test]

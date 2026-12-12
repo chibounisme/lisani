@@ -44,6 +44,11 @@
     },
   };
   const id = await invoke("save_session", { request });
+  const refused = await invoke("delete_history", { confirmed: false }).then(
+    () => false,
+    () => true,
+  );
+  check(refused && (await invoke("history")).length === 1, "unconfirmed deletion");
   await invoke("discard_clip", { id: 1 });
   const entry = await invoke("session_details", { id });
   check(

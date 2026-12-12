@@ -8,7 +8,7 @@ use crate::{
 };
 use records::{Details, Entry, Save, Stored};
 use rusqlite::{Connection, params};
-use std::{fs::DirBuilder, path::Path};
+use std::{fs::DirBuilder, path::Path, sync::atomic::Ordering};
 use tauri::Manager;
 
 const STORAGE: &str = "Can’t access local history. Check the available disk space and try again.";
@@ -55,11 +55,17 @@ impl History {
         Ok(Self(db))
     }
 
-    fn save(&mut self, request: Save, clip: Option<&Clip>) -> Result<i64, &'static str> {
+    fn save(
+        &mut self,
+        request: Save,
+        clip: Option<&Clip>,
+        session: &studio::Session,
+    ) -> Result<i64, &'static str> {
         request.validate(clip)?;
         let wav = clip.map(|c| as_wav(&c.samples)).transpose()?;
         let summary = serde_json::to_string(&request.summary).map_err(|_| INVALID)?;
-        self.0
+        let transaction = self.0.transaction().map_err(|_| STORAGE)?;
+        transaction
             .execute(
                 "INSERT INTO sessions(summary,wav,transcript,reflection,mark_ms,interrupted)
             VALUES(?1,?2,?3,?4,?5,?6)",
@@ -73,6 +79,11 @@ impl History {
                 ],
             )
             .map_err(|_| STORAGE)?;
+        session.check()?;
+        if clip.is_some_and(|c| c.cancelled.load(Ordering::Acquire)) {
+            return Err(INVALID);
+        }
+        transaction.commit().map_err(|_| STORAGE)?;
         Ok(self.0.last_insert_rowid())
     }
 
@@ -143,11 +154,18 @@ async fn with_history<T: Send + 'static>(
 
 #[tauri::command]
 pub async fn save_session(app: tauri::AppHandle, request: Save) -> Result<i64, &'static str> {
-    let clip = request
-        .audio_id
-        .map(|id| studio::lock(&app.state::<studio::SharedStudio>())?.clip(id))
-        .transpose()?;
-    with_history(app, move |db| db.save(request, clip.as_deref())).await
+    let (clip, session) = {
+        let shared = app.state::<studio::SharedStudio>();
+        let studio = studio::lock(&shared)?;
+        if !studio.in_practice {
+            return Err(INVALID);
+        }
+        (
+            request.audio_id.map(|id| studio.clip(id)).transpose()?,
+            studio.session.clone(),
+        )
+    };
+    with_history(app, move |db| db.save(request, clip.as_deref(), &session)).await
 }
 
 #[tauri::command]
@@ -158,6 +176,9 @@ pub async fn history(app: tauri::AppHandle) -> Result<Vec<Entry>, &'static str> 
 #[tauri::command]
 pub async fn session_details(app: tauri::AppHandle, id: i64) -> Result<Details, &'static str> {
     let handle = app.clone();
+    let session = studio::lock(&app.state::<studio::SharedStudio>())?
+        .session
+        .clone();
     with_history(app, move |db| {
         let entry = db.get(id)?;
         let take = entry
@@ -165,7 +186,10 @@ pub async fn session_details(app: tauri::AppHandle, id: i64) -> Result<Details, 
             .map(|bytes| {
                 let mut clip = from_wav(&bytes)?;
                 clip.interrupted = entry.interrupted;
-                studio::lock(&handle.state::<studio::SharedStudio>())?.insert(clip)
+                let shared = handle.state::<studio::SharedStudio>();
+                let mut studio = studio::lock(&shared)?;
+                session.check()?;
+                studio.insert(clip)
             })
             .transpose()?;
         Ok(Details {

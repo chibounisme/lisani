@@ -30,7 +30,8 @@ fn history_defaults_to_measures_and_deletion_survives_a_restart() {
     let directory = tempfile::tempdir().unwrap();
     let at = directory.path();
     let mut store = History::open(at).unwrap();
-    let summary = store.save(entry(), None).unwrap();
+    let session = studio::Session::default();
+    let summary = store.save(entry(), None, &session).unwrap();
     let clip = Clip::from_input(vec![0.12; RATE], RATE, false).unwrap();
     let saved = store
         .save(
@@ -40,6 +41,7 @@ fn history_defaults_to_measures_and_deletion_survives_a_restart() {
                 ..entry()
             },
             Some(&clip),
+            &session,
         )
         .unwrap();
     drop(store);
@@ -60,4 +62,31 @@ fn history_defaults_to_measures_and_deletion_survives_a_restart() {
     assert_eq!(store.list().unwrap()[0].id, summary);
     store.remove(None).unwrap();
     assert!(History::open(at).unwrap().list().unwrap().is_empty());
+}
+
+#[test]
+fn invalid_or_discarded_answers_never_reach_history() {
+    let directory = tempfile::tempdir().unwrap();
+    let mut store = History::open(directory.path()).unwrap();
+    let mut studio = studio::Studio::default();
+    let session = studio.session.clone();
+    let mut bad = entry();
+    bad.summary.ease = Some(4);
+    assert!(store.save(bad, None, &session).is_err());
+    let mut bad = entry();
+    bad.summary.speech_ms = Some(2000);
+    assert!(store.save(bad, None, &session).is_err());
+    let clip = Clip::from_input(vec![0.12; RATE], RATE, false).unwrap();
+    assert!(store.save(entry(), Some(&clip), &session).is_err());
+    let mut marked = entry();
+    marked.audio_id = Some(7);
+    marked.mark_ms = Some(1000);
+    assert!(store.save(marked, Some(&clip), &session).is_err());
+    let mut discarded = entry();
+    discarded.audio_id = Some(7);
+    clip.cancelled.store(true, Ordering::Release);
+    assert!(store.save(discarded, Some(&clip), &session).is_err());
+    studio.clear();
+    assert!(store.save(entry(), None, &session).is_err());
+    assert!(store.list().unwrap().is_empty());
 }
