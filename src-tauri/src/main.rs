@@ -25,6 +25,7 @@ mod wav;
 use tauri::Manager;
 
 fn reset_practice(app: &tauri::AppHandle) {
+    let _ = model::cancel_download(app.state());
     if let Ok(mut studio) = app.state::<studio::SharedStudio>().lock() {
         studio.clear();
     }

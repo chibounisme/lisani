@@ -2,6 +2,38 @@ use super::download::commit;
 use super::*;
 
 #[test]
+fn a_reloaded_window_can_replace_a_download_before_the_old_command_returns() {
+    use std::{
+        future::pending,
+        pin::pin,
+        task::{Context, Waker},
+    };
+    use tauri::test::{mock_builder, mock_context, noop_assets};
+
+    let app = mock_builder()
+        .manage(Downloads::default())
+        .build(mock_context(noop_assets()))
+        .unwrap();
+    let state = app.state::<Downloads>();
+    tauri::async_runtime::block_on(async {
+        let mut context = Context::from_waker(Waker::noop());
+        let mut old = pin!(state.run(pending()));
+        assert!(old.as_mut().poll(&mut context).is_pending());
+        assert_eq!(state.run(async { Ok(()) }).await, Err(BUSY));
+        cancel_download(app.state()).unwrap();
+
+        let mut replacement = pin!(state.run(pending()));
+        assert!(replacement.as_mut().poll(&mut context).is_pending());
+        assert_eq!(old.await, Err("Download cancelled."));
+        assert_eq!(state.run(async { Ok(()) }).await, Err(BUSY));
+
+        cancel_download(app.state()).unwrap();
+        assert_eq!(replacement.await, Err("Download cancelled."));
+        assert_eq!(state.run(async { Ok(()) }).await, Ok(()));
+    });
+}
+
+#[test]
 fn corrupt_or_incomplete_downloads_never_replace_an_installed_model() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join(NAME);

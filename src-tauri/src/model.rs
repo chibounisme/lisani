@@ -114,28 +114,44 @@ pub async fn download_model(
     progress: Channel<u64>,
 ) -> Result<(), &'static str> {
     let target = path(&app)?;
-    let job = {
-        let mut task = state.0.lock().map_err(|_| BUSY)?;
-        if task.is_some() {
-            return Err(BUSY);
-        }
-        let job = tauri::async_runtime::spawn(async move {
+    state
+        .run(async move {
             download(&target, |bytes| {
                 let _ = progress.send(bytes);
             })
             .await
-        });
-        *task = Some(job.inner().abort_handle());
-        job
-    };
-    let result = job.await;
-    *state.0.lock().map_err(|_| BUSY)? = None;
-    result.map_err(|_| "Download cancelled.")?
+        })
+        .await
+}
+
+impl Downloads {
+    async fn run(
+        &self,
+        transfer: impl Future<Output = Result<(), &'static str>> + Send + 'static,
+    ) -> Result<(), &'static str> {
+        let job = {
+            let mut task = self.0.lock().map_err(|_| BUSY)?;
+            if task.is_some() {
+                return Err(BUSY);
+            }
+            let job = tauri::async_runtime::spawn(transfer);
+            *task = Some(job.inner().abort_handle());
+            job
+        };
+        let id = job.inner().id();
+        let result = job.await;
+        // A reload can start another download before the aborted task returns.
+        let mut task = self.0.lock().map_err(|_| BUSY)?;
+        if task.as_ref().is_some_and(|current| current.id() == id) {
+            *task = None;
+        }
+        result.map_err(|_| "Download cancelled.")?
+    }
 }
 
 #[tauri::command]
 pub fn cancel_download(state: State<'_, Downloads>) -> Result<(), &'static str> {
-    if let Some(job) = state.0.lock().map_err(|_| BUSY)?.as_ref() {
+    if let Some(job) = state.0.lock().map_err(|_| BUSY)?.take() {
         job.abort();
     }
     Ok(())
