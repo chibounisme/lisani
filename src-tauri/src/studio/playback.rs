@@ -7,6 +7,7 @@ use std::{
         Arc,
         atomic::{AtomicBool, Ordering},
     },
+    time::{Duration, Instant},
 };
 use tauri::State;
 
@@ -19,6 +20,22 @@ pub(super) struct Playback {
     interrupted: Arc<AtomicBool>,
     _sink: MixerDeviceSink,
     start_ms: usize,
+    progress: Progress,
+}
+
+struct Progress {
+    elapsed_ms: usize,
+    changed: Instant,
+}
+
+impl Progress {
+    fn stalled(&mut self, elapsed_ms: usize, now: Instant) -> bool {
+        if self.elapsed_ms != elapsed_ms {
+            self.elapsed_ms = elapsed_ms;
+            self.changed = now;
+        }
+        now.duration_since(self.changed) >= Duration::from_secs(3)
+    }
 }
 
 #[tauri::command]
@@ -45,6 +62,11 @@ pub async fn play_clip(
     let mut sink = DeviceSinkBuilder::from_default_device()
         .map_err(|_| OUTPUT_ERROR)?
         .with_error_callback(move |error| {
+            // ALSA can fail to read the output delay while the stream keeps advancing.
+            #[cfg(target_os = "linux")]
+            if error.kind() == cpal::ErrorKind::BackendError {
+                return;
+            }
             if !matches!(
                 error.kind(),
                 cpal::ErrorKind::RealtimeDenied | cpal::ErrorKind::Xrun
@@ -68,6 +90,10 @@ pub async fn play_clip(
         interrupted,
         _sink: sink,
         start_ms,
+        progress: Progress {
+            elapsed_ms: 0,
+            changed: Instant::now(),
+        },
     });
     Ok(())
 }
@@ -78,7 +104,7 @@ pub fn position(
     owner: String,
 ) -> Result<Option<usize>, &'static str> {
     let mut studio = lock(&state)?;
-    let Some(playing) = studio.playback.as_ref().filter(|p| p.owner == owner) else {
+    let Some(playing) = studio.playback.as_mut().filter(|p| p.owner == owner) else {
         return Ok(None);
     };
     if playing.interrupted.load(Ordering::Acquire) {
@@ -89,9 +115,12 @@ pub fn position(
         studio.playback = None;
         return Ok(None);
     }
-    Ok(Some(
-        playing.start_ms + playing.player.get_pos().as_millis() as usize,
-    ))
+    let elapsed = playing.player.get_pos().as_millis() as usize;
+    if playing.progress.stalled(elapsed, Instant::now()) {
+        studio.playback = None;
+        return Err(OUTPUT_ERROR);
+    }
+    Ok(Some(playing.start_ms + elapsed))
 }
 
 #[tauri::command]
@@ -108,4 +137,18 @@ pub async fn stop_playback(
         studio.playback = None;
     }
     Ok(())
+}
+
+#[test]
+fn a_stopped_playhead_is_different_from_slow_polling() {
+    let start = Instant::now();
+    let mut progress = Progress {
+        elapsed_ms: 0,
+        changed: start,
+    };
+    let seconds = |s| start + Duration::from_secs(s);
+    assert!(!progress.stalled(0, seconds(1)));
+    assert!(!progress.stalled(200, seconds(4)));
+    assert!(!progress.stalled(200, seconds(6)));
+    assert!(progress.stalled(200, seconds(7)));
 }
