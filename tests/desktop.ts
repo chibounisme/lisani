@@ -26,6 +26,11 @@ export async function openDesktop(page: Page, options: Options = {}) {
         transformCallback: () => 1,
         async invoke(command: string, args: Record<string, unknown>) {
           switch (command) {
+            case "request_transcript":
+              if (args.id !== 1 || args.durationMs !== 17000 || !args.confirmed)
+                throw "Missing consent.";
+              sessionStorage.setItem("sends", String(Number(sessionStorage.getItem("sends")) + 1));
+              return "We need to run the tests first.";
             case "update_info":
               return { version: "0.1.0", enabled: !!config.updates && config.updates !== "local" };
             case "check_update":

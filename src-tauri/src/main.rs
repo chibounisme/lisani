@@ -3,6 +3,7 @@ mod capture;
 mod delivery;
 mod history;
 mod model;
+mod provider;
 mod speech;
 mod studio;
 mod updates;
@@ -41,6 +42,7 @@ fn main() {
             updates::update_info,
             updates::check_update,
             updates::install_update,
+            provider::request_transcript,
         ])
         .on_window_event(|window, event| {
             if matches!(event, tauri::WindowEvent::Destroyed)

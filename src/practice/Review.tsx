@@ -9,6 +9,7 @@ export function Review({
   select,
   exercise,
   english,
+  provider,
   change,
   onRetry,
   onFinish,
@@ -18,6 +19,7 @@ export function Review({
   select: (index: number) => void;
   exercise: Exercise;
   english: boolean;
+  provider: boolean;
   change: (patch: Partial<Answer>) => void;
   onRetry: () => void;
   onFinish: () => void;
@@ -45,6 +47,7 @@ export function Review({
         answer={answer}
         exercise={exercise}
         english={english}
+        provider={provider}
         change={change}
         followUp={index % 2 === 1}
       />

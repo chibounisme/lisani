@@ -7,7 +7,7 @@ const answer: Answer = {
   text: "The two customers need the checkout to work before we launch.",
   pending: false,
   segments: [],
-  corrected: true,
+  source: "speaker",
   bookmark: 350,
   delivery: { signal: "usable", gaps: [], speechMs: 9000, pitchHz: null, ending: null },
 };

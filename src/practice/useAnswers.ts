@@ -7,7 +7,7 @@ export type Answer = {
   pending: boolean;
   delivery?: Delivery;
   segments: Segment[];
-  corrected: boolean;
+  source?: "speaker" | "provider";
   message?: string;
   bookmark?: number;
 };
@@ -27,8 +27,7 @@ export function useAnswers(english: boolean) {
     setAnswers((previous) =>
       previous.map((answer) => {
         if (answer.take?.id !== id) return answer;
-        if (answer.corrected)
-          return patch.delivery ? { ...answer, delivery: patch.delivery } : answer;
+        if (answer.source) return patch.delivery ? { ...answer, delivery: patch.delivery } : answer;
         return { ...answer, ...patch };
       }),
     );
@@ -61,7 +60,7 @@ export function useAnswers(english: boolean) {
   }
 
   function add(take: Take | null, text = "") {
-    const next: Answer = { take, text, pending: Boolean(take), segments: [], corrected: false };
+    const next: Answer = { take, text, pending: Boolean(take), segments: [] };
     setAnswers((list) => [...list, next]);
     if (take) void analyse(take);
   }

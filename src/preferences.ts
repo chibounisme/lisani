@@ -3,6 +3,7 @@ export type Preferences = {
   device: string | null;
   adaptive: boolean;
   english: boolean;
+  provider: boolean;
   narration: boolean;
   rate: number;
   challenge: boolean;
@@ -15,6 +16,7 @@ export const defaults: Preferences = {
   device: null,
   adaptive: true,
   english: true,
+  provider: false,
   narration: false,
   rate: 1,
   challenge: false,
@@ -31,6 +33,7 @@ export function preferences(): Preferences {
     for (const name of [
       "adaptive",
       "english",
+      "provider",
       "narration",
       "challenge",
       "history",

@@ -5,7 +5,8 @@ import { EnglishModel } from "./EnglishModel";
 import { Updates } from "./Updates";
 
 type Props = { settings: Preferences; update: (patch: Partial<Preferences>) => void };
-type SwitchName = "adaptive" | "english" | "narration" | "challenge" | "history" | "largeText";
+type SwitchName =
+  "provider" | "adaptive" | "english" | "narration" | "challenge" | "history" | "largeText";
 export function Settings({ settings, update }: Props) {
   const [inputs, devices] = useState<Microphone[]>([]);
   const [error, report] = useState("");
@@ -112,6 +113,21 @@ export function Settings({ settings, update }: Props) {
           "history",
           "Offer to save a summary",
           "Audio, transcripts and notes always need your permission.",
+        )}
+      </section>
+      <section>
+        <h2>Optional transcription</h2>
+        {toggle(
+          "provider",
+          "Offer OpenAI transcription",
+          "Preview the recording and cost before every send. Requires your own paid API access.",
+        )}
+        {settings.provider && (
+          <p className="hint">
+            Start the private helper with <code>npm run provider</code> from the Lisani folder.
+            Enter your key in Terminal. With English feedback on, choose{" "}
+            <strong>Compare with OpenAI</strong> after a recording.
+          </p>
         )}
       </section>
       <Updates />

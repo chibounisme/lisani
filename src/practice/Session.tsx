@@ -141,6 +141,7 @@ export function Session({ exercise, onExit, settings = defaults }: SessionProps)
                 {settings.english && (
                   <Transcript
                     compact
+                    provider={settings.provider}
                     answer={previous}
                     change={(patch) => change(answers.length - 1, patch)}
                   />
@@ -177,6 +178,7 @@ export function Session({ exercise, onExit, settings = defaults }: SessionProps)
           select={select}
           change={(patch) => change(selection, patch)}
           english={settings.english}
+          provider={settings.provider}
           onRetry={() => {
             prepare(!settings.adaptive || !settings.english);
             setStep("answer");

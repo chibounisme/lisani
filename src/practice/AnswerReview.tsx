@@ -12,10 +12,11 @@ type Props = {
   change: (patch: Partial<Answer>) => void;
   exercise: Exercise;
   english: boolean;
+  provider: boolean;
   followUp: boolean;
 };
 
-export function AnswerReview({ answer, change, exercise, english, followUp }: Props) {
+export function AnswerReview({ answer, change, exercise, english, provider, followUp }: Props) {
   const player = useRef<Playback>(null);
   const [expanded, toggle] = useState(false);
   const [dismissed, dismiss] = useState(false);
@@ -151,9 +152,15 @@ export function AnswerReview({ answer, change, exercise, english, followUp }: Pr
           {english && (
             <>
               <h3>
-                {answer.corrected ? "Your wording" : take ? "English transcript" : "Your answer"}
+                {answer.source === "provider"
+                  ? "OpenAI transcript"
+                  : answer.source === "speaker"
+                    ? "Your wording"
+                    : take
+                      ? "English transcript"
+                      : "Your answer"}
               </h3>
-              <Transcript answer={answer} change={change} />
+              <Transcript answer={answer} change={change} provider={provider} />
               {answer.segments.length > 0 && (
                 <div className="chips">
                   {answer.segments.map((s, i) => (

@@ -31,6 +31,7 @@
     "allow-remove-model",
     "allow-update-info",
     "allow-check-update",
-    "allow-install-update"
+    "allow-install-update",
+    "allow-request-transcript"
   ]
 }

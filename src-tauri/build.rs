@@ -23,6 +23,7 @@ fn main() {
         "update_info",
         "check_update",
         "install_update",
+        "request_transcript",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
         .expect("Invalid desktop manifest");

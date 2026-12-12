@@ -1,23 +1,25 @@
 import { useState } from "react";
 import { Dialog } from "../ui/Dialog";
+import { CompareTranscript } from "./CompareTranscript";
 import type { Answer } from "./useAnswers";
 
 export function Transcript({
   answer,
   change,
   compact = false,
+  provider,
 }: {
   answer: Answer;
   change: (patch: Partial<Answer>) => void;
   compact?: boolean;
+  provider: boolean;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
-  function save() {
-    if (draft === null) return;
+  function save(text: string, source: "provider" | "speaker") {
     change({
-      text: draft.trim(),
+      text: text.trim(),
       pending: false,
-      corrected: true,
+      source,
       segments: [],
       message: answer.delivery ? undefined : answer.message,
     });
@@ -28,11 +30,18 @@ export function Transcript({
       {!compact && answer.text && <p className="quotation">{answer.text}</p>}
       <button className="link" type="button" onClick={() => setDraft(answer.text)}>
         {answer.text
-          ? answer.corrected || !answer.take
+          ? answer.source || !answer.take
             ? "Edit transcript"
             : "Misheard me"
           : "Enter what you said"}
       </button>
+      {provider && answer.take && answer.delivery && !answer.pending && (
+        <CompareTranscript
+          take={answer.take}
+          original={answer.text}
+          accept={(text) => save(text, "provider")}
+        />
+      )}
       {draft !== null && (
         <Dialog title="Correct the transcript" onClose={() => setDraft(null)}>
           <p>The words change. Your recording and its timing stay the same.</p>
@@ -49,7 +58,7 @@ export function Transcript({
             <button type="button" className="secondary" onClick={() => setDraft(null)}>
               Cancel
             </button>
-            <button type="button" className="primary" onClick={save}>
+            <button type="button" className="primary" onClick={() => save(draft, "speaker")}>
               Use correction
             </button>
           </div>

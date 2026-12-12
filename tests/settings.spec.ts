@@ -29,3 +29,27 @@ test("a current version is reported only after checking", async ({ page }) => {
   await press(page, "Check for updates");
   await expect(page.getByText(/up to date/)).toBeVisible();
 });
+
+test("sending is off by default and accepting a different transcript is a separate choice", async ({
+  page,
+}) => {
+  await openDesktop(page);
+  await press(page, "Settings");
+  const provider = page.getByRole("switch", { name: "Offer OpenAI transcription" });
+  await expect(provider).not.toBeChecked();
+  await provider.click();
+  await press(page, "Today");
+  await press(page, "Start practice");
+  await press(page, "Start speaking");
+  await press(page, "Done speaking");
+  await press(page, "Compare with OpenAI");
+  await expect(page.getByText(/0.0045/)).toBeVisible();
+  await press(page, "Cancel");
+  await expect(page.getByRole("heading", { name: /checkout before deciding/ })).toBeVisible();
+  await press(page, "Compare with OpenAI");
+  await press(page, "Send this recording");
+  await expect(page.getByText("We need to run the tests first.", { exact: true })).toBeVisible();
+  await press(page, "Use this transcript");
+  await expect(page.getByRole("heading", { name: /test covers/ })).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem("sends"))).toBe("1");
+});

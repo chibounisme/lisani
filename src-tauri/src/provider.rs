@@ -1,0 +1,127 @@
+use crate::{audio::Clip, studio, wav};
+use std::{path::Path, sync::atomic::Ordering, time::Duration};
+use tauri::Manager;
+
+const INACTIVE: &str = "Start the transcription helper on this Mac, then try again.";
+const FAILED: &str =
+    "Couldn’t get a transcript. The request may have reached OpenAI. Check usage before retrying.";
+const LARGE: &str = "Choose a shorter recording. The WAV must be at most 25 MB.";
+
+fn prepare(clip: &Clip, duration_ms: usize, confirmed: bool) -> Result<Vec<u8>, &'static str> {
+    if !confirmed
+        || clip.cancelled.load(Ordering::Acquire)
+        || clip.interrupted
+        || clip.duration_ms() != duration_ms
+    {
+        return Err("Check the selected recording and confirm before sending.");
+    }
+    if clip.samples.len() > (25_000_000 - 44) / 2 {
+        return Err(LARGE);
+    }
+    wav::as_wav(&clip.samples)
+}
+
+#[cfg(unix)]
+async fn send(socket: &Path, audio: Vec<u8>) -> Result<String, &'static str> {
+    use std::os::unix::fs::{FileTypeExt, MetadataExt};
+    let parent = socket
+        .parent()
+        .ok_or(INACTIVE)?
+        .symlink_metadata()
+        .map_err(|_| INACTIVE)?;
+    let file = socket.symlink_metadata().map_err(|_| INACTIVE)?;
+    if !parent.is_dir()
+        || parent.mode() & 0o077 != 0
+        || !file.file_type().is_socket()
+        || file.uid() != parent.uid()
+    {
+        return Err(INACTIVE);
+    }
+    let client = reqwest::Client::builder()
+        .unix_socket(socket.to_owned())
+        .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
+        .retry(reqwest::retry::never())
+        .timeout(Duration::from_secs(130))
+        .build()
+        .map_err(|_| INACTIVE)?;
+    let mut response = client
+        .post("http://localhost/transcribe")
+        .header("Content-Type", "audio/wav")
+        .header("X-Lisani-Consent", "send")
+        .body(audio)
+        .send()
+        .await
+        .map_err(|_| FAILED)?;
+    match response.status().as_u16() {
+        200 => {}
+        401 | 403 => {
+            return Err("The request was denied. Check the key and permissions in the helper.");
+        }
+        409 => return Err("The helper is already transcribing a recording."),
+        429 => return Err("Check your OpenAI billing or request limits before trying again."),
+        _ => return Err(FAILED),
+    }
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(|_| FAILED)? {
+        if bytes.len() + chunk.len() > 64_000 {
+            return Err(FAILED);
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    String::from_utf8(bytes)
+        .ok()
+        .filter(|text| !text.trim().is_empty())
+        .ok_or(FAILED)
+}
+
+#[tauri::command]
+pub async fn request_transcript(
+    app: tauri::AppHandle,
+    id: u32,
+    duration_ms: usize,
+    confirmed: bool,
+) -> Result<String, &'static str> {
+    let clip = studio::lock(&app.state::<studio::SharedStudio>())?.clip(id)?;
+    let path = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|_| INACTIVE)?
+        .join("Provider/transcribe.sock");
+    let audio =
+        tauri::async_runtime::spawn_blocking(move || prepare(&clip, duration_ms, confirmed))
+            .await
+            .map_err(|_| FAILED)??;
+    send(&path, audio).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::audio::RATE;
+
+    #[test]
+    #[ignore = "requires the isolated local socket from npm run test:provider"]
+    fn provider_socket_roundtrip() {
+        let path = std::env::var_os("LISANI_TEST_SOCKET").unwrap();
+        let clip = Clip::from_input(vec![0.0; RATE], RATE, false).unwrap();
+        let wav = prepare(&clip, 1000, true).unwrap();
+        let response = tauri::async_runtime::block_on(send(Path::new(&path), wav)).unwrap();
+        assert_eq!(response, "Keep the date.");
+    }
+
+    #[test]
+    fn preview_must_match_the_approved_take() {
+        let mut clip = Clip::from_input(vec![0.1; RATE], RATE, false).unwrap();
+        assert!(prepare(&clip, 1_000, false).is_err());
+        assert!(prepare(&clip, 2_000, true).is_err());
+        let data = prepare(&clip, 1_000, true).unwrap();
+        assert_eq!(data.len(), 32_044);
+        assert_eq!(wav::from_wav(&data).unwrap().duration_ms(), 1_000);
+        clip.interrupted = true;
+        assert!(prepare(&clip, 1_000, true).is_err());
+        clip.interrupted = false;
+        clip.cancelled.store(true, Ordering::Release);
+        assert!(prepare(&clip, 1_000, true).is_err());
+    }
+}
