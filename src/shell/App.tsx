@@ -1,5 +1,7 @@
+import { setTheme } from "@tauri-apps/api/app";
+import { isTauri } from "@tauri-apps/api/core";
 import { PanelLeft, SquarePen } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Breath } from "../breath/Breath";
 import { audio, explain } from "../desktop";
 import { Drill } from "../drills/Drill";
@@ -10,6 +12,7 @@ import { Session } from "../practice/Session";
 import { type Preferences, preferences, savePreferences } from "../preferences";
 import { Progress } from "../progress/Progress";
 import { Settings } from "../settings/Settings";
+import { firstRun, Setup } from "../settings/Setup";
 import { useAppearance } from "../ui/useAppearance";
 import { Library, Today } from "./Library";
 import type { Practice } from "./PracticeTools";
@@ -24,12 +27,25 @@ export function App() {
   const [collapsed, collapse] = useState(false);
   const [rehearsal, custom] = useState(false);
   const [help, showHelp] = useState(false);
-  const [session, setSession] = useState<Practice | null>(null);
+  const [session, setSession] = useState<Practice | "setup" | "microphone" | null>(() =>
+    firstRun() ? "setup" : null,
+  );
   const starting = useRef(false);
   const [settings, setSettings] = useState(preferences);
   const [warning, showWarning] = useState("");
 
   useAppearance(settings);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    let current = true;
+    setTheme(settings.theme === "system" ? null : settings.theme).catch(() => {
+      if (current) showWarning("The window controls couldn’t switch themes.");
+    });
+    return () => {
+      current = false;
+    };
+  }, [settings.theme]);
 
   const latest = useRef(settings);
   function update(patch: Partial<Preferences>) {
@@ -48,7 +64,7 @@ export function App() {
     setTopic(skill ?? null);
     setPage(to);
   }
-  async function start(exercise: Practice) {
+  async function start(exercise: Practice | "microphone") {
     if (starting.current) return;
     if (exercise === "breath") {
       setSession(exercise);
@@ -107,6 +123,19 @@ export function App() {
         start={(mode) => void start(mode === "free" ? free : mode)}
       />
     );
+  if (session === "setup" || session === "microphone")
+    return (
+      <Setup
+        micOnly={session === "microphone"}
+        settings={settings}
+        update={update}
+        warning={warning}
+        close={(error) => {
+          if (error) showWarning(error);
+          setSession(null);
+        }}
+      />
+    );
   if (typeof session === "string")
     return <Drill mode={session} settings={settings} onExit={() => setSession(null)} />;
   if (session)
@@ -140,7 +169,14 @@ export function App() {
             {page === "today" && <Today start={start} browse={() => navigate("practice")} />}
             {page === "practice" && <Library topic={topic} start={start} />}
             {page === "progress" && <Progress browse={() => navigate("practice")} />}
-            {page === "settings" && <Settings settings={settings} update={update} />}
+            {page === "settings" && (
+              <Settings
+                settings={settings}
+                update={update}
+                setup={() => setSession("setup")}
+                testMic={() => void start("microphone")}
+              />
+            )}
           </div>
         </main>
       </div>

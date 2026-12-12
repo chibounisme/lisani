@@ -47,7 +47,9 @@ export function Updates() {
   }
   return (
     <section>
-      <h2>Updates</h2>
+      <h2 id="updates" tabIndex={-1}>
+        Updates
+      </h2>
       {build && (
         <div className="setting">
           <div>

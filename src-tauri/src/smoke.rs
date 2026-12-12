@@ -5,7 +5,12 @@ use crate::{
     audio::{Clip, RATE},
     model, studio, wav,
 };
-use std::{fs, sync::mpsc, thread, time::Duration};
+use std::{
+    fs,
+    sync::mpsc,
+    thread,
+    time::{Duration, Instant},
+};
 use tauri::{
     Builder, Context, Emitter, Manager, WebviewWindow, Wry, utils::config::AppDirectoriesOverride,
 };
@@ -72,13 +77,12 @@ pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
                         secondary
                             .recv_timeout(Duration::from_secs(10))
                             .map_err(|_| "second webview did not load")?;
-                        check_access(&untrusted)?;
+                        check_access(&untrusted).map_err(|e| format!("Untrusted webview · {e}"))?;
                         untrusted.destroy().map_err(|e| e.to_string())?;
                         let shared = window.state::<studio::SharedStudio>();
                         studio::begin_session(shared.clone())?;
                         studio::lock(&shared)?.insert(clip)?;
                         run(&window, duration, with_model)?;
-                        studio::begin_session(shared.clone())?;
                         window.reload().map_err(|e| e.to_string())?;
                         page.recv_timeout(Duration::from_secs(10))
                             .map_err(|_| "main webview failed to reload")?;
@@ -105,7 +109,7 @@ pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
     (builder, context)
 }
 
-fn evaluate(window: &WebviewWindow, code: &str) -> Result<String, String> {
+pub(crate) fn evaluate(window: &WebviewWindow, code: &str) -> Result<String, String> {
     let (tx, rx) = mpsc::channel();
     window
         .eval_with_callback(code.to_owned(), move |value| {
@@ -114,11 +118,11 @@ fn evaluate(window: &WebviewWindow, code: &str) -> Result<String, String> {
         .map_err(|e| e.to_string())?;
     let text = rx
         .recv_timeout(Duration::from_secs(3))
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| format!("{} evaluation · {e}", window.label()))?;
     Ok(serde_json::from_str(&text).unwrap_or(text))
 }
 
-fn check_access(view: &WebviewWindow) -> Result<(), String> {
+pub(crate) fn check_access(view: &WebviewWindow) -> Result<(), String> {
     view.eval(
         r#"window.__TAURI_INTERNALS__.invoke("start_recording", {deviceId:"unavailable"})
         .then(() => window.outcome="allowed", e => window.outcome=String(e))"#,
@@ -139,11 +143,12 @@ fn check_access(view: &WebviewWindow) -> Result<(), String> {
 
 fn run(window: &WebviewWindow, duration: usize, with_model: bool) -> Result<(), String> {
     let mut stage = String::new();
-    for _ in 0..420 {
+    let deadline = Instant::now() + Duration::from_secs(60);
+    while Instant::now() < deadline {
         thread::sleep(Duration::from_millis(100));
         let status = evaluate(
             window,
-            "window.lisaniCheck || (document.querySelector('.hero') ? 'ready' : 'loading')",
+            "window.lisaniCheck || (document.querySelector('.hero,.setup') ? 'ready' : 'loading')",
         )?;
         if status == stage {
             continue;

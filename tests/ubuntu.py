@@ -49,6 +49,7 @@ def inputs(expected):
 
 
 def practice(pid):
+    wait_for("Skip setup").do_action(0)
     wait_for("Start practice")
     window = run(
         "xdotool", "search", "--onlyvisible", "--pid", str(pid), "--name", "^Lisani$"

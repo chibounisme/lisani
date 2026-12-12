@@ -4,21 +4,34 @@
   };
   const delay = () => new Promise((resolve) => setTimeout(resolve, 50));
   const button = (name) =>
-    Array.from(document.querySelectorAll("button")).find((b) => b.textContent.trim() === name);
+    Array.from(document.querySelectorAll("button")).find(
+      (b) => b.textContent.trim() === name || b.getAttribute("aria-label") === name,
+    );
   async function waitFor(condition, message) {
-    for (let i = 0; i < 100; i++) {
+    const deadline = performance.now() + 8000;
+    while (performance.now() < deadline) {
       if (condition()) return;
       await delay();
     }
     throw new Error(message);
   }
   async function press(name) {
-    await waitFor(() => button(name), `missing ${name}`);
+    await waitFor(() => button(name)?.disabled === false, `missing or disabled ${name}`);
     button(name).click();
     await delay();
   }
   const invoke = (name, args) => window.__TAURI_INTERNALS__.invoke(name, args);
+  window.lisaniCheck = "setup";
+  if (button("Skip setup")) await press("Skip setup");
   window.lisaniCheck = "local commands";
+  check(
+    ["granted", "prompt", "denied", "restricted", "unknown"].includes(
+      await invoke("microphone_access"),
+    ),
+    "unexpected microphone permission",
+  );
+  check((await invoke("openai_status")).storage === "none", "key activated without consent");
+  await invoke("plugin:app|set_app_theme", { theme: null });
   check((await invoke("history")).length === 0, "test history must be empty");
   check((await invoke("update_info")).enabled === false, "expected local build");
   check(
@@ -70,8 +83,6 @@
   await invoke("discard_clip", { id: entry.take.id });
   await invoke("delete_session", { id });
   check((await invoke("history")).length === 0, "deletion failed");
-  await invoke("remove_model");
-  check((await invoke("model_status")) === "missing", "removal failed");
   await invoke("clear_session", { quit: false });
   if (window.testModel && "__LISANI_MAC__" in window)
     await waitFor(
@@ -82,7 +93,55 @@
       "no local English voice in WebKit",
     );
   window.lisaniCheck = "menu";
-  await waitFor(() => button("Download English"), "settings did not open");
+  await press("Test microphone");
+  window.lisaniCheck = "synthetic input";
+  await waitFor(
+    () => document.querySelector('select option[value="lisani-fixture"]'),
+    "fixture missing",
+  );
+  const input = document.querySelector('select option[value="lisani-fixture"]').parentElement;
+  input.value = "lisani-fixture";
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+  await waitFor(() => button("Start speaking")?.disabled === false, "recorder disabled");
+  await press("Start speaking");
+  await waitFor(() => document.querySelector(".signal"), "no input graph");
+  if (window.testModel) {
+    await waitFor(
+      () => /Thursday/i.test(document.querySelector(".live-words")?.textContent),
+      "no live words",
+    );
+  }
+  await press("Done speaking");
+  await waitFor(
+    () =>
+      window.testModel
+        ? /Thursday/i.test(document.querySelector(".quotation")?.textContent)
+        : document.body.textContent.includes("enough clear speech"),
+    "missing feedback after stop",
+  );
+  await press("Back to Settings");
+  check((await invoke("history")).length === 0, "mic check added history");
+  window.lisaniCheck = "recording review";
+  await press("Today");
+  await press("Start practice");
+  await press("Start speaking");
+  await press("Cancel recording");
+  await press("Start speaking");
+  await press("Done speaking");
+  await waitFor(() => button("Finish"), "missing review actions");
+  await waitFor(
+    () =>
+      window.testModel
+        ? /Thursday/i.test(document.body.textContent) &&
+          document.body.textContent.includes("One thing to listen for")
+        : document.body.textContent.includes("enough clear speech"),
+    "missing practice analysis",
+  );
+  await press("End practice");
+  await press("Discard session");
+  await waitFor(() => button("Start practice"), "could not leave review");
+  await invoke("remove_model");
+  check((await invoke("model_status")) === "missing", "removal failed");
   window.lisaniCheck = "typing an answer";
   await press("Today");
   await press("Start practice");

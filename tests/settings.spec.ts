@@ -78,3 +78,18 @@ test("partner tone and difficulty survive a restart and a switch to a prepared q
     page.getByRole("heading", { name: /talk through a plan for checkout/i }),
   ).toBeVisible();
 });
+
+test("jump to the microphone, OpenAI or updates without searching through unrelated options", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 760, height: 580 });
+  await openDesktop(page);
+  await press(page, "Settings");
+  await page.getByRole("switch", { name: "Larger text" }).check();
+  for (const name of ["OpenAI", "Microphone", "Updates", "Appearance"]) {
+    await press(page, `Go to ${name}`);
+    const heading = page.getByRole("heading", { name, exact: true });
+    await expect(heading).toBeInViewport();
+    await expect(heading).toBeFocused();
+  }
+});

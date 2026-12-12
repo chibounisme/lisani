@@ -1,20 +1,31 @@
 import { pages } from "../i18n/messages";
+import { OpenAISettings } from "../openai/OpenAISettings";
 import type { Preferences } from "../preferences";
 import { MicrophonePicker } from "../ui/MicrophonePicker";
-import { EnglishModel } from "./EnglishModel";
+import { VoicePicker } from "../ui/VoicePicker";
+import { Appearance } from "./Appearance";
+import { EnglishDownloadNotice, EnglishModel } from "./EnglishModel";
+import { Language } from "./Language";
 import { Updates } from "./Updates";
 
-type Props = { settings: Preferences; update: (patch: Partial<Preferences>) => void };
+const sections = [
+  ["appearance", "Appearance"],
+  ["microphone", "Microphone"],
+  ["practice", pages.practice],
+  ["privacy", "Privacy"],
+  ["openai", "OpenAI"],
+  ["updates", "Updates"],
+] as const;
+
+type Props = {
+  settings: Preferences;
+  update: (patch: Partial<Preferences>) => void;
+  setup: () => void;
+  testMic: () => void;
+};
 type SwitchName =
-  | "provider"
-  | "adaptive"
-  | "english"
-  | "narration"
-  | "friendly"
-  | "challenge"
-  | "history"
-  | "largeText";
-export function Settings({ settings, update }: Props) {
+  "captions" | "adaptive" | "narration" | "friendly" | "challenge" | "history" | "largeText";
+export function Settings({ settings, update, setup, testMic }: Props) {
   function toggle(name: SwitchName, label: string, detail?: string) {
     return (
       <label className="setting">
@@ -35,19 +46,63 @@ export function Settings({ settings, update }: Props) {
   }
   return (
     <div className="settings">
-      <h1>{pages.settings}</h1>
+      <header className="page-title">
+        <h1>{pages.settings}</h1>
+        <button type="button" className="secondary" onClick={setup}>
+          Run setup again
+        </button>
+      </header>
+      <nav aria-label="Settings sections" className="settings-nav">
+        {sections.map(([id, label]) => (
+          <button
+            key={id}
+            className="quiet"
+            aria-label={`Go to ${label}`}
+            type="button"
+            onClick={() => {
+              const title = document.getElementById(id);
+              title?.focus({ preventScroll: true });
+              title?.scrollIntoView({ block: "start" });
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
       <section>
-        <h2>{pages.practice}</h2>
+        <h2 id="appearance" tabIndex={-1}>
+          Appearance
+        </h2>
+        <Appearance theme={settings.theme} change={(theme) => update({ theme })} />
+        {toggle("largeText", "Larger text")}
+      </section>
+      <section>
+        <div className="bar">
+          <h2 id="microphone" tabIndex={-1}>
+            Microphone
+          </h2>
+          <button type="button" className="secondary" onClick={testMic}>
+            Test microphone
+          </button>
+        </div>
         <MicrophonePicker
           label="Microphone"
           device={settings.device}
           select={(device) => update({ device })}
         />
-        {toggle(
-          "english",
-          "English feedback",
-          "Turn off for speech timing and replay in any language.",
-        )}
+        <Language english={settings.english} change={(english) => update({ english })} />
+        {settings.english &&
+          toggle(
+            "captions",
+            "Live transcript",
+            "Show a draft of your words while you speak. Requires the English model.",
+          )}
+      </section>
+      {settings.english ? <EnglishModel /> : <EnglishDownloadNotice />}
+      <section>
+        <h2 id="practice" tabIndex={-1}>
+          {pages.practice}
+        </h2>
         {settings.english &&
           toggle(
             "adaptive",
@@ -60,10 +115,11 @@ export function Settings({ settings, update }: Props) {
           "Ask in a warmer tone without changing the difficulty.",
         )}
         {toggle("challenge", "Ask a harder follow-up")}
+        <VoicePicker settings={settings} update={update} />
         {toggle(
           "narration",
           "Read prompts aloud automatically",
-          "Uses an English voice installed on your device.",
+          "Hear each prompt as you go. For text you write, choose Read aloud.",
         )}
         <label className="setting">
           Reading speed
@@ -74,24 +130,10 @@ export function Settings({ settings, update }: Props) {
           </select>
         </label>
       </section>
-      <EnglishModel />
       <section>
-        <h2>Appearance</h2>
-        <label className="setting">
-          Theme
-          <select
-            value={settings.theme}
-            onChange={(e) => update({ theme: e.target.value as Preferences["theme"] })}
-          >
-            <option value="system">System</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
-        </label>
-        {toggle("largeText", "Larger text")}
-      </section>
-      <section>
-        <h2>Privacy</h2>
+        <h2 id="privacy" tabIndex={-1}>
+          Privacy
+        </h2>
         {toggle(
           "history",
           "Offer to save a summary",
@@ -99,19 +141,10 @@ export function Settings({ settings, update }: Props) {
         )}
       </section>
       <section>
-        <h2>Optional transcription</h2>
-        {toggle(
-          "provider",
-          "Offer OpenAI transcription",
-          "Preview the recording and cost before every send. Requires your own paid API access.",
-        )}
-        {settings.provider && (
-          <p className="hint">
-            Start the private helper with <code>npm run provider</code> from the Lisani folder.
-            Enter your key in Terminal. With English feedback on, choose{" "}
-            <strong>Compare with OpenAI</strong> after a recording.
-          </p>
-        )}
+        <h2 id="openai" tabIndex={-1}>
+          OpenAI
+        </h2>
+        <OpenAISettings enabled={settings.provider} onChange={(provider) => update({ provider })} />
       </section>
       <Updates />
     </div>

@@ -1,0 +1,106 @@
+import { expect, test } from "@playwright/test";
+import { openDesktop, press } from "./desktop";
+
+test("onboarding verifies a download and a private mic check without retaining it", async ({
+  page,
+}) => {
+  await openDesktop(page, { firstRun: true, model: "missing" });
+  await expect(page.getByRole("heading", { name: "Welcome to Lisani" })).toBeVisible();
+  await expect(page.getByLabel("Speaking language")).toHaveValue("en");
+  await press(page, "Download English");
+  await expect(page.getByText("Installed on this device")).toBeVisible();
+  await press(page, "Continue");
+  await expect(page.getByRole("heading", { name: "Test your microphone" })).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem("micStarts"))).toBeNull();
+  await press(page, "Start speaking");
+  await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeDisabled();
+  await expect(page.getByText("Speech detected")).toBeVisible();
+  await press(page, "Done speaking");
+  await expect(page.getByText(/checkout is broken/)).toBeVisible();
+  await press(page, "Play answer");
+  await press(page, "Try another recording");
+  await press(page, "Continue");
+  await expect(page.getByRole("switch", { name: /Offer OpenAI/ })).not.toBeChecked();
+  await press(page, "Finish setup");
+  await press(page, "Progress");
+  await expect(page.getByText("No saved practices yet")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
+  await press(page, "Settings");
+  await press(page, "Run setup again");
+  await expect(page.getByRole("heading", { name: "Welcome to Lisani" })).toBeVisible();
+});
+
+test("a denied microphone leaves guided practice and settings reachable", async ({ page }) => {
+  await openDesktop(page, { firstRun: true, denied: true, mac: true });
+  await press(page, "Continue");
+  await expect(page.getByText(/Access denied/)).toBeVisible();
+  await press(page, "Start speaking");
+  await expect(page.getByRole("alert")).toContainText("System Settings");
+  await press(page, "Skip setup");
+  await press(page, "Speak freely");
+  await press(page, "Continue without recording");
+  await page.getByRole("textbox").fill("I need help with this.");
+  await press(page, "Continue");
+  await expect(page.getByText("I need help with this.", { exact: true })).toBeVisible();
+});
+
+test("any language keeps replay and timing while disabling English inference", async ({ page }) => {
+  await openDesktop(page, { firstRun: true });
+  await page.getByLabel("Speaking language").selectOption("any");
+  await expect(page.getByText("Offline transcription")).toHaveCount(0);
+  await press(page, "Skip setup");
+  await page.reload();
+  for (const label of ["Speak freely", "Start speaking", "Done speaking"]) await press(page, label);
+  await expect(page.getByText("Speech", { exact: true })).toBeVisible();
+  await expect(page.getByText("English transcript")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem("preview"))).toBeNull();
+});
+
+test("the native window and webview follow system changes unless explicitly overridden", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await openDesktop(page, { firstRun: true });
+  const root = page.locator("html");
+  await expect(root).toHaveAttribute("data-theme", "dark");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(root).toHaveAttribute("data-theme", "light");
+  await press(page, "Dark");
+  await expect(root).toHaveAttribute("data-theme", "dark");
+  await press(page, "Skip setup");
+  await page.reload();
+  await expect(root).toHaveAttribute("data-theme", "dark");
+  await press(page, "Settings");
+  await press(page, "Light");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(root).toHaveAttribute("data-theme", "light");
+  await press(page, "System");
+  await expect(root).toHaveAttribute("data-theme", "dark");
+  await expect
+    .poll(() => page.evaluate(() => sessionStorage.getItem("nativeTheme")))
+    .toBe("system");
+});
+
+test("test the current microphone without rerunning setup or keeping a practice", async ({
+  page,
+}) => {
+  await openDesktop(page);
+  await press(page, "Settings");
+  await press(page, "Test microphone");
+  const back = page.getByRole("button", { name: "Back to Settings" });
+  await expect(page.getByRole("heading", { name: "Test your microphone" })).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem("micStarts"))).toBeNull();
+  await page.getByRole("combobox", { name: "Microphone", exact: true }).selectOption("usb");
+  await press(page, "Start speaking");
+  await expect(page.locator(".mic-status").getByText("USB microphone")).toBeVisible();
+  await expect(back).toBeDisabled();
+  await press(page, "Done speaking");
+  await expect(page.getByText(/checkout is broken/)).toBeVisible();
+  await back.click();
+  await expect(page.getByRole("combobox", { name: "Microphone", exact: true })).toHaveValue("usb");
+  await expect(page.getByText(/checkout is broken/)).toHaveCount(0);
+  await press(page, "Progress");
+  await expect(page.getByText("No saved practices yet")).toBeVisible();
+});

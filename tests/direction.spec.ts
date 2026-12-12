@@ -10,7 +10,7 @@ test("the speaker can write, correct and save mixed-direction answers in an Engl
   await openDesktop(page);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await press(page, "Settings");
-  await page.getByRole("switch", { name: "English feedback" }).uncheck();
+  await page.getByLabel("Speaking language").selectOption("any");
   await press(page, "New rehearsal");
   await page.getByLabel("What’s happening?").fill("غدًا لديّ مقابلة عمل.");
   await page.getByLabel("Who’s listening?").fill("فريق الهندسة");

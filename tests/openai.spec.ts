@@ -1,0 +1,76 @@
+import { expect, test } from "@playwright/test";
+import { openDesktop, press } from "./desktop";
+
+test("the Mac key prompt stays native and a lookup sends no recording", async ({ page }) => {
+  await openDesktop(page, { mac: true });
+  await press(page, "Settings");
+  const option = page.getByRole("switch", { name: /Offer OpenAI/ });
+  await option.check();
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
+  await page.getByLabel("Remember in macOS Keychain").check();
+  await press(page, "Save in Keychain");
+  await expect(page.getByText(/Using your Keychain entry/)).toBeVisible();
+  await page.getByLabel("Model to check").selectOption("transcribe");
+  await press(page, "Check model");
+  await expect(page.getByText(/Billing and permission/)).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem("sends"))).toBeNull();
+  await press(page, "Stop using key");
+  await press(page, "Use saved key");
+  await expect(page.getByText(/Using your Keychain entry/)).toBeVisible();
+  await option.uncheck();
+  await option.check();
+  await expect(page.getByRole("button", { name: "Use saved key" })).toBeVisible();
+});
+
+test("a suggestion requires a separate preview and expires with the quoted words", async ({
+  page,
+}) => {
+  await openDesktop(page, { mac: false });
+  await press(page, "Settings");
+  await page.getByRole("switch", { name: /Offer OpenAI/ }).check();
+  await expect(page.locator("input[type=password]")).toHaveCount(0);
+  const beforeKey = await page.evaluate(() => JSON.stringify(localStorage));
+  await press(page, "Use key until I quit");
+  await expect(page.getByText(/Key in memory/)).toBeVisible();
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).toEqual(beforeKey);
+  for (const label of [
+    "Today",
+    "Start practice",
+    "Start speaking",
+    "Done speaking",
+    "Ask OpenAI for a suggestion",
+  ])
+    await press(page, label);
+  await expect(page.getByRole("dialog")).toContainText("checkout is broken");
+  await expect(page.getByRole("dialog")).toContainText("What do you recommend?");
+  await press(page, "Cancel");
+  expect(await page.evaluate(() => sessionStorage.getItem("request_coaching"))).toBeNull();
+  await press(page, "Ask OpenAI for a suggestion");
+  await press(page, "Send this text");
+  await expect(page.getByText("One idea from your wording")).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem("sends"))).toBeNull();
+  await press(page, "Misheard me");
+  await page.getByLabel("What you said").fill("We should call the customer first.");
+  await press(page, "Use correction");
+  await expect(page.getByText(/checkout is broken/)).toHaveCount(0);
+  await expect(page.getByText("One idea from your wording")).toHaveCount(0);
+  await press(page, "Ask OpenAI for a suggestion");
+  await press(page, "Send this text");
+  await expect(page.getByRole("alert")).toContainText(/didn’t match/);
+});
+test("a failed forget keeps the active key controls available for retry", async ({ page }) => {
+  await openDesktop(page, { mac: true });
+  await press(page, "Settings");
+  const offer = page.getByRole("switch", { name: /Offer OpenAI/ });
+  await offer.check();
+  await press(page, "Use key until I quit");
+  await expect(page.getByRole("button", { name: "Forget key" })).toBeVisible();
+  await page.evaluate(() => sessionStorage.setItem("refuseForget", "yes"));
+  await offer.click();
+  await expect(page.getByRole("alert")).toContainText(/still in memory/);
+  await expect(offer).toBeChecked();
+  await expect(page.getByRole("button", { name: "Forget key" })).toBeVisible();
+  await page.evaluate(() => sessionStorage.removeItem("refuseForget"));
+  await offer.uncheck();
+  await expect(page.getByRole("button", { name: "Forget key" })).toHaveCount(0);
+});

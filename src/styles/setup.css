@@ -1,0 +1,136 @@
+.setup {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+}
+.setup main {
+  overflow: auto;
+}
+.setup-body,
+.setup-actions {
+  width: min(620px, 87%);
+  margin: 0 auto;
+}
+.setup-body {
+  padding: clamp(8px, 4vh, 42px) 0 24px;
+}
+.setup-body h1 {
+  margin-bottom: 12px;
+}
+.setup-body .setting {
+  padding-block: 20px;
+}
+.setup-body .model h2 {
+  font-size: 1rem;
+  letter-spacing: -0.015em;
+  margin-top: 20px;
+}
+.model .setting {
+  padding-top: 8px;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+}
+.model-status {
+  min-inline-size: 0;
+  flex: 1 1 18rem;
+  overflow-wrap: anywhere;
+}
+.model progress {
+  display: block;
+  height: 10px;
+  margin: 6px 0 0;
+}
+.setup-actions {
+  border-block-start: 1px solid var(--line);
+  display: flex;
+  gap: 12px;
+  padding-block: 18px 26px;
+  align-items: center;
+}
+.setup-actions .primary {
+  margin-inline-start: auto;
+}
+.welcome-art {
+  position: relative;
+  display: flex;
+  align-items: center;
+  isolation: isolate;
+  background: var(--art);
+  height: clamp(94px, 17vh, 150px);
+  border-radius: 23px;
+  overflow: hidden;
+  margin-block-end: 24px;
+}
+.welcome-art img {
+  height: 60%;
+  margin-inline-start: 30px;
+  filter: drop-shadow(0 4px 9px #1a5f4f18);
+}
+.welcome-art .landscape {
+  height: 100%;
+  width: 68%;
+  max-height: none;
+  mask-image: linear-gradient(to right, transparent, black 42%);
+}
+.setup-privacy {
+  display: flex;
+  gap: 9px;
+  margin-top: 24px;
+}
+.mic-check {
+  display: grid;
+  gap: 12px;
+}
+.mic-check .hint {
+  margin-top: 8px;
+}
+.mic-check [inert] > .hint {
+  visibility: hidden;
+}
+.mic-check .input-space {
+  order: 1;
+  min-height: 0;
+}
+.mic-check .input-space:empty {
+  display: none;
+}
+.mic-check .sample {
+  margin-top: 20px;
+  font-weight: 530;
+  text-align: center;
+  color: var(--ink);
+}
+.mic-check > .secondary {
+  justify-self: start;
+}
+.mic-check .quotation {
+  max-height: 10rem;
+  overflow: auto;
+}
+.mic-check .setting {
+  padding-block: 12px;
+}
+@media (max-height: 690px) {
+  .setup-body {
+    padding-top: 6px;
+  }
+  .setup-body .setting {
+    padding-block: 11px;
+  }
+  .setup-actions {
+    padding-block: 12px 16px;
+  }
+  .mic-check {
+    gap: 8px;
+  }
+  .mic-check .sample {
+    margin-top: 4px;
+  }
+  .welcome-art {
+    height: 74px;
+    margin-block-end: 15px;
+  }
+}
+html[dir="rtl"] .lucide-arrow-left {
+  transform: scaleX(-1);
+}
