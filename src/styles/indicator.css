@@ -1,0 +1,90 @@
+.dictation-indicator {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 15px;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  user-select: none;
+}
+.dictation-indicator header {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 36px 1fr auto auto;
+  gap: 9px;
+}
+.indicator-mic {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--tint);
+}
+.indicator-mic[data-active="true"] {
+  color: var(--red);
+  background: color-mix(in srgb, var(--red) 12%, var(--surface));
+}
+.large .dictation-indicator {
+  padding: 6px 11px;
+  gap: 4px;
+}
+.dictation-indicator small {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.dictation-indicator small[data-clipping="true"] {
+  color: var(--red);
+}
+.dictation-indicator h1 {
+  font-size: 1.07rem;
+  letter-spacing: -0.02em;
+}
+.dictation-indicator button {
+  height: 36px;
+  padding: 0 10px;
+  gap: 6px;
+  font-size: 0.93rem;
+}
+.dictation-indicator .primary {
+  padding-inline: 15px;
+}
+.dictation-indicator button .lucide {
+  width: 14px;
+  height: 14px;
+}
+.indicator-readout {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.indicator-readout p {
+  flex: 1;
+  min-width: 0;
+  max-height: 2.4rem;
+  overflow: hidden;
+  font-size: 0.93rem;
+  line-height: 1.2rem;
+}
+.indicator-readout p[dir] {
+  color: var(--ink);
+  text-wrap: wrap;
+  text-align: start;
+}
+.indicator-readout .signal {
+  width: 100%;
+  min-width: 0;
+}
+.indicator-readout p + .signal {
+  flex: 0 0 96px;
+}
+.indicator-readout .indicator-levels {
+  height: 33px;
+  color: var(--accent);
+}

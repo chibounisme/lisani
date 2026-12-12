@@ -1,0 +1,6 @@
+{
+  "identifier": "indicator",
+  "description": "The local dictation indicator can read its current display and request stop or cancel.",
+  "webviews": ["indicator"],
+  "permissions": ["allow-indicator-state", "allow-indicator-stop"]
+}

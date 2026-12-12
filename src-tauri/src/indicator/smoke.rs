@@ -1,0 +1,118 @@
+use super::{Display, LABEL, frame, hide, show};
+use crate::smoke::{check_access, wait_for};
+use std::{thread, time::Duration};
+use tauri::{Manager, WebviewWindow};
+
+fn wait_for_first_request(view: &WebviewWindow) -> Result<(), String> {
+    let state = view.state::<Display>();
+    for _ in 0..160 {
+        {
+            let session = state.0.lock().map_err(|_| "Indicator state unavailable.")?;
+            if session.frame.is_none() {
+                return Err("The indicator closed before requesting its first frame.".into());
+            }
+            if session.shown {
+                return Ok(());
+            }
+        }
+        thread::sleep(Duration::from_millis(50));
+    }
+    Err("The indicator did not request a first frame within eight seconds.".into())
+}
+
+#[cfg(target_os = "macos")]
+fn verify_appearance(view: &WebviewWindow) -> Result<(), String> {
+    let app = view.app_handle();
+    app.set_theme(Some(tauri::Theme::Dark));
+    wait_for(
+        view,
+        "document.documentElement.dataset.theme === 'dark'",
+        "The indicator ignored Lisani’s dark appearance.",
+    )?;
+    app.set_theme(Some(tauri::Theme::Light));
+    wait_for(
+        view,
+        "document.documentElement.dataset.theme === 'light'",
+        "The indicator ignored Lisani’s light appearance.",
+    )
+}
+
+fn verify_display(main: &WebviewWindow) -> Result<(), String> {
+    let app = main.app_handle();
+    let view = app
+        .get_webview_window(LABEL)
+        .ok_or("Missing dictation indicator")?;
+    frame(
+        app,
+        "recording",
+        &[0.25; 48],
+        "Meet at the bookshop.",
+        false,
+    );
+    wait_for_first_request(&view)?;
+    wait_for(
+        &view,
+        r#"document.querySelector('.indicator-readout p')?.textContent === 'Meet at the bookshop.'
+          && document.querySelector('.indicator-readout meter')?.value === 0.25
+          && (matchMedia('(prefers-reduced-motion: reduce)').matches
+            ? document.querySelector('.indicator-readout meter').offsetWidth > 1
+            : document.querySelector('.indicator-levels')?.getBoundingClientRect().width > 1)"#,
+        "The indicator did not render the current caption and microphone signal together.",
+    )?;
+    frame(app, "recording", &[0.75; 48], "Meet at the bookshop.", true);
+    wait_for(
+        &view,
+        "document.querySelector('.indicator-readout meter')?.value === 0.75 && document.querySelector('small')?.textContent === 'Input too loud'",
+        "The signal did not respond while the caption stayed still.",
+    )?;
+    #[cfg(target_os = "macos")]
+    {
+        let result = verify_appearance(&view);
+        app.set_theme(None);
+        result?;
+    }
+    if view
+        .is_focused()
+        .map_err(|e| format!("Could not check indicator focus ({e})."))?
+    {
+        return Err("The indicator took focus.".into());
+    }
+    check_access(&view)
+        .map_err(|e| format!("Indicator microphone permission check failed ({e})."))?;
+    main.eval(
+        r#"window.__TAURI_INTERNALS__.invoke("indicator_state")
+        .then(() => window.deniedDisplay = false,
+              e => window.deniedDisplay = String(e).includes("not allowed"))"#,
+    )
+    .map_err(|e| format!("Could not request indicator state from the main view ({e})."))?;
+    wait_for(
+        main,
+        "window.deniedDisplay === true",
+        "The main view was not refused display access.",
+    )?;
+    frame(app, "finishing", &[], "", false);
+    wait_for(
+        &view,
+        r#"document.querySelector('.dictation-indicator h1')?.textContent === 'Finishing'
+          && !document.body.textContent.includes('bookshop')
+          && !document.querySelector('.indicator-readout meter')
+          && document.querySelector('.dictation-indicator .quiet')?.disabled === false"#,
+        "Finishing must clear the caption and keep Cancel available.",
+    )
+}
+
+pub fn verify(window: &WebviewWindow) -> Result<(), String> {
+    let app = window.app_handle();
+    show(app, Default::default())
+        .map_err(|e| format!("Could not open the dictation indicator ({e})."))?;
+    let result = verify_display(window);
+    hide(app);
+    result?;
+    for _ in 0..80 {
+        if app.get_webview_window(LABEL).is_none() {
+            return Ok(());
+        }
+        thread::sleep(Duration::from_millis(50));
+    }
+    Err("The dictation indicator stayed open.".into())
+}

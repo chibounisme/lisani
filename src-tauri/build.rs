@@ -1,5 +1,6 @@
 fn main() {
     let manifest = tauri_build::AppManifest::new().commands(&[
+        "finish_breath",
         "microphones",
         "start_recording",
         "meter",
@@ -32,6 +33,14 @@ fn main() {
         "forget_openai_key",
         "check_openai_model",
         "request_coaching",
+        "configure_shortcut",
+        "dictation_access",
+        "prepare_dictation",
+        "dictation_frame",
+        "transcribe_dictation",
+        "dismiss_indicator",
+        "indicator_state",
+        "indicator_stop",
         "request_transcript",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))

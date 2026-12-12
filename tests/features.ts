@@ -104,8 +104,10 @@ export function features(config: Options) {
           sessionStorage.setItem("appearance", JSON.stringify(args.appearance));
           mayInsert = !!(args.external && args.insert && config.mac);
           return;
-        case "dismiss_indicator":
         case "dictation_frame":
+          sessionStorage.setItem("indicatorClipping", String(args.clipping));
+          return;
+        case "dismiss_indicator":
           return;
         case "transcribe_dictation": {
           if (config.delayed === "dictation")

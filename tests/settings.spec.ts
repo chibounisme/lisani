@@ -93,3 +93,29 @@ test("jump to the microphone, OpenAI or updates without searching through unrela
     await expect(heading).toBeFocused();
   }
 });
+
+test("a late shortcut response keeps the theme selected while registration was pending", async ({
+  page,
+}) => {
+  await openDesktop(page);
+  await press(page, "Settings");
+  await page.evaluate(() => sessionStorage.setItem("delayShortcut", "1"));
+  await page.getByLabel("Global shortcut").selectOption("letter");
+  await press(page, "Dark");
+  await page.evaluate(() => window.dispatchEvent(new Event("allow-shortcut")));
+  await expect(page.getByLabel("Shortcut behavior")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+test("an unsupported global shortcut never claims to be active", async ({ page }) => {
+  await openDesktop(page, { mac: false, noShortcut: true });
+  await page.evaluate(() =>
+    localStorage.setItem("lisani.preferences.v1", JSON.stringify({ shortcut: "letter" })),
+  );
+  await page.reload();
+  await press(page, "Settings");
+  await expect(page.getByText(/Global shortcuts aren’t available/)).toBeVisible();
+  await expect(page.getByLabel("Shortcut behavior")).toHaveCount(0);
+  await press(page, "Try dictation");
+  await expect(page.getByRole("button", { name: "Start dictation" })).toBeEnabled();
+});

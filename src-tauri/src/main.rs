@@ -1,17 +1,24 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod audio;
+mod breath;
 mod capture;
 mod delivery;
+mod dictation;
 mod history;
+mod indicator;
 mod menu;
 mod model;
 mod openai;
 mod provider;
+mod secondary;
+mod selection;
+mod shortcut;
 #[cfg(feature = "smoke")]
 mod smoke;
 mod speech;
 mod studio;
+mod tray;
 mod updates;
 mod wav;
 
@@ -21,6 +28,7 @@ fn reset_practice(app: &tauri::AppHandle) {
     if let Ok(mut studio) = app.state::<studio::SharedStudio>().lock() {
         studio.clear();
     }
+    dictation::clear(app);
     openai::clear(app);
 }
 
@@ -29,12 +37,16 @@ fn main() {
         .menu(menu::build)
         .on_menu_event(menu::handle)
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(shortcut::Binding::default())
+        .manage(dictation::Dictation::default())
+        .manage(indicator::Display::default())
         .manage(updates::Pending::default())
         .manage(studio::SharedStudio::default())
         .manage(speech::Recognizer::default())
         .manage(model::Downloads::default())
         .manage(openai::Credentials::default())
         .invoke_handler(tauri::generate_handler![
+            breath::finish_breath,
             studio::input::microphones,
             studio::input::start_recording,
             studio::input::meter,
@@ -67,6 +79,14 @@ fn main() {
             openai::forget_openai_key,
             openai::check_openai_model,
             openai::request_coaching,
+            shortcut::configure_shortcut,
+            dictation::dictation_access,
+            dictation::prepare_dictation,
+            dictation::dictation_frame,
+            dictation::transcribe_dictation,
+            dictation::dismiss_indicator,
+            indicator::indicator_state,
+            indicator::indicator_stop,
             provider::request_transcript,
         ])
         .on_page_load(|view, payload| {
@@ -81,11 +101,20 @@ fn main() {
                 return;
             }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event
-                && menu::confirm_quit(window.app_handle())
+                && (menu::confirm_quit(window.app_handle())
+                    || (!cfg!(target_os = "linux")
+                        && shortcut::enabled(window.app_handle())
+                        && window.app_handle().tray_by_id("lisani").is_some()
+                        && window
+                            .state::<studio::SharedStudio>()
+                            .lock()
+                            .is_ok_and(|studio| studio.idle())
+                        && window.hide().is_ok()))
             {
                 api.prevent_close();
             }
             if matches!(event, tauri::WindowEvent::Destroyed) {
+                breath::dismiss(window.app_handle());
                 reset_practice(window.app_handle());
             }
         });
@@ -93,6 +122,9 @@ fn main() {
     let builder = builder
         .append_invoke_initialization_script(";window.__LISANI_MAC__ = true;")
         .on_web_content_process_terminate(|view| {
+            if view.label() == breath::LABEL {
+                breath::dismiss(view.app_handle());
+            }
             if view.label() == "main" {
                 reset_practice(view.app_handle());
                 if view.reload().is_err() {
@@ -107,6 +139,16 @@ fn main() {
         .build(context)
         .expect("Lisani could not open its main window")
         .run(|app, event| {
+            if matches!(event, tauri::RunEvent::Ready) {
+                shortcut::install(app);
+                if tray::install(app).is_err() {
+                    eprintln!("Menu bar controls unavailable. Use the main window instead.");
+                }
+            }
+            #[cfg(target_os = "macos")]
+            if matches!(event, tauri::RunEvent::Reopen { .. }) {
+                tray::reveal(app);
+            }
             if matches!(event, tauri::RunEvent::Exit) {
                 openai::clear(app);
             }

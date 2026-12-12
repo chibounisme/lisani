@@ -1,0 +1,168 @@
+pub(super) fn application(pid: i32, bundle: &str) -> bool {
+    if pid <= 0 || pid as u32 == std::process::id() || bundle.trim().is_empty() {
+        return false;
+    }
+    let bundle = bundle.to_ascii_lowercase();
+    ![
+        "app.lisani.desktop",
+        "terminal",
+        "iterm",
+        "wezterm",
+        "alacritty",
+        "ghostty",
+        "kovidgoyal.kitty",
+        "warp.",
+        "dev.warp",
+        "hyperterm",
+        "co.zeit.hyper",
+        "tabby",
+        "termius",
+        "password",
+        "keychain",
+        "securityagent",
+        "com.apple.loginwindow",
+        "agilebits",
+        "bitwarden",
+        "dashlane",
+        "lastpass",
+        "keepass",
+        "strongbox",
+        "enpass",
+        "keepersecurity",
+        "keeperdesktop",
+        "proton.pass",
+        "protonpass",
+        "nordpass",
+    ]
+    .iter()
+    .any(|blocked| bundle.contains(blocked))
+}
+
+pub(super) fn plain_field(role: &str, subrole: Option<&str>) -> bool {
+    matches!(role, "AXTextField" | "AXTextArea") && subrole.is_none()
+}
+
+pub(super) fn cursor(location: isize, length: isize) -> Option<isize> {
+    (location >= 0 && length == 0).then_some(location)
+}
+
+pub(super) fn insert<T: PartialEq>(
+    original: T,
+    capture: impl FnOnce() -> Option<T>,
+    text: &str,
+    active: impl FnOnce() -> bool,
+    write: impl FnOnce(T, &str) -> bool,
+) -> bool {
+    if text.trim().is_empty() || text.chars().any(char::is_control) {
+        return false;
+    }
+    let Some(current) = capture() else {
+        return false;
+    };
+    original == current && active() && write(current, text)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn known_terminals_password_managers_and_lisani_are_excluded() {
+        let pid = if std::process::id() == 51 { 52 } else { 51 };
+        assert!(application(pid, "com.apple.TextEdit"));
+        assert!(!application(
+            std::process::id() as i32,
+            "com.apple.TextEdit"
+        ));
+        for bundle in [
+            "",
+            "app.lisani.desktop",
+            "com.apple.Terminal",
+            "com.googlecode.iterm2",
+            "com.mitchellh.ghostty",
+            "dev.warp.Warp-Stable",
+            "com.apple.Passwords",
+            "com.apple.keychainaccess",
+            "com.agilebits.onepassword7",
+            "com.bitwarden.desktop",
+        ] {
+            assert!(!application(pid, bundle));
+        }
+    }
+
+    #[test]
+    fn secure_and_unknown_fields_and_nonempty_selections_are_excluded() {
+        assert!(plain_field("AXTextArea", None));
+        assert!(plain_field("AXTextField", None));
+        assert!(!plain_field("AXTextField", Some("AXSecureTextField")));
+        assert!(!plain_field("AXTextField", Some("AXUnknown")));
+        assert!(!plain_field("AXUnknown", None));
+        assert!(!plain_field("AXStaticText", None));
+        assert_eq!(cursor(7, 0), Some(7));
+        assert_eq!(cursor(7, 1), None);
+        assert_eq!(cursor(-1, 0), None);
+    }
+
+    #[test]
+    fn focus_loss_or_any_change_of_app_field_or_cursor_prevents_the_write() {
+        let original = (1, "draft", 8);
+        for now in [
+            None,
+            Some((2, "draft", 8)),
+            Some((1, "subject", 8)),
+            Some((1, "draft", 9)),
+        ] {
+            assert!(!insert(
+                original,
+                || now,
+                "Thursday",
+                || true,
+                |_, _| panic!()
+            ));
+        }
+        for text in ["  ", "text\0", "text\n"] {
+            assert!(!insert(
+                original,
+                || panic!(),
+                text,
+                || true,
+                |_, _| panic!()
+            ));
+        }
+        assert!(insert(
+            original,
+            || Some(original),
+            "Thursday",
+            || true,
+            |_, words| words == "Thursday"
+        ));
+        assert!(!insert(
+            original,
+            || Some(original),
+            "Thursday",
+            || true,
+            |_, _| false
+        ));
+    }
+
+    #[test]
+    fn cancelled_while_rechecking_a_field_never_writes() {
+        let active = std::cell::Cell::new(true);
+        assert!(!insert(
+            "draft",
+            || {
+                active.set(false);
+                Some("draft")
+            },
+            "Thursday",
+            || active.get(),
+            |_, _| panic!("cancelled write")
+        ));
+    }
+
+    #[test]
+    fn a_target_can_be_moved_to_the_worker_that_finishes_dictation() {
+        fn sendable<T: Send>() {}
+        sendable::<crate::selection::Target>();
+    }
+}

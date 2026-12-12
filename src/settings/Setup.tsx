@@ -2,8 +2,8 @@ import { ArrowLeft, ArrowRight, Check, LockKeyhole } from "lucide-react";
 import { useRef, useState } from "react";
 import logo from "../assets/lisani.png";
 import { audio, explain } from "../desktop";
+import { type DictationOptions, DictationSettings } from "../dictation/DictationSettings";
 import { OpenAISettings } from "../openai/OpenAISettings";
-import type { Preferences } from "../preferences";
 import { useMenu } from "../shell/useMenu";
 import { Soundscape } from "../ui/Soundscape";
 import { StepTitle } from "../ui/StepTitle";
@@ -34,9 +34,8 @@ export function Setup({
   update,
   close,
   warning,
-}: {
-  settings: Preferences;
-  update: (patch: Partial<Preferences>) => void;
+  shortcut,
+}: DictationOptions & {
   micOnly: boolean;
   close: (error?: string) => void;
   warning: string;
@@ -125,6 +124,10 @@ export function Setup({
               </p>
               <EnglishDownloadNotice />
               <VoicePicker settings={settings} update={update} />
+              <details className="setup-dictation">
+                <summary>Dictation in other apps</summary>
+                <DictationSettings settings={settings} update={update} shortcut={shortcut} />
+              </details>
               <OpenAISettings
                 enabled={settings.provider}
                 onChange={(provider) => update({ provider })}

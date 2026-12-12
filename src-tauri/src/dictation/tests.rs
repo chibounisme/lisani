@@ -1,0 +1,83 @@
+use super::*;
+
+#[test]
+fn external_capture_requires_one_fresh_native_gesture() {
+    let mut pending: Option<Gesture<&str>> = None;
+    assert!(Gesture::take(&mut pending, true).is_err());
+    pending = Some(Gesture {
+        pressed: Instant::now() - Duration::from_secs(5),
+        field: Some("old"),
+    });
+    assert!(Gesture::take(&mut pending, true).is_err());
+    let mut focus = "draft";
+    pending = Some(Gesture::at_press(None, true, || Some(focus)));
+    focus = "chat";
+    assert_ne!(Gesture::take(&mut pending, true).unwrap(), Some(focus));
+    assert!(Gesture::take(&mut pending, true).is_err());
+    assert_eq!(Gesture::take(&mut pending, false).unwrap(), None);
+}
+
+#[test]
+fn disabling_insertion_or_pushing_twice_during_startup_requires_preview() {
+    let first = Gesture::at_press(None, true, || Some("one"));
+    let second = Gesture::at_press(Some(first), true, || panic!());
+    assert!(second.field.is_none());
+    let disabled = Gesture::<&str>::at_press(None, false, || panic!());
+    assert!(disabled.field.is_none());
+}
+
+fn opening() -> Gate {
+    Gate {
+        hold: true,
+        active: Some(Run {
+            target: None,
+            session: studio::Session::default(),
+            external: true,
+            started: false,
+            finishing: false,
+        }),
+        ..Gate::default()
+    }
+}
+
+#[test]
+fn release_revokes_a_pending_gesture_and_prevents_a_late_microphone_start() {
+    let mut gate = Gate {
+        hold: true,
+        pressed: Some(Gesture::at_press(None, false, || None)),
+        ..Gate::default()
+    };
+    gate.stop("dictation-release");
+    assert!(Gesture::take(&mut gate.pressed, true).is_err());
+    for event in ["dictation-release", "dictate"] {
+        let mut gate = opening();
+        let request = gate.active.as_ref().unwrap().session.clone();
+        assert!(gate.stop(event));
+        assert!(request.check().is_err());
+    }
+}
+
+#[test]
+fn stop_keeps_an_active_take_but_cancel_revokes_insertion_even_during_transcription() {
+    let mut gate = opening();
+    let run = gate.active.as_mut().unwrap();
+    run.started = true;
+    let attempt = run.session.clone();
+    assert!(!gate.stop("dictation-release"));
+    assert!(!gate.stop("dictate"));
+    assert!(attempt.check().is_ok());
+    gate.active.as_mut().unwrap().finishing = true;
+    assert!(gate.stop("dictation-cancel"));
+    assert!(attempt.check().is_err());
+}
+
+#[test]
+fn a_hold_release_leaves_an_unrelated_toggle_or_manual_start_alone() {
+    let mut gate = opening();
+    gate.hold = false;
+    gate.stop("dictation-release");
+    assert!(gate.active.as_ref().unwrap().session.check().is_ok());
+    gate.active.as_mut().unwrap().external = false;
+    gate.stop("dictate");
+    assert!(gate.active.as_ref().unwrap().session.check().is_ok());
+}

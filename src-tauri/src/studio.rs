@@ -117,6 +117,12 @@ impl Studio {
         Some(recording)
     }
 
+    pub fn clear_cancelled(&mut self) {
+        if self.session.check().is_err() {
+            self.clear();
+        }
+    }
+
     pub fn clear(&mut self) {
         self.in_practice = false;
         self.session.cancel();
@@ -162,6 +168,7 @@ pub fn clear_session(
     quit: bool,
 ) -> Result<(), &'static str> {
     lock(&state)?.clear();
+    crate::dictation::clear(&app);
     if quit {
         app.exit(0);
     }

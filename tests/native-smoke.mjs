@@ -121,6 +121,29 @@
   );
   await press("Back to Settings");
   check((await invoke("history")).length === 0, "mic check added history");
+  window.lisaniCheck = "start dictation";
+  if (window.testModel) {
+    await waitFor(() => button("Stop dictation"), "tray action did not start dictation");
+    await waitFor(
+      () => /Thursday/i.test(document.querySelector(".live-words")?.textContent),
+      "no dictation draft",
+    );
+    window.lisaniCheck = "stop dictation";
+    await waitFor(
+      () => /Thursday/i.test(document.querySelector(".dictation textarea")?.value),
+      "missing local dictation result",
+    );
+    await press("Done");
+  } else {
+    await waitFor(
+      () => document.querySelector(".dictation") && button("Download English"),
+      "no model recovery",
+    );
+    check(!button("Stop dictation"), "started without a verified model");
+    await press("Close dictation");
+  }
+  await waitFor(() => button("Test microphone"), "dictation did not return to settings");
+  check((await invoke("history")).length === 0, "dictation added history");
   window.lisaniCheck = "recording review";
   await press("Today");
   await press("Start practice");

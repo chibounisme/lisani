@@ -118,14 +118,14 @@ export function LiveInput({
 }: {
   english: boolean;
   onInterrupted: () => void;
-  frame?: (levels: number[], words: string) => void;
+  frame?: (meter: Meter, words: string) => void;
 }) {
   const installation = useEnglishInstallation();
   const [meter, setMeter] = useState<Meter>();
   const [visible, show] = useState(true);
   const interrupt = useEffectEvent(onInterrupted);
   const draft = useRef("");
-  const share = useEffectEvent((levels: number[]) => frame?.(levels, visible ? draft.current : ""));
+  const share = useEffectEvent((state: Meter) => frame?.(state, visible ? draft.current : ""));
   useEffect(() => {
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
@@ -138,7 +138,7 @@ export function LiveInput({
           return;
         }
         setMeter(state);
-        share(state.levels);
+        share(state);
         timer = setTimeout(poll, 70);
       } catch {
         if (active) interrupt();

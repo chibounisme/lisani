@@ -55,6 +55,30 @@ test("cancel from the microphone step and retry without re-recording", async ({ 
   await expect(page.getByText(/checkout is broken/)).toBeVisible();
 });
 
+test("one download follows the speaker through setup, Settings and dictation", async ({ page }) => {
+  await startDownload(page);
+  await page.clock.runFor(350);
+  await press(page, "Continue");
+  await press(page, "Back");
+  await expect(page.getByRole("progressbar")).toHaveAttribute("value", "1280000");
+  await press(page, "Continue");
+  await press(page, "Continue");
+  await expect(page.getByRole("button", { name: "Cancel download" })).toBeEnabled();
+  await press(page, "Finish setup");
+  await press(page, "Settings");
+  await expect(page.getByRole("progressbar")).toHaveAttribute("value", "1280000");
+  await press(page, "Today");
+  await page.evaluate(() =>
+    window.dispatchEvent(new CustomEvent("test-command", { detail: "dictate" })),
+  );
+  await expect(page.getByRole("progressbar")).toHaveAttribute("value", "1280000");
+  await page.clock.runFor(300);
+  await expect(page.getByText("Installed on this device")).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem("micStarts"))).toBeNull();
+  await press(page, "Start dictation");
+  await press(page, "Cancel dictation");
+});
+
 test("switching to Any language keeps cancellation available and skips inference", async ({
   page,
 }) => {

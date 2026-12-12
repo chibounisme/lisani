@@ -1,6 +1,6 @@
+import { type DictationOptions, DictationSettings } from "../dictation/DictationSettings";
 import { pages } from "../i18n/messages";
 import { OpenAISettings } from "../openai/OpenAISettings";
-import type { Preferences } from "../preferences";
 import { MicrophonePicker } from "../ui/MicrophonePicker";
 import { VoicePicker } from "../ui/VoicePicker";
 import { Appearance } from "./Appearance";
@@ -12,20 +12,16 @@ const sections = [
   ["appearance", "Appearance"],
   ["microphone", "Microphone"],
   ["practice", pages.practice],
+  ["dictation", "Dictation"],
   ["privacy", "Privacy"],
   ["openai", "OpenAI"],
   ["updates", "Updates"],
 ] as const;
 
-type Props = {
-  settings: Preferences;
-  update: (patch: Partial<Preferences>) => void;
-  setup: () => void;
-  testMic: () => void;
-};
+type Props = DictationOptions & { setup: () => void; testMic: () => void; dictate: () => void };
 type SwitchName =
   "captions" | "adaptive" | "narration" | "friendly" | "challenge" | "history" | "largeText";
-export function Settings({ settings, update, setup, testMic }: Props) {
+export function Settings({ settings, update, setup, testMic, dictate, shortcut }: Props) {
   function toggle(name: SwitchName, label: string, detail?: string) {
     return (
       <label className="setting">
@@ -129,6 +125,17 @@ export function Settings({ settings, update, setup, testMic }: Props) {
             <option value="1.2">Faster</option>
           </select>
         </label>
+      </section>
+      <section>
+        <div className="bar">
+          <h2 id="dictation" tabIndex={-1}>
+            Dictation
+          </h2>
+          <button type="button" className="secondary" onClick={dictate}>
+            Try dictation
+          </button>
+        </div>
+        <DictationSettings settings={settings} update={update} shortcut={shortcut} />
       </section>
       <section>
         <h2 id="privacy" tabIndex={-1}>

@@ -78,6 +78,22 @@ fn cancelling_a_gesture_refuses_capture_before_permission_or_device_setup() {
 }
 
 #[test]
+fn cancelled_dictation_releases_pending_capture_without_clearing_a_new_take() {
+    let mut studio = Studio::default();
+    studio.begin().unwrap();
+    let waiting = studio.prepare_capture().unwrap();
+    waiting.cancel();
+    studio.clear_cancelled();
+    assert!(studio.idle());
+    assert!(waiting.check().is_err());
+    studio.begin().unwrap();
+    let next = studio.prepare_capture().unwrap();
+    studio.clear_cancelled();
+    assert!(next.check().is_ok());
+    assert!(studio.capturing());
+}
+
+#[test]
 fn cancellation_does_not_clear_another_take_or_override_a_pending_start() {
     let app = studio_app();
     let state = app.state::<SharedStudio>();

@@ -42,6 +42,12 @@
     "allow-forget-openai-key",
     "allow-check-openai-model",
     "allow-request-coaching",
+    "allow-configure-shortcut",
+    "allow-dictation-access",
+    "allow-prepare-dictation",
+    "allow-dictation-frame",
+    "allow-transcribe-dictation",
+    "allow-dismiss-indicator",
     "allow-request-transcript"
   ]
 }

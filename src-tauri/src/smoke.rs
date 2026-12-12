@@ -79,10 +79,16 @@ pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
                             .map_err(|_| "second webview did not load")?;
                         check_access(&untrusted).map_err(|e| format!("Untrusted webview · {e}"))?;
                         untrusted.destroy().map_err(|e| e.to_string())?;
+                        crate::indicator::verify(&window)
+                            .map_err(|e| format!("Dictation indicator · {e}"))?;
+                        crate::breath::smoke::verify(&window)
+                            .map_err(|e| format!("Quick breath · {e}"))?;
                         let shared = window.state::<studio::SharedStudio>();
                         studio::begin_session(shared.clone())?;
                         studio::lock(&shared)?.insert(clip)?;
                         run(&window, duration, with_model)?;
+                        crate::breath::smoke::start_pacing(&window)
+                            .map_err(|e| format!("Quick breath to pacing · {e}"))?;
                         window.reload().map_err(|e| e.to_string())?;
                         page.recv_timeout(Duration::from_secs(10))
                             .map_err(|_| "main webview failed to reload")?;
@@ -120,6 +126,23 @@ pub(crate) fn evaluate(window: &WebviewWindow, code: &str) -> Result<String, Str
         .recv_timeout(Duration::from_secs(3))
         .map_err(|e| format!("{} evaluation · {e}", window.label()))?;
     Ok(serde_json::from_str(&text).unwrap_or(text))
+}
+
+pub(crate) fn wait_for(view: &WebviewWindow, check: &str, error: &str) -> Result<(), String> {
+    let deadline = Instant::now() + Duration::from_secs(6);
+    let mut last_error = None;
+    while Instant::now() < deadline {
+        match evaluate(view, check) {
+            Ok(value) if value == "true" => return Ok(()),
+            Ok(_) => last_error = None,
+            Err(message) => last_error = Some(message),
+        }
+        thread::sleep(Duration::from_millis(50));
+    }
+    Err(match last_error {
+        Some(message) => format!("{error} Could not read {} ({message}).", view.label()),
+        None => error.to_owned(),
+    })
 }
 
 pub(crate) fn check_access(view: &WebviewWindow) -> Result<(), String> {
@@ -166,6 +189,10 @@ fn run(window: &WebviewWindow, duration: usize, with_model: bool) -> Result<(), 
             "menu" => window
                 .app_handle()
                 .emit_to("main", "menu-command", "settings")
+                .map_err(|e| e.to_string())?,
+            "start dictation" => crate::dictation::trigger(window.app_handle(), "dictate")
+                .map_err(|e| e.to_string())?,
+            "stop dictation" => crate::dictation::trigger(window.app_handle(), "dictation-stop")
                 .map_err(|e| e.to_string())?,
             "close" => window.close().map_err(|e| e.to_string())?,
             "done" => return Ok(()),

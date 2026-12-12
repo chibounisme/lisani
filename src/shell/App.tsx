@@ -4,6 +4,9 @@ import { PanelLeft, SquarePen } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Breath } from "../breath/Breath";
 import { audio, explain } from "../desktop";
+import { Dictation } from "../dictation/Dictation";
+import { useShortcut } from "../dictation/DictationSettings";
+import type { Request } from "../dictation/useDictation";
 import { Drill } from "../drills/Drill";
 import { navigation } from "../i18n/messages";
 import { daily, type Topic } from "../practice/exercises";
@@ -27,7 +30,7 @@ export function App() {
   const [collapsed, collapse] = useState(false);
   const [rehearsal, custom] = useState(false);
   const [help, showHelp] = useState(false);
-  const [session, setSession] = useState<Practice | "setup" | "microphone" | null>(() =>
+  const [session, setSession] = useState<Practice | "setup" | "microphone" | Request | null>(() =>
     firstRun() ? "setup" : null,
   );
   const starting = useRef(false);
@@ -59,6 +62,7 @@ export function App() {
       showWarning("Couldn’t save your preferences. Changes apply until you quit.");
     }
   }
+  const shortcut = useShortcut(settings, update);
   function navigate(to: Page, skill?: Topic) {
     if (session || document.querySelector("dialog[open]")) return;
     setTopic(skill ?? null);
@@ -84,6 +88,24 @@ export function App() {
   }
   useMenu((action) => {
     if (starting.current) return;
+    if (action.startsWith("dictat") || action === "quit") {
+      setSession((current) => {
+        if (current === null && (action === "dictate" || action === "dictate-hold"))
+          return { source: action === "dictate" ? "toggle" : "hold" };
+        if (!current || typeof current !== "object" || !("source" in current)) return current;
+        if (action === "quit") return { ...current, command: "quit" };
+        if (current.command === "quit" || current.command === "cancel") return current;
+        if (action === "dictation-cancel") return { ...current, command: "cancel" };
+        if (
+          action === "dictate" ||
+          action === "dictation-stop" ||
+          (action === "dictation-release" && current.source === "hold")
+        )
+          return { ...current, command: "stop" };
+        return current;
+      });
+      return;
+    }
     if (session) return;
     switch (action) {
       case "free":
@@ -116,6 +138,8 @@ export function App() {
         break;
     }
   });
+  if (session && typeof session === "object" && "source" in session)
+    return <Dictation request={session} settings={settings} onExit={() => setSession(null)} />;
   if (session === "breath")
     return (
       <Breath
@@ -127,6 +151,7 @@ export function App() {
     return (
       <Setup
         micOnly={session === "microphone"}
+        shortcut={shortcut}
         settings={settings}
         update={update}
         warning={warning}
@@ -171,6 +196,8 @@ export function App() {
             {page === "progress" && <Progress browse={() => navigate("practice")} />}
             {page === "settings" && (
               <Settings
+                shortcut={shortcut}
+                dictate={() => setSession({ source: "manual" })}
                 settings={settings}
                 update={update}
                 setup={() => setSession("setup")}
