@@ -2,12 +2,24 @@ use super::INVALID;
 use crate::audio::{Clip, Take};
 use serde::{Deserialize, Serialize};
 
+#[derive(Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub(super) enum MeasurementIssue {
+    Interrupted,
+    Quiet,
+    NoSpeech,
+    Clipping,
+    Unavailable,
+}
+
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Summary {
     pub(super) exercise: String,
     pub(super) follow_up: bool,
     pub(super) duration_ms: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) signal: Option<MeasurementIssue>,
     pub(super) speech_ms: Option<u32>,
     pub(super) gaps: Option<u32>,
     pub(super) wpm: Option<u32>,
@@ -32,6 +44,16 @@ pub struct Save {
 impl Save {
     pub(super) fn validate(&self, clip: Option<&Clip>) -> Result<(), &'static str> {
         let s = &self.summary;
+        if let Some(signal) = &s.signal
+            && (s.duration_ms.is_none()
+                || s.speech_ms.is_some()
+                || s.gaps.is_some()
+                || s.wpm.is_some()
+                || clip
+                    .is_some_and(|c| c.interrupted != (*signal == MeasurementIssue::Interrupted)))
+        {
+            return Err(INVALID);
+        }
         if s.exercise.is_empty()
             || s.exercise.len() > 32
             || !s

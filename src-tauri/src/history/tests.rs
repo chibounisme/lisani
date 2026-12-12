@@ -1,4 +1,4 @@
-use super::records::Summary;
+use super::records::{MeasurementIssue, Summary};
 use super::*;
 use crate::audio::RATE;
 
@@ -8,6 +8,7 @@ fn entry() -> Save {
             exercise: "release".into(),
             follow_up: false,
             duration_ms: Some(1000),
+            signal: None,
             speech_ms: Some(800),
             gaps: Some(1),
             wpm: None,
@@ -23,6 +24,55 @@ fn entry() -> Save {
         reflection: None,
         mark_ms: None,
     }
+}
+
+#[test]
+fn missing_measurements_keep_their_reason_without_audio_or_a_migration() {
+    let directory = tempfile::tempdir().unwrap();
+    let mut store = History::open(directory.path()).unwrap();
+    let old = r#"{"exercise":"release","followUp":false,"durationMs":1000}"#;
+    store
+        .0
+        .execute(
+            "INSERT INTO sessions(summary,interrupted) VALUES(?1,0)",
+            [old],
+        )
+        .unwrap();
+    let mut clipped = entry();
+    clipped.summary.signal = Some(MeasurementIssue::Clipping);
+    clipped.summary.speech_ms = None;
+    clipped.summary.gaps = None;
+    store
+        .save(clipped, None, &studio::Session::default())
+        .unwrap();
+    drop(store);
+
+    let rows = History::open(directory.path()).unwrap().list().unwrap();
+    let recent = rows[0].summary.as_ref().unwrap();
+    assert!(recent.signal == Some(MeasurementIssue::Clipping));
+    assert!(!rows[0].has_audio && !rows[0].has_text);
+    let previous = rows[1].summary.as_ref().unwrap();
+    assert!(previous.signal.is_none());
+    assert_eq!(previous.duration_ms, Some(1000));
+}
+
+#[test]
+fn a_reason_cannot_contain_arbitrary_text_or_conflict_with_the_recording() {
+    let invalid = r#"{"exercise":"release","followUp":false,"signal":"unknown"}"#;
+    assert!(serde_json::from_str::<Summary>(invalid).is_err());
+    let mut request = entry();
+    request.summary.signal = Some(MeasurementIssue::Interrupted);
+    assert_eq!(request.validate(None), Err(INVALID));
+    request.summary.speech_ms = None;
+    request.summary.gaps = None;
+    request.summary.duration_ms = None;
+    assert_eq!(request.validate(None), Err(INVALID));
+    request.summary.duration_ms = Some(1000);
+    request.audio_id = Some(3);
+    let mut clip = Clip::from_input(vec![0.12; RATE], RATE, false).unwrap();
+    assert_eq!(request.validate(Some(&clip)), Err(INVALID));
+    clip.interrupted = true;
+    assert!(request.validate(Some(&clip)).is_ok());
 }
 
 #[test]
