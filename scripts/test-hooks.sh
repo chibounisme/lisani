@@ -9,7 +9,7 @@ root=$PWD
   export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
   git init -q
   cp -R "$root/.githooks" .
-  touch .git/hooks/post-merge
+  printf '#!/bin/sh\nexit 0\n' > .git/hooks/post-merge
   chmod +x .git/hooks/post-merge
   if sh "$root/scripts/install-hooks.sh" 2>output; then exit 1; fi
   grep -q 'post-merge' output
@@ -25,7 +25,8 @@ root=$PWD
 )
 
 export GIT_INDEX_FILE="$tmp/index"
-export GIT_ALTERNATE_OBJECT_DIRECTORIES="$(git rev-parse --absolute-git-dir)/objects"
+GIT_ALTERNATE_OBJECT_DIRECTORIES="$(git rev-parse --absolute-git-dir)/objects"
+export GIT_ALTERNATE_OBJECT_DIRECTORIES
 export GIT_OBJECT_DIRECTORY="$tmp/objects"
 mkdir "$GIT_OBJECT_DIRECTORY"
 git read-tree HEAD

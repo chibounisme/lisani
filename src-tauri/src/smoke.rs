@@ -1,7 +1,10 @@
 #[cfg(not(debug_assertions))]
 compile_error!("Desktop smoke tests are restricted to debug builds.");
 
-use crate::{model, studio, wav};
+use crate::{
+    audio::{Clip, RATE},
+    model, studio, wav,
+};
 use std::{fs, sync::mpsc, thread, time::Duration};
 use tauri::{
     Builder, Context, Emitter, Manager, WebviewWindow, Wry, utils::config::AppDirectoriesOverride,
@@ -28,12 +31,17 @@ pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
                 .build(),
         )
         .setup(move |app| {
+            let fixture = std::env::var_os("LISANI_TEST_WAV");
+            let with_model = fixture.is_some();
             let destination = model::path(app.handle())?;
             assert!(destination.starts_with(dir.path()));
-            fs::create_dir_all(destination.parent().unwrap())?;
-            fs::copy(model::fixture_path(), destination)?;
-            let wav = fs::read(std::env::var_os("LISANI_TEST_WAV").ok_or("missing test WAV")?)?;
-            let clip = wav::from_wav(&wav)?;
+            let clip = if let Some(file) = fixture {
+                fs::create_dir_all(destination.parent().unwrap())?;
+                fs::copy(model::fixture_path(), destination)?;
+                wav::from_wav(&fs::read(file)?)?
+            } else {
+                Clip::from_input(vec![0.; RATE], RATE, false)?
+            };
             let duration = clip.duration_ms();
             let window = app
                 .get_webview_window("main")
@@ -65,7 +73,7 @@ pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
                         let shared = window.state::<studio::SharedStudio>();
                         studio::begin_session(shared.clone())?;
                         studio::lock(&shared)?.insert(clip)?;
-                        run(&window, duration)?;
+                        run(&window, duration, with_model)?;
                         studio::begin_session(shared.clone())?;
                         window.reload().map_err(|e| e.to_string())?;
                         page.recv_timeout(Duration::from_secs(10))
@@ -125,7 +133,7 @@ fn check_access(view: &WebviewWindow) -> Result<(), String> {
     Err("no response from secondary webview".to_string())
 }
 
-fn run(window: &WebviewWindow, duration: usize) -> Result<(), String> {
+fn run(window: &WebviewWindow, duration: usize, with_model: bool) -> Result<(), String> {
     let mut stage = String::new();
     for _ in 0..420 {
         thread::sleep(Duration::from_millis(100));
@@ -141,7 +149,7 @@ fn run(window: &WebviewWindow, duration: usize) -> Result<(), String> {
             "ready" => {
                 window
                     .eval(format!(
-                        "window.sampleDuration = {duration};\n{}",
+                        "window.sampleDuration = {duration}; window.testModel = {with_model};\n{}",
                         include_str!("../../tests/native-smoke.mjs")
                     ))
                     .map_err(|e| e.to_string())?;

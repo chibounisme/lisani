@@ -21,7 +21,7 @@ if (process.argv.includes("--sync")) {
       "--manifest-path",
       manifest,
       "--filter-platform",
-      "aarch64-apple-darwin",
+      execFileSync("rustc", ["-vV"], { encoding: "utf8" }).match(/^host: (\S+)/m)[1],
     ],
     { stdio: ["ignore", "ignore", "inherit"] },
   );

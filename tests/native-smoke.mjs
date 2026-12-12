@@ -21,7 +21,10 @@
   window.lisaniCheck = "local commands";
   check((await invoke("history")).length === 0, "test history must be empty");
   check((await invoke("update_info")).enabled === false, "expected local build");
-  check((await invoke("model_status")) === "installed", "model not installed");
+  check(
+    (await invoke("model_status")) === (window.testModel ? "installed" : "missing"),
+    "unexpected model status",
+  );
   const rejected = await invoke("plugin:event|emit", { event: "test", payload: null }).then(
     () => false,
     () => true,
@@ -29,9 +32,18 @@
   check(rejected, "unexpected event permission");
   window.lisaniCheck = "delivery and transcription";
   const delivery = await invoke("delivery", { id: 1 });
-  check(delivery.signal === "usable", "unexpected signal");
-  const words = (await invoke("transcribe", { id: 1 })).map((s) => s.text).join(" ");
-  check(/Thursday/i.test(words), "incorrect synthetic transcript");
+  check(delivery.signal === (window.testModel ? "usable" : "noSpeech"), "unexpected signal");
+  let words = "Wait until Thursday.";
+  if (window.testModel) {
+    words = (await invoke("transcribe", { id: 1 })).map((s) => s.text).join(" ");
+    check(/Thursday/i.test(words), "incorrect synthetic transcript");
+  } else {
+    const refused = await invoke("transcribe", { id: 1 }).then(
+      () => false,
+      () => true,
+    );
+    check(refused, "transcribed without a model");
+  }
   const request = {
     audioId: 1,
     transcript: words,
@@ -61,13 +73,14 @@
   await invoke("remove_model");
   check((await invoke("model_status")) === "missing", "removal failed");
   await invoke("clear_session", { quit: false });
-  await waitFor(
-    () =>
-      window.speechSynthesis
-        ?.getVoices()
-        .some((voice) => voice.localService && /^en[-_]/i.test(voice.lang)),
-    "no local English voice in WebKit",
-  );
+  if (window.testModel && "__LISANI_MAC__" in window)
+    await waitFor(
+      () =>
+        window.speechSynthesis
+          ?.getVoices()
+          .some((voice) => voice.localService && /^en[-_]/i.test(voice.lang)),
+      "no local English voice in WebKit",
+    );
   window.lisaniCheck = "menu";
   await waitFor(() => button("Download English"), "settings did not open");
   window.lisaniCheck = "typing an answer";

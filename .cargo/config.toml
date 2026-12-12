@@ -1,0 +1,4 @@
+[env]
+# A packaged recognizer must run on a different CPU than the build host.
+GGML_NATIVE = "OFF"
+CMAKE_POLICY_VERSION_MINIMUM = "3.5"

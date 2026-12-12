@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+export PATH="$PWD/.local/bin:$PATH"
 
 if [[ $(uname -sm) != "Darwin arm64" ]]; then
   echo "Build Lisani on an Apple silicon Mac." >&2

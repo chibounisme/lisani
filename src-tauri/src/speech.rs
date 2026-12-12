@@ -127,7 +127,7 @@ mod tests {
     use std::time::Instant;
 
     #[test]
-    #[ignore = "uses the locally generated macOS voice fixture and downloaded test model"]
+    #[ignore = "uses the local synthetic voice fixture and downloaded test model"]
     fn local_audio_keeps_the_date_and_reason() {
         let file = std::env::var_os("LISANI_TEST_WAV").expect("run npm run test:speech");
         let input = hound::WavReader::open(file)
