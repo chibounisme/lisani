@@ -19,6 +19,17 @@ Choose **Start practice**. Use Ctrl Enter to record and the same keys to finish.
 
 On a machine without a graphical session, use `xvfb-run -a dbus-run-session -- npm run ci` from a clean checkout. This exercises WebKitGTK on a virtual display. Test a physical microphone, headset changes, screen reading and the desktop launcher in a normal login session. The optional speech fixture uses eSpeak NG and SoX.
 
+## Check capture without a microphone
+
+Use a disposable Ubuntu VM. Installing PulseAudio can replace a desktop’s sound service. With the build dependencies in place, run these commands from the repository root.
+
+```sh
+sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils libasound2-plugins
+npm run test:audio
+```
+
+The [test](../../scripts/test-audio.sh) starts a private sound server with one [virtual output](https://wiki.freedesktop.org/Software/PulseAudio/Documentation/User/Modules/#module-null-sink). It refuses to record unless the only source is `lisani.monitor`. Expect two passing tests. The first records synthetic speech and checks the result. The second switches players during a replay. The server exits with the test.
+
 ## Test a package
 
 Follow the [local release steps](../releases.md#prepare-a-candidate). In `releases/`, run `sha256sum -c *.deb.sha256` and inspect the package with `dpkg-deb --info`. In a disposable Ubuntu account, install the exact file with `sudo apt install ./<filename>.deb`. Launch **Lisani** from the application menu. Check the icon, audio and an upgrade over a saved practice.

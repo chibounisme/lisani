@@ -85,3 +85,51 @@ fn silent_playback_belongs_to_the_active_player() {
     block_on(stop_playback(state.clone(), Some("active".into()))).unwrap();
     assert_eq!(position(state, "active".into()).unwrap(), None);
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+#[ignore = "requires the isolated device in scripts/test-audio.sh"]
+fn virtual_microphone_preserves_speech_and_releases_the_input() {
+    use crate::delivery::{Signal, measure};
+    use cpal::traits::{DeviceTrait, HostTrait};
+    use tauri::{
+        Manager,
+        async_runtime::block_on,
+        test::{mock_builder, mock_context, noop_assets},
+    };
+
+    let fixture = std::env::var("LISANI_TEST_SPEECH").unwrap();
+    assert_eq!(std::env::var("PULSE_SOURCE").unwrap(), "lisani.monitor");
+    let device = cpal::default_host()
+        .input_devices()
+        .unwrap()
+        .filter_map(|device| device.id().ok())
+        .find(|id| id.id() == "lisani_monitor")
+        .expect("private monitor");
+    let app = mock_builder()
+        .manage(SharedStudio::default())
+        .build(mock_context(noop_assets()))
+        .unwrap();
+    let state = app.state::<SharedStudio>();
+    begin_session(state.clone()).unwrap();
+    block_on(input::start_recording(
+        state.clone(),
+        Some(device.to_string()),
+    ))
+    .unwrap();
+    assert!(
+        std::process::Command::new("paplay")
+            .arg("--device=lisani")
+            .arg(fixture)
+            .status()
+            .unwrap()
+            .success()
+    );
+    std::thread::sleep(std::time::Duration::from_millis(250));
+    let take = block_on(input::finish_recording(state.clone())).unwrap();
+    assert!(input::meter(state.clone()).is_err());
+    assert!(!take.interrupted);
+    assert!(take.duration_ms > 1000);
+    let clip = lock(&state).unwrap().clip(take.id).unwrap();
+    assert_eq!(measure(&clip).unwrap().signal, Signal::Usable);
+}

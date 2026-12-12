@@ -42,7 +42,9 @@ jobs:
           package-manager-cache: false
       - name: Install Ubuntu development libraries
         if: runner.os == 'Linux'
-        run: sh scripts/setup-ubuntu.sh
+        run: |
+          sh scripts/setup-ubuntu.sh
+          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils libasound2-plugins
       - name: Select MSVC, Git Bash and LLVM
         if: runner.os == 'Windows'
         run: |
@@ -71,6 +73,7 @@ jobs:
         run: |
           if [[ "$RUNNER_OS" == Linux ]]; then
             xvfb-run -a dbus-run-session -- npm run ci
+            npm run test:audio
           else
             npm run ci
           fi
