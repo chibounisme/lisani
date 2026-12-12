@@ -2,7 +2,7 @@ use crate::{audio::Clip, studio, wav};
 use std::{path::Path, sync::atomic::Ordering, time::Duration};
 use tauri::Manager;
 
-const INACTIVE: &str = "Start the transcription helper on this Mac, then try again.";
+const INACTIVE: &str = "Start the transcription helper on this device, then try again.";
 const FAILED: &str =
     "Couldn’t get a transcript. The request may have reached OpenAI. Check usage before retrying.";
 const LARGE: &str = "Choose a shorter recording. The WAV must be at most 25 MB.";
@@ -22,7 +22,7 @@ fn prepare(clip: &Clip, duration_ms: usize, confirmed: bool) -> Result<Vec<u8>, 
 }
 
 #[cfg(unix)]
-async fn send(socket: &Path, audio: Vec<u8>, clip: &Clip) -> Result<String, &'static str> {
+fn endpoint(socket: &Path) -> Result<reqwest::ClientBuilder, &'static str> {
     use std::os::unix::fs::{FileTypeExt, MetadataExt};
     let parent = socket
         .parent()
@@ -37,19 +37,34 @@ async fn send(socket: &Path, audio: Vec<u8>, clip: &Clip) -> Result<String, &'st
     {
         return Err(INACTIVE);
     }
-    let client = reqwest::Client::builder()
-        .unix_socket(socket.to_owned())
+    Ok(reqwest::Client::builder().unix_socket(socket.to_owned()))
+}
+
+#[cfg(windows)]
+mod pipe;
+
+async fn send(socket: &Path, audio: Vec<u8>, clip: &Clip) -> Result<String, &'static str> {
+    #[cfg(unix)]
+    let client = endpoint(socket)?;
+    #[cfg(windows)]
+    let (client, session) = pipe::endpoint(socket)?;
+
+    let client = client
         .no_proxy()
         .redirect(reqwest::redirect::Policy::none())
         .retry(reqwest::retry::never())
         .timeout(Duration::from_secs(130))
         .build()
         .map_err(|_| INACTIVE)?;
+    #[cfg(windows)]
+    pipe::verify(&client, &session).await?;
     if clip.cancelled.load(Ordering::Acquire) {
         return Err("This recording was discarded before sending.");
     }
-    let mut response = client
-        .post("http://localhost/transcribe")
+    let post = client.post("http://localhost/transcribe");
+    #[cfg(windows)]
+    let post = post.header("X-Lisani-Session", session);
+    let mut response = post
         .header("Content-Type", "audio/wav")
         .header("X-Lisani-Consent", "send")
         .body(audio)

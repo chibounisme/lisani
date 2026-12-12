@@ -2087,6 +2087,7 @@ version = "0.1.0"
 dependencies = [
  "block2",
  "cpal",
+ "getrandom 0.4.4",
  "hex",
  "hound",
  "objc2",

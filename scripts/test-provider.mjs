@@ -1,14 +1,21 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import { once } from "node:events";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { request } from "node:http";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { promisify } from "node:util";
 import { start } from "./provider.mjs";
+import { authorizePipe, localPath } from "./provider-endpoint.mjs";
 
-function send(socketPath, wav, approved = true) {
+const windows = process.platform === "win32";
+
+function send(file, wav, approved = true) {
+  const token = windows ? readFileSync(file, "utf8") : "";
+  const socketPath = windows ? `\\\\.\\pipe\\lisani-${token.slice(0, 32)}` : file;
   return new Promise((resolve, reject) => {
     const req = request(
       {
@@ -19,6 +26,7 @@ function send(socketPath, wav, approved = true) {
           "content-type": "audio/wav",
           "content-length": wav.length,
           "x-lisani-consent": approved ? "send" : "no",
+          "x-lisani-session": token.slice(32),
         },
       },
       (res) => {
@@ -32,7 +40,7 @@ function send(socketPath, wav, approved = true) {
   });
 }
 test("only explicit requests send one clip, without any user context or a retry", async (t) => {
-  const dir = mkdtempSync("/private/tmp/lisani-provider-");
+  const dir = mkdtempSync(join(windows ? tmpdir() : "/tmp", "lisani-provider-"));
   const wav = Buffer.alloc(32044);
   wav.write("RIFF");
   wav.writeUInt32LE(wav.length - 8, 4);
@@ -60,8 +68,8 @@ test("only explicit requests send one clip, without any user context or a retry"
       ? Response.json({ text: "Keep the date." })
       : new Response("untrusted response", { status: 500 });
   });
-  t.after(() => {
-    server.close();
+  t.after(async () => {
+    await new Promise((resolve) => server.close(resolve));
     rmSync(dir, { recursive: true, force: true });
   });
   await once(server, "listening");
@@ -88,4 +96,42 @@ test("only explicit requests send one clip, without any user context or a retry"
     },
   );
   assert.equal(calls, 3);
+});
+
+test("the helper chooses the same private data directory as the app", () => {
+  const home = tmpdir();
+  const file = "app.lisani.desktop/Provider/transcribe.sock";
+  assert.equal(localPath("darwin", {}, home), join(home, "Library/Application Support", file));
+  assert.equal(localPath("linux", { XDG_DATA_HOME: home }), join(home, file));
+  assert.equal(localPath("linux", { XDG_DATA_HOME: "." }, home), join(home, ".local/share", file));
+  assert.equal(localPath("win32", { LOCALAPPDATA: home }), join(home, file));
+  assert.throws(() => localPath("win32", {}));
+});
+
+test("a pipe name alone cannot authorize a recording", () => {
+  const secret = "a".repeat(64);
+  const challenge = "b".repeat(64);
+  const req = { method: "POST", headers: {} };
+  let response;
+  const res = {
+    writeHead(status, headers) {
+      response = { status, headers };
+      return { end() {} };
+    },
+  };
+  assert.equal(authorizePipe(req, res, secret), false);
+  assert.equal(response.status, 403);
+  req.headers["x-lisani-session"] = "c".repeat(64);
+  assert.equal(authorizePipe(req, res, secret), false);
+  req.headers["x-lisani-session"] = secret;
+  assert.equal(authorizePipe(req, res, secret), true);
+  const probe = { method: "HEAD", url: "/session", headers: { "x-lisani-challenge": challenge } };
+  assert.equal(authorizePipe(probe, res, secret), false);
+  assert.equal(response.status, 204);
+  assert.equal(
+    response.headers["X-Lisani-Proof"],
+    createHash("sha256")
+      .update(challenge + secret)
+      .digest("hex"),
+  );
 });

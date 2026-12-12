@@ -1,7 +1,5 @@
-import { lstatSync, mkdirSync } from "node:fs";
 import { createServer } from "node:http";
-import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { authorizePipe, listen, localPath } from "./provider-endpoint.mjs";
 
 function validWav(wav) {
   return (
@@ -23,14 +21,9 @@ function validWav(wav) {
 }
 
 export function start(socket, key, send = fetch) {
-  const dir = dirname(socket);
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const folder = lstatSync(dir);
-  if (!folder.isDirectory() || folder.uid !== process.getuid() || folder.mode & 0o077) {
-    throw new Error("The provider needs a private directory owned by your account.");
-  }
   let busy = false;
-  return createServer({ requestTimeout: 30_000 }, async (req, res) => {
+  const server = createServer({ requestTimeout: 30_000 }, async (req, res) => {
+    if (process.platform === "win32" && !authorizePipe(req, res, server.pipeSecret)) return;
     const end = (status, text = "") =>
       res
         .writeHead(status, {
@@ -79,25 +72,22 @@ export function start(socket, key, send = fetch) {
     } finally {
       busy = false;
     }
-  }).listen(socket);
+  });
+  return listen(server, socket);
 }
 
 if (import.meta.main) {
   const key = process.env.OPENAI_API_KEY?.trim();
   if (!key) throw new Error("Supply your own OpenAI API key to run the transcription helper.");
   delete process.env.OPENAI_API_KEY;
-  process.umask(0o077);
-  const socket = join(
-    homedir(),
-    "Library/Application Support/app.lisani.desktop/Provider/transcribe.sock",
-  );
-  const server = start(socket, key);
+  if (process.platform !== "win32") process.umask(0o077);
+  const server = start(localPath(), key);
   server.on("error", () => {
     console.error("Couldn’t open the local socket. Check whether the helper is already running.");
     process.exitCode = 1;
   });
   server.on("listening", () =>
-    console.log("Ready for approved transcriptions on this Mac. Press Control-C to stop."),
+    console.log("Ready for approved transcriptions on this device. Press Control-C to stop."),
   );
   for (const signal of ["SIGTERM", "SIGINT"]) process.once(signal, () => server.close());
 }
