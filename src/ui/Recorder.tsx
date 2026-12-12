@@ -39,9 +39,11 @@ function Level({ onInterrupted }: { onInterrupted: () => void }) {
 export function Recorder({
   device,
   onTake,
+  onActive,
 }: {
   device: string | null;
   onTake: (take: Take) => void;
+  onActive: (isActive: boolean) => void;
 }) {
   const [phase, setPhase] = useState<Phase>("ready");
   const [error, setError] = useState("");
@@ -55,13 +57,18 @@ export function Recorder({
     try {
       if (active) {
         setPhase("stopping");
-        onTake(await audio.finish());
+        const take = await audio.finish();
+        onActive(false);
+        onTake(take);
       } else {
+        onActive(true);
+        window.speechSynthesis?.cancel();
         setPhase("opening");
         await audio.start(device);
         setPhase("recording");
       }
     } catch (error) {
+      onActive(false);
       setError(explain(error));
       setPhase("ready");
     } finally {

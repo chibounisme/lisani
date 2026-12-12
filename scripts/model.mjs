@@ -1,11 +1,13 @@
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
-import { mkdir, rename, rm } from "node:fs/promises";
+import { mkdir, readFile, rename, rm } from "node:fs/promises";
 import { pipeline } from "node:stream/promises";
 
 const revision = "5359861c739e955e79d9a303bcbc70fb988958b1";
 const name = "ggml-base.en.bin";
-const expected = "a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002";
+const expected = (
+  await readFile(new URL("../src-tauri/resources/whisper.sha256", import.meta.url), "utf8")
+).trim();
 const directory = new URL("../src-tauri/resources/", import.meta.url);
 const model = new URL(name, directory);
 
@@ -25,7 +27,7 @@ if (!(await verified(model))) {
     throw new Error("Missing or damaged speech model. Run npm run model to restore it.");
   }
   await mkdir(directory, { recursive: true });
-  const partial = new URL(name + "." + process.pid + ".partial", directory);
+  const partial = new URL(`${name}.${process.pid}.partial`, directory);
   try {
     const response = await fetch(
       `https://huggingface.co/ggerganov/whisper.cpp/resolve/${revision}/${name}`,

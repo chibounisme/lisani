@@ -8,6 +8,7 @@
   },
   "packageManager": "npm@11.21.3",
   "scripts": {
+    "test:speech": "bash scripts/test-speech.sh",
     "model": "node scripts/model.mjs --download",
     "model:check": "node scripts/model.mjs",
     "dev": "vite",

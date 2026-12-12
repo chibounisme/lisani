@@ -1,17 +1,42 @@
-import { Pause, Play } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
-import { audio, duration, explain, type Take } from "../desktop";
+import { Bookmark, Pause, Play } from "lucide-react";
+import { type Ref, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
+import { audio, duration, explain, type Span, type Take } from "../desktop";
 
-export type Range = { startMs: number; endMs: number };
+export type Playback = { listen: (span: Span) => void };
 
-export function Player({ take, range }: { take: Take; range?: Range }) {
+export function Player({
+  take,
+  ref,
+  mark,
+}: {
+  take: Take;
+  ref?: Ref<Playback>;
+  mark?: (at: number) => void;
+}) {
   const [playing, setPlaying] = useState(false);
-  const [offset, setOffset] = useState(range?.startMs ?? 0);
+  const [offset, setOffset] = useState(0);
   const [error, setError] = useState("");
   const waveId = useId();
   const busy = useRef(false);
-  const end = range?.endMs ?? take.durationMs;
-  const start = range?.startMs ?? 0;
+  const end = take.durationMs;
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      async listen(span) {
+        try {
+          const start = Math.max(0, span.startMs - 800);
+          await audio.play(take.id, start, Math.min(end, span.endMs + 800));
+          setPlaying(true);
+          setOffset(start);
+          setError("");
+        } catch (error) {
+          setError(explain(error));
+        }
+      },
+    }),
+    [take.id, end],
+  );
 
   useEffect(
     () => () => {
@@ -30,7 +55,7 @@ export function Player({ take, range }: { take: Take; range?: Range }) {
         if (!active) return;
         if (position === null) {
           setPlaying(false);
-          setOffset(start);
+          setOffset(0);
           return;
         }
         setOffset(Math.min(position, end));
@@ -47,7 +72,7 @@ export function Player({ take, range }: { take: Take; range?: Range }) {
       active = false;
       clearTimeout(timer);
     };
-  }, [playing, start, end]);
+  }, [playing, end]);
 
   async function toggle() {
     if (busy.current) return;
@@ -57,7 +82,8 @@ export function Player({ take, range }: { take: Take; range?: Range }) {
       if (playing) {
         await audio.stop();
       } else {
-        await audio.play(take.id, offset >= end ? start : offset, end);
+        window.speechSynthesis?.cancel();
+        await audio.play(take.id, offset >= end ? 0 : offset, end);
       }
       setPlaying(!playing);
     } catch (error) {
@@ -109,10 +135,10 @@ export function Player({ take, range }: { take: Take; range?: Range }) {
         <input
           aria-label="Playback position"
           type="range"
-          min={start}
+          min={0}
           max={end}
           value={offset}
-          step={1}
+          step={100}
           aria-valuetext={duration(offset)}
           onChange={(e) => seek(e.currentTarget.valueAsNumber)}
         />
@@ -120,6 +146,17 @@ export function Player({ take, range }: { take: Take; range?: Range }) {
       <span className="time">
         {duration(offset)} / {duration(end)}
       </span>
+      {mark && (
+        <button
+          type="button"
+          className="icon"
+          onClick={() => mark(offset)}
+          title="Mark this moment"
+          aria-label="Mark this moment"
+        >
+          <Bookmark />
+        </button>
+      )}
       {error && <p role="alert">{error}</p>}
     </div>
   );

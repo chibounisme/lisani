@@ -17,6 +17,8 @@
     "allow-position",
     "allow-stop-playback",
     "allow-discard-clip",
-    "allow-clear-session"
+    "allow-clear-session",
+    "allow-delivery",
+    "allow-transcribe"
   ]
 }

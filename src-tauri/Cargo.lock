@@ -2013,6 +2013,7 @@ version = "0.1.0"
 dependencies = [
  "block2",
  "cpal",
+ "hex",
  "hound",
  "objc2",
  "objc2-av-foundation",

@@ -40,8 +40,24 @@ export async function openDesktop(page: Page) {
               return;
             case "microphones":
               return [];
+            case "delivery":
+              return {
+                signal: "usable",
+                speechMs: 13200,
+                gaps: [{ startMs: 3200, endMs: 4200 }],
+                pitchHz: [100, 180],
+                ending: { startMs: 14500, endMs: 15500, differenceDb: -4 },
+              };
+            case "transcribe":
+              return [
+                {
+                  startMs: 0,
+                  endMs: 16000,
+                  text: "I would wait due to the fact that the checkout is broken.",
+                },
+              ];
             default:
-              throw new Error("No bridge contract for " + command);
+              throw new Error(`No bridge contract for ${command}`);
           }
         },
       },

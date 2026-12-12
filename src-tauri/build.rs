@@ -9,6 +9,8 @@ fn main() {
         "stop_playback",
         "discard_clip",
         "clear_session",
+        "delivery",
+        "transcribe",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
         .expect("Invalid desktop manifest");

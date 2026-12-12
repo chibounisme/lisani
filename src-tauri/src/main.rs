@@ -1,5 +1,7 @@
 mod audio;
 mod capture;
+mod delivery;
+mod speech;
 mod studio;
 
 use tauri::Manager;
@@ -7,6 +9,7 @@ use tauri::Manager;
 fn main() {
     tauri::Builder::default()
         .manage(studio::SharedStudio::default())
+        .manage(speech::Recognizer::default())
         .invoke_handler(tauri::generate_handler![
             studio::microphones,
             studio::start_recording,
@@ -17,6 +20,8 @@ fn main() {
             studio::stop_playback,
             studio::discard_clip,
             studio::clear_session,
+            delivery::delivery,
+            speech::transcribe,
         ])
         .on_window_event(|window, event| {
             if matches!(event, tauri::WindowEvent::Destroyed)
