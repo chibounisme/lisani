@@ -53,8 +53,9 @@ export function Recorder({
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
+      const modifier = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
       if (
-        !(mac ? event.metaKey : event.ctrlKey) ||
+        !modifier ||
         event.shiftKey ||
         event.altKey ||
         event.key !== "Enter" ||

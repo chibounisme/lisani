@@ -10,6 +10,9 @@ for (const name of ["macOS", "Windows and Linux"]) {
     const record = page.getByRole("button", { name: "Start speaking" });
     await expect(record).toHaveAttribute("title", mac ? "⌘ Return" : "Ctrl Enter");
     await page.keyboard.press(mac ? "Control+Enter" : "Meta+Enter");
+    await page.keyboard.press("Control+Meta+Enter");
+    await page.keyboard.press(mac ? "Meta+Shift+Enter" : "Control+Shift+Enter");
+    expect(await page.evaluate(() => sessionStorage.getItem("micStarts"))).toBeNull();
     await expect(record).toBeVisible();
     await page.keyboard.press(mac ? "Meta+Enter" : "Control+Enter");
     await expect(page.getByRole("button", { name: "Done speaking" })).toBeVisible();
