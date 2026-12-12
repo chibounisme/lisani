@@ -29,7 +29,7 @@ export function ReadAloud({
       [];
     const voice = voices.find((v) => v.name === "Samantha") ?? voices[0];
     if (!voice) {
-      setMessage("No offline English voice found. Check the voices in System Settings.");
+      setMessage("No offline English voice found. Check the voices installed on this device.");
       return;
     }
     stopSpeaking();

@@ -79,14 +79,16 @@ fn main() {
             }
         });
     #[cfg(target_os = "macos")]
-    let builder = builder.on_web_content_process_terminate(|view| {
-        if view.label() == "main" {
-            reset_practice(view.app_handle());
-            if view.reload().is_err() {
-                view.app_handle().exit(1);
+    let builder = builder
+        .append_invoke_initialization_script(";window.__LISANI_MAC__ = true;")
+        .on_web_content_process_terminate(|view| {
+            if view.label() == "main" {
+                reset_practice(view.app_handle());
+                if view.reload().is_err() {
+                    view.app_handle().exit(1);
+                }
             }
-        }
-    });
+        });
     let context = tauri::generate_context!();
     #[cfg(feature = "smoke")]
     let (builder, context) = smoke::prepare(builder, context);

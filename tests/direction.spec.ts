@@ -48,7 +48,7 @@ test("mirroring keeps Mac controls clear and elapsed time aligned with the wavef
   page,
 }) => {
   await page.setViewportSize({ width: 760, height: 580 });
-  await openDesktop(page);
+  await openDesktop(page, { mac: true });
   await page.locator("html").evaluate((root) => root.setAttribute("dir", "rtl"));
   await press(page, "Settings");
   const text = page.getByRole("switch", { name: "Larger text" });

@@ -5,6 +5,7 @@ export function press(page: Page, name: string) {
 }
 
 type Options = {
+  mac?: boolean;
   model?: "installed" | "missing" | "damaged";
   denied?: boolean;
   delayDiscard?: boolean;
@@ -16,7 +17,9 @@ type Options = {
 
 // Simulate only the desktop bridge. This code is never imported by the app.
 export async function openDesktop(page: Page, options: Options = {}) {
+  const settings = { mac: process.platform === "darwin", ...options };
   await page.addInitScript((config) => {
+    if (config.mac) Object.defineProperty(window, "__LISANI_MAC__", { value: true });
     let model = config.model ?? "installed";
     let cancel: (() => void) | undefined;
     const entries = new Map<number, Record<string, unknown>>();
@@ -42,7 +45,10 @@ export async function openDesktop(page: Page, options: Options = {}) {
               sessionStorage.setItem("sends", String(Number(sessionStorage.getItem("sends")) + 1));
               return "We need to run the tests first.";
             case "update_info":
-              return { version: "0.1.0", enabled: !!config.updates && config.updates !== "local" };
+              return {
+                version: "0.1.0",
+                enabled: !!config.updates && config.updates !== "local",
+              };
             case "check_update":
               return config.updates === "available"
                 ? { version: "0.1.1", notes: "Fixes microphone selection." }
@@ -170,6 +176,6 @@ export async function openDesktop(page: Page, options: Options = {}) {
         },
       },
     });
-  }, options);
+  }, settings);
   await page.goto("/");
 }

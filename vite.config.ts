@@ -3,7 +3,7 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react()],
-  build: { target: "safari16" },
+  build: { target: ["safari16", "chrome110"] },
   server: {
     host: "127.0.0.1",
     port: 1420,
