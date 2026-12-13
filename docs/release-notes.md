@@ -1,12 +1,10 @@
-# Lisani 0.2.0
+# Lisani 0.3.0
 
-Start with **Test microphone** in setup. Say a sentence, watch the input level, then stop to hear what came through. **Download English** adds live captions and a final transcript on this device. A model already installed in Settings can be reused.
+On Mac, open **Settings → Dictation**, enable **Insert into the focused text field** and choose **Write text → As I speak**. Start with the shortcut or the menu bar. The bar follows the original window while Lisani updates your draft. If you already used insertion, you keep **When I stop** until you change it.
 
-- **Listen back** opens after the first answer. Check the words, replay a marked passage and try a different opening. You can ask for a follow-up when you’re ready.
-- **Practice** includes calls, presentations, directions, retelling, emphasis, two audiences, phrasing and verse. Try a fresh task in **Test** or ask someone beside you what they heard.
-- Open **Quick Breath** from Today, the menu bar or the tray. Choose **System**, **Light** or **Dark** in Settings. You can also enlarge the text and preview a local English voice.
-- Try English dictation with an optional shortcut. Check and copy the result. On macOS, inserting into supported fields requires a separate switch and Accessibility permission.
+- **Live** updates supported fields. **On stop** waits for the final words. **Preview** lets you check and copy the text, including on Windows and Linux.
+- In a local Codex prompt in Rex, Lisani sends settled phrases without pressing Return. Words already pasted remain there on Cancel. Allow Accessibility and, when prompted, permission to control Rex.
+- **Quick breath** offers one or five minutes with adjustable pacing, optional spoken cues and a pause button.
+- **Analyze with AI** asks for one change to try. Choose a focus, review the words and decide whether to include timing. OpenAI bills your API account. Saving a key in the system key store reconnects it on launch.
 
-Existing summaries and recordings stay on this device. New summaries can say why speech measures were unavailable. Dictation and setup samples stay out of Progress.
-
-The English model is a separate 148 MB download. Optional OpenAI requests use your own key and can incur charges. Check the preview before sending audio or text. Local packages have no public update channel.
+English transcription runs on this device. Keep your existing model or download it from **Dictation**. Saved practices stay in **Progress**. This local build has no public update channel.
