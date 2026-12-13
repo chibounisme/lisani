@@ -131,6 +131,9 @@ async fn submitted_audio_has_exactly_one_start_and_end() {
 #[tokio::test]
 async fn rejects_interrupted_and_unplayable_turns() {
     for content in [
+        json!({"waitingForInput":true,"interrupted":true}),
+        json!({"waitingForInput":true,"interactionStatus":"IN_PROGRESS"}),
+        json!({"waitingForInput":true,"modelTurn":{"parts":[{"inlineData":{"mimeType":"audio/pcm","data":"AAA="}}]}}),
         json!({"interrupted":true,"modelTurn":{"parts":[{"inlineData":{"mimeType":"audio/pcm","data":"AAA="}}]}}),
         json!({"turnComplete":true}),
         json!({"modelTurn":{"parts":[{"inlineData":{"mimeType":"audio/pcm;rate=8000","data":"AAA="}}]}}),
@@ -149,5 +152,72 @@ async fn rejects_interrupted_and_unplayable_turns() {
             });
         assert_eq!(result.err(), Some(INVALID));
         assert_eq!(output.audio_bytes, 0);
+    }
+}
+
+#[tokio::test]
+async fn waits_for_another_manual_turn_on_the_same_connection() {
+    let (mut client, mut peer) = session().await;
+    let recording = vec![0.0; 1_600];
+    for waiting in [true, false] {
+        let mut output = Output::test();
+        let (result, ()) = tokio::join!(
+            client.respond(Input::Audio(&recording), &mut output),
+            async {
+                assert_eq!(
+                    next(&mut peer).await["realtimeInput"]["activityStart"],
+                    json!({})
+                );
+                assert!(next(&mut peer).await["realtimeInput"]["audio"].is_object());
+                assert_eq!(
+                    next(&mut peer).await["realtimeInput"]["activityEnd"],
+                    json!({})
+                );
+                let content = if waiting {
+                    json!({"waitingForInput":true})
+                } else {
+                    json!({
+                        "modelTurn":{"parts":[{"inlineData":{"mimeType":"audio/pcm","data":"AAA="}}]},
+                        "outputTranscription":{"text":"Jeudi."},
+                        "turnComplete":true
+                    })
+                };
+                send(&mut peer, json!({"serverContent":content})).await;
+            }
+        );
+        let reply = result.unwrap();
+        if waiting {
+            assert!(reply.text.is_empty());
+            assert_eq!(reply.cost_usd, None);
+            assert_eq!(output.audio_bytes, 0);
+        } else {
+            assert_eq!(reply.text, "Jeudi.");
+            assert_eq!(output.audio_bytes, 2);
+        }
+    }
+}
+
+#[tokio::test]
+async fn waiting_cannot_replace_an_opening_or_finish_a_partial_reply() {
+    for opening in [true, false] {
+        let (mut client, mut peer) = session().await;
+        let mut output = Output::test();
+        let input = if opening {
+            Input::Opening
+        } else {
+            Input::Text("Jeudi?")
+        };
+        let (result, ()) = tokio::join!(client.respond(input, &mut output), async {
+            next(&mut peer).await;
+            if !opening {
+                send(
+                    &mut peer,
+                    json!({"serverContent":{"outputTranscription":{"text":"Oui"}}}),
+                )
+                .await;
+            }
+            send(&mut peer, json!({"serverContent":{"waitingForInput":true}})).await;
+        });
+        assert_eq!(result.err(), Some(INVALID));
     }
 }

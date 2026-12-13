@@ -144,8 +144,23 @@ impl Gemini {
         for _ in 0..4096 {
             let message = event(&mut self.socket).await?;
             let content = &message["serverContent"];
-            if content["interrupted"] == true || content["waitingForInput"] == true {
+            if content["interrupted"] == true {
                 return Err(INVALID);
+            }
+            if content["waitingForInput"] == true {
+                if matches!(input, Input::Opening)
+                    || output.audio_bytes != previous_bytes
+                    || !text.is_empty()
+                    || content.get("modelTurn").is_some()
+                    || content.get("outputTranscription").is_some()
+                    || content["interactionStatus"] == "IN_PROGRESS"
+                {
+                    return Err(INVALID);
+                }
+                return Ok(Reply {
+                    text,
+                    cost_usd: usage::cost(&message["usageMetadata"]),
+                });
             }
             if let Some(parts) = content["modelTurn"]["parts"].as_array() {
                 for part in parts {

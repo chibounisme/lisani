@@ -143,7 +143,9 @@ export function Conversation({
           )}
           {ready && setup && (
             <>
-              <StepTitle>{phase.line || "Your turn"}</StepTitle>
+              <StepTitle>
+                {phase.waiting ? "Continue when you’re ready" : phase.line || "Your turn"}
+              </StepTitle>
               {phase.error && <p role="alert">{phase.error}</p>}
               {phase.textOnly && (
                 <p role="status">

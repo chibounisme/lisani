@@ -33,6 +33,35 @@ test("a manual turn keeps the mic local, waits for Done and leaves coaching unti
   await expect(page.getByRole("button", { name: /Ship or wait/ })).toBeVisible();
 });
 
+test("Gemini can wait for more words without opening the microphone or restarting", async ({
+  page,
+}) => {
+  await ready(page);
+  await page.getByLabel("Conversation partner", { exact: true }).selectOption("gemini");
+  await press(page, "Use key until I quit");
+  await page.getByRole("checkbox", { name: /18 or older/ }).check();
+  await begin(page);
+  await page.evaluate(() => {
+    sessionStorage.setItem("conversationText", "");
+    sessionStorage.setItem("conversationSilent", "yes");
+  });
+  await press(page, "Type a reply");
+  await page.getByLabel("Your reply").fill("I was thinking…");
+  await press(page, "Send reply");
+  await expect(page.getByRole("heading", { name: "Continue when you’re ready" })).toBeVisible();
+  expect(await stored(page, "micStarts")).toBeNull();
+  expect(await stored(page, "conversationReplies")).toBe("2");
+  await page.evaluate(() => {
+    sessionStorage.removeItem("conversationText");
+    sessionStorage.removeItem("conversationSilent");
+  });
+  await press(page, "Start speaking");
+  await press(page, "Done speaking");
+  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
+  expect(await stored(page, "conversationStarts")).toBe("1");
+  expect(await stored(page, "conversationReplies")).toBe("3");
+});
+
 test("switching from OpenAI starts a fresh local conversation and sends no past answers", async ({
   page,
 }) => {

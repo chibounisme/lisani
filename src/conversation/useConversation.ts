@@ -11,6 +11,7 @@ type Prompt = {
   followUp: boolean;
   auto: boolean;
   textOnly: boolean;
+  waiting: boolean;
   error?: string;
 };
 type Phase =
@@ -106,6 +107,7 @@ export function useConversation(scene: Scene) {
         followUp: turn.kind !== "opening",
         auto: client.readAloud && client.setup.voice === "system",
         textOnly: !heard && client.setup.model === "lfm3-audio-2b",
+        waiting: !heard && !reply.text && client.setup.model === "gemini-4-live",
       });
     } catch (error) {
       if (current.current === client) show({ kind: "failed", error: explain(error) });
