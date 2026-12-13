@@ -21,13 +21,17 @@ function LiveWords({
   useEffect(() => {
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
+    // The recognizer needs half a second of input for its first pass.
+    let interval = 540;
     async function listen() {
+      const next = performance.now() + interval;
+      interval = 420;
       try {
         const result = await audio.preview(recordingId);
         if (!active) return;
         setWords(result);
         notify(result.text);
-        timer = setTimeout(listen, 420);
+        timer = setTimeout(listen, Math.max(100, next - performance.now()));
       } catch (e) {
         if (active) report(explain(e));
       }

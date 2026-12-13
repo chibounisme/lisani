@@ -146,4 +146,4 @@ fn drain(mut frames: Consumer<f32>, meter: &Meter, rate: usize) -> Vec<f32> {
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
-mod timing;
+pub(crate) mod timing;

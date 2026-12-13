@@ -1,7 +1,7 @@
 use super::{Draft, Field};
 use crate::{
     audio::{Clip, RATE},
-    capture::Meter,
+    capture::{Meter, timing},
     model::fixture_path,
     selection::prefix::Prefix,
     speech::{Recognizer, synthetic_voice},
@@ -22,7 +22,7 @@ fn local_audio_keeps_one_corrected_draft_and_never_replays_a_rex_prefix() {
     let mut rex = String::new();
     let mut snapshots = Vec::new();
     let mut last = 0;
-    let mut due = 420;
+    let mut due = timing::FIRST_POLL_MS;
     let mut first_field = None;
     let mut first_rex = None;
     while due < clip.duration_ms() {
@@ -44,8 +44,7 @@ fn local_audio_keeps_one_corrected_draft_and_never_replays_a_rex_prefix() {
             });
             snapshots.push(rex.clone());
         }
-        // LiveWords schedules its next poll after the previous decoder response.
-        due += 420;
+        due += timing::wait_ms(elapsed);
     }
     meter.cancel_preview();
     assert!(meter.caption(&engine, &model).is_err());

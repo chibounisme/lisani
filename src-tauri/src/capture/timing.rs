@@ -14,6 +14,13 @@ use std::{
 const INPUT: usize = 48_000;
 const REPEATS: usize = 20;
 
+// Mirror the non-overlapping request cadence in LiveInput.
+pub(crate) const FIRST_POLL_MS: usize = 540;
+
+pub(crate) fn wait_ms(decode: usize) -> usize {
+    420usize.saturating_sub(decode).max(100)
+}
+
 fn report(label: &str, mut times: Vec<Duration>) {
     times.sort_unstable();
     let n = times.len();
@@ -33,6 +40,7 @@ struct Preview {
     first: Duration,
     decode: Duration,
     correct: Option<Duration>,
+    settled: Option<Duration>,
 }
 
 fn preview(engine: &Recognizer, samples: &[f32]) -> Preview {
@@ -44,8 +52,8 @@ fn preview(engine: &Recognizer, samples: &[f32]) -> Preview {
         scope.spawn(|| drain(reader, &meter, INPUT));
         let captions = scope.spawn(|| {
             let mut first = None;
-            // LiveWords polls on mount, then 850 ms after each response.
-            for _ in 0..4 {
+            thread::sleep(Duration::from_millis(FIRST_POLL_MS as u64));
+            for _ in 0..7 {
                 let now = Instant::now();
                 let caption = meter.caption(engine, &model).unwrap();
                 let elapsed = start.elapsed();
@@ -59,13 +67,24 @@ fn preview(engine: &Recognizer, samples: &[f32]) -> Preview {
                         first: elapsed,
                         decode,
                         correct: None,
+                        settled: None,
                     });
                     if a.eq_ignore_ascii_case("i") && b.eq_ignore_ascii_case("recommend") {
-                        result.correct = Some(elapsed);
+                        result.correct.get_or_insert(elapsed);
+                    }
+                    if caption
+                        .settled()
+                        .is_some_and(|words| words.chars().any(char::is_alphanumeric))
+                    {
+                        result.settled.get_or_insert(elapsed);
+                    }
+                    if result.settled.is_some() && result.correct.is_some() {
                         break;
                     }
                 }
-                thread::sleep(Duration::from_millis(850));
+                thread::sleep(Duration::from_millis(
+                    wait_ms(decode.as_millis() as usize) as u64
+                ));
             }
             first.expect("The initial speech produced no readable preview")
         });
@@ -188,6 +207,10 @@ fn synthetic_speech_timings() {
     report(
         "First correct pair",
         live.iter().filter_map(|p| p.correct).collect(),
+    );
+    report(
+        "First settled words before pane verification",
+        live.iter().filter_map(|p| p.settled).collect(),
     );
     controls(&engine, &voice);
 }

@@ -77,6 +77,26 @@ test("a moving signal and draft words survive a long pause until the speaker sto
   await expect(page.getByText(/checkout is broken/)).toBeVisible();
   await expect(page.getByText(/Thursday/)).toHaveCount(0);
 });
+test("a slow caption delays the next decode without adding another full interval", async ({
+  page,
+}) => {
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await openDesktop(page, { delayed: "live" });
+  await page.clock.pauseAt(now + 10000);
+  for (const name of ["Start practice", "Start speaking"]) await press(page, name);
+  const preview = () => page.evaluate(() => sessionStorage.getItem("preview"));
+  await expect.poll(preview).toBe("1");
+  await page.evaluate(() => sessionStorage.removeItem("preview"));
+  await page.clock.runFor(1300);
+  expect(await preview()).toBeNull();
+  await page.evaluate(() => window.dispatchEvent(new Event("finish-preview")));
+  await expect(page.getByRole("log")).toHaveText("Old draft");
+  await page.clock.runFor(150);
+  expect(await preview()).toBe("1");
+  await press(page, "Cancel recording");
+});
+
 test("a pending caption cannot hold the mic open or leak into another take", async ({ page }) => {
   await openDesktop(page, { delayed: "live" });
   for (const name of ["Start practice", "Start speaking"]) await press(page, name);
