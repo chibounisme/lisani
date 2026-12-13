@@ -66,16 +66,30 @@ test("cancelling transcription ignores late words and discards only the draft", 
   expect(await stored(page, "conversationReplies")).toBe("2");
 });
 
-test("approved words are visible in review when English analysis is off", async ({ page }) => {
+test("approved words stay available without pace in review and history when English is off", async ({
+  page,
+}) => {
   await ready(page, text, {}, false);
   await begin(page);
   await press(page, "Start speaking");
   await press(page, "Done speaking");
-  await page.getByLabel("Your reply").fill("I would like to meet on Friday.");
+  const reply = "I would like to meet on Friday after lunch.";
+  await page.getByLabel("Your reply").fill(reply);
   await press(page, "Send reply");
   await press(page, "End conversation");
-  await expect(page.getByText("I would like to meet on Friday.")).toBeVisible();
-  await expect(page.getByText(/words per minute/i)).toHaveCount(0);
+  await expect(page.getByText(reply)).toBeVisible();
+  await press(page, "Timing and delivery");
+  await expect(page.getByText("13.2 s")).toBeVisible();
+  await expect(page.getByText(/wpm/)).toHaveCount(0);
+  await press(page, "Finish");
+  await page.getByLabel("Keep the text of this answer").check();
+  await press(page, "Save and finish");
+  await press(page, "Progress");
+  await page.getByRole("button", { name: /Ship or wait\?/ }).click();
+  await expect(page.getByText(reply)).toBeVisible();
+  await page.getByText("Measurements", { exact: true }).click();
+  await expect(page.getByText("13.2 s")).toBeVisible();
+  await expect(page.getByText(/wpm/)).toHaveCount(0);
 });
 
 test("cancelling a typed or recorded answer never replays the same line", async ({ page }) => {
@@ -142,27 +156,36 @@ test("stopping as the seventh turn displaces a recording keeps six usable answer
   expect(await stored(page, "conversationReplies")).toBe("7");
 });
 
-test("the first answer after changing partners starts a new entry for comparisons", async ({
+test("a new partner’s opening stays out of comparisons with the solo question", async ({
   page,
 }) => {
   await ready(page);
   await begin(page);
-  for (const number of [1, 2]) {
-    await press(page, "Type a reply");
-    await page.getByLabel("Your reply").fill("Would Friday work?");
-    await press(page, "Send reply");
-    if (number === 1) {
-      await press(page, "Change partner");
-      await begin(page);
-    }
-  }
+  await press(page, "Type a reply");
+  await page.getByLabel("Your reply").fill("Would Friday work?");
+  await press(page, "Send reply");
+  await press(page, "Change partner");
+  await page.evaluate(() => sessionStorage.setItem("localVoice", "installed"));
+  const partner = page.getByRole("combobox", { name: "Conversation partner", exact: true });
+  await partner.selectOption("local");
+  await begin(page);
+  await press(page, "Start speaking");
+  await press(page, "Done speaking");
   await press(page, "End conversation");
   await press(page, "Finish");
   await press(page, "Save and finish");
-  await expect(page.getByRole("button", { name: "Start practice" })).toBeVisible();
-  const saved = await page.evaluate(async () => {
-    const bridge = Reflect.get(window, "__TAURI_INTERNALS__");
-    return bridge.invoke("history", {});
-  });
-  expect(saved[0]?.summary.followUp).toBe(false);
+  await press(page, "Partner · On this device");
+  await partner.selectOption("off");
+  await press(page, "Done");
+  for (let i = 0; i < 2; i++) {
+    await press(page, "Start practice");
+    await press(page, "Start speaking");
+    await press(page, "Done speaking");
+    await press(page, "Finish");
+    await press(page, "Save and finish");
+  }
+  await press(page, "Progress");
+  await expect(page.getByRole("button", { name: /Ship or wait\?/ })).toHaveCount(3);
+  await expect(page.getByText(/Follow-up/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Compare answers" })).toHaveCount(0);
 });

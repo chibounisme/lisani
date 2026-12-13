@@ -21,7 +21,7 @@ import {
 type Props = {
   answers: Answer[];
   exercise: Pick<Exercise, "id">;
-  turns?: { label: string; id: string; pending: boolean }[];
+  turns?: { label: string; id: string; pending: boolean; english?: boolean }[];
   initial: number;
   summaryByDefault: boolean;
   goBack: () => void;
@@ -65,8 +65,9 @@ export function Finish({
     setBusy(true);
     try {
       if (save && !saved) {
+        const id = turn?.id ?? exercise.id;
         await history.save(
-          buildSave(turn?.id ?? exercise.id, !!selected.followUp, selected, ratings, keep),
+          buildSave(id, !!selected.followUp, selected, ratings, keep, turn?.english),
         );
         setSaved(true);
       }

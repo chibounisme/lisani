@@ -79,7 +79,7 @@ After **Save and finish**, choose **View** to open **Progress**. If the message 
 
 ![Saved to Progress with a View button](assets/save-notice.png)
 
-In **Progress**, **Compare answers** appears when three answers to the same opening share a measure. Follow-ups and personal rehearsals stay out of the comparison. Delete one practice or use **Clear history**.
+In **Progress**, **Compare answers** appears when three answers to the same solo opening question share a measure. Partner questions can vary each time, so they stay out of the comparison along with follow-ups and personal rehearsals. Delete one practice or use **Clear history**.
 
 ## Dictate outside a practice
 

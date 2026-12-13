@@ -34,6 +34,7 @@ export function buildSave(
   answer: Answer,
   ratings: Ratings,
   keep: Keep,
+  english = true,
 ) {
   const { take, delivery, text, bookmark, signal } = answer;
   const audioId = keep.audio && take ? take.id : null;
@@ -46,7 +47,7 @@ export function buildSave(
       durationMs: take?.durationMs ?? null,
       speechMs: delivery?.speechMs ?? null,
       gaps: delivery?.gaps.length ?? null,
-      wpm: take && delivery ? wordsPerMinute(text, take.durationMs) : null,
+      wpm: take && delivery && english ? wordsPerMinute(text, take.durationMs) : null,
     },
     audioId,
     transcript: keep.text && text ? text : null,
@@ -75,7 +76,7 @@ export const history = {
 
 export function title(entry: HistoryItem) {
   if (!entry.summary) return "Unreadable summary";
-  const { exercise } = entry.summary;
+  const exercise = entry.summary.exercise.replace(/^conversation-/, "");
   if (exercise === "free") return "Voice recording";
   return (
     drillTitle(exercise) ??

@@ -43,9 +43,10 @@ export function ConversationReview({ responses, settings, scenario, close }: Pro
   }, [answer, response, finish, settings.english]);
   if (!answer || !response) return null;
   const turns = responses.map((item, i) => ({
-    id: scenario.id,
+    id: `conversation-${scenario.id}`,
     label: `Answer ${format.count(i + 1)}`,
     pending: !!item.answer.pending,
+    english: settings.english && item.english,
   }));
   return (
     <div className="session">
