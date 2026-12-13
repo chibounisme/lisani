@@ -79,15 +79,18 @@ pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
                 app,
                 "untrusted",
                 tauri::WebviewUrl::App("index.html".into()),
-            )
-            .visible(false)
-            .incognito(true)
-            .on_page_load(move |_, load| {
-                if matches!(load.event(), tauri::webview::PageLoadEvent::Finished) {
-                    let _ = ready.send(());
-                }
-            })
-            .build()?;
+            );
+            #[cfg(target_os = "linux")]
+            let untrusted = untrusted.data_directory(dir.path().join("untrusted"));
+            let untrusted = untrusted
+                .visible(false)
+                .incognito(true)
+                .on_page_load(move |_, load| {
+                    if matches!(load.event(), tauri::webview::PageLoadEvent::Finished) {
+                        let _ = ready.send(());
+                    }
+                })
+                .build()?;
             thread::spawn(move || {
                 let result = page
                     .recv_timeout(Duration::from_secs(12))
@@ -96,12 +99,19 @@ pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
                         secondary
                             .recv_timeout(Duration::from_secs(10))
                             .map_err(|_| "second webview did not load")?;
+                        wait_for(
+                            &untrusted,
+                            "!!document.getElementById('root')",
+                            "The untrusted webview did not load the app.",
+                        )?;
                         check_access(&untrusted).map_err(|e| format!("Untrusted webview · {e}"))?;
                         untrusted.destroy().map_err(|e| e.to_string())?;
                         #[cfg(target_os = "macos")]
                         material::verify(&window)?;
-                        crate::indicator::verify(&window)
-                            .map_err(|e| format!("Dictation indicator · {e}"))?;
+                        for attempt in 1..=2 {
+                            crate::indicator::verify(&window)
+                                .map_err(|e| format!("Dictation indicator {attempt} · {e}"))?;
+                        }
                         crate::breath::smoke::verify(&window)
                             .map_err(|e| format!("Quick breath · {e}"))?;
                         let shared = window.state::<studio::SharedStudio>();

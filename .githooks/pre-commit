@@ -7,7 +7,11 @@ if git ls-files -- '*.bin' '*.gguf' '*.key' '*.p12' '*.pfx' '*.wav' '*.flac' '*.
   exit 1
 fi
 export PATH="$PWD/.local/bin:$PATH"
-gitleaks git --staged --redact --no-banner
+scanner=gitleaks
+if [ -x .local/bin/gitleaks.exe ]; then
+  scanner=.local/bin/gitleaks.exe
+fi
+"$scanner" git --staged --redact --no-banner
 
 workflow=false
 if git diff --cached --name-only -- .github/workflows | grep -q .; then

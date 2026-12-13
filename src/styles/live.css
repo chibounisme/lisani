@@ -27,7 +27,7 @@
 .record-controls .primary {
   grid-column: 2;
   min-height: 34px;
-  min-width: 10.6rem;
+  min-width: 11.5rem;
 }
 .recorder .setting {
   justify-content: center;
@@ -143,8 +143,8 @@
 .record-controls .quiet {
   justify-self: start;
   min-width: 0;
-  padding-inline: 4px;
-  line-height: 1.15;
+  padding: 0 4px;
+  line-height: 1.1;
 }
 @media (prefers-reduced-motion: reduce) {
   .recorder {

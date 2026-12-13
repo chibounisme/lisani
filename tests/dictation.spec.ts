@@ -83,6 +83,7 @@ test("releasing hold-to-talk during microphone startup discards the pending reco
   await command(page, "dictate-hold");
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem("micStarts"))).toBe("1");
   await command(page, "dictation-release");
+  await expect(page.locator(".shell")).not.toHaveAttribute("inert", "");
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("allow-opening")));
   await press(page, "Start practice");
@@ -147,6 +148,10 @@ test("a cancelled dictation drops late words and releases the microphone", async
   await recording(page);
   await command(page, "dictation-stop");
   await expect.poll(() => stored(page, "frame")).toBe("finishing");
+  await page.evaluate(() =>
+    window.dictate("dictation_frame", { phase: "recording", levels: [0.5], clipping: false }),
+  );
+  expect(await stored(page, "frame")).toBe("finishing");
   await command(page, "dictation-cancel");
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("resolve-dictation")));

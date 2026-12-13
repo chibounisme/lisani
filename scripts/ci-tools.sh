@@ -42,7 +42,7 @@ case "$(uname -sm)" in
 esac
 fetch "gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_$asset" "$sha"
 if [[ $asset == *.zip ]]; then
-  unzip -o "$dir/download" gitleaks.exe -d .local/bin
+  7z e -tzip -y -o.local/bin "$dir/download" gitleaks.exe
 else
   tar -xzf "$dir/download" -C .local/bin gitleaks
 fi
