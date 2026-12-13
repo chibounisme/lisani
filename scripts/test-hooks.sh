@@ -59,10 +59,7 @@ root=$PWD
   git --git-dir="$tmp/remote" show-ref --quiet --verify refs/heads/work/task
   test -d "$tmp/other"
   git show-ref --quiet --verify refs/heads/work/other
-)
-(
   cd "$tmp"
-  export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
   git init -q
   cp -R "$root/.githooks" .
   printf '#!/bin/sh\nexit 0\n' > .git/hooks/post-merge

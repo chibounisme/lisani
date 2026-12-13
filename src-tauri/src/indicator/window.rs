@@ -17,7 +17,6 @@ pub(super) fn build(app: &AppHandle) -> Result<WebviewWindow, &'static str> {
             .minimizable(false)
             .maximizable(false)
             .inner_size(WIDTH, HEIGHT)
-            .incognito(true)
             .content_protected(true)
     })
     .map_err(|_| UNAVAILABLE)
@@ -94,9 +93,12 @@ fn show_without_focus(view: &WebviewWindow) -> tauri::Result<()> {
     Ok(())
 }
 
-#[cfg(not(any(windows, target_os = "macos")))]
+#[cfg(target_os = "linux")]
 fn show_without_focus(view: &WebviewWindow) -> tauri::Result<()> {
-    view.show()
+    use gtk::prelude::WidgetExt;
+    // Tauri queues show() on GTK. Reveal on the main thread before checking visibility.
+    view.gtk_window()?.show_all();
+    Ok(())
 }
 
 #[cfg(windows)]
