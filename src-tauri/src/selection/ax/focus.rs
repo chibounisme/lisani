@@ -6,6 +6,7 @@ use objc2_app_kit::NSRunningApplication;
 pub(in crate::selection) struct TextField {
     pub(super) pid: i32,
     pub(super) field: Element,
+    pub(super) kind: check::FieldKind,
     pub(super) cursor: isize,
 }
 
@@ -47,7 +48,7 @@ impl Focus {
             let id = app.bundleIdentifier()?.to_string();
             (app.isActive() && check::application(pid, &id)).then_some(id)
         })?;
-        let field = system.element("AXFocusedUIElement")?;
+        let field = application.element("AXFocusedUIElement")?;
         if field.pid()? != pid {
             return None;
         }
@@ -57,7 +58,7 @@ impl Focus {
             Err(UNSUPPORTED | NO_VALUE) => None,
             Err(_) => return None,
         };
-        if bundle == "com.superlogical.rex" && role == "AXTextArea" {
+        let focus = if bundle == "com.superlogical.rex" && role == "AXTextArea" {
             let window = application.element("AXFocusedWindow")?;
             let standard = check::rex_pane(
                 &bundle,
@@ -65,13 +66,32 @@ impl Focus {
                 subrole.as_deref(),
                 &window.string("AXSubrole")?,
             );
-            return (standard && window.pid()? == pid && field.flag("AXFocused") != Some(false))
-                .then_some(Self::Rex { pid, window, field });
-        }
-        if !check::plain_field(&role, subrole.as_deref()) {
-            return None;
-        }
-        let cursor = field.editable_cursor(length)?;
-        Some(Self::Field(TextField { pid, field, cursor }))
+            (standard && window.pid()? == pid && field.flag("AXFocused") != Some(false))
+                .then_some(Self::Rex { pid, window, field })?
+        } else {
+            let kind = check::field_kind(&role, subrole.as_deref())?;
+            let cursor = field.editable_cursor(length)?;
+            Self::Field(TextField {
+                pid,
+                field,
+                kind,
+                cursor,
+            })
+        };
+        // An app can retain its own focused control after another app comes forward.
+        (system.element("AXFocusedApplication")? == application).then_some(focus)
     }
+}
+
+#[test]
+fn text_fields_require_their_exact_appkit_roles() {
+    use check::{FieldKind, field_kind};
+    assert_eq!(field_kind("AXTextArea", None), Some(FieldKind::Area));
+    assert_eq!(field_kind("AXTextField", None), Some(FieldKind::Text));
+    assert_eq!(field_kind("AXComboBox", None), Some(FieldKind::Combo));
+    let search = Some("AXSearchField");
+    assert_eq!(field_kind("AXTextField", search), Some(FieldKind::Search));
+    assert_eq!(field_kind("AXTextArea", search), None);
+    assert_eq!(field_kind("AXComboBox", search), None);
+    assert_eq!(field_kind("AXSearchField", None), None);
 }

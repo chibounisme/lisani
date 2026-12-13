@@ -151,6 +151,31 @@ fn unsupported_fields_get_only_a_final_insert_and_empty_finals_never_delete() {
 }
 
 #[test]
+fn a_final_only_field_still_requires_the_original_caret_and_an_active_take() {
+    for moved in [true, false] {
+        let field = Field {
+            supports: false,
+            ..Field::default()
+        };
+        let mut draft = Draft::default();
+        draft.preview(&field, "Draft", || true);
+        assert!(draft.final_only);
+        let result = if moved {
+            field.selected.set(Span {
+                location: 8,
+                length: 0,
+            });
+            draft.finish(&field, "Final", || true)
+        } else {
+            let active = Cell::new(true);
+            draft.finish(&field, "Final", || active.replace(false))
+        };
+        assert!(!result.inserted && !result.partial);
+        assert!(field.writes.borrow().is_empty());
+    }
+}
+
+#[test]
 fn changed_focus_caret_or_text_stops_correction_final_and_cancel() {
     for change in 0..3 {
         let field = Field::default();

@@ -130,12 +130,11 @@ impl Element {
         if !self.flag("AXEnabled")? || !self.writable(SELECTED_TEXT) {
             return None;
         }
-        let cursor = cursor(&self.attribute(SELECTION).ok()?, length)?;
-        match self.attribute("AXSelectedTextRanges") {
-            Ok(value) if only_cursor(&value, cursor, length)? => {}
-            Err(UNSUPPORTED) => {}
-            _ => return None,
-        }
+        let cursor = single_selection(
+            &self.attribute(SELECTION).ok()?,
+            self.attribute("AXSelectedTextRanges"),
+            length,
+        )?;
         self.flag("AXFocused")?.then_some(cursor)
     }
 
@@ -181,10 +180,16 @@ fn cursor(value: &CFType, expected: isize) -> Option<isize> {
     check::cursor(range.location, range.length, expected)
 }
 
-fn only_cursor(value: &CFType, expected: isize, length: isize) -> Option<bool> {
+fn single_selection(primary: &CFType, ranges: Result<CFType, i32>, length: isize) -> Option<isize> {
+    let location = cursor(primary, length)?;
+    let value = match ranges {
+        Ok(value) => value,
+        Err(UNSUPPORTED) => return Some(location),
+        Err(_) => return None,
+    };
     let ranges = value.downcast::<CFArray>()?;
     if ranges.len() != 1 {
-        return Some(false);
+        return None;
     }
     let raw = *ranges.get(0)?;
     if raw.is_null() {
@@ -192,11 +197,11 @@ fn only_cursor(value: &CFType, expected: isize, length: isize) -> Option<bool> {
     }
     // AXSelectedTextRanges contains CF objects owned by the array. Retain before checking type.
     let range = unsafe { CFType::wrap_under_get_rule(raw) };
-    Some(cursor(&range, length)? == expected)
+    (cursor(&range, length)? == location).then_some(location)
 }
 
 #[test]
-fn only_one_matching_empty_range_is_a_caret() {
+fn the_primary_selection_must_be_the_only_range() {
     let range = |location, length| {
         let value = CFRange { location, length };
         // Construct an in-memory AXValue only, without querying the focused application.
@@ -204,14 +209,25 @@ fn only_one_matching_empty_range_is_a_caret() {
         assert!(!raw.is_null());
         unsafe { CFType::wrap_under_create_rule(raw) }
     };
-    let ranges = |values: &[CFType]| CFArray::from_CFTypes(values).into_CFType();
-    assert_eq!(only_cursor(&ranges(&[range(7, 0)]), 7, 0), Some(true));
-    assert_eq!(only_cursor(&ranges(&[range(7, 0)]), 8, 0), Some(false));
-    assert_eq!(only_cursor(&ranges(&[range(7, 1)]), 7, 0), None);
-    assert_eq!(only_cursor(&ranges(&[range(7, 1)]), 7, 1), Some(true));
+    let ranges = |values: &[CFType]| Ok(CFArray::from_CFTypes(values).into_CFType());
+    let caret = |others| single_selection(&range(7, 0), others, 0);
+    assert_eq!(caret(ranges(&[range(7, 0)])), Some(7));
+    assert_eq!(caret(Err(UNSUPPORTED)), Some(7));
+    assert_eq!(caret(Err(NO_VALUE)), None);
+    assert_eq!(caret(Err(-25204)), None);
+    assert_eq!(caret(ranges(&[])), None);
+    assert_eq!(caret(ranges(&[range(8, 0)])), None);
+    assert_eq!(caret(ranges(&[range(7, 1)])), None);
+    assert_eq!(caret(ranges(&[range(7, 0), range(8, 0)])), None);
+    assert_eq!(caret(ranges(&[range(7, 0), range(9, 1)])), None);
     assert_eq!(
-        only_cursor(&ranges(&[range(7, 0), range(8, 0)]), 7, 0),
-        Some(false)
+        caret(ranges(&[CFBoolean::true_value().into_CFType()])),
+        None
+    );
+    assert_eq!(single_selection(&range(7, 1), Err(UNSUPPORTED), 0), None);
+    assert_eq!(
+        single_selection(&range(7, 1), ranges(&[range(7, 1)]), 1),
+        Some(7)
     );
     assert_eq!(cursor(&CFBoolean::true_value().into_CFType(), 0), None);
 }

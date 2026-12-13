@@ -41,8 +41,22 @@ pub(super) fn application(pid: i32, bundle: &str) -> bool {
     .any(|blocked| bundle.contains(blocked))
 }
 
-pub(super) fn plain_field(role: &str, subrole: Option<&str>) -> bool {
-    matches!(role, "AXTextField" | "AXTextArea") && subrole.is_none()
+#[derive(Debug, PartialEq)]
+pub(super) enum FieldKind {
+    Text,
+    Area,
+    Search,
+    Combo,
+}
+
+pub(super) fn field_kind(role: &str, subrole: Option<&str>) -> Option<FieldKind> {
+    match (role, subrole) {
+        ("AXTextField", None) => Some(FieldKind::Text),
+        ("AXTextArea", None) => Some(FieldKind::Area),
+        ("AXTextField", Some("AXSearchField")) => Some(FieldKind::Search),
+        ("AXComboBox", None) => Some(FieldKind::Combo),
+        _ => None,
+    }
 }
 
 pub(super) fn rex_pane(bundle: &str, role: &str, subrole: Option<&str>, window: &str) -> bool {
@@ -142,12 +156,13 @@ mod tests {
 
     #[test]
     fn secure_and_unknown_fields_and_nonempty_selections_are_excluded() {
-        assert!(plain_field("AXTextArea", None));
-        assert!(plain_field("AXTextField", None));
-        assert!(!plain_field("AXTextField", Some("AXSecureTextField")));
-        assert!(!plain_field("AXTextField", Some("AXUnknown")));
-        assert!(!plain_field("AXUnknown", None));
-        assert!(!plain_field("AXStaticText", None));
+        for role in ["AXTextField", "AXTextArea", "AXComboBox"] {
+            assert_eq!(field_kind(role, Some("AXSecureTextField")), None);
+            assert_eq!(field_kind(role, Some("AXUnknown")), None);
+        }
+        for role in ["AXUnknown", "AXStaticText", "AXPopUpButton"] {
+            assert_eq!(field_kind(role, None), None);
+        }
         assert_eq!(cursor(7, 0, 0), Some(7));
         assert_eq!(cursor(7, 1, 0), None);
         assert_eq!(cursor(-1, 0, 0), None);
