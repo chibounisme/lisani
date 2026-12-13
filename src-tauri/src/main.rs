@@ -3,10 +3,12 @@
 mod audio;
 mod breath;
 mod capture;
+mod conversation;
 mod delivery;
 mod dictation;
 mod history;
 mod indicator;
+mod local_voice;
 #[cfg(target_os = "macos")]
 mod material;
 mod menu;
@@ -28,6 +30,7 @@ use tauri::Manager;
 
 fn reset_practice(app: &tauri::AppHandle) {
     let _ = model::cancel_download(app.state());
+    local_voice::reset(app);
     if let Ok(mut studio) = app.state::<studio::SharedStudio>().lock() {
         studio.clear();
     }
@@ -49,6 +52,8 @@ fn main() {
         .manage(speech::Recognizer::default())
         .manage(model::Downloads::default())
         .manage(openai::Credentials::default())
+        .manage(openai::ProviderKeys::default())
+        .manage(local_voice::LocalVoice::default())
         .invoke_handler(tauri::generate_handler![
             breath::finish_breath,
             studio::input::microphones,
@@ -81,6 +86,17 @@ fn main() {
             updates::install_update,
             studio::input::microphone_access,
             studio::input::live_transcript,
+            openai::provider_status,
+            openai::set_provider_key,
+            openai::forget_provider_key,
+            local_voice::local_voice_status,
+            local_voice::download_local_voice,
+            local_voice::cancel_local_voice,
+            local_voice::remove_local_voice,
+            conversation::begin_conversation,
+            conversation::conversation_reply,
+            conversation::end_conversation,
+            conversation::pages::open_provider_page,
             openai::openai_status,
             openai::set_openai_key,
             openai::forget_openai_key,
@@ -185,7 +201,7 @@ fn main() {
                 app.state::<secondary::Profiles>().clear();
                 #[cfg(target_os = "macos")]
                 drop(observer.take());
-                openai::clear(app);
+                reset_practice(app);
             }
             if let tauri::RunEvent::ExitRequested {
                 code: None, api, ..

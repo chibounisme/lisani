@@ -7,6 +7,7 @@ struct FakeStore<'a> {
     entry: RefCell<Option<Zeroizing<Vec<u8>>>>,
     locked: bool,
     on_read: Option<&'a dyn Fn()>,
+    on_remove: Option<&'a dyn Fn()>,
 }
 
 impl Store for FakeStore<'_> {
@@ -32,6 +33,9 @@ impl Store for FakeStore<'_> {
     fn remove(&self) -> Result<(), &'static str> {
         if self.locked {
             return Err("locked");
+        }
+        if let Some(callback) = self.on_remove {
+            callback();
         }
         self.entry.take();
         Ok(())
@@ -125,4 +129,65 @@ fn unloading_during_an_unlock_prompt_discards_the_result() {
     ));
     assert!(store.entry.borrow().as_ref().unwrap().as_slice() == key(1).as_bytes());
     assert!(matches!(state.approve(1, true), Err(MISSING)));
+}
+
+#[test]
+fn finishing_a_slow_deletion_cannot_clear_a_newer_session() {
+    let state = Credentials::default();
+    let reconnect = || {
+        state.replace(Storage::Session, Some(key(2))).unwrap();
+    };
+    let store = FakeStore {
+        on_remove: Some(&reconnect),
+        ..Default::default()
+    };
+    Edit::Save(key(1)).apply(&state, 0, &store).unwrap();
+    assert!(matches!(
+        Edit::Delete.apply(&state, 1, &store),
+        Err(CHANGED)
+    ));
+    assert!(state.approve(2, true).unwrap().0 == key(2));
+}
+
+#[test]
+fn keys_from_another_provider_cannot_be_saved_restored_or_activated() {
+    let fixtures = [
+        (Provider::Openai, "sk-proj-"),
+        (Provider::Gemini, "AQ."),
+        (Provider::Gemini, "AIza"),
+        (Provider::Openrouter, "sk-or-v1-"),
+    ];
+    for (provider, prefix) in fixtures {
+        let state = Credentials {
+            provider,
+            ..Default::default()
+        };
+        let store = FakeStore::default();
+        let active = Secret::new(format!("{prefix}{}", "fiction".repeat(3)));
+        Edit::Save(active.clone()).apply(&state, 0, &store).unwrap();
+        for (issuer, wrong_prefix) in fixtures {
+            if issuer == provider {
+                continue;
+            }
+            let foreign = Secret::new(format!("{wrong_prefix}{}", "fiction".repeat(3)));
+            for edit in [Edit::Save(foreign.clone()), Edit::Session(foreign.clone())] {
+                assert!(
+                    matches!(edit.apply(&state, 1, &store), Err(err) if err == provider.invalid())
+                );
+                assert!(store.read().unwrap().as_slice() == active.as_bytes());
+            }
+            let other = FakeStore::default();
+            other.save(&foreign).unwrap();
+            assert!(
+                matches!(Edit::Restore.apply(&state, 1, &other), Err(err) if err == provider.invalid())
+            );
+        }
+        assert!(state.approve(1, true).unwrap().0 == active);
+        state.replace(Storage::None, None).unwrap();
+        Edit::Restore.apply(&state, 2, &store).unwrap();
+        assert!(state.approve(3, true).unwrap().0 == active);
+        Edit::Delete.apply(&state, 3, &store).unwrap();
+        assert!(store.read().is_err());
+        assert!(state.approve(4, true).is_err());
+    }
 }

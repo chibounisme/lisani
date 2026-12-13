@@ -2,15 +2,32 @@
 
 1. Select your microphone and choose **Test microphone**. Allow access if prompted. Say a sentence, watch the level and choose **Stop test** to listen back. The test stays on this device.
 2. Choose **English** for local captions or **Any language** for replay and speech timing. **Download English** adds Whisper base.en (148 MB). You can practise while it downloads. With English installed, you can also check the words in your sample.
-3. Choose **Finish setup**. This discards the sample. You can finish without testing the microphone, downloading a model or connecting an account.
+3. Under **Conversation partner**, choose [a local or hosted voice](voice-providers.md) or leave **Set up later** selected. You can switch in **Settings → Conversation**.
+4. Choose **Finish setup**. This discards the sample. You can finish without testing the microphone, downloading a model or connecting an account.
 
 If you leave setup during a download, Lisani lets you know when English is ready. If the download fails, choose **Retry**. These messages wait until you finish practising.
 
 **Settings → General** has the same microphone and language controls. **Theme → System** follows light and dark appearance changes. Choose **About Lisani** in General to check the installed version. Use **View → Toggle Sidebar** to hide or show navigation.
 
+## Talk with a partner
+
+Choose **Today → Practice call**. Check the listener, goal, model and what will leave your computer. **Start conversation** lets the partner ask the first question. This is a rehearsal. Lisani never calls a real person.
+
+![A local voice asks what time on Thursday works. The speaker can talk, type, change partners or end the conversation.](assets/conversation.png)
+
+Choose **Start speaking** and ask to move your appointment. **Done speaking** submits the recording to a voice model. With a text model, check or correct your words first, then choose **Send reply**. **Type a reply** works without a microphone. **Cancel recording** discards your turn. Each recording can last up to two minutes. An interrupted or overlong recording is discarded.
+
+Use **Voice and conversation → Turn-taking** to choose how a recording ends.
+
+- **Take your time** waits for **Done speaking**. This is the default.
+- **Natural conversation** finishes after six seconds of silence following speech. Choose three or ten seconds under **Wait after speech**. **Keep talking** turns off the countdown for this turn. If you leave the window or the microphone stops supplying audio, the countdown stops. Choose **Done speaking** when you’re ready.
+- **Hold to talk** records while you hold ⌘ Return on Mac or Ctrl Enter on Windows and Linux. Release to finish. Switching windows while holding the keys cancels the recording.
+
+Choose **Change partner** between turns to start again with the same scene and no previous dialogue. **End conversation** lets you review your last six answers and choose what to save. [Check costs and sharing](voice-providers.md#check-costs) before using a paid provider.
+
 ## Take your time
 
-Choose **Today → Start practice**. A teammate asks you to decide whether to ship while two customers can’t check out. Think about the decision before you answer. **Give me a cue** offers a place to start.
+To practise solo, choose **Settings → Conversation → Practise on my own**, then **Today → Start practice**. A teammate asks you to decide whether to ship while two customers can’t check out. Think about the decision before you answer. **Give me a cue** offers a place to start.
 
 Select **Start speaking** or press ⌘ Return on Mac, Ctrl Enter on Windows or Linux. The bars react to sound. **Speech detected** means the sound resembles speech. A pause won’t end your turn. Underlined draft words can change. Use the captions button to hide them. **Done speaking** or the same shortcut finishes your turn. **Cancel recording** discards it.
 
@@ -18,7 +35,9 @@ Choose **Continue without recording** to speak without the microphone. Enter the
 
 ## Pick an exercise
 
-**Today** has shortcuts to **Quick breath** and **Pace a sentence**. In **Practice**, choose **Guided practice** for the tools below or **Conversation starters** for twelve prompts. Filter either list by skill. **Surprise me** picks a conversation from the filtered list. Choose **File → New Rehearsal** to describe a situation, your listener and the outcome you want.
+**Today** offers **New rehearsal** and **Practice call** with a partner, or **Quick breath** and **Pace a sentence** for solo practice. Choose **File → New Rehearsal** to describe a situation, your listener and the outcome you want.
+
+In **Practice**, filter **Guided practice** or **Conversation starters** by skill. **Surprise me** picks from the filtered conversations. A partner adds **Job interview**, **A difference of opinion** and **A difficult conversation** to the twelve starters. A partner also takes the listener’s role in calls, presentations, audience changes, directions and retelling. Choose **Practise on my own** for the guided exercises below.
 
 | Tool | What to try |
 | --- | --- |
@@ -48,7 +67,7 @@ Choose **Edit transcript** to change the words. Edits clear suggestions and phra
 
 For optional English coaching, enable **Settings → Coaching → Use OpenAI** and connect your own [OpenAI key](openai.md). After an answer, choose **Ask OpenAI…** to check the task, words and estimated cost. Choose **Clarity** or **Wording and grammar**. A take with a measured pause also offers **Pacing** when you select **Include timing**. **Send this text** asks for one suggestion. Audio stays on this device unless you separately send a recording for transcription.
 
-In a conversation, choose **Ask a follow-up**. Lisani can pick a written question from your answer. **Use a prepared question** skips the wait. Change the tone or turn off **Respond to my answer** in **Settings → Voice**.
+In solo practice, choose **Ask a follow-up**. Lisani can pick a written question from your answer. **Use a prepared question** skips the wait. Change the tone or turn off **Respond to my answer** in **Settings → Voice**.
 
 Choose **Try another take** to keep your first answer and record a second. Before you start recording, **Back to review** returns to your answer. On a follow-up, **Discard and redo** removes the latest answer so you can replace it.
 
@@ -60,7 +79,7 @@ After **Save and finish**, choose **View** to open **Progress**. If the message 
 
 ![Saved to Progress with a View button](assets/save-notice.png)
 
-In **Progress**, **Compare answers** appears when three answers to the same opening share a measure. Follow-ups and personal rehearsals stay out of the comparison. Delete one practice or use **Clear history**.
+In **Progress**, **Compare answers** appears when three answers to the same solo opening question share a measure. Partner questions can vary each time, so they stay out of the comparison along with follow-ups and personal rehearsals. Delete one practice or use **Clear history**.
 
 ## Dictate outside a practice
 

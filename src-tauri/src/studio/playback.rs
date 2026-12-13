@@ -11,16 +11,56 @@ use std::{
 };
 use tauri::State;
 
-const OUTPUT_ERROR: &str = "Can’t play audio. Check your output device.";
+pub(crate) const OUTPUT_ERROR: &str = "Can’t play audio. Check your output device.";
 
 pub(super) struct Playback {
     pub(super) clip_id: u32,
     owner: String,
-    player: Player,
-    interrupted: Arc<AtomicBool>,
-    _sink: MixerDeviceSink,
+    output: Speaker,
     start_ms: usize,
     progress: Progress,
+}
+
+pub(crate) struct Speaker {
+    pub player: Player,
+    interrupted: Arc<AtomicBool>,
+    _sink: MixerDeviceSink,
+}
+
+impl Speaker {
+    pub fn open() -> Result<Self, &'static str> {
+        let interrupted = Arc::new(AtomicBool::new(false));
+        let signal = interrupted.clone();
+        // Try other formats on this device. open_default_sink can switch to another speaker.
+        let mut sink = DeviceSinkBuilder::from_default_device()
+            .map_err(|_| OUTPUT_ERROR)?
+            .with_error_callback(move |error| {
+                // ALSA can fail to read the output delay while the stream keeps advancing.
+                #[cfg(target_os = "linux")]
+                if error.kind() == cpal::ErrorKind::BackendError {
+                    return;
+                }
+                if !matches!(
+                    error.kind(),
+                    cpal::ErrorKind::RealtimeDenied | cpal::ErrorKind::Xrun
+                ) {
+                    signal.store(true, Ordering::Release);
+                }
+            })
+            .open_sink_or_fallback()
+            .map_err(|_| OUTPUT_ERROR)?;
+        sink.log_on_drop(false);
+        let player = Player::connect_new(sink.mixer());
+        Ok(Self {
+            player,
+            interrupted,
+            _sink: sink,
+        })
+    }
+
+    pub fn interrupted(&self) -> bool {
+        self.interrupted.load(Ordering::Acquire)
+    }
 }
 
 struct Progress {
@@ -50,35 +90,14 @@ pub async fn play_clip(
         return Err("Choose an available player.");
     }
     let mut studio = lock(&state)?;
-    if studio.recording.is_some() || studio.pending {
+    if studio.capturing() || studio.partner_speaking() {
         return Err(BUSY);
     }
     let clip = studio.clip(id)?;
     let samples = clip.slice(start_ms, end_ms)?;
     studio.playback = None;
-    let interrupted = Arc::new(AtomicBool::new(false));
-    let signal = interrupted.clone();
-    // Try other formats on this device. open_default_sink can switch to another speaker.
-    let mut sink = DeviceSinkBuilder::from_default_device()
-        .map_err(|_| OUTPUT_ERROR)?
-        .with_error_callback(move |error| {
-            // ALSA can fail to read the output delay while the stream keeps advancing.
-            #[cfg(target_os = "linux")]
-            if error.kind() == cpal::ErrorKind::BackendError {
-                return;
-            }
-            if !matches!(
-                error.kind(),
-                cpal::ErrorKind::RealtimeDenied | cpal::ErrorKind::Xrun
-            ) {
-                signal.store(true, Ordering::Release);
-            }
-        })
-        .open_sink_or_fallback()
-        .map_err(|_| OUTPUT_ERROR)?;
-    sink.log_on_drop(false);
-    let player = Player::connect_new(sink.mixer());
-    player.append(SamplesBuffer::new(
+    let output = Speaker::open()?;
+    output.player.append(SamplesBuffer::new(
         NonZero::new(1).unwrap(),
         NonZero::new(RATE as u32).unwrap(),
         samples.to_vec(),
@@ -86,9 +105,7 @@ pub async fn play_clip(
     studio.playback = Some(Playback {
         clip_id: id,
         owner,
-        player,
-        interrupted,
-        _sink: sink,
+        output,
         start_ms,
         progress: Progress {
             elapsed_ms: 0,
@@ -107,15 +124,15 @@ pub fn position(
     let Some(playing) = studio.playback.as_mut().filter(|p| p.owner == owner) else {
         return Ok(None);
     };
-    if playing.interrupted.load(Ordering::Acquire) {
+    if playing.output.interrupted() {
         studio.playback = None;
         return Err(OUTPUT_ERROR);
     }
-    if playing.player.empty() {
+    if playing.output.player.empty() {
         studio.playback = None;
         return Ok(None);
     }
-    let elapsed = playing.player.get_pos().as_millis() as usize;
+    let elapsed = playing.output.player.get_pos().as_millis() as usize;
     if playing.progress.stalled(elapsed, Instant::now()) {
         studio.playback = None;
         return Err(OUTPUT_ERROR);

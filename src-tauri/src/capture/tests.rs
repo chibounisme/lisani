@@ -22,6 +22,7 @@ fn lost_audio_is_flagged_and_the_remaining_sound_is_preserved() {
     drop(frames);
     let state = meter.status(1).unwrap();
     assert!(state.interrupted);
+    assert_eq!(state.analyzed_ms, None);
     assert!(!state.speech && !state.clipping);
     let missing = tempfile::tempdir().unwrap();
     assert!(
@@ -70,7 +71,11 @@ fn live_levels_respond_in_one_frame_and_stay_on_the_same_frequency() {
     let mut samples: Vec<_> = tone(4).collect();
     live.update(&samples, &meter).unwrap();
     let status = meter.status(42).unwrap();
-    assert_eq!(serde_json::to_value(&status).unwrap()["recordingId"], 42);
+    let serialized = serde_json::to_value(&status).unwrap();
+    assert_eq!(serialized["recordingId"], 42);
+    assert_eq!(serialized["analyzedMs"], 20);
+    live.update(&samples, &meter).unwrap();
+    assert_eq!(meter.status(42).unwrap().analyzed_ms, Some(20));
     assert_eq!(status.levels.len(), 25);
     assert!(status.levels[3] > 0.65);
     for _ in 0..15 {
@@ -81,6 +86,7 @@ fn live_levels_respond_in_one_frame_and_stay_on_the_same_frequency() {
     samples.extend(tone(40));
     live.update(&samples, &meter).unwrap();
     let next = meter.status(42).unwrap();
+    assert_eq!(next.analyzed_ms, Some(340));
     assert!(next.levels[17] > next.levels[3] && next.levels[3] > 0.);
     samples.extend([0.; 10 * FRAME]);
     live.update(&samples, &meter).unwrap();
@@ -166,7 +172,9 @@ fn an_unsupported_monitor_reports_unavailability_without_discarding_audio() {
     drop(frames);
     let saved = drain(receiver, &meter, 0);
     assert_eq!(saved.len(), FRAME);
-    assert!(!meter.status(3).unwrap().interrupted);
+    let status = meter.status(3).unwrap();
+    assert!(!status.interrupted);
+    assert_eq!(status.analyzed_ms, None);
     let missing = tempfile::tempdir().unwrap();
     let error = meter.caption(&Recognizer::default(), missing.path()).err();
     assert!(error.is_some_and(|message| message.contains("Finish")));

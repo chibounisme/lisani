@@ -1,12 +1,6 @@
-use super::{Focus, Suggestion};
+use super::{Focus, Suggestion, contains_credential};
 use regex::Regex;
 use std::sync::LazyLock;
-
-pub(super) fn credential(text: &str) -> bool {
-    static CREDENTIAL: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"(?i)\b(?:sk-|bearer\s+)[a-z0-9_-]{8,}").unwrap());
-    CREDENTIAL.is_match(text)
-}
 
 fn plain(line: &str) -> bool {
     static UNSAFE: LazyLock<Regex> = LazyLock::new(|| {
@@ -16,7 +10,7 @@ fn plain(line: &str) -> bool {
         ))
         .unwrap()
     });
-    !UNSAFE.is_match(line) && !credential(line)
+    !UNSAFE.is_match(line) && !contains_credential(line)
 }
 
 fn useful(line: &str, pacing: bool) -> bool {

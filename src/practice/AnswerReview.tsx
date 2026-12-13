@@ -100,7 +100,7 @@ export function AnswerReview({
       )}
       {answer.message && <p role="status">{answer.message}</p>}
       {answer.missingModelAt !== undefined && !answer.source && <EnglishModel compact />}
-      {showTranscript && (english || !take) && (
+      {showTranscript && (english || !take || !!text) && (
         <Transcript
           key={take?.id}
           answer={answer}

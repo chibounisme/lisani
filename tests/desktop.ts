@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { conversationBridge } from "./conversationBridge";
 import { dictationBridge } from "./dictationBridge";
 import { features } from "./features";
 
@@ -38,6 +39,7 @@ export async function openDesktop(page: Page, options: Options = {}) {
   const settings = { mac: process.platform === "darwin", ...options };
   await page.addInitScript(features, settings);
   await page.addInitScript(dictationBridge, settings);
+  await page.addInitScript(conversationBridge);
   await page.addInitScript((config) => {
     if (!config.firstRun) localStorage.setItem("lisani.setup.v1", "done");
     if (config.mac) Object.defineProperty(window, "__LISANI_MAC__", { value: true });
@@ -62,6 +64,8 @@ export async function openDesktop(page: Page, options: Options = {}) {
         transformCallback: (callback: (event: unknown) => void) =>
           window.features.transformCallback(callback),
         async invoke(command: string, args: Record<string, unknown>) {
+          const conversation = window.conversation(command, args);
+          if (conversation) return conversation;
           switch (command) {
             case "update_info":
               return {

@@ -29,9 +29,9 @@ export const quality = {
   clipping: "Parts of the recording reached the microphone limit. Try lowering the input level.",
 };
 
-export function useAnswers(english: boolean) {
+export function useAnswers(english: boolean, initial: Answer[] = []) {
   const installation = useEnglishInstallation();
-  const [answers, setAnswers] = useState<Answer[]>([]);
+  const [answers, setAnswers] = useState<Answer[]>(initial);
   const [recheckOnRedo, setRecheckOnRedo] = useState(false);
   const latest = answers.at(-1);
   const checkInput = recheckOnRedo || (!!latest?.signal && latest.signal in quality);

@@ -70,7 +70,7 @@ fn permission_arriving_after_a_reload_cannot_start_capture() {
     assert_ne!(studio.recording_id, previous);
     assert!(permission.check().is_err());
     assert!(new_request.check().is_ok());
-    assert!(studio.pending);
+    assert!(studio.pending == Some(Pending::Opening));
 }
 
 #[test]

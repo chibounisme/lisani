@@ -1,0 +1,74 @@
+import { useEffect, useRef, useState } from "react";
+import type { Answer } from "../practice/useAnswers";
+import { Player } from "../ui/Player";
+import { StepTitle } from "../ui/StepTitle";
+import { replyIssue } from "./api";
+
+export function CheckWords({
+  answer,
+  note,
+  submit,
+}: {
+  answer: Answer;
+  note?: string;
+  submit: (text?: string) => Promise<void>;
+}) {
+  const [text, set] = useState(answer.text);
+  const [busy, wait] = useState(false);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const issue = replyIssue(text);
+  useEffect(() => field.current?.focus(), []);
+  async function send(value?: string) {
+    if (busy) return;
+    wait(true);
+    try {
+      await submit(value);
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <main className="page conversation-words">
+      <StepTitle>{answer.take ? "Check your words" : "Type a reply"}</StepTitle>
+      {answer.take && <Player take={answer.take} />}
+      {note && (
+        <p role="status" className="hint">
+          {note}
+        </p>
+      )}
+      <label className="field">
+        Your reply
+        <textarea
+          ref={field}
+          dir="auto"
+          rows={5}
+          maxLength={2048}
+          aria-invalid={!!issue}
+          aria-describedby={issue ? "reply-issue" : undefined}
+          value={text}
+          onChange={(event) => set(event.target.value)}
+        />
+      </label>
+      {issue ? (
+        <p id="reply-issue" role="alert">
+          {issue}
+        </p>
+      ) : (
+        <p className="hint">Only the words above will be added to this conversation.</p>
+      )}
+      <div className="actions">
+        <button type="button" className="secondary" disabled={busy} onClick={() => void send()}>
+          {answer.take ? "Discard recording" : "Cancel"}
+        </button>
+        <button
+          type="button"
+          className="primary"
+          disabled={busy || !text.trim() || !!issue}
+          onClick={() => void send(text.trim())}
+        >
+          Send reply
+        </button>
+      </div>
+    </main>
+  );
+}

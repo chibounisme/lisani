@@ -23,13 +23,17 @@ pub struct Recording {
 }
 
 impl Recording {
-    pub fn prepare(device_id: Option<String>) -> Result<Self, &'static str> {
+    pub fn prepare(
+        device_id: Option<String>,
+        still_opening: impl FnOnce() -> Result<(), &'static str>,
+    ) -> Result<Self, &'static str> {
         #[cfg(feature = "smoke")]
         if matches!(device_id.as_deref(), None | Some("lisani-fixture")) {
             return Self::synthetic(&crate::smoke::sample()?.samples);
         }
         #[cfg(target_os = "macos")]
         super::permission::authorize()?;
+        still_opening()?;
         let host = cpal::default_host();
         let device = match device_id {
             None => host.default_input_device(),

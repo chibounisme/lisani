@@ -7,8 +7,8 @@
     Array.from(document.querySelectorAll("button")).find(
       (b) => b.textContent.trim() === name || b.getAttribute("aria-label") === name,
     );
-  async function waitFor(condition, message) {
-    const deadline = performance.now() + 8000;
+  async function waitFor(condition, message, timeout = 8000) {
+    const deadline = performance.now() + timeout;
     while (performance.now() < deadline) {
       if (condition()) return;
       await delay();
@@ -25,6 +25,7 @@
   }
   const invoke = (name, args) => window.__TAURI_INTERNALS__.invoke(name, args);
   window.lisaniCheck = "setup";
+  await window.checkVoice({ invoke, button, check, waitFor, press });
   if (button("Finish setup")) await press("Finish setup");
   window.lisaniCheck = "local commands";
   check(
@@ -132,6 +133,7 @@
     "sample not discarded",
   );
   check((await invoke("history")).length === 0, "mic check added history");
+  if (window.testVoice) await window.practiseWithVoice({ press, waitFor, button, check });
   await press("Dictation settings");
   const master = () => document.querySelector('input[aria-label="Enable dictation"]');
   await waitFor(() => master() && !master().disabled, "missing dictation control");

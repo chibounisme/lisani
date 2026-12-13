@@ -23,6 +23,7 @@ export type MicAccess = "granted" | "denied" | "restricted" | "prompt" | "unknow
 export type Meter = {
   level: number;
   levels: number[];
+  analyzedMs: number | null;
   interrupted: boolean;
   clipping: boolean;
   speech: boolean;

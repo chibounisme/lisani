@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Answer } from "../practice/useAnswers";
-import { buildSave, comparisons, type Entry } from "./history";
+import { buildSave, comparisons, type Entry, title } from "./history";
 
 const answer: Answer = {
   take: { id: 16, durationMs: 12_000, waveform: [0.4], interrupted: false },
@@ -31,6 +31,15 @@ it("a summary omits every optional part of a take", () => {
     reflection: null,
   });
 });
+
+it("keeps chosen words and audio without estimating pace when English analysis is off", () => {
+  const keep = { audio: true, text: true };
+  const saved = buildSave("conversation-release", false, answer, {}, keep, false);
+  expect(saved.summary).toMatchObject({ speechMs: 9000, gaps: 0, wpm: null });
+  expect(saved.audioId).toBe(16);
+  expect(saved.transcript).toBe(answer.text);
+});
+
 it("keeps only the selected media and never generates timing data for a typed answer", () => {
   expect(buildSave("release", true, answer, {}, { audio: true })).toMatchObject({
     audioId: 16,
@@ -73,6 +82,10 @@ it("compares the last three takes of the same opening question only", () => {
     hasText: false,
   };
   const other = { ...entry, summary: { ...entry.summary, followUp: true } };
+  const partner = { ...entry, summary: { ...entry.summary, exercise: "conversation-release" } };
+  expect(title(partner)).toBe(title(entry));
+  expect(comparisons([entry, partner, entry])).toEqual([]);
+  expect(comparisons([partner, partner, partner])).toEqual([]);
   for (const exercise of ["personal", "free", "drill-audience", "drill-directions", "test-call"]) {
     const different = { ...entry, summary: { ...entry.summary, exercise } };
     expect(comparisons([entry, other, entry, different, different, different])).toEqual([]);

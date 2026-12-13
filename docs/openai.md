@@ -1,6 +1,6 @@
 # Use your own OpenAI key
 
-Turn on **Settings → Coaching → Use OpenAI** for coaching or a second transcript. Adding a key sends nothing to OpenAI. Keep it off for offline practice.
+Turn on **Settings → Coaching → Use OpenAI** for coaching or a second transcript. [Conversation partners](voice-providers.md#try-openai) have a separate setting. Both features can use the same OpenAI key. Adding a key sends nothing to OpenAI.
 
 1. Create a [project key](https://platform.openai.com/api-keys) for your own use. Restrict it to the requests you need. Keep it out of recordings, prompts, screenshots and source files. See [OpenAI’s key safety guidance](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety).
 2. Choose **Use key until I quit** for a session or **Save in Keychain** on Mac (**Save securely** on Windows and Linux) to reconnect on launch. Enter the project key in the system prompt. On Windows put it in **Password** and leave **OpenAI** as the username. Lisani never needs your Windows password.
@@ -28,7 +28,7 @@ Turn on **Use OpenAI** in Settings. **Compare with OpenAI** lets you replay one 
 
 ## Change or remove a key
 
-**Replace key** changes the active key. A session key stays in memory until you choose **Forget key**, turn off OpenAI, reload or quit. **Stop using key** disconnects a saved key without deleting it. Open **Saved key** to reconnect or remove it.
+**Replace key** changes the key for both features. **Forget key** clears a session key. Reloading or quitting also clears it. **Stop using key** disconnects a saved key without deleting it. Open **Saved key** to reconnect or remove it. Turning off coaching leaves the key connected if OpenAI is your conversation partner.
 
 Saved keys use [macOS Keychain](https://developer.apple.com/documentation/security/adding-a-password-to-the-keychain), [Windows Credential Manager](https://learn.microsoft.com/windows/win32/api/wincred/ns-wincred-credentialw) or a [Secret Service keyring](https://specifications.freedesktop.org/secret-service/latest-single/) on Linux. Only native code handles the secret. If the key store is locked, unlock it or choose **Use key until I quit**.
 

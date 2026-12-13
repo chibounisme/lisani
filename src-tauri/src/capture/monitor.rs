@@ -17,6 +17,7 @@ const UNAVAILABLE: &str = "Live speech detection is unavailable. Finish to revie
 #[serde(rename_all = "camelCase")]
 pub struct Status {
     pub(super) recording_id: u32,
+    pub(super) analyzed_ms: Option<usize>,
     pub(super) level: f32,
     pub(super) levels: [f32; BANDS],
     pub(super) speech: bool,
@@ -121,14 +122,15 @@ impl Recent {
                 .take(VOICE_WINDOW)
                 .map(|f| f.voiced),
         ) > 0;
-        let clipping = self.clipped.count_ones() >= 3;
+        let usable = !self.failed && !interrupted;
         Status {
             recording_id,
+            analyzed_ms: usable.then_some(self.count * FRAME_MS),
             level,
             levels: self.levels,
             interrupted,
-            clipping: !self.failed && !interrupted && clipping,
-            speech: !self.failed && !interrupted && speech,
+            clipping: usable && self.clipped.count_ones() >= 3,
+            speech: usable && speech,
         }
     }
 

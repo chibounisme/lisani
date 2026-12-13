@@ -2,7 +2,7 @@ mod evidence;
 mod goal;
 mod timing;
 
-use super::Purpose;
+use super::{Purpose, contains_credential};
 pub use goal::Goal;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -71,7 +71,7 @@ impl Goal {
         if text.encode_utf16().count() > 12_000 || task.encode_utf16().count() > 1_000 {
             return Err("Choose a shorter task or answer before sending.");
         }
-        if evidence::credential(text) || evidence::credential(task) {
+        if contains_credential(text) || contains_credential(task) {
             return Err("Remove the key from the task or answer before sending.");
         }
         let mut input = json!({ "task": task, "answer": text });

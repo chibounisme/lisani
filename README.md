@@ -7,11 +7,17 @@
 
 **Lisani** is a free desktop app for speaking practice and dictation on macOS, Windows and Linux. Rehearse a call, explain a decision or practise a talk. Listen to the part you want to change and try it again.
 
-[Run from source](#run-from-source) · [Practice guide](docs/product.md) · [Contributing](CONTRIBUTING.md)
+[Run from source](#run-from-source) · [Practice guide](docs/product.md) · [Conversation partners](docs/voice-providers.md) · [Contributing](CONTRIBUTING.md)
+
+## Practise with a voice partner
+
+Choose **On this device** in setup for an English conversation that works offline after a download. Or use your own API key for **OpenAI**, **Google Gemini** or **OpenRouter**. [Set up and test a partner](docs/voice-providers.md), then choose **Today → Practice call**. Check the scene and what you’ll share before **Start conversation**.
+
+Your partner waits for **Done speaking** by default. Choose **Change partner** between turns to start fresh with the same scene. To practise solo, choose **Set up later** or **Settings → Conversation → Practise on my own**.
 
 ## Try a first take
 
-Choose **Today → Start practice**. A teammate needs your recommendation.
+For a solo take, choose **Today → Start practice**. A teammate needs your recommendation.
 
 > Your team can ship today, but two customers still can’t check out. What do you recommend?
 

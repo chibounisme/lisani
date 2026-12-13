@@ -10,7 +10,7 @@ fn finished(studio: &mut Studio) -> u32 {
     studio.begin().unwrap();
     studio.capture_before = Some(Instant::now() + Duration::from_secs(4));
     studio.prepare_capture().unwrap();
-    studio.pending = false;
+    studio.pending = None;
     studio.insert(sample()).unwrap().id
 }
 
@@ -61,7 +61,7 @@ fn only_an_authorized_external_take_can_be_kept() {
     assert!(studio.keep_review(practice, expires).is_err());
     studio.prepare_capture().unwrap();
     assert_eq!(studio.keep_review(id, expires).err(), Some(BUSY));
-    studio.pending = false;
+    studio.pending = None;
     assert!(studio.keep_review(id, expires).is_err());
     assert!(studio.clip(id).is_ok());
     studio.clear();

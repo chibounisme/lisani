@@ -1,9 +1,11 @@
 import { ArrowDown, Captions, CaptionsOff } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Caption, Meter } from "../desktop";
+import { format } from "../i18n/format";
 import { useEnglishInstallation } from "../settings/englishDownload";
 import { keyboardScroll } from "./keyboardScroll";
 import { SignalBars } from "./SignalBars";
+import { type End, type Pause, type Turn, turnLimit } from "./turn";
 import { useMeter } from "./useMeter";
 import { usePreview } from "./usePreview";
 
@@ -96,21 +98,84 @@ function Signal({ meter }: { meter: Meter }) {
   );
 }
 
+function pauseHint(turn: Turn, countdown?: number | "manual") {
+  if (countdown === "manual")
+    return turn.reviewWords
+      ? "Choose Done speaking to review your words."
+      : "Choose Done speaking to send.";
+  if (countdown === undefined)
+    return `${turn.reviewWords ? "Review your words" : "Sends"} after a ${format.count(turn.patience)} s pause`;
+  return `${turn.reviewWords ? "Review your words" : "Sending"} in ${format.count(countdown)} s`;
+}
+
 export function LiveInput({
   english,
-  onInterrupted,
+  turn,
+  pause,
+  onEnd,
+  focusDone,
   follow,
 }: {
   english: boolean;
-  onInterrupted: () => void;
+  turn?: Turn;
+  pause: Pause;
+  onEnd: (reason: End) => void;
+  focusDone: () => void;
   follow?: (text: string | null) => void;
 }) {
   const installation = useEnglishInstallation();
-  const meter = useMeter(onInterrupted);
+  const [until] = useState(() => performance.now() + turnLimit);
+  const [remaining, setRemaining] = useState(turnLimit / 1000);
+  const [countdown, setCountdown] = useState<number | "manual">();
+  const mode = turn?.mode;
+  const expire = useEffectEvent(() => onEnd("limit"));
+  useEffect(() => {
+    if (!mode) return;
+    const timer = setTimeout(() => expire(), until - performance.now());
+    return () => clearTimeout(timer);
+  }, [until, mode]);
+  const meter = useMeter(
+    () => onEnd(turn ? "interrupt" : "finish"),
+    (frame) => {
+      if (!turn) return;
+      const now = performance.now();
+      if (now >= until) return onEnd("limit");
+      setRemaining(Math.ceil((until - now) / 1000));
+      if (turn.mode !== "natural" || countdown === "manual") return;
+      const left = pause.remaining(frame, now, turn.patience);
+      if (left === 0) onEnd("pause");
+      else setCountdown(left);
+    },
+  );
   const [visible, show] = useState(true);
   return (
     <div className="live-input">
       {meter && <Signal meter={meter} />}
+      {turn && (
+        <div className="hint">
+          <span role="timer">
+            <bdi>{format.duration(remaining * 1000)}</bdi> left
+          </span>
+          {turn.mode === "natural" && meter && (
+            <>
+              {" · "}
+              <span role="status">{pauseHint(turn, countdown)}</span>{" "}
+              {countdown !== "manual" && (
+                <button
+                  type="button"
+                  className="quiet"
+                  onClick={() => {
+                    setCountdown(pause.keepTalking());
+                    focusDone();
+                  }}
+                >
+                  Keep talking
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
       {english &&
         meter &&
         (follow ? (

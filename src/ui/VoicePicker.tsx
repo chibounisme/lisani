@@ -31,7 +31,7 @@ export function VoicePicker({
   const current = resolveVoice(voices, settings.voice);
   const missing = settings.voice && current && voiceId(current) !== settings.voice;
   return (
-    <div className="setting">
+    <div className="setting voice-picker">
       <div>
         <label htmlFor={id}>English voice</label>
         <span id={hint} className="sub">
@@ -42,7 +42,7 @@ export function VoicePicker({
               Saved voice unavailable. Using <bdi>{label(current)}</bdi> for now.
             </>
           ) : (
-            "Uses voices installed on this device."
+            "Only local voices are listed."
           )}
         </span>
         {current && (

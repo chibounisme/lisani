@@ -82,6 +82,19 @@ pub struct Take {
     pub waveform: Vec<f32>,
 }
 
+pub fn resample(input: &[f32], rate: usize, target: usize) -> Result<Vec<f32>, &'static str> {
+    let error = "Unable to convert this audio. Try another input.";
+    let mut converter =
+        Fft::<f32>::new(rate, target, 1024, 1, FixedSync::Both).map_err(|_| error)?;
+    let source = InterleavedSlice::new(input, 1, input.len()).map_err(|_| error)?;
+    let mut mono = converter
+        .process_all(&source, input.len(), None)
+        .map_err(|_| error)?
+        .take_data();
+    mono.truncate(input.len() * target / rate);
+    Ok(mono)
+}
+
 impl Clip {
     pub fn from_input(
         input: Vec<f32>,
@@ -94,16 +107,7 @@ impl Clip {
         let samples = if rate == RATE {
             input
         } else {
-            let error = "Unable to convert this microphone’s audio. Try another input.";
-            let mut converter =
-                Fft::<f32>::new(rate, RATE, 1024, 1, FixedSync::Both).map_err(|_| error)?;
-            let source = InterleavedSlice::new(&input, 1, input.len()).map_err(|_| error)?;
-            let mut mono = converter
-                .process_all(&source, input.len(), None)
-                .map_err(|_| error)?
-                .take_data();
-            mono.truncate(input.len() * RATE / rate);
-            mono
+            resample(&input, rate, RATE)?
         };
         Ok(Self {
             samples,
