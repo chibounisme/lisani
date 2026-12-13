@@ -42,11 +42,43 @@ fn isolated_rex_paste() {
     let other = std::env::var("LISANI_MOCK_OTHER").unwrap();
     assert!(Pane::selected(client.clone(), &other).is_none());
     let target = Pane::selected(client.clone(), &session).unwrap();
-    assert!(crate::selection::check::insert(
-        target,
-        || Pane::selected(client, &session),
-        "Move Thursday’s appointment to Friday.",
+    let paste = |words: &str| {
+        Some(crate::selection::check::insert(
+            &target,
+            || Pane::selected(client.clone(), &session),
+            words,
+            || true,
+            Pane::paste,
+        ))
+    };
+    let mut prefix = crate::selection::prefix::Prefix::default();
+    let caption = crate::speech::Caption {
+        text: "Move Thursday’s appointment to Monday".into(),
+        stable: "Move Thursday’s appointment".into(),
+        ..Default::default()
+    };
+    prefix.preview(&caption, paste);
+    prefix.preview(&caption, |_| panic!("repeated preview sent twice"));
+    assert!(
+        prefix
+            .finish("Move Thursday’s appointment to Friday.", paste)
+            .inserted
+    );
+    assert!(
+        prefix
+            .finish("Move Thursday’s appointment to Friday.", |_| panic!())
+            .inserted
+    );
+    assert!(
+        prefix
+            .finish("Move Thursday’s appointment to Friday..", |_| panic!())
+            .partial
+    );
+    assert!(!crate::selection::check::insert(
+        &target,
+        || Pane::selected(client, &other),
+        "Never sent",
         || true,
-        |pane, words| pane.paste(words)
+        |_, _| panic!()
     ));
 }

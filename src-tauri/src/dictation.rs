@@ -1,13 +1,14 @@
 use crate::{delivery, indicator, selection, shortcut, speech, studio, tray};
 use serde::Serialize;
-use std::{
-    sync::Mutex,
-    time::{Duration, Instant},
-};
+use shortcut::Insertion;
+use std::sync::Mutex;
 use tauri::{AppHandle, Manager, State};
 
 mod controls;
+mod output;
+use controls::Gesture;
 pub use controls::trigger;
+pub(crate) use output::preview;
 
 const CLOSED: &str = "Dictation has ended.";
 const UNAVAILABLE: &str = "Open Lisani to start dictation again.";
@@ -17,11 +18,12 @@ struct Gate {
     pressed: Option<Gesture<selection::Target>>,
     active: Option<Run>,
     hold: bool,
+    rollback: Option<studio::Session>,
 }
 
 struct Run {
     session: studio::Session,
-    target: Option<selection::Target>,
+    target: Option<output::Writer>,
     started: bool,
     finishing: bool,
     external: bool,
@@ -30,44 +32,13 @@ struct Run {
 #[derive(Default)]
 pub struct Dictation(Mutex<Gate>);
 
-struct Gesture<T> {
-    expires_at: Instant,
-    field: Option<T>,
-    anchor: indicator::Anchor,
-}
-
-impl<T> Gesture<T> {
-    fn at_press(previous: Option<Self>, insert: bool, capture: impl FnOnce() -> Option<T>) -> Self {
-        let now = Instant::now();
-        // A second press during startup may mean stop. It must never redirect the first take.
-        let unique = previous.is_none_or(|g| g.expires_at <= now);
-        let anchor = indicator::Anchor::capture();
-        let field = if insert && unique { capture() } else { None };
-        Self {
-            expires_at: now + Duration::from_secs(4),
-            field,
-            anchor,
-        }
-    }
-
-    fn take(pending: &mut Option<Self>, external: bool) -> Result<Option<Self>, &'static str> {
-        let gesture = pending.take();
-        if !external {
-            return Ok(None);
-        }
-        let fresh = gesture
-            .filter(|g| Instant::now() < g.expires_at)
-            .ok_or(UNAVAILABLE)?;
-        Ok(Some(fresh))
-    }
-}
-
 pub fn clear(app: &AppHandle) {
     if let Ok(mut gate) = app.state::<Dictation>().0.lock() {
         gate.pressed = None;
-        if gate.active.take().is_none() {
+        let Some(run) = gate.active.take() else {
             return;
-        }
+        };
+        gate.cancel_output(run);
     }
     indicator::hide(app);
     tray::status(app, tray::Status::Idle);
@@ -83,6 +54,7 @@ pub async fn prepare_dictation(
     app: AppHandle,
     external: bool,
     insert: bool,
+    live: Option<bool>,
     appearance: indicator::Appearance,
 ) -> Result<(), &'static str> {
     let controller = app.state::<Dictation>();
@@ -101,9 +73,14 @@ pub async fn prepare_dictation(
         let gesture = Gesture::take(&mut gate.pressed, external)?;
         studio.capture_before = gesture.as_ref().map(|g| g.expires_at);
         let anchor = gesture.as_ref().map(|g| g.anchor).unwrap_or_default();
-        let target = gesture
-            .and_then(|g| g.field)
-            .filter(|_| insert && shortcut::insertion(&app));
+        gate.end_rollback();
+        let target = gesture.and_then(|g| {
+            let mode = g
+                .insertion
+                .min(shortcut::insertion(&app))
+                .min(Insertion::requested(insert, live));
+            output::Writer::new(g.field?, mode, studio::input::dictation_ids(&studio)?)
+        });
         gate.active = Some(Run {
             session: session.clone(),
             target,
@@ -149,6 +126,9 @@ pub fn dictation_frame(
     run.session.check()?;
     let started = !run.started && phase == "recording";
     run.started |= started;
+    if phase == "finishing" {
+        run.stop_preview();
+    }
     indicator::frame(&app, &phase, &levels, &words, clipping);
     drop(gate);
     if started {
@@ -164,12 +144,13 @@ pub struct ResultText {
     delivery: delivery::Delivery,
     segments: Vec<speech::Segment>,
     inserted: bool,
+    partial: bool,
     rex: bool,
 }
 
 #[tauri::command]
 pub async fn transcribe_dictation(app: AppHandle, id: u32) -> Result<ResultText, &'static str> {
-    let (session, target) = {
+    let (session, rex) = {
         let holder = app.state::<Dictation>();
         let mut gate = holder.0.lock().map_err(|_| CLOSED)?;
         let run = gate
@@ -178,35 +159,25 @@ pub async fn transcribe_dictation(app: AppHandle, id: u32) -> Result<ResultText,
             .filter(|r| !r.finishing)
             .ok_or(CLOSED)?;
         run.finishing = true;
-        (run.session.clone(), run.target.take())
+        run.stop_preview();
+        (
+            run.session.clone(),
+            run.target.as_ref().is_some_and(|t| t.rex),
+        )
     };
     session.check()?;
     let delivery = delivery::delivery(app.state(), id).await?;
     let mut segments = vec![];
-    let rex = target.as_ref().is_some_and(selection::Target::in_rex);
-    let mut inserted = false;
     if delivery.signal == delivery::Signal::Usable {
         segments = speech::transcribe(app.clone(), id).await?;
-        session.check()?;
-        if let Some(target) = target {
-            let text = segments
-                .iter()
-                .map(|s| s.text.as_str())
-                .collect::<Vec<_>>()
-                .join(" ");
-            let attempt = session.clone();
-            inserted = tauri::async_runtime::spawn_blocking(move || {
-                attempt.check().is_ok() && target.insert(&text, || attempt.check().is_ok())
-            })
-            .await
-            .unwrap_or(false);
-        }
     }
+    let outcome = output::finish(&app, &session, id, &segments).await?;
     session.check()?;
     Ok(ResultText {
         delivery,
         segments,
-        inserted,
+        inserted: outcome.inserted,
+        partial: outcome.partial,
         rex,
     })
 }

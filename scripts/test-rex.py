@@ -80,7 +80,7 @@ def check(directory):
             raise RuntimeError("Expected one line without submission.")
         if rex("capture", "-b", untouched, "--trim").strip():
             raise RuntimeError("The second session received input.")
-        print("One paste, no submission. The other pane stayed empty.")
+        print("One line, no submission. The other pane stayed empty.")
     finally:
         if server.poll() is None:
             server.terminate()

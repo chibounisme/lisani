@@ -3,6 +3,13 @@ use super::*;
 use crate::audio::Clip;
 use rtrb::RingBuffer;
 
+impl Meter {
+    pub(crate) fn synthetic_input(&self) -> impl FnMut(&[f32]) {
+        let mut monitor = monitor::Monitor::new(crate::audio::RATE).unwrap();
+        move |samples| monitor.update(samples, self).unwrap()
+    }
+}
+
 #[test]
 fn lost_audio_is_flagged_and_the_remaining_sound_is_preserved() {
     let (mut frames, receiver) = RingBuffer::new(4800);

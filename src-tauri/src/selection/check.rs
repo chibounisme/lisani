@@ -49,28 +49,31 @@ pub(super) fn rex_pane(bundle: &str, role: &str, subrole: Option<&str>, window: 
         && window == "AXStandardWindow"
 }
 
-pub(super) fn cursor(location: isize, length: isize) -> Option<isize> {
-    (location >= 0 && length == 0).then_some(location)
+pub(super) fn cursor(location: isize, length: isize, expected: isize) -> Option<isize> {
+    (location >= 0 && length == expected && length >= 0).then_some(location)
+}
+
+pub(super) fn safe(text: &str) -> bool {
+    !text.trim().is_empty()
+        && !text
+            .chars()
+            .any(|c| c.is_control() || matches!(c, '\u{2028}' | '\u{2029}'))
 }
 
 pub(super) fn insert<T: PartialEq>(
-    original: T,
+    original: &T,
     capture: impl FnOnce() -> Option<T>,
     text: &str,
     active: impl FnOnce() -> bool,
     write: impl FnOnce(T, &str) -> bool,
 ) -> bool {
-    if text.trim().is_empty()
-        || text
-            .chars()
-            .any(|c| c.is_control() || matches!(c, '\u{2028}' | '\u{2029}'))
-    {
+    if !safe(text) {
         return false;
     }
     let Some(current) = capture() else {
         return false;
     };
-    original == current && active() && write(current, text)
+    *original == current && active() && write(current, text)
 }
 
 #[cfg(test)]
@@ -128,9 +131,11 @@ mod tests {
         assert!(!plain_field("AXTextField", Some("AXUnknown")));
         assert!(!plain_field("AXUnknown", None));
         assert!(!plain_field("AXStaticText", None));
-        assert_eq!(cursor(7, 0), Some(7));
-        assert_eq!(cursor(7, 1), None);
-        assert_eq!(cursor(-1, 0), None);
+        assert_eq!(cursor(7, 0, 0), Some(7));
+        assert_eq!(cursor(7, 1, 0), None);
+        assert_eq!(cursor(-1, 0, 0), None);
+        assert_eq!(cursor(7, 1, 1), Some(7));
+        assert_eq!(cursor(7, -1, -1), None);
     }
 
     #[test]
@@ -143,7 +148,7 @@ mod tests {
             Some((1, "draft", 9)),
         ] {
             assert!(!insert(
-                original,
+                &original,
                 || now,
                 "Thursday",
                 || true,
@@ -160,7 +165,7 @@ mod tests {
             "line\u{2029}",
         ] {
             assert!(!insert(
-                original,
+                &original,
                 || panic!(),
                 text,
                 || true,
@@ -168,14 +173,14 @@ mod tests {
             ));
         }
         assert!(insert(
-            original,
+            &original,
             || Some(original),
             "Thursday",
             || true,
             |_, words| words == "Thursday"
         ));
         assert!(!insert(
-            original,
+            &original,
             || Some(original),
             "Thursday",
             || true,
@@ -187,7 +192,7 @@ mod tests {
     fn cancelled_while_rechecking_a_field_never_writes() {
         let active = std::cell::Cell::new(true);
         assert!(!insert(
-            "draft",
+            &"draft",
             || {
                 active.set(false);
                 Some("draft")

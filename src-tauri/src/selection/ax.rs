@@ -13,6 +13,7 @@ const UNSUPPORTED: i32 = -25205;
 const NO_VALUE: i32 = -25212;
 const RANGE: u32 = 4;
 const SELECTED_TEXT: &str = "AXSelectedText";
+const SELECTION: &str = "AXSelectedTextRange";
 
 #[link(name = "ApplicationServices", kind = "framework")]
 unsafe extern "C" {
@@ -36,7 +37,6 @@ unsafe extern "C" {
     -> i32;
     fn AXValueGetTypeID() -> CFTypeID;
     fn AXValueGetValue(value: CFTypeRef, kind: u32, result: *mut c_void) -> Boolean;
-    #[cfg(test)]
     fn AXValueCreate(kind: u32, input: *const c_void) -> CFTypeRef;
 }
 
@@ -112,8 +112,8 @@ impl Element {
         )
     }
 
-    fn writable(&self) -> bool {
-        let key = CFString::from_static_string(SELECTED_TEXT);
+    fn writable(&self, name: &'static str) -> bool {
+        let key = CFString::from_static_string(name);
         let mut writable = 0;
         // Ask about writability without fetching any selected text or the field value.
         let status = unsafe {
@@ -126,13 +126,13 @@ impl Element {
         status == 0 && writable != 0
     }
 
-    fn editable_cursor(&self) -> Option<isize> {
-        if !self.flag("AXEnabled")? || !self.writable() {
+    fn editable_cursor(&self, length: isize) -> Option<isize> {
+        if !self.flag("AXEnabled")? || !self.writable(SELECTED_TEXT) {
             return None;
         }
-        let cursor = cursor(&self.attribute("AXSelectedTextRange").ok()?)?;
+        let cursor = cursor(&self.attribute(SELECTION).ok()?, length)?;
         match self.attribute("AXSelectedTextRanges") {
-            Ok(value) if only_cursor(&value, cursor)? => {}
+            Ok(value) if only_cursor(&value, cursor, length)? => {}
             Err(UNSUPPORTED) => {}
             _ => return None,
         }
@@ -154,13 +154,14 @@ impl Element {
 }
 
 mod focus;
-pub(super) use focus::Focus;
+mod range;
+pub(super) use focus::{Focus, TextField};
 
 #[path = "bounds.rs"]
 mod bounds;
 pub(crate) use bounds::focused_bounds;
 
-fn cursor(value: &CFType) -> Option<isize> {
+fn cursor(value: &CFType, expected: isize) -> Option<isize> {
     let mut range = CFRange {
         location: -1,
         length: -1,
@@ -177,10 +178,10 @@ fn cursor(value: &CFType) -> Option<isize> {
     {
         return None;
     }
-    check::cursor(range.location, range.length)
+    check::cursor(range.location, range.length, expected)
 }
 
-fn only_cursor(value: &CFType, expected: isize) -> Option<bool> {
+fn only_cursor(value: &CFType, expected: isize, length: isize) -> Option<bool> {
     let ranges = value.downcast::<CFArray>()?;
     if ranges.len() != 1 {
         return Some(false);
@@ -191,7 +192,7 @@ fn only_cursor(value: &CFType, expected: isize) -> Option<bool> {
     }
     // AXSelectedTextRanges contains CF objects owned by the array. Retain before checking type.
     let range = unsafe { CFType::wrap_under_get_rule(raw) };
-    Some(cursor(&range)? == expected)
+    Some(cursor(&range, length)? == expected)
 }
 
 #[test]
@@ -204,12 +205,13 @@ fn only_one_matching_empty_range_is_a_caret() {
         unsafe { CFType::wrap_under_create_rule(raw) }
     };
     let ranges = |values: &[CFType]| CFArray::from_CFTypes(values).into_CFType();
-    assert_eq!(only_cursor(&ranges(&[range(7, 0)]), 7), Some(true));
-    assert_eq!(only_cursor(&ranges(&[range(7, 0)]), 8), Some(false));
-    assert_eq!(only_cursor(&ranges(&[range(7, 1)]), 7), None);
+    assert_eq!(only_cursor(&ranges(&[range(7, 0)]), 7, 0), Some(true));
+    assert_eq!(only_cursor(&ranges(&[range(7, 0)]), 8, 0), Some(false));
+    assert_eq!(only_cursor(&ranges(&[range(7, 1)]), 7, 0), None);
+    assert_eq!(only_cursor(&ranges(&[range(7, 1)]), 7, 1), Some(true));
     assert_eq!(
-        only_cursor(&ranges(&[range(7, 0), range(8, 0)]), 7),
+        only_cursor(&ranges(&[range(7, 0), range(8, 0)]), 7, 0),
         Some(false)
     );
-    assert_eq!(cursor(&CFBoolean::true_value().into_CFType()), None);
+    assert_eq!(cursor(&CFBoolean::true_value().into_CFType(), 0), None);
 }

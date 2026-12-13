@@ -1,4 +1,13 @@
+import { expect, type Page } from "@playwright/test";
 import type { Options } from "./desktop";
+
+export async function command(page: Page, name: string) {
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("menu"))).toBe("ready");
+  await page.evaluate(
+    (detail) => window.dispatchEvent(new CustomEvent("test-command", { detail })),
+    name,
+  );
+}
 
 type Args = Record<string, unknown>;
 type Callback = (event: unknown) => void;
@@ -12,12 +21,14 @@ declare global {
 }
 
 export function features(config: Options) {
+  sessionStorage.removeItem("menu");
   const callbacks = new Map<number, Callback>();
   const listeners = new Map<number, string>();
   let next = 0;
   let revision = 0;
   let storage = "none";
   let mayInsert = false;
+  let configuredLive = false;
   async function waitForReply() {
     if (config.delayed !== "openai") return;
     await new Promise<void>((resolve) =>
@@ -103,6 +114,7 @@ export function features(config: Options) {
             );
           if (config.conflict && args.key === "space")
             throw "That shortcut couldn’t be registered.";
+          configuredLive = Boolean(args.live && args.insert);
           sessionStorage.setItem("shortcut", String(args.key));
           return true;
         case "dictation_access":
@@ -110,8 +122,10 @@ export function features(config: Options) {
         case "prepare_dictation":
           sessionStorage.setItem("appearance", JSON.stringify(args.appearance));
           mayInsert = !!(args.external && args.insert && config.mac);
+          sessionStorage.setItem("stream", String(configuredLive && mayInsert && !!args.live));
           return;
         case "dictation_frame":
+          if (args.words) sessionStorage.setItem("barHasWords", "yes");
           sessionStorage.setItem("indicatorClipping", String(args.clipping));
           return;
         case "decline_dictation":
@@ -124,12 +138,14 @@ export function features(config: Options) {
             await new Promise<void>((resolve) =>
               window.addEventListener("resolve-dictation", () => resolve(), { once: true }),
             );
-          const inserted = mayInsert && !config.changed;
+          const partial = mayInsert && sessionStorage.getItem("partial") === "yes";
+          const inserted = mayInsert && !config.changed && !partial;
           if (inserted) sessionStorage.setItem("inserted", "once");
           return {
             delivery: { signal: "usable", speechMs: 5700, gaps: [], pitchHz: null, ending: null },
             segments: [{ startMs: 100, endMs: 5200, text: "Meet me on Thursday." }],
             inserted,
+            partial,
           };
         }
         case "openai_status":

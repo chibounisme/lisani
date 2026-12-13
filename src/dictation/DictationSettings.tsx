@@ -14,7 +14,8 @@ export function useShortcut(settings: Preferences, update: Change) {
   const [startup] = useState(() => ({
     key: settings.shortcut,
     hold: settings.hold,
-    insert: settings.insert,
+    insert: mac && settings.insert,
+    live: mac && settings.insert && settings.liveInsertion,
   }));
   useEffect(() => {
     let active = true;
@@ -33,13 +34,23 @@ export function useShortcut(settings: Preferences, update: Change) {
       active = false;
     };
   }, [startup]);
-  async function set(key: Shortcut, hold: boolean, insert = settings.insert) {
+  async function set(
+    key: Shortcut,
+    hold: boolean,
+    insert = settings.insert,
+    liveInsertion = settings.liveInsertion,
+  ) {
     if (busy) return;
     wait(true);
     try {
-      const supported = await invoke<boolean>("configure_shortcut", { key, hold, insert });
+      const supported = await invoke<boolean>("configure_shortcut", {
+        key,
+        hold,
+        insert: mac && insert,
+        live: mac && insert && liveInsertion,
+      });
       setAvailable(supported);
-      if (supported || key === "off") update({ shortcut: key, hold, insert });
+      if (supported || key === "off") update({ shortcut: key, hold, insert, liveInsertion });
       report("");
     } catch (e) {
       report(explain(e));
@@ -56,7 +67,8 @@ export type DictationOptions = {
   shortcut: ReturnType<typeof useShortcut>;
 };
 
-function Insertion({ enabled, change }: { enabled: boolean; change: (value: boolean) => void }) {
+function Insertion({ settings, shortcut }: Pick<DictationOptions, "settings" | "shortcut">) {
+  const { insert: enabled, liveInsertion } = settings;
   const [allowed, permit] = useState(false);
   const [error, report] = useState("");
   useEffect(() => {
@@ -88,36 +100,55 @@ function Insertion({ enabled, change }: { enabled: boolean; change: (value: bool
   return (
     <>
       <label className="setting">
-        <span>
-          Insert into the focused text field
-          <span className="sub">
-            Works in text fields and local Codex panes in Rex. Allow Automation for Rex when asked.
-            Lisani never presses Return.
-          </span>
-        </span>
+        Insert into the focused text field
         <input
           type="checkbox"
           role="switch"
           aria-label="Insert into the focused text field"
           aria-checked={enabled}
           checked={enabled}
-          onChange={(event) => change(event.target.checked)}
+          disabled={shortcut.busy}
+          onChange={(event) => shortcut.set(settings.shortcut, settings.hold, event.target.checked)}
         />
       </label>
-      {enabled &&
-        (allowed ? (
-          <p className="installed">Accessibility access allowed. Other fields open a preview.</p>
-        ) : (
-          <div className="permission">
-            <p>
-              Preview only. To insert text, allow Lisani in System Settings under Privacy & Security
-              → Accessibility.
+      {enabled && (
+        <>
+          <label className="setting">
+            Write text
+            <select
+              aria-label="Write text"
+              value={liveInsertion ? "live" : "final"}
+              disabled={shortcut.busy}
+              onChange={(event) =>
+                shortcut.set(settings.shortcut, settings.hold, true, event.target.value === "live")
+              }
+            >
+              <option value="live">As I speak</option>
+              <option value="final">When I stop</option>
+            </select>
+          </label>
+          <p className="hint">
+            {liveInsertion
+              ? "Lisani updates your words as you speak. In Rex, settled phrases stay in the Codex prompt even if you cancel."
+              : "Text appears when you stop. Lisani never presses Return."}
+          </p>
+          {allowed ? (
+            <p className="hint">
+              Allow Automation when Rex asks. Unsupported fields open a preview.
             </p>
-            <button type="button" className="secondary" onClick={request}>
-              Request access
-            </button>
-          </div>
-        ))}
+          ) : (
+            <div className="permission">
+              <p>
+                Preview only. To insert text, allow Lisani in System Settings under Privacy &
+                Security → Accessibility.
+              </p>
+              <button type="button" className="secondary" onClick={request}>
+                Request access
+              </button>
+            </div>
+          )}
+        </>
+      )}
       {error && <p role="alert">{error}</p>}
     </>
   );
@@ -127,8 +158,7 @@ export function DictationSettings({ settings, update, shortcut }: DictationOptio
   return (
     <>
       <p className="hint">
-        Use the {mac ? "menu bar" : "tray"} or a shortcut to dictate in English. The local model is
-        required. Your words stay out of practice history.
+        Dictate in English from the {mac ? "menu bar" : "tray"} or with a shortcut.
       </p>
       <label className="setting">
         Global shortcut
@@ -158,10 +188,7 @@ export function DictationSettings({ settings, update, shortcut }: DictationOptio
       )}
       {shortcut.available && settings.shortcut !== "off" && (
         <label className="setting">
-          <span>
-            Shortcut behavior
-            <span className="sub">The shortcut works outside Lisani while the app is running.</span>
-          </span>
+          Shortcut behavior
           <select
             disabled={shortcut.busy}
             aria-label="Shortcut behavior"
@@ -174,18 +201,12 @@ export function DictationSettings({ settings, update, shortcut }: DictationOptio
         </label>
       )}
       {shortcut.error && <p role="alert">{shortcut.error}</p>}
-      {mac && (
-        <Insertion
-          enabled={settings.insert}
-          change={(insert) => shortcut.set(settings.shortcut, settings.hold, insert)}
-        />
-      )}
+      {mac && <Insertion settings={settings} shortcut={shortcut} />}
       <label className="setting">
         <span>
           Review my delivery
           <span className="sub">
-            Keep the recording in memory for replay and timing until you close the review or leave
-            it idle for two minutes.
+            Replay and analyze a dictation. It clears after two minutes of inactivity.
           </span>
         </span>
         <input

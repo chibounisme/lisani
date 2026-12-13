@@ -1,5 +1,6 @@
 use super::controls::Action;
 use super::*;
+use std::time::Instant;
 
 #[test]
 fn external_capture_requires_one_fresh_native_gesture() {
@@ -9,10 +10,11 @@ fn external_capture_requires_one_fresh_native_gesture() {
         expires_at: Instant::now(),
         field: Some("old"),
         anchor: Default::default(),
+        insertion: Insertion::Final,
     });
     assert!(Gesture::take(&mut pending, true).is_err());
     let mut focus = "draft";
-    pending = Some(Gesture::at_press(None, true, || Some(focus)));
+    pending = Some(Gesture::at_press(None, Insertion::Final, || Some(focus)));
     focus = "chat";
     let reserved = Gesture::take(&mut pending, true).unwrap().unwrap();
     assert_ne!(reserved.field, Some(focus));
@@ -23,10 +25,10 @@ fn external_capture_requires_one_fresh_native_gesture() {
 
 #[test]
 fn disabling_insertion_or_pushing_twice_during_startup_requires_preview() {
-    let first = Gesture::at_press(None, true, || Some("one"));
-    let second = Gesture::at_press(Some(first), true, || panic!());
+    let first = Gesture::at_press(None, Insertion::Final, || Some("one"));
+    let second = Gesture::at_press(Some(first), Insertion::Final, || panic!());
     assert!(second.field.is_none());
-    let disabled = Gesture::<&str>::at_press(None, false, || panic!());
+    let disabled = Gesture::<&str>::at_press(None, Insertion::Off, || panic!());
     assert!(disabled.field.is_none());
 }
 
@@ -47,7 +49,7 @@ fn opening() -> Gate {
 #[test]
 fn a_busy_screen_can_decline_a_new_gesture_but_cannot_stop_a_started_take() {
     let mut gate = Gate {
-        pressed: Some(Gesture::at_press(None, false, || None)),
+        pressed: Some(Gesture::at_press(None, Insertion::Off, || None)),
         ..Default::default()
     };
     assert!(gate.decline());
@@ -62,7 +64,7 @@ fn a_busy_screen_can_decline_a_new_gesture_but_cannot_stop_a_started_take() {
 fn release_revokes_a_pending_gesture_and_prevents_a_late_microphone_start() {
     let mut gate = Gate {
         hold: true,
-        pressed: Some(Gesture::at_press(None, false, || None)),
+        pressed: Some(Gesture::at_press(None, Insertion::Off, || None)),
         ..Gate::default()
     };
     gate.stop("dictation-release");

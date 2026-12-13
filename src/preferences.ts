@@ -2,6 +2,7 @@ export type Preferences = {
   shortcut: "off" | "space" | "letter";
   hold: boolean;
   insert: boolean;
+  liveInsertion: boolean;
   reviewDictation: boolean;
   theme: "system" | "light" | "dark";
   device: string | null;
@@ -22,6 +23,7 @@ export const defaults: Preferences = {
   shortcut: "off",
   hold: false,
   insert: false,
+  liveInsertion: true,
   reviewDictation: false,
   theme: "system",
   device: null,
@@ -44,9 +46,12 @@ export function preferences(): Preferences {
   try {
     const settings = JSON.parse(localStorage.getItem(key) ?? "{}");
     const value = { ...defaults };
+    // Existing permission only covered writing after Stop.
+    if (settings.insert === true) value.liveInsertion = false;
     for (const name of [
       "hold",
       "insert",
+      "liveInsertion",
       "reviewDictation",
       "adaptive",
       "english",

@@ -6,7 +6,9 @@ import { useEnglishInstallation } from "../settings/englishDownload";
 function LiveWords({
   recordingId,
   changed,
+  visible,
 }: {
+  visible: boolean;
   recordingId: number;
   changed: (text: string) => void;
 }) {
@@ -24,7 +26,7 @@ function LiveWords({
         if (!active) return;
         setWords(result);
         notify(result.text);
-        timer = setTimeout(listen, 850);
+        timer = setTimeout(listen, 420);
       } catch (e) {
         if (active) report(explain(e));
       }
@@ -40,6 +42,7 @@ function LiveWords({
     if (!reading && words?.text && line.current) line.current.scrollTop = line.current.scrollHeight;
   }, [words?.text, reading]);
 
+  if (!visible) return null;
   if (error)
     return (
       <p role="status" className="hint">
@@ -115,7 +118,9 @@ export function LiveInput({
   english,
   onInterrupted,
   frame,
+  liveInsertion = false,
 }: {
+  liveInsertion?: boolean;
   english: boolean;
   onInterrupted: () => void;
   frame?: (meter: Meter, words: string) => void;
@@ -125,7 +130,9 @@ export function LiveInput({
   const [visible, show] = useState(true);
   const interrupt = useEffectEvent(onInterrupted);
   const draft = useRef("");
-  const share = useEffectEvent((state: Meter) => frame?.(state, visible ? draft.current : ""));
+  const share = useEffectEvent((state: Meter) =>
+    frame?.(state, english && visible ? draft.current : ""),
+  );
   useEffect(() => {
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
@@ -153,11 +160,12 @@ export function LiveInput({
   return (
     <div className="live-input">
       {meter && <Signal meter={meter} />}
-      {english && meter && (
-        <div className="captions">
-          {visible && (
+      {(english || liveInsertion) && meter && (
+        <div className={english ? "captions" : undefined} hidden={!english}>
+          {(visible || liveInsertion) && (
             <LiveWords
               key={installation}
+              visible={english && visible}
               recordingId={meter.recordingId}
               changed={(value) => {
                 draft.current = value;

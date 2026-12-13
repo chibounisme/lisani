@@ -1,13 +1,7 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
 
-async function command(page: Page, name: string) {
-  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("menu"))).toBe("ready");
-  await page.evaluate(
-    (detail) => window.dispatchEvent(new CustomEvent("test-command", { detail })),
-    name,
-  );
-}
+import { command } from "./features";
 
 test("the in-app fallback and a tray exercise leave an existing practice alone", async ({
   page,

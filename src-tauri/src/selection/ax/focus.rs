@@ -3,12 +3,15 @@ use core_foundation::string::CFString;
 use objc2_app_kit::NSRunningApplication;
 
 #[derive(PartialEq)]
+pub(in crate::selection) struct TextField {
+    pub(super) pid: i32,
+    pub(super) field: Element,
+    pub(super) cursor: isize,
+}
+
+#[derive(PartialEq)]
 pub(in crate::selection) enum Focus {
-    Field {
-        pid: i32,
-        field: Element,
-        cursor: isize,
-    },
+    Field(TextField),
     Rex {
         pid: i32,
         window: Element,
@@ -29,6 +32,10 @@ impl Element {
 
 impl Focus {
     pub(in crate::selection) fn capture() -> Option<Self> {
+        Self::with_selection(0)
+    }
+
+    pub(super) fn with_selection(length: isize) -> Option<Self> {
         if !access(false) {
             return None;
         }
@@ -64,7 +71,7 @@ impl Focus {
         if !check::plain_field(&role, subrole.as_deref()) {
             return None;
         }
-        let cursor = field.editable_cursor()?;
-        Some(Self::Field { pid, field, cursor })
+        let cursor = field.editable_cursor(length)?;
+        Some(Self::Field(TextField { pid, field, cursor }))
     }
 }

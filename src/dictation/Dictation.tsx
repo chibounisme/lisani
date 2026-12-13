@@ -16,7 +16,7 @@ export function Dictation({
   settings: Preferences;
   onExit: () => void;
 }) {
-  const { phase, device, answer, message, start, stop, close, change, frame } = useDictation(
+  const { phase, device, answer, message, start, stop, close, change, frame, live } = useDictation(
     request,
     settings,
     onExit,
@@ -35,7 +35,6 @@ export function Dictation({
   return (
     <div className="session">
       <header className="toolbar" data-tauri-drag-region="">
-        <span>English · On this device</span>
         <button
           type="button"
           className="icon"
@@ -49,17 +48,17 @@ export function Dictation({
         <StepTitle>{phase === "result" ? "Check your words" : "Dictation"}</StepTitle>
         {message && <p role={phase === "error" ? "alert" : "status"}>{message}</p>}
         {phase === "model" && <EnglishModel compact />}
-        {phase === "ready" && (
-          <p>
-            Try saying a sentence here. Your microphone may pick up nearby voices. Nothing goes into
-            another app during this test.
-          </p>
-        )}
+        {phase === "ready" && <p>Try a sentence here. Nothing goes into another app.</p>}
         {active ? (
           <div className="dictation-active">
             {phase === "recording" && (
               <>
-                <LiveInput english={settings.captions} onInterrupted={stop} frame={frame} />
+                <LiveInput
+                  liveInsertion={live}
+                  english={settings.captions}
+                  onInterrupted={stop}
+                  frame={frame}
+                />
                 {device && (
                   <p className="hint" dir="auto">
                     {device}
@@ -91,9 +90,7 @@ export function Dictation({
                 }}
               />
             </label>
-            <p className="hint">
-              Clears after two minutes of inactivity. Nothing is saved to Progress.
-            </p>
+            <p className="hint">Clears after two minutes of inactivity.</p>
             {answer.take && (
               <AnswerReview
                 answer={answer}

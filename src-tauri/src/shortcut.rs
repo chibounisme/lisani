@@ -14,9 +14,27 @@ pub struct Binding(Mutex<Keys>);
 #[derive(Default)]
 struct Keys {
     registered: Option<Shortcut>,
-    insert: bool,
+    insert: Insertion,
     hold: bool,
     down: bool,
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, Ord, PartialEq, PartialOrd)]
+pub enum Insertion {
+    #[default]
+    Off,
+    Final,
+    Live,
+}
+
+impl Insertion {
+    pub fn requested(insert: bool, live: Option<bool>) -> Self {
+        match (insert, live) {
+            (false, _) => Self::Off,
+            (true, Some(true)) => Self::Live,
+            _ => Self::Final,
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -91,11 +109,11 @@ pub fn enabled(app: &AppHandle) -> bool {
         .is_ok_and(|keys| keys.registered.is_some())
 }
 
-pub fn insertion(app: &AppHandle) -> bool {
+pub fn insertion(app: &AppHandle) -> Insertion {
     app.state::<Binding>()
         .0
         .try_lock()
-        .is_ok_and(|keys| keys.insert)
+        .map_or(Insertion::Off, |keys| keys.insert)
 }
 
 #[tauri::command]
@@ -105,6 +123,7 @@ pub async fn configure_shortcut(
     key: Key,
     hold: bool,
     insert: bool,
+    live: Option<bool>,
 ) -> Result<bool, &'static str> {
     let plugin = app.try_state::<GlobalShortcut<Wry>>();
     let requested = key.shortcut();
@@ -128,7 +147,7 @@ pub async fn configure_shortcut(
     }
     *keys = Keys {
         registered: requested,
-        insert,
+        insert: Insertion::requested(insert, live),
         hold,
         down: false,
     };
@@ -144,7 +163,7 @@ mod tests {
         let b = Key::Letter.shortcut().unwrap();
         let mut keys = Keys {
             registered: Some(a),
-            insert: false,
+            insert: Insertion::Off,
             hold: true,
             down: false,
         };

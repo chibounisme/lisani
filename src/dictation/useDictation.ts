@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { audio, type Delivery, explain, type Meter, type Segment } from "../desktop";
+import { mac } from "../platform";
 import { type Answer, quality } from "../practice/useAnswers";
 import type { Preferences } from "../preferences";
 import { stopSpeaking } from "../ui/ReadAloud";
@@ -10,7 +11,13 @@ export type Request = {
   command?: "stop" | "cancel" | "quit";
 };
 
-type Result = { delivery: Delivery; segments: Segment[]; inserted: boolean; rex: boolean };
+type Result = {
+  delivery: Delivery;
+  segments: Segment[];
+  inserted: boolean;
+  rex: boolean;
+  partial: boolean;
+};
 type Phase = "ready" | "opening" | "recording" | "finishing" | "model" | "result" | "error";
 
 function display(phase: string, meter?: Meter, words = "") {
@@ -73,7 +80,7 @@ export function useDictation(request: Request, settings: Preferences, onExit: ()
   async function start(external = false) {
     if (run.closed || run.active) return;
     run.external = external;
-    run.insert = external && settings.insert;
+    run.insert = external && mac && settings.insert;
     run.stopping = false;
     report("");
     setPhase("opening");
@@ -97,6 +104,7 @@ export function useDictation(request: Request, settings: Preferences, onExit: ()
       await invoke("prepare_dictation", {
         external,
         insert: run.insert,
+        live: run.insert && settings.liveInsertion,
         appearance: { theme, largeText },
       });
       if (run.closed) return;
@@ -117,11 +125,14 @@ export function useDictation(request: Request, settings: Preferences, onExit: ()
     try {
       const take = await audio.finish();
       if (run.closed) return;
-      const { delivery, segments, inserted, rex } = await invoke<Result>("transcribe_dictation", {
-        id: take.id,
-      });
+      const { delivery, segments, inserted, rex, partial } = await invoke<Result>(
+        "transcribe_dictation",
+        {
+          id: take.id,
+        },
+      );
       if (run.closed) return;
-      if (inserted && !settings.reviewDictation) {
+      if (inserted && !partial && !settings.reviewDictation) {
         await close();
         return;
       }
@@ -135,8 +146,9 @@ export function useDictation(request: Request, settings: Preferences, onExit: ()
         pending: false,
         delivery: delivery.signal === "usable" ? delivery : undefined,
       });
-      const note =
-        delivery.signal !== "usable"
+      const note = partial
+        ? "Some words may already be in the original field. Check it before copying."
+        : delivery.signal !== "usable"
           ? quality[delivery.signal]
           : !text
             ? "No words came through. Check your microphone or try again."
@@ -205,6 +217,7 @@ export function useDictation(request: Request, settings: Preferences, onExit: ()
     close: () => close(),
     change: (patch: Partial<Answer>) =>
       setAnswer((previous) => previous && { ...previous, ...patch }),
+    live: run.insert && settings.liveInsertion,
     frame: run.external
       ? (meter: Meter, words: string) => display("recording", meter, words)
       : undefined,

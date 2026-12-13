@@ -79,7 +79,44 @@ pub fn meter(state: State<'_, SharedStudio>) -> Result<capture::Status, &'static
         .status(studio.recording_id)
 }
 
-fn current(
+pub(crate) fn dictation_ids(studio: &super::Studio) -> Option<(u32, u32)> {
+    if studio.capturing() {
+        return None;
+    }
+    Some((
+        studio.recording_id.checked_add(1)?,
+        studio.next_id.checked_add(1)?,
+    ))
+}
+
+pub(crate) fn finished(studio: &super::Studio, recording: u32, take: u32) -> bool {
+    !studio.capturing()
+        && studio.recording_id == recording
+        && studio.next_id == take
+        && studio.clip(take).is_ok()
+}
+
+#[test]
+fn a_new_capture_or_discard_closes_the_original_dictation_destination() {
+    use crate::audio::{Clip, RATE};
+    let mut studio = super::Studio::default();
+    studio.begin().unwrap();
+    let (id, take) = dictation_ids(&studio).unwrap();
+    studio.prepare_capture().unwrap();
+    assert!(dictation_ids(&studio).is_none());
+    studio.pending = false;
+    let clip = Clip::from_input(vec![0.25; RATE], RATE, false).unwrap();
+    assert_eq!(studio.insert(clip).unwrap().id, take);
+    assert!(finished(&studio, id, take));
+    let clip = studio.clips.remove(&take).unwrap();
+    assert!(!finished(&studio, id, take));
+    studio.clips.insert(take, clip);
+    studio.prepare_capture().unwrap();
+    studio.pending = false;
+    assert!(!finished(&studio, id, take));
+}
+
+pub(crate) fn current(
     state: &SharedStudio,
     recording_id: u32,
 ) -> Result<std::sync::Arc<capture::Meter>, &'static str> {
@@ -105,7 +142,9 @@ pub async fn live_transcript(
         .await
         .map_err(|_| "Live words unavailable. Finish to review this recording.")?;
     current(&studio, recording_id)?;
-    result
+    let caption = result?;
+    crate::dictation::preview(&app, recording_id, &caption);
+    Ok(caption)
 }
 
 #[tauri::command]

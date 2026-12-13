@@ -14,6 +14,8 @@ use std::{
 pub struct Caption {
     pub text: String,
     pub stable: String,
+    #[serde(skip)]
+    pub(crate) end: usize,
 }
 
 #[derive(Default)]
@@ -120,7 +122,11 @@ impl Progress {
         } else {
             self.committed.clone()
         };
-        self.shown = Caption { text, stable };
+        self.shown = Caption {
+            text,
+            stable,
+            end: window.end,
+        };
     }
 }
 

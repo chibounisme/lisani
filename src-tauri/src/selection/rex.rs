@@ -93,6 +93,7 @@ impl Pane {
 pub(super) struct Pending {
     pid: i32,
     initial: Receiver<Option<Pane>>,
+    original: Option<Pane>,
 }
 
 impl Pending {
@@ -108,15 +109,39 @@ impl Pending {
                 }
             })
             .ok()?;
-        Some(Self { pid, initial })
+        Some(Self {
+            pid,
+            initial,
+            original: None,
+        })
     }
 
-    pub(super) fn verify(self) -> Option<Pane> {
-        let original = self
-            .initial
-            .recv_timeout(Duration::from_millis(200))
-            .ok()??;
-        let current = Pane::current(self.pid)?;
-        (original == current).then_some(current)
+    pub(super) fn paste(
+        &mut self,
+        focus: &super::ax::Focus,
+        text: &str,
+        active: impl FnOnce() -> bool,
+    ) -> Option<bool> {
+        if self.original.is_none() {
+            self.original = self.initial.recv_timeout(Duration::from_millis(200)).ok()?;
+        }
+        let Some(original) = &self.original else {
+            return Some(false);
+        };
+        let mut stopped = false;
+        let sent = super::check::insert(
+            original,
+            || {
+                let pane = Pane::current(self.pid)?;
+                (super::ax::Focus::capture().as_ref() == Some(focus)).then_some(pane)
+            },
+            text,
+            || {
+                stopped = !active();
+                !stopped
+            },
+            Pane::paste,
+        );
+        (!stopped).then_some(sent)
     }
 }
