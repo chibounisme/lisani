@@ -42,12 +42,30 @@ From a clean commit with [dependencies installed](../CONTRIBUTING.md#set-up-the-
 
 The [workflow](../.github/workflows/ci.yml) runs on pushes to main, pull requests, merge groups and manual dispatches in both public and private repositories. Private runs count toward the repository owner’s [GitHub Actions allowance](https://docs.github.com/en/billing/concepts/product-billing/github-actions). Usage beyond the allowance can incur charges.
 
-On a pull request, check **Desktop checks** for all three platforms on the latest commit. A skipped job provides no test result. Record local checks separately in **Verification**, including the commit from `git rev-parse HEAD`, the platform and any checks you skipped.
+On a pull request, compare **Desktop checks** on the latest commit with the [expected tests](#check-which-tests-a-pull-request-runs). Check all three platforms for each selected browser or native job. A skipped job provides no test result. Record local checks separately in **Verification**, including the commit from `git rev-parse HEAD`, the platform and any checks you skipped.
 
-The matrix builds on Apple silicon, Windows x64 with MSVC and Ubuntu x64. Ubuntu also tests the packaged app for [keyboard access, capture and replay](platforms/linux.md#check-capture-without-a-microphone). The same job checks workflow and shell syntax, secrets and dependency advisories. On machines without a display, use the [Ubuntu instructions](platforms/linux.md#check-the-window). CI has no signing keys, speech downloads, paid provider calls or artifact uploads.
+The workflow runs lint, type checks and selected unit tests once on Ubuntu. After they pass, the browser, native and security jobs can run in parallel. If a browser test fails, rerun the matching browser job without rebuilding its installer. The security job checks the workflow, shell scripts, secrets and dependency advisories.
+
+The browser and native jobs each cover Apple silicon, Windows x64 with MSVC and Ubuntu x64. Browser tests use WebKit and Chromium on each host. Native checks exercise the window and inspect the package. Ubuntu also tests the packaged app for [keyboard access, capture and replay](platforms/linux.md#check-capture-without-a-microphone). On machines without a display, use the [Ubuntu instructions](platforms/linux.md#check-the-window). CI has no signing keys, speech downloads, paid provider calls or artifact uploads.
+
+### Check which tests a pull request runs
+
+Run `node scripts/ci-scope.mjs origin/main` on the committed branch. The [selector](../scripts/ci-scope.mjs) compares HEAD with the common ancestor of the base and the branch. A commit hash in `unit` or `browsers` selects tests affected since that commit. Uncommitted edits are excluded.
+
+| Changed files | Tests in addition to shared checks |
+| --- | --- |
+| Guides and documentation images | None |
+| Unit tests or browser specs | Vitest or Playwright runs the affected tests. A shared browser fixture runs all journeys. |
+| App TypeScript | Related unit tests, all browser journeys, native window and package |
+| Styles or the HTML entry point | All browser journeys, native window and package |
+| Rust source or native fixtures | Rust checks, update signatures, native window and package |
+
+Changes combine. Local and hosted runs use the worker count in [playwright.config.ts](../playwright.config.ts). The browser tests load the app through Vite, so Playwright cannot trace app imports to individual journeys.
+
+Shared configuration, dependencies, scripts, unknown paths, renames, deletions and an unavailable or empty diff select the full suite. Pushes to main, merge groups, manual runs and local `npm run ci` also run the full suite.
 
 ## Change the workflow
 
-Install [ShellCheck](https://www.shellcheck.net/), [actionlint](https://github.com/rhysd/actionlint) and [GitHub’s lockfile tool](https://github.com/github/gh-actions-lock). Run `npm run check:workflow`. The staged hook runs it when a workflow or its lockfile changes.
+Install [ShellCheck](https://www.shellcheck.net/), [actionlint](https://github.com/rhysd/actionlint) and [GitHub’s lockfile tool](https://github.com/github/gh-actions-lock). Run `npm run check:workflow` to test the selector, lint the workflow and shell scripts, and check the lockfile. The staged hook runs it when a workflow or its lockfile changes.
 
 For an action upgrade, read the upstream release, change the tag and run `gh actions-lock`. Check the repository identity and commit in [actions.lock](../.github/workflows/actions.lock). Run `gh actions-lock --no-fix` with network access to verify the references. The [offline check](../scripts/check-workflow.sh) verifies coverage only. The [lockfile](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles) covers actions. Check the hashes for downloaded tools separately in [ci-tools.sh](../scripts/ci-tools.sh).

@@ -24,14 +24,15 @@ require_clean_checkout() {
 require_clean_checkout
 unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PATH TAURI_SIGNING_PRIVATE_KEY_PASSWORD
 if [[ ${1:-} == --ci ]]; then
-  sh scripts/check.sh --ci
+  sh scripts/check.sh "$@"
 else
   npm run verify
   npm run security
 fi
 require_clean_checkout
 version=$(node -p "require('./package.json').version")
-CARGO_NET_OFFLINE=true npm run tauri -- build --ci --no-sign --bundles "$target" -- --locked --offline
+CARGO_NET_OFFLINE=true npm run tauri -- build --ci --no-sign --bundles "$target" \
+  --config '{"build":{"beforeBuildCommand":null}}' -- --locked --offline
 
 mkdir -p releases
 stage=$(mktemp -d "releases/.package-XXXXXX")
