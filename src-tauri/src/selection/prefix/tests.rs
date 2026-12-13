@@ -48,6 +48,65 @@ fn a_tentative_sentence_boundary_can_move_before_the_next_word() {
 }
 
 #[test]
+fn provisional_digits_and_sentence_breaks_can_still_change_before_paste() {
+    for (provisional, expected, final_text) in [
+        ("There are 2", "There are", "There are two seats."),
+        ("Thursday. 2", "Thursday", "Thursday. Two customers called."),
+        (
+            "Setup screen. Move the second",
+            "Setup screen",
+            "Setup screen, move the second button.",
+        ),
+    ] {
+        let mut output = Prefix::default();
+        let mut prompt = String::new();
+        let mut send = |words: &str| {
+            prompt.push_str(words);
+            Some(true)
+        };
+        output.preview(
+            &caption(&format!("{provisional} item"), provisional),
+            &mut send,
+        );
+        assert_eq!(output.sent, expected);
+        assert!(output.finish(final_text, &mut send).inserted);
+        assert_eq!(prompt, final_text);
+    }
+}
+
+#[test]
+fn a_number_alone_waits_for_context() {
+    let mut output = Prefix::default();
+    output.preview(&caption("2 seats", "2"), |_| panic!());
+    assert!(
+        output
+            .finish("Two seats.", |part| Some(part == "Two seats."))
+            .inserted
+    );
+}
+
+#[test]
+fn abbreviations_and_decimals_stay_intact() {
+    assert_eq!(ready_phrase("A U.S. address"), "A U.S. address");
+    assert_eq!(ready_phrase("For €1.25"), "For");
+    assert_eq!(ready_phrase("A €1.25 fee"), "A €1.25 fee");
+}
+
+#[test]
+fn later_context_releases_a_phrase_even_if_a_number_did_not_change() {
+    let mut output = Prefix::default();
+    let mut updates = Vec::new();
+    let mut send = |words: &str| {
+        updates.push(words.to_owned());
+        Some(true)
+    };
+    for stable in ["Book 2", "Book 2 seats.", "Book 2 seats. I will pay at"] {
+        output.preview(&caption(&format!("{stable} noon"), stable), &mut send);
+    }
+    assert_eq!(updates, ["Book", " 2 seats", ". I will pay at"]);
+}
+
+#[test]
 fn changed_prefixes_space_and_punctuation_never_guess_or_repeat() {
     for correction in [
         "Move it",

@@ -108,6 +108,14 @@ fn isolated_rex_paste() {
         }
         prefix.preview(&caption, |_| panic!("repeated preview sent twice"));
     }
+    prefix.preview(
+        &crate::speech::Caption {
+            text: "Move Thursday’s appointment 2 Friday".into(),
+            stable: "Move Thursday’s appointment 2".into(),
+            ..Default::default()
+        },
+        paste,
+    );
     assert!(
         prefix
             .finish("Move Thursday’s appointment to Friday.", paste)

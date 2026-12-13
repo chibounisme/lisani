@@ -31,16 +31,29 @@ fn suffix<'a>(sent: &str, next: &'a str) -> Option<&'a str> {
         .then_some(rest)
 }
 
-fn defer_punctuation(words: &str) -> &str {
-    let Some(phrase) = words.strip_suffix(PUNCTUATION) else {
-        return words;
-    };
-    let word = phrase.rsplit(' ').next().unwrap_or("");
-    if word.ends_with(char::is_alphanumeric) && !word.contains('.') {
-        phrase
-    } else {
-        words
+fn sentence_stem(words: &str) -> Option<&str> {
+    let phrase = words.strip_suffix(PUNCTUATION)?;
+    let word = phrase.rsplit(' ').next()?;
+    (word.ends_with(char::is_alphanumeric) && !word.contains('.')).then_some(phrase)
+}
+
+fn ready_phrase(words: &str) -> &str {
+    // A number can still change spelling, or a sentence break become a comma.
+    let mut ready = words;
+    let mut end = words;
+    for offset in 0..4 {
+        let (before, word) = end.rsplit_once(' ').unwrap_or(("", end));
+        if offset == 0 && word.contains(char::is_numeric) {
+            ready = before;
+        } else if let Some(stem) = sentence_stem(end) {
+            ready = stem;
+        }
+        if before.is_empty() {
+            break;
+        }
+        end = before;
     }
+    ready
 }
 
 impl Prefix {
@@ -58,7 +71,7 @@ impl Prefix {
             return;
         }
         self.state = State::Live;
-        if let Some(words) = caption.settled().map(defer_punctuation)
+        if let Some(words) = caption.settled().map(ready_phrase)
             && words.len() > self.sent.len()
             && words.chars().any(char::is_alphanumeric)
         {

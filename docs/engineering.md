@@ -24,7 +24,7 @@ On Mac, the [indicator](../src-tauri/src/indicator.rs) anchors to the original f
 The [writer](../src-tauri/src/dictation/output.rs) accepts a live caption only if both the shortcut registration and the current request allow it. It checks the recording ID, skips duplicate or busy revisions and revokes pending previews at Stop. Cancel can remove a draft only while the destination still matches.
 
 - [Editable fields](../src-tauri/src/selection/draft.rs) require a single empty caret. Read back only the draft’s UTF-16 range. Confirm the field, selection and old words before replacing a changed suffix. A field that permits insertion but cannot verify ranges gets the final text on Stop. When verification fails, leave the text for review.
-- [Rex](../src-tauri/src/selection/rex.rs) exposes a terminal pane. Automation identifies the local session. Recheck the signed foreground process, pane, paste mode and [settled words](../src-tauri/src/selection/prefix.rs) before sending a paste event over standard input. Send only new words. A conflicting final transcript opens the preview. Avoid synthetic keystrokes, clipboard access and deletion in the terminal.
+- [Rex](../src-tauri/src/selection/rex.rs) exposes a terminal pane. Automation identifies the local session. Recheck the signed foreground process, pane, paste mode and [settled words](../src-tauri/src/selection/prefix.rs) before sending a paste event over standard input. Send only new words. Hold a trailing number and recent punctuation while the recognizer can still change “2” to “two” or a period to a comma. A conflicting final transcript opens the preview. Avoid synthetic keystrokes, clipboard access and deletion in the terminal.
 
 ## Desktop configuration
 
