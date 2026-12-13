@@ -6,16 +6,15 @@ const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trimEnd
 const threads = (...args) =>
   JSON.parse(execFileSync("t3", ["thread", ...args, "--json"], { encoding: "utf8" }));
 
+function samePath(candidate, path) {
+  return candidate && existsSync(candidate) && realpathSync.native(candidate) === path;
+}
+
 function inUse(path) {
   for (const { threadId, settled } of threads("list")) {
     if (settled) continue;
     const { thread } = threads("show", "--messages", "0", threadId);
-    if (
-      thread.worktreePath &&
-      existsSync(thread.worktreePath) &&
-      realpathSync(thread.worktreePath) === path
-    )
-      return true;
+    if (samePath(thread.worktreePath, path)) return true;
   }
   return false;
 }
@@ -25,9 +24,10 @@ function finish(path) {
     .split("\0\0")
     .filter(Boolean)
     .map((entry) => entry.split("\0"));
-  const location = ([line]) => resolve(line.slice("worktree ".length));
-  if (location(primary) !== realpathSync(".")) return "Run from the primary checkout.";
-  const tree = linked.find((entry) => location(entry) === path);
+  const location = ([line]) => line.slice("worktree ".length);
+  if (!samePath(location(primary), realpathSync.native(".")))
+    return "Run from the primary checkout.";
+  const tree = linked.find((entry) => samePath(location(entry), path));
   if (!tree || tree.some((line) => line.startsWith("locked")))
     return "No unlocked linked worktree.";
   const task = (...args) => git("-C", path, ...args);
@@ -86,9 +86,13 @@ function finish(path) {
     ":!**/.DS_Store",
   );
   if (files) return "The worktree has local files or edits.";
-  if (task("rev-parse", "HEAD") !== head || task("branch", "--show-current") !== branch)
+  if (
+    !samePath(location(tree), path) ||
+    task("rev-parse", "HEAD") !== head ||
+    task("branch", "--show-current") !== branch
+  )
     return "The worktree changed during cleanup.";
-  git("worktree", "remove", "--", path);
+  git("worktree", "remove", "--", location(tree));
   // The old upstream may be gone and the primary checkout may be behind.
   git("branch", `--set-upstream-to=${base}`, "--", branch);
   git("branch", "-d", "--", branch);
@@ -97,4 +101,4 @@ function finish(path) {
 
 const path = process.env.T3CODE_WORKTREE_PATH || process.argv[2];
 if (!path) throw new Error("Specify the finished worktree path.");
-console.log(finish(realpathSync(path)));
+console.log(finish(realpathSync.native(path)));
