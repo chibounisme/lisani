@@ -1,13 +1,4 @@
-import {
-  AudioLines,
-  ChevronDown,
-  MessageCircle,
-  Pause,
-  Phone,
-  Play,
-  Volume2,
-  VolumeX,
-} from "lucide-react";
+import { AudioLines, ChevronDown, Pause, Phone, Play, Volume2, VolumeX } from "lucide-react";
 import { useLayoutEffect } from "react";
 import { format } from "../i18n/format";
 import { breathPace } from "../i18n/messages";
@@ -19,13 +10,12 @@ import "../styles/breath.css";
 
 type Props = {
   onExit: () => void;
-  start: (mode: "pacing" | "call" | "free") => void;
+  start: (mode: "pacing" | "call") => void;
   standalone?: boolean;
   error?: string;
 };
 
 const handoffs = [
-  ["free", MessageCircle, "Practice my first line", "First line"],
   ["call", Phone, "Practice call", "Call"],
   ["pacing", AudioLines, "Pace a sentence", "Pace"],
 ] as const;

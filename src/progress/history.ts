@@ -3,7 +3,6 @@ import type { Take } from "../desktop";
 import { drillTitle } from "../drills/modes";
 import { exercises } from "../practice/exercises";
 import { wordsPerMinute } from "../practice/feedback";
-import { free } from "../practice/personal";
 import type { Answer } from "../practice/useAnswers";
 
 export const questions = {
@@ -76,7 +75,7 @@ export const history = {
 export function title(entry: HistoryItem) {
   if (!entry.summary) return "Unreadable summary";
   const { exercise } = entry.summary;
-  if (exercise === free.id) return free.title;
+  if (exercise === "free") return "Voice recording";
   return (
     drillTitle(exercise) ?? exercises.find((e) => e.id === exercise)?.title ?? "Your rehearsal"
   );

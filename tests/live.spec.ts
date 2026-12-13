@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
+import { command } from "./features";
 
 for (const task of ["briefing notes", "a long rehearsal"]) {
   test(`the transcript and recording controls stay together with ${task}`, async ({ page }) => {
@@ -13,7 +14,7 @@ for (const task of ["briefing notes", "a long rehearsal"]) {
       await press(page, "Present and take questions");
       await page.getByText("My notes").click();
     } else {
-      await press(page, "New rehearsal");
+      await command(page, "rehearsal");
       await page
         .getByPlaceholder("A deadline has moved.")
         .fill("We have a new arrangement with the studio. The date will be next week. ".repeat(5));

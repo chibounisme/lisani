@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
+import { command } from "./features";
 import { changeVoices, mockVoices, online, other, uk, unknown, us, voiceState } from "./voices";
 
 async function answer(page: Page, words: string) {
@@ -233,7 +234,7 @@ test("a private rehearsal is spoken only by request and stops before a typed ans
   await press(page, "Voice");
   await page.getByRole("switch", { name: "Read prompts aloud automatically" }).check();
   await page.clock.pauseAt(time + 10_000);
-  await press(page, "New rehearsal");
+  await command(page, "rehearsal");
   await page.getByLabel("What’s happening?").fill("A visitor is arriving.");
   await page.getByLabel("Who’s listening?").fill("a teammate");
   await page.getByLabel("What do you want to happen?").fill("Arrange a desk.");

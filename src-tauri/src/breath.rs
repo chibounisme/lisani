@@ -66,7 +66,6 @@ pub fn open(app: &AppHandle) {
 #[serde(rename_all = "lowercase")]
 pub enum Action {
     Done,
-    Free,
     Call,
     Pacing,
 }
@@ -93,12 +92,12 @@ mod tests {
 
     #[test]
     fn the_break_can_only_finish_or_request_an_exercise() {
-        for action in ["done", "free", "call", "pacing"] {
+        for action in ["done", "call", "pacing"] {
             let value = serde_json::json!(action);
             let allowed = serde_json::from_value::<Action>(value.clone()).unwrap();
             assert_eq!(serde_json::to_value(allowed).unwrap(), value);
         }
-        for command in ["dictate", "quit", "start_recording", "settings", ""] {
+        for command in ["free", "dictate", "quit", "start_recording", "settings", ""] {
             assert!(serde_json::from_value::<Action>(serde_json::json!(command)).is_err());
         }
     }

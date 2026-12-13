@@ -1,21 +1,5 @@
 import type { Exercise } from "./exercises";
 
-export const free: Exercise = {
-  id: "free",
-  skill: "impromptu",
-  title: "Speak freely",
-  intro: "Record a thought in your own words.",
-  prompt: "What’s on your mind?",
-  cue: "Imagine one person listening. Start with the part you most want them to remember.",
-  review: "Which sentence best captures your point?",
-  followUp: "What makes that important to you?",
-  challenge: "How would you explain that to someone who sees it differently?",
-  friendly: {
-    followUp: "I’d love to hear an example. What comes to mind?",
-    challenge: "What might a friend see differently?",
-  },
-};
-
 export function rehearsal(situation: string, listener: string, goal: string): Exercise {
   return {
     id: "personal",

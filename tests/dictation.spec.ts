@@ -21,7 +21,7 @@ test("a dictation shortcut returns to a draft without erasing it or recording", 
   page,
 }) => {
   await openDesktop(page);
-  await press(page, "New rehearsal");
+  await command(page, "rehearsal");
   const situation = page.getByRole("textbox", { name: "What’s happening?" });
   await situation.fill("The morning train is late.");
   await command(page, "dictate");
@@ -85,7 +85,7 @@ test("releasing hold-to-talk during microphone startup discards the pending reco
   await command(page, "dictation-release");
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("allow-opening")));
-  await press(page, "Speak freely");
+  await press(page, "Start practice");
   await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Dictated text" })).toHaveCount(0);
   expect(await page.evaluate(() => sessionStorage.getItem("micStarts"))).toBe("1");
@@ -155,7 +155,7 @@ test("a cancelled dictation drops late words and releases the microphone", async
   await command(page, "dictation-cancel");
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("resolve-dictation")));
-  await press(page, "Speak freely");
+  await press(page, "Start practice");
   await press(page, "Start speaking");
   await expect(page.getByRole("button", { name: "Done speaking" })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Dictated text" })).toHaveCount(0);

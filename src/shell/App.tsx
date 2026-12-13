@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { PanelLeft, SquarePen } from "lucide-react";
+import { PanelLeft } from "lucide-react";
 import { useRef, useState } from "react";
 import { Breath } from "../breath/Breath";
 import { audio, explain } from "../desktop";
@@ -11,7 +11,6 @@ import { Drill } from "../drills/Drill";
 import { navigation } from "../i18n/messages";
 import { OpenAIAccess } from "../openai/Access";
 import { daily, type Topic } from "../practice/exercises";
-import { free } from "../practice/personal";
 import { Session } from "../practice/Session";
 import { Progress } from "../progress/Progress";
 import { Settings, type SettingsSection } from "../settings/Settings";
@@ -104,9 +103,6 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
     }
     if (session) return;
     switch (action) {
-      case "free":
-        void start(free);
-        break;
       case "call":
       case "pacing":
         void start(action);
@@ -136,13 +132,7 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
   });
   if (session && typeof session === "object" && "source" in session)
     return <Dictation request={session} settings={settings} onExit={() => setSession(null)} />;
-  if (session === "breath")
-    return (
-      <Breath
-        onExit={() => setSession(null)}
-        start={(mode) => void start(mode === "free" ? free : mode)}
-      />
-    );
+  if (session === "breath") return <Breath onExit={() => setSession(null)} start={start} />;
   if (session === "setup" || session === "microphone")
     return (
       <Setup
@@ -175,15 +165,6 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
           onClick={toggleSidebar}
         >
           <PanelLeft />
-        </button>
-        <button
-          className="icon glass"
-          type="button"
-          title={navigation.newRehearsal}
-          aria-label={navigation.newRehearsal}
-          onClick={() => custom(true)}
-        >
-          <SquarePen />
         </button>
       </header>
       <Sidebar page={page} navigate={navigate} collapsed={collapsed} />

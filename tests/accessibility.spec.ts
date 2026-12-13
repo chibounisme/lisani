@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
+import { command } from "./features";
 
 async function checkScreen(page: Page, name: string) {
   const { violations } = await new AxeBuilder({ page })
@@ -26,7 +27,7 @@ test("practice and settings stay readable with a keyboard and no network", async
   });
   await openDesktop(page, { model: "missing" });
   await checkScreen(page, "Today");
-  await press(page, "New rehearsal");
+  await command(page, "rehearsal");
   await checkScreen(page, "Rehearsal");
   await page.keyboard.press("Escape");
   await press(page, "Settings");

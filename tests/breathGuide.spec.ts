@@ -170,7 +170,7 @@ test("a late voice waits for the next cue and never speaks after a handoff", asy
   await page.clock.runFor(1);
   await expect(heading).toHaveText("Breathe out");
   await expect.poll(() => voiceState(page, "utterances")).toBe("1");
-  await press(page, "Practice my first line");
+  await press(page, "Pace a sentence");
   await expect.poll(() => voiceState(page, "speaking")).toBeNull();
   await page.clock.fastForward(60_000);
   expect(await voiceState(page, "utterances")).toBe("1");

@@ -15,11 +15,10 @@ Choose **Continue without recording** to speak without the microphone. Enter the
 
 ## Pick an exercise
 
-**Practice** has twelve conversation prompts and the tools below. Filter by skill or choose **Surprise me** for a conversation. **New rehearsal** lets you describe a situation, your listener and the outcome you want.
+**Practice** has twelve conversation prompts and the tools below. Filter by skill or choose **Surprise me** for a conversation. Choose **File → New Rehearsal** to describe a situation, your listener and the outcome you want.
 
 | Tool | What to try |
 | --- | --- |
-| Speak freely | Record a thought. Find the sentence you most want someone to remember. |
 | Quick breath | Follow the rising and falling guide for one or five minutes. Adjust **Breathing pace**, turn on **Spoken cues**, pause or choose **Rest your hands**. No microphone is used. |
 | Practice call | Ask for a different appointment or work through a client call. Compare the simulated reply with what you meant. Calls stay in Lisani. |
 | Present and take questions | Explain the chart, make a recommendation, then respond to a question and an objection. |

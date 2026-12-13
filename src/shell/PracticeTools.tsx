@@ -2,7 +2,6 @@ import {
   AudioLines,
   BookOpen,
   MessageCircle,
-  Mic,
   Phone,
   Presentation,
   Route,
@@ -12,11 +11,9 @@ import {
 } from "lucide-react";
 import { type DrillMode, titles } from "../drills/modes";
 import type { Exercise, Topic } from "../practice/exercises";
-import { free } from "../practice/personal";
 
 export type Practice = DrillMode | Exercise | "breath";
 const tools = [
-  ["free", Mic, "impromptu", free.title, free.intro],
   ["breath", Wind, "expression", "Quick breath", "Take a minute to settle in"],
   ["call", Phone, "everyday", titles.call, "Move a visit and confirm the time"],
   [
@@ -26,11 +23,11 @@ const tools = [
     titles.presentation,
     "Give a short pitch and handle a challenge",
   ],
+  ["pacing", Waves, "expression", titles.pacing, "Choose where to pause for breath"],
   ["directions", Route, "everyday", titles.directions, "Guide a listener across a map"],
   ["retell", MessageCircle, "impromptu", titles.retell, "Pass along the important details"],
   ["emphasis", AudioLines, "expression", titles.emphasis, "Shift the meaning of a sentence"],
   ["audience", Users, "work", titles.audience, "Explain one idea to two people"],
-  ["pacing", Waves, "expression", titles.pacing, "Choose where to pause for breath"],
   ["verse", BookOpen, "expression", titles.verse, "Read aloud and listen back"],
 ] as const;
 
@@ -59,7 +56,7 @@ export function PracticeTools({
               <button
                 type="button"
                 aria-describedby={quick ? undefined : mode}
-                onClick={() => start(mode === "free" ? free : mode)}
+                onClick={() => start(mode)}
               >
                 {title}
               </button>

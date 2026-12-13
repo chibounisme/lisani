@@ -49,7 +49,7 @@ test("the sidebar toggle stays under the pointer and keeps keyboard focus", asyn
   }
 });
 
-test("the new rehearsal control clears the native title buttons with either sidebar state", async ({
+test("only the sidebar toggle remains in the title bar and clears native buttons", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 760, height: 580 });
@@ -57,14 +57,13 @@ test("the new rehearsal control clears the native title buttons with either side
   for (const dir of ["rtl", "ltr"]) {
     await page.locator("html").evaluate((root, value) => root.setAttribute("dir", value), dir);
     for (const label of ["Hide sidebar", "Show sidebar"]) {
-      const newButton = page.getByRole("button", { name: "New rehearsal" });
-      await expect(newButton).toBeVisible();
-      for (const button of [newButton, page.getByRole("button", { name: label })]) {
-        const box = await button.boundingBox();
-        expect(box?.x).toBeGreaterThanOrEqual(92);
-        expect(box?.height).toBeGreaterThanOrEqual(28);
-        expect(box?.height).toBeLessThanOrEqual(34);
-      }
+      const buttons = page.getByRole("banner").getByRole("button");
+      await expect(buttons).toHaveCount(1);
+      await expect(buttons).toHaveAccessibleName(label);
+      const box = await buttons.boundingBox();
+      expect(box?.x).toBeGreaterThanOrEqual(92);
+      expect(box?.height).toBeGreaterThanOrEqual(28);
+      expect(box?.height).toBeLessThanOrEqual(34);
       await press(page, label);
     }
   }

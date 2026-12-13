@@ -16,7 +16,7 @@ export function BreathWindow() {
     return () => window.removeEventListener("storage", refresh);
   }, []);
 
-  async function finish(action: "done" | "free" | "call" | "pacing") {
+  async function finish(action: "done" | "call" | "pacing") {
     if (closing.current) return;
     closing.current = true;
     try {

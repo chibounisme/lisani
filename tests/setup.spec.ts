@@ -155,7 +155,7 @@ test("a denied microphone leaves guided practice and settings reachable", async 
   await press(page, "Start speaking");
   await expect(page.getByRole("alert")).toContainText("System Settings");
   await press(page, "Skip setup");
-  await press(page, "Speak freely");
+  await press(page, "Start practice");
   await press(page, "Continue without recording");
   await page.getByRole("textbox").fill("I need help with this.");
   await press(page, "Continue");
@@ -168,7 +168,8 @@ test("any language keeps replay and timing while disabling English inference", a
   await expect(page.getByText("Offline transcription")).toHaveCount(0);
   await press(page, "Skip setup");
   await page.reload();
-  for (const label of ["Speak freely", "Start speaking", "Done speaking"]) await press(page, label);
+  for (const label of ["Start practice", "Start speaking", "Done speaking"])
+    await press(page, label);
   await expect(page.getByText("Speech", { exact: true })).toHaveCount(0);
   await press(page, "See details");
   await expect(page.getByText("Speech", { exact: true })).toBeVisible();

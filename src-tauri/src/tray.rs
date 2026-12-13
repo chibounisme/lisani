@@ -36,7 +36,6 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
             &cancel,
             &PredefinedMenuItem::separator(app)?,
             &item("tray-breath", "Quick Breath")?,
-            &item("tray-free", "Speak Freely")?,
             &item("tray-call", "Practice Call")?,
             &PredefinedMenuItem::separator(app)?,
             &item("tray-settings", "Settings…")?,

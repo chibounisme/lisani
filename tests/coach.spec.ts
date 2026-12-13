@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
+import { command } from "./features";
 
 async function review(page: Page) {
   await openDesktop(page, { mac: true });
@@ -62,7 +63,7 @@ test("typed answers and personal rehearsals keep private context and timing out 
   page,
 }) => {
   await openDesktop(page, { mac: true });
-  await press(page, "New rehearsal");
+  await command(page, "rehearsal");
   await page.getByLabel("What’s happening?").fill("A visitor is arriving.");
   await page.getByLabel("Who’s listening?").fill("a teammate");
   await page.getByLabel("What do you want to happen?").fill("Arrange a desk.");

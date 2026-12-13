@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
+import { command } from "./features";
 
 const answer = "اقتراحي أن نراجع الطلب رقم A-42 عند 10:30.";
 const note = "מחר אבדוק את Ticket 42.";
@@ -11,7 +12,7 @@ test("the speaker can write, correct and save mixed-direction answers in an Engl
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await press(page, "Settings");
   await page.getByLabel("Speaking language").selectOption("any");
-  await press(page, "New rehearsal");
+  await command(page, "rehearsal");
   await page.getByLabel("What’s happening?").fill("غدًا لديّ مقابلة عمل.");
   await page.getByLabel("Who’s listening?").fill("فريق الهندسة");
   await page.getByLabel("What do you want to happen?").fill("نحدد موعدًا آخر.");
@@ -57,8 +58,8 @@ test("mirroring keeps Mac controls clear and elapsed time aligned with the wavef
   await press(page, "Today");
   const sidebar = await page.getByRole("complementary").boundingBox();
   expect(sidebar?.x).toBeGreaterThan(500);
-  const create = await page.getByRole("button", { name: "New rehearsal" }).boundingBox();
-  expect(create?.x).toBeGreaterThan(92);
+  const toggle = await page.getByRole("button", { name: "Hide sidebar" }).boundingBox();
+  expect(toggle?.x).toBeGreaterThan(92);
   const art = await page.locator(".landscape").boundingBox();
   const start = await page.getByRole("button", { name: "Start practice" }).boundingBox();
   expect(art?.x).toBeLessThan(start?.x ?? 0);
@@ -89,7 +90,7 @@ test("long labels and mixed-direction content fit the minimum window", async ({ 
         button.textContent = "Ausdruck und Betonung üben";
       });
     await page
-      .getByRole("button", { name: /New rehearsal|محادثة/ })
+      .getByRole("button", { name: /Practice call|محادثة/ })
       .first()
       .evaluate((button) => {
         button.textContent = "التدرب على محادثة جديدة";

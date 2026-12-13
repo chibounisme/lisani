@@ -108,7 +108,8 @@ test("switching to five minutes or leaving early cancels the previous timer", as
   await press(page, "Quick breath");
   await page.clock.runFor(1_000);
   await expect(page.getByRole("timer")).toHaveText("0:59");
-  await press(page, "Practice my first line");
+  await expect(page.getByRole("button", { name: "Practice my first line" })).toHaveCount(0);
+  await press(page, "Pace a sentence");
   await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem("micStarts"))).toBeNull();
 });
@@ -219,7 +220,6 @@ test("widening a short tray window keeps the guide and practice actions together
 });
 
 for (const [name, action] of [
-  ["Practice my first line", "free"],
   ["Practice call", "call"],
   ["Pace a sentence", "pacing"],
 ] as const) {
