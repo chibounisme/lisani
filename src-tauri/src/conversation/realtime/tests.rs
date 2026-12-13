@@ -1,4 +1,7 @@
+mod hosted;
+
 use super::*;
+use crate::conversation::OPENING;
 use futures_util::{SinkExt, StreamExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio_tungstenite::{WebSocketStream, accept_async, tungstenite::Message};
@@ -105,6 +108,10 @@ async fn reply(peer: &mut Peer, id: &str, hosted: bool) {
     .await;
 }
 
+async fn added(peer: &mut Peer) {
+    send(peer, json!({"type":"conversation.item.added","item":{"id":"msg_1","type":"message","role":"user"}})).await;
+}
+
 #[tokio::test]
 async fn openai_waits_for_manual_commit_and_keeps_context() {
     let (mut client, mut peer) = session(true).await;
@@ -112,6 +119,7 @@ async fn openai_waits_for_manual_commit_and_keeps_context() {
     let (first, ()) = tokio::join!(client.respond(Input::Opening, &mut output), async {
         let item = next(&mut peer, "conversation.item.create").await;
         assert_eq!(item["item"]["content"][0]["text"], OPENING);
+        added(&mut peer).await;
         reply(&mut peer, "first", true).await;
     });
     let first = first.unwrap();
@@ -135,6 +143,11 @@ async fn openai_waits_for_manual_commit_and_keeps_context() {
                 );
             }
             next(&mut peer, "input_audio_buffer.commit").await;
+            send(
+                &mut peer,
+                json!({"type":"input_audio_buffer.committed","item_id":"msg_2"}),
+            )
+            .await;
             reply(&mut peer, "second", true).await;
         }
     );
@@ -192,26 +205,6 @@ async fn refuses_wrong_turn_bad_audio_and_missing_speech() {
     }
 }
 
-#[tokio::test]
-async fn surfaces_limit_without_echoing_error_body() {
-    let (mut client, mut peer) = session(true).await;
-    let mut output = Output::test();
-    let (result, ()) = tokio::join!(client.respond(Input::Opening, &mut output), async {
-        next(&mut peer, "conversation.item.create").await;
-        next(&mut peer, "response.create").await;
-        send(
-            &mut peer,
-            json!({"type":"response.done", "response":{
-                "status":"failed","status_details":{"error":{
-                    "code":"insufficient_quota", "message":"fictional private detail"
-                }}
-            }}),
-        )
-        .await;
-    });
-    assert_eq!(result.err(), Some(socket::LIMIT));
-}
-
 #[test]
 fn rejects_unsupported_audio_and_unknown_error_details() {
     assert_eq!(rate(&pcm_format(1)), Err(FORMAT));
@@ -231,6 +224,9 @@ async fn only_the_local_model_can_complete_a_caption_without_audio() {
         let mut output = Output::test();
         let (result, ()) = tokio::join!(client.respond(Input::Opening, &mut output), async {
             next(&mut peer, "conversation.item.create").await;
+            if hosted {
+                added(&mut peer).await;
+            }
             created(&mut peer, "a").await;
             send(
                 &mut peer,

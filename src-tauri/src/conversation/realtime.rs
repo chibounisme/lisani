@@ -1,10 +1,11 @@
-use super::{Input, OPENING, Output, Reply, pcm};
+use super::{Input, Output, Reply};
 use crate::local_voice::Server;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
 pub(super) use socket::Socket;
 use zeroize::Zeroizing;
 
+mod input;
 mod socket;
 #[cfg(test)]
 mod tests;
@@ -14,7 +15,6 @@ const INVALID: &str =
     "The partner sent an incomplete reply. Start a new conversation to try again.";
 const FORMAT: &str = "The partner needs to support spoken replies and manual turns.";
 const LONG: &str = "The partner’s reply was too long.";
-const MAX_TEXT: usize = 16_384;
 
 pub(super) struct Realtime {
     socket: Socket,
@@ -130,48 +130,12 @@ fn failure(error: &Value) -> &'static str {
 }
 
 impl Realtime {
-    async fn message(&mut self, text: &str) -> Result<(), &'static str> {
-        if text.trim().is_empty() || text.len() > MAX_TEXT {
-            return Err("Enter a short message for your partner.");
-        }
-        self.socket.send(json!({
-            "type":"conversation.item.create",
-            "item":{"type":"message", "role":"user", "content":[{"type":"input_text","text":text}]}
-        })).await
-    }
-
-    async fn recording(&mut self, samples: &[f32]) -> Result<(), &'static str> {
-        if self.openai_model.is_some() && samples.len() < 1_600 {
-            return Err("Record a little longer before choosing Done speaking.");
-        }
-        let bytes = pcm(samples, self.input_rate)?;
-        if self.openai_model.is_some() {
-            self.socket
-                .send(json!({"type":"input_audio_buffer.clear"}))
-                .await?;
-        }
-        for chunk in bytes.chunks(48_000) {
-            self.socket
-                .send(json!({
-                    "type":"input_audio_buffer.append", "audio":STANDARD.encode(chunk)
-                }))
-                .await?;
-        }
-        self.socket
-            .send(json!({"type":"input_audio_buffer.commit"}))
-            .await
-    }
-
     pub(super) async fn respond(
         &mut self,
         input: Input<'_>,
         output: &mut Output,
     ) -> Result<Reply, &'static str> {
-        match input {
-            Input::Opening => self.message(OPENING).await?,
-            Input::Text(text) => self.message(text).await?,
-            Input::Audio(samples) => self.recording(samples).await?,
-        }
+        self.submit(input).await?;
         self.socket.send(json!({"type":"response.create"})).await?;
         let mut text = String::new();
         let previous_bytes = output.audio_bytes;
@@ -183,8 +147,18 @@ impl Realtime {
             if kind == "response.created" && id.is_none() {
                 id = Some(response["id"].as_str().ok_or(INVALID)?.to_owned());
             } else if kind == "response.done" {
+                let details = &response["status_details"];
+                if response["status"] == "incomplete" {
+                    return Err(match details["reason"].as_str() {
+                        Some("max_output_tokens") => LONG,
+                        Some("content_filter") => {
+                            "The provider stopped the reply with its content filter."
+                        }
+                        _ => INVALID,
+                    });
+                }
                 if response["status"] != "completed" {
-                    return Err(failure(&response["status_details"]["error"]));
+                    return Err(failure(&details["error"]));
                 }
                 if id.is_none()
                     || response["id"].as_str() != id.as_deref()
