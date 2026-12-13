@@ -39,9 +39,9 @@ For a visual change, inspect the affected screen at 760 × 580 and at the normal
 
 From a clean commit with [dependencies installed](../CONTRIBUTING.md#set-up-the-checks), run `npm run ci`. It runs the code checks, both browsers, the native window without a model, then packages and inspects the app. Look for a successful package checksum at the end. The job discards its copy. Use [local release packaging](releases.md#prepare-a-candidate) to keep an installer.
 
-The [workflow](../.github/workflows/ci.yml) runs on pushes to main, pull requests, merge groups and manual dispatches **only for public repositories**. [Standard hosted runners](https://docs.github.com/en/billing/concepts/product-billing/github-actions) are free for public code. Private runs skip the job before any runner starts. A skipped job provides no test result.
+The [workflow](../.github/workflows/ci.yml) runs on pushes to main, pull requests, merge groups and manual dispatches in both public and private repositories. Private runs count toward the repository owner’s [GitHub Actions allowance](https://docs.github.com/en/billing/concepts/product-billing/github-actions). Usage beyond the allowance can incur charges.
 
-For a private pull request, run the desktop job in a clean checkout of the proposed branch. A linked Git worktree works too. In **Verification**, record `git rev-parse HEAD`, the platform, the result and any checks you skipped. After a new push, rerun the job on the new commit and update the review.
+On a pull request, compare **Desktop checks** on the latest commit with the [expected tests](#check-which-tests-a-pull-request-runs). Check all three platforms for each selected browser or native job. A skipped job provides no test result. Record local checks separately in **Verification**, including the commit from `git rev-parse HEAD`, the platform and any checks you skipped.
 
 The workflow runs lint, type checks and selected unit tests once on Ubuntu. After they pass, the browser, native and security jobs can run in parallel. If a browser test fails, rerun the matching browser job without rebuilding its installer. The security job checks the workflow, shell scripts, secrets and dependency advisories.
 

@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
+import { expectStableBox } from "./layout";
 
 async function start(page: Page, options?: Parameters<typeof openDesktop>[1]) {
   await openDesktop(page, { mac: true, ...options });
@@ -118,7 +119,7 @@ test("a follow-up without captions keeps the meter and stop control together", a
   const original = await startButton.boundingBox();
   await startButton.click();
   await expect(page.getByRole("meter")).toBeInViewport({ ratio: 1 });
-  expect(await page.getByRole("button", { name: "Done speaking" }).boundingBox()).toEqual(original);
+  await expectStableBox(page.getByRole("button", { name: "Done speaking" }), original);
   await expect(page.getByRole("button", { name: "Hide live transcript" })).toHaveCount(0);
   expect(await page.evaluate(() => sessionStorage.getItem("preview"))).toBeNull();
   const panel = await page.locator(".recorder").boundingBox();
@@ -148,7 +149,7 @@ test("opening, showing and hiding captions keep the same controls in a small RTL
   const original = await record.boundingBox();
   await record.click();
   await expect(page.getByText("Connecting microphone…")).toBeVisible();
-  expect(await record.boundingBox()).toEqual(original);
+  await expectStableBox(record, original);
   await page.evaluate(() => window.dispatchEvent(new Event("allow-opening")));
   const done = page.getByRole("button", { name: "Done speaking" });
   const transcript = page.getByRole("log", { name: "Live transcript" });
@@ -158,11 +159,11 @@ test("opening, showing and hiding captions keep the same controls in a small RTL
   const box = await cancel.boundingBox();
   if (!original || !box) throw new Error("Missing recording controls");
   expect(box.x + box.width).toBeLessThan(original.x);
-  expect(await done.boundingBox()).toEqual(original);
+  await expectStableBox(done, original);
   await press(page, "Hide live transcript");
   await expect(transcript).toHaveCount(0);
-  expect(await done.boundingBox()).toEqual(original);
-  expect(await question.boundingBox()).toEqual(prompt);
+  await expectStableBox(done, original);
+  await expectStableBox(question, prompt);
   await press(page, "Show live transcript");
   await expect(transcript).toBeInViewport({ ratio: 1 });
   const { violations } = await new AxeBuilder({ page })

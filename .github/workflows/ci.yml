@@ -16,8 +16,6 @@ concurrency:
 
 jobs:
   checks:
-    # Keep all hosted jobs off for private and internal repositories.
-    if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
