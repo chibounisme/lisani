@@ -1,10 +1,11 @@
 use super::{
     CANCELLED, Provider, Secret,
-    credentials::{Store, SystemStore},
+    credentials::{CHECK_FAILED, READ_FAILED, REMOVE_FAILED, SAVE_FAILED, Store, SystemStore},
 };
 use objc2::{MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{NSAlert, NSAlertFirstButtonReturn, NSApplication, NSSecureTextField};
 use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
+use security_framework::item::{ItemClass, ItemSearchOptions};
 use security_framework::passwords::{
     delete_generic_password, get_generic_password, set_generic_password,
 };
@@ -33,20 +34,13 @@ pub(super) fn cancel_prompt<R: tauri::Runtime>(
 
 pub(super) fn prompt(
     provider: Provider,
-    save: bool,
+    replacing: bool,
     revision: u32,
 ) -> Result<Secret, &'static str> {
     let main = MainThreadMarker::new().ok_or("Reopen Settings to enter your key.")?;
     let alert = NSAlert::new(main);
-    alert.setMessageText(&NSString::from_str(&format!(
-        "Enter your {} API key",
-        provider.name()
-    )));
-    alert.setInformativeText(&NSString::from_str(if save {
-        "Save this key in Keychain. It replaces the key Lisani saved for this provider."
-    } else {
-        "Use this key until you quit. Your saved key stays unchanged."
-    }));
+    alert.setMessageText(&NSString::from_str(&provider.prompt_title(replacing)));
+    alert.setInformativeText(&NSString::from_str(provider.prompt_detail(replacing)));
     let field = NSSecureTextField::initWithFrame(
         NSSecureTextField::alloc(main),
         NSRect::new(NSPoint::new(0., 0.), NSSize::new(310., 25.)),
@@ -54,10 +48,10 @@ pub(super) fn prompt(
     field.setPlaceholderString(Some(&NSString::from_str(provider.account())));
     alert.setAccessoryView(Some(&field));
     alert.window().setInitialFirstResponder(Some(&field));
-    alert.addButtonWithTitle(&NSString::from_str(if save {
-        "Save in Keychain"
+    alert.addButtonWithTitle(&NSString::from_str(if replacing {
+        "Replace key"
     } else {
-        "Use key"
+        "Save key"
     }));
     alert.addButtonWithTitle(&NSString::from_str("Cancel"));
     PROMPT.set(Some((provider, revision)));
@@ -69,32 +63,40 @@ pub(super) fn prompt(
 }
 
 impl Store for SystemStore {
+    fn exists(&self) -> Result<bool, &'static str> {
+        match ItemSearchOptions::new()
+            .class(ItemClass::generic_password())
+            .service(self.provider.service())
+            .account(self.provider.account())
+            .load_attributes(true)
+            .search()
+        {
+            Ok(items) => Ok(!items.is_empty()),
+            Err(error) if error.code() == NOT_FOUND => Ok(false),
+            Err(_) => Err(CHECK_FAILED),
+        }
+    }
+
     fn save(&self, key: &str) -> Result<(), &'static str> {
         set_generic_password(
             self.provider.service(),
             self.provider.account(),
             key.as_bytes(),
         )
-        .map_err(|_| "Couldn’t save in Keychain. Try using the key until you quit.")
+        .map_err(|_| SAVE_FAILED)
     }
 
     fn read(&self) -> Result<Zeroizing<Vec<u8>>, &'static str> {
         get_generic_password(self.provider.service(), self.provider.account())
             .map(Zeroizing::new)
-            .map_err(|error| {
-                if error.code() == NOT_FOUND {
-                    "Lisani has no key for this provider in Keychain."
-                } else {
-                    "Lisani couldn’t read the key. Check Keychain access."
-                }
-            })
+            .map_err(|_| READ_FAILED)
     }
 
     fn remove(&self) -> Result<(), &'static str> {
         match delete_generic_password(self.provider.service(), self.provider.account()) {
             Ok(()) => Ok(()),
             Err(error) if error.code() == NOT_FOUND => Ok(()),
-            Err(_) => Err("Couldn’t remove the Keychain entry. Check Keychain access."),
+            Err(_) => Err(REMOVE_FAILED),
         }
     }
 }

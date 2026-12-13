@@ -10,7 +10,7 @@ for (const [option, submit, evidence, expected] of [
     await press(page, "Settings");
     await press(page, "Coaching");
     await page.getByRole("switch", { name: "Use OpenAI" }).check();
-    await press(page, "Use key until I quit");
+    await press(page, "Add key");
     for (const label of ["Today", "Start practice", "Start speaking", "Done speaking"])
       await press(page, label);
     await page.getByRole("button", { name: option }).focus();

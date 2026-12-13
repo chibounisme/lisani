@@ -12,9 +12,6 @@ export type Preferences = {
   english: boolean;
   captions: boolean;
   provider: boolean;
-  rememberKey: boolean;
-  rememberGemini: boolean;
-  rememberOpenrouter: boolean;
   partner: Partner;
   narration: boolean;
   voice: string | null;
@@ -37,9 +34,6 @@ export const defaults: Preferences = {
   english: true,
   captions: true,
   provider: false,
-  rememberKey: false,
-  rememberGemini: false,
-  rememberOpenrouter: false,
   partner: readPartner(null),
   narration: false,
   voice: null,
@@ -76,9 +70,6 @@ export function preferences(): Preferences {
       "english",
       "captions",
       "provider",
-      "rememberKey",
-      "rememberGemini",
-      "rememberOpenrouter",
       "narration",
       "friendly",
       "challenge",

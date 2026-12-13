@@ -20,10 +20,10 @@ test("setup and Settings share the OpenAI key while coaching stays optional", as
   await expect(page.getByLabel("Conversation partner")).toHaveValue("off");
   await choose(page, "openai");
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
-  await press(page, "Create API key");
+  await press(page, "Get an API key");
   expect(await stored(page, "providerPage")).toBe("openai");
-  await press(page, "Save in Keychain");
-  await expect(page.getByText("Saved in Keychain.")).toBeVisible();
+  await press(page, "Add key");
+  await expect(page.getByText("Key saved")).toBeVisible();
   await page.getByText("Voice and conversation", { exact: true }).click();
   await page.getByLabel("Partner voice").selectOption("cedar");
   await expect(page.getByRole("button", { name: "Finish setup" })).toBeInViewport({ ratio: 1 });
@@ -36,21 +36,23 @@ test("setup and Settings share the OpenAI key while coaching stays optional", as
   const coaching = page.getByRole("switch", { name: "Use OpenAI" });
   await expect(coaching).not.toBeChecked();
   await coaching.check();
-  await expect(page.getByText("Saved in Keychain.")).toBeVisible();
+  await expect(page.getByText("Key saved")).toBeVisible();
   await coaching.uncheck();
   await press(page, "Conversation");
-  await expect(page.getByText("Saved in Keychain.")).toBeVisible();
+  await expect(page.getByText("Key saved")).toBeVisible();
   expect(await stored(page, "conversationStarts")).toBeNull();
   expect(await stored(page, "micStarts")).toBeNull();
   await page.reload();
   await settings(page);
-  await expect(page.getByText("Saved in Keychain.")).toBeVisible();
-  expect(await stored(page, "restores")).toBe("1");
+  await expect(page.getByRole("button", { name: "Test voice" })).toBeEnabled();
+  await expect(page.getByText("Key saved")).toBeVisible();
+  expect(await stored(page, "openaiRestores")).toBe("1");
   await page.getByText("Voice and conversation", { exact: true }).click();
   await expect(page.getByLabel("Partner voice")).toHaveValue("cedar");
   await press(page, "Coaching");
   await coaching.check();
-  await press(page, "Remove saved key");
+  await press(page, "Manage");
+  await press(page, "Remove OpenAI key");
   await press(page, "Remove key");
   await expect(page.getByText("Saved OpenAI key removed.")).toBeVisible();
   await press(page, "Conversation");
@@ -61,7 +63,7 @@ test("the paid voice check sends one fictional scene only after confirmation", a
   await openDesktop(page);
   await settings(page);
   await choose(page, "openai");
-  await press(page, "Use key until I quit");
+  await press(page, "Add key");
   await press(page, "Test voice");
   await press(page, "Cancel");
   expect(await stored(page, "conversationStarts")).toBeNull();
@@ -85,8 +87,8 @@ test("switching between Gemini and OpenRouter preserves their own keys and model
   await press(page, "View usage");
   expect(await stored(page, "providerPage")).toBe("geminiUsage");
   expect(await stored(page, "conversationStarts")).toBeNull();
-  await press(page, "Save securely");
-  await expect(page.getByText("Saved in your system key store.")).toBeVisible();
+  await press(page, "Add key");
+  await expect(page.getByText("Key saved")).toBeVisible();
   await expect(page.getByRole("button", { name: "Test voice" })).toHaveCount(0);
   await page.getByRole("checkbox", { name: /18 or older/ }).check();
   await expect(page.getByRole("button", { name: "Test voice" })).toBeVisible();
@@ -96,47 +98,48 @@ test("switching between Gemini and OpenRouter preserves their own keys and model
   await expect(page.getByText(/OpenRouter and Google Vertex AI/)).toBeVisible();
   await expect(page.getByText(/approved words and recent dialogue/)).toBeVisible();
   await expect(page.getByText(/provider may bill you separately/)).toBeVisible();
-  await press(page, "Use key until I quit");
-  await expect(page.getByText(/Key in memory/)).toBeVisible();
+  await press(page, "Add key");
+  await expect(page.getByText("Key saved")).toBeVisible();
   await choose(page, "gemini");
-  await expect(page.getByText("Saved in your system key store.")).toBeVisible();
+  await expect(page.getByText("Key saved")).toBeVisible();
   expect(await stored(page, "geminiRestores")).toBeNull();
-  await press(page, "Stop using key");
-  await page.getByText("Saved key", { exact: true }).click();
-  await press(page, "Use saved key");
-  await press(page, "Remove saved key");
+  await press(page, "Manage");
+  await press(page, "Remove Google Gemini key");
   await press(page, "Cancel");
   expect(await stored(page, "geminiSaved")).toBe("yes");
-  await press(page, "Remove saved key");
+  await press(page, "Remove Google Gemini key");
   await press(page, "Remove key");
   await expect(page.getByText("Saved Google Gemini key removed.")).toBeVisible();
   expect(await stored(page, "geminiSaved")).toBeNull();
   await choose(page, "openrouter");
   await expect(model).toHaveValue("google/gemini-3.1-flash-lite");
-  await expect(page.getByText(/Key in memory/)).toBeVisible();
-  await press(page, "Forget key");
+  await expect(page.getByText("Key saved")).toBeVisible();
+  await press(page, "Manage");
+  await press(page, "Remove OpenRouter key");
+  await press(page, "Remove key");
   await expect(page.getByRole("button", { name: "Test voice" })).toHaveCount(0);
   expect(await stored(page, "conversationStarts")).toBeNull();
 });
 
-test("a locked provider vault allows a session key without silently reconnecting later", async ({
+test("a saved key that cannot be opened blocks requests until a successful retry", async ({
   page,
 }) => {
   await openDesktop(page, { mac: false });
   await settings(page);
   await choose(page, "openrouter");
-  await press(page, "Save securely");
-  await expect(page.getByText("Saved in your system key store.")).toBeVisible();
+  await press(page, "Add key");
+  await expect(page.getByText("Key saved")).toBeVisible();
   await page.evaluate(() => sessionStorage.setItem("locked", "yes"));
   await page.reload();
   await settings(page);
-  await expect(page.getByRole("alert")).toContainText("locked");
-  await press(page, "Use key until I quit");
-  await expect(page.getByText(/Key in memory/)).toBeVisible();
-  await page.reload();
-  await settings(page);
-  await expect(page.getByRole("button", { name: "Use key until I quit" })).toBeEnabled();
+  await expect(page.getByRole("alert")).toContainText("Allow access");
+  await expect(page.getByRole("button", { name: "Test voice" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add key" })).toHaveCount(0);
   expect(await stored(page, "openrouterRestores")).toBe("1");
+  await page.evaluate(() => sessionStorage.removeItem("locked"));
+  await press(page, "Try again");
+  await expect(page.getByRole("button", { name: "Test voice" })).toBeEnabled();
+  expect(await stored(page, "openrouterRestores")).toBe("2");
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
@@ -176,9 +179,8 @@ test("local setup supports cancellation, installation, stopping a sample and rem
   for (const key of [
     "provider_status",
     "set_provider_key",
-    "openai_status",
-    "set_openai_key",
-    "restores",
+    "remove_provider_key",
+    "openaiRestores",
     "micStarts",
     "sends",
   ])
@@ -193,15 +195,15 @@ test("changing partners keeps the chosen model and never retries a failed paid c
   await choose(page, "openai");
   const model = page.getByLabel("Conversation model");
   await model.selectOption("gpt-realtime-2.1");
-  await press(page, "Use key until I quit");
-  await expect(page.getByText(/Key in memory/)).toBeVisible();
+  await press(page, "Add key");
+  await expect(page.getByText("Key saved")).toBeVisible();
   await choose(page, "local");
   await model.selectOption("qwen2.5:1.5b");
   await expect(page.getByText(/This smaller model can miss corrections/)).toBeVisible();
-  await expect(page.getByText(/Key in memory/)).toHaveCount(0);
+  await expect(page.getByText("Key saved")).toHaveCount(0);
   await choose(page, "openai");
   await expect(model).toHaveValue("gpt-realtime-2.1");
-  await expect(page.getByText(/Key in memory/)).toBeVisible();
+  await expect(page.getByText("Key saved")).toBeVisible();
   await page.evaluate(() => sessionStorage.setItem("conversationFailure", "reply"));
   await press(page, "Test voice");
   await press(page, "Run paid test");
@@ -211,5 +213,5 @@ test("changing partners keeps the chosen model and never retries a failed paid c
   await expect(model).toHaveValue("qwen2.5:1.5b");
   expect(await stored(page, "conversationStarts")).toBe("1");
   expect(await stored(page, "conversationReplies")).toBe("1");
-  expect(await stored(page, "set_openai_key")).toBe("1");
+  expect(await stored(page, "set_provider_key")).toBe("1");
 });

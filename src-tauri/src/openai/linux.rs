@@ -1,12 +1,14 @@
 use super::{
     CANCELLED, CLOSED, Provider, Secret,
-    credentials::{Store, SystemStore},
+    credentials::{CHECK_FAILED, READ_FAILED, REMOVE_FAILED, SAVE_FAILED, Store, SystemStore},
 };
 use gtk::{
     Dialog, DialogFlags, Entry, InputHints, InputPurpose, Label, ResponseType, gio::Cancellable,
     prelude::*,
 };
-use libsecret::{Schema, SchemaAttributeType, SchemaFlags, SearchFlags, Value};
+use libsecret::{
+    Item, Schema, SchemaAttributeType, SchemaFlags, SearchFlags, Value, prelude::ItemExt,
+};
 use std::{cell::RefCell, collections::HashMap};
 use zeroize::Zeroizing;
 
@@ -34,18 +36,18 @@ pub(super) fn cancel_prompt<R: tauri::Runtime>(
 pub(super) fn prompt(
     window: &tauri::WebviewWindow,
     provider: Provider,
-    save: bool,
+    replacing: bool,
     revision: u32,
 ) -> Result<Secret, &'static str> {
     let parent = window.gtk_window().map_err(|_| CLOSED)?;
     let dialog = Dialog::with_buttons(
-        Some(&format!("Enter your {} API key", provider.name())),
+        Some(&provider.prompt_title(replacing)),
         Some(&parent),
         DialogFlags::MODAL,
         &[
             ("Cancel", ResponseType::Cancel),
             (
-                if save { "Save key" } else { "Use key" },
+                if replacing { "Replace key" } else { "Save key" },
                 ResponseType::Accept,
             ),
         ],
@@ -58,11 +60,8 @@ pub(super) fn prompt(
         .max_length(513)
         .width_chars(38)
         .build();
-    let label = Label::new(Some(if save {
-        "Save this key in the desktop keyring."
-    } else {
-        "Use this key until you quit."
-    }));
+    let label = Label::new(Some(provider.prompt_detail(replacing)));
+    label.set_line_wrap(true);
     label.set_mnemonic_widget(Some(&entry));
     let body = dialog.content_area();
     body.set_border_width(16);
@@ -93,9 +92,36 @@ impl SystemStore {
     fn attributes(&self) -> HashMap<&'static str, &'static str> {
         HashMap::from([("account", self.provider.account())])
     }
+
+    fn entries(&self, flags: SearchFlags) -> Result<Vec<libsecret::Retrievable>, &'static str> {
+        libsecret::password_search_sync(
+            Some(&self.schema()),
+            self.attributes(),
+            flags,
+            Cancellable::NONE,
+        )
+        .map_err(|_| CHECK_FAILED)
+    }
 }
 
 impl Store for SystemStore {
+    fn exists(&self) -> Result<bool, &'static str> {
+        Ok(!self.entries(SearchFlags::ALL)?.is_empty())
+    }
+
+    fn replace(&self, key: &str) -> Result<(), &'static str> {
+        // Update the existing item in place, even if the default collection has changed.
+        let entries = self.entries(SearchFlags::ALL | SearchFlags::UNLOCK)?;
+        let [entry] = &entries[..] else {
+            return Err(SAVE_FAILED);
+        };
+        entry
+            .downcast_ref::<Item>()
+            .ok_or(SAVE_FAILED)?
+            .set_secret_sync(&Value::new(key, "text/plain"), Cancellable::NONE)
+            .map_err(|_| SAVE_FAILED)
+    }
+
     fn save(&self, key: &str) -> Result<(), &'static str> {
         libsecret::password_store_binary_sync(
             Some(&self.schema()),
@@ -105,9 +131,9 @@ impl Store for SystemStore {
             &Value::new(key, "text/plain"),
             Cancellable::NONE,
         )
-        .map_err(|_| "Couldn’t save in the keyring. Try using the key until you quit.")?;
+        .map_err(|_| SAVE_FAILED)?;
         if self.read()?.as_slice() != key.as_bytes() {
-            return Err("Couldn’t verify the saved key. Check your desktop keyring.");
+            return Err("Couldn’t verify the saved key. Try again.");
         }
         Ok(())
     }
@@ -118,28 +144,18 @@ impl Store for SystemStore {
             self.attributes(),
             Cancellable::NONE,
         )
-        .map_err(|_| "Couldn’t read the key. Check your desktop keyring.")?
+        .map_err(|_| READ_FAILED)?
         .map(|value| Zeroizing::new(value.get()))
-        .ok_or("Lisani has no key for this provider in the desktop keyring.")
+        .ok_or(READ_FAILED)
     }
 
     fn remove(&self) -> Result<(), &'static str> {
-        const FAILED: &str = "Couldn’t confirm removal. Unlock the desktop keyring and try again.";
-        let schema = self.schema();
-        libsecret::password_clear_sync(Some(&schema), self.attributes(), Cancellable::NONE)
-            .map_err(|_| FAILED)?;
-        // A successful clear skips locked items. Check metadata without requesting the secret.
-        let remaining = libsecret::password_search_sync(
-            Some(&schema),
-            self.attributes(),
-            SearchFlags::ALL,
-            Cancellable::NONE,
-        )
-        .map_err(|_| FAILED)?;
-        if remaining.is_empty() {
-            Ok(())
-        } else {
-            Err(FAILED)
+        libsecret::password_clear_sync(Some(&self.schema()), self.attributes(), Cancellable::NONE)
+            .map_err(|_| REMOVE_FAILED)?;
+        // A successful clear skips locked items.
+        if self.exists().map_err(|_| REMOVE_FAILED)? {
+            return Err(REMOVE_FAILED);
         }
+        Ok(())
     }
 }

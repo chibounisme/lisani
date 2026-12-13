@@ -1,12 +1,13 @@
 import { ArrowRight } from "lucide-react";
 import { useState } from "react";
+import { useKeys } from "../openai/Access";
 import { EnglishModel } from "../settings/EnglishModel";
 import { Dialog } from "../ui/Dialog";
+import { ProviderKey } from "../ui/ProviderKey";
 import { englishVoices } from "../ui/voices";
 import type { Setup } from "./api";
 import { LocalVoice } from "./LocalVoice";
 import { Choice, PartnerOptions, turnHint } from "./PartnerOptions";
-import { ProviderKey, useProviderKey } from "./ProviderKey";
 import { ProviderLink } from "./ProviderLink";
 import {
   modelFor,
@@ -67,17 +68,18 @@ function ProviderSettings({
   const p = settings.partner;
   const model = modelFor(p, provider);
   const text = usesText(model);
-  const access = useProviderKey(provider, { settings, update });
+  const { keys } = useKeys();
+  const access = provider === "local" ? undefined : keys[provider];
   const local = useLocalVoice(model === "lfm3-audio-2b");
   const [professional, agree] = useState(false);
   const [missingVoice, ask] = useState(false);
-  const connected = !!access.status && access.status.storage !== "none";
   const ready =
     provider === "local"
       ? model !== "lfm3-audio-2b" || (local.info?.status === "installed" && local.phase === "idle")
-      : connected && !access.busy && (provider !== "gemini" || professional);
-  const setup = { ...setupFor(p, provider, access.status?.revision), professional };
-  const key = provider !== "local" && <ProviderKey provider={provider} access={access} />;
+      : access?.status?.state === "ready" &&
+        !access.busy &&
+        (provider !== "gemini" || professional);
+  const setup = { ...setupFor(p, provider, access?.status?.revision), professional };
   return (
     <>
       <div className="settings-group">
@@ -133,15 +135,7 @@ function ProviderSettings({
           </>
         )}
         {model === "lfm3-audio-2b" && <LocalVoice local={local} />}
-        {provider !== "local" &&
-          (start && connected ? (
-            <details className="partner-key">
-              <summary>Manage {providers[provider]} key</summary>
-              {key}
-            </details>
-          ) : (
-            key
-          ))}
+        {provider !== "local" && <ProviderKey provider={provider} />}
       </div>
       <div className="settings-group">
         {text && (

@@ -4,7 +4,7 @@ use super::linux as platform;
 use super::macos as platform;
 #[cfg(windows)]
 use super::windows as platform;
-use super::{BUSY, CHANGED, CLOSED, Credentials, INVALID, MISSING, Secret, Status, Storage};
+use super::{BUSY, CHANGED, CLOSED, Credentials, INVALID, MISSING, Secret, Status};
 use regex::Regex;
 use serde::Deserialize;
 use std::sync::{LazyLock, Mutex, atomic::Ordering};
@@ -73,10 +73,8 @@ impl Provider {
     pub(super) fn invalid(self) -> &'static str {
         match self {
             Self::Openai => INVALID,
-            Self::Gemini => {
-                "Enter a Gemini API key from Google AI Studio starting with AQ. or AIza."
-            }
-            Self::Openrouter => "Enter an OpenRouter API key starting with sk-or-v1-.",
+            Self::Gemini => "Enter the full Gemini API key from Google AI Studio.",
+            Self::Openrouter => "Enter the full API key from OpenRouter.",
         }
     }
 
@@ -114,7 +112,7 @@ impl Provider {
 
     pub(super) fn unload<R: Runtime>(self, app: &AppHandle<R>) -> Result<Status, &'static str> {
         let credentials = self.credentials(app)?;
-        let status = credentials.replace(Storage::None, None)?;
+        let status = credentials.replace(None)?;
         #[cfg(not(windows))]
         if credentials.editing.load(Ordering::Acquire) {
             platform::cancel_prompt(app, self, status.revision.wrapping_sub(1));
@@ -122,10 +120,25 @@ impl Provider {
         Ok(status)
     }
 
+    pub(super) fn prompt_title(self, replacing: bool) -> String {
+        let action = if replacing { "Replace" } else { "Add" };
+        format!("{action} {} API key", self.name())
+    }
+
+    pub(super) fn prompt_detail(self, replacing: bool) -> &'static str {
+        if !replacing {
+            "Lisani saves this key on this device."
+        } else if self == Self::Openai {
+            "This replaces your key for OpenAI conversations, coaching and transcription."
+        } else {
+            "This replaces your saved key for conversations."
+        }
+    }
+
     pub(super) fn prompt(
         self,
         app: &AppHandle,
-        save: bool,
+        replacing: bool,
         revision: u32,
     ) -> Result<Secret, &'static str> {
         let keys = app.try_state::<ProviderKeys>().ok_or(CLOSED)?;
@@ -133,17 +146,21 @@ impl Provider {
             .prompt
             .try_lock()
             .map_err(|_| "Finish entering the current key first.")?;
-        if self.credentials(app)?.lock()?.status.revision != revision {
+        if self.credentials(app)?.lock()?.revision != revision {
             return Err(self.changed());
+        }
+        #[cfg(any(test, feature = "smoke"))]
+        if app.try_state::<super::Fixture>().is_some() {
+            return Ok(super::Fixture::key(self));
         }
         #[cfg(not(target_os = "macos"))]
         let window = app.get_webview_window("main").ok_or(CLOSED)?;
         #[cfg(target_os = "macos")]
-        let result = platform::prompt(self, save, revision);
+        let result = platform::prompt(self, replacing, revision);
         #[cfg(target_os = "linux")]
-        let result = platform::prompt(&window, self, save, revision);
+        let result = platform::prompt(&window, self, replacing, revision);
         #[cfg(windows)]
-        let result = platform::prompt(&window, self, save);
+        let result = platform::prompt(&window, self, replacing);
         result
     }
 }

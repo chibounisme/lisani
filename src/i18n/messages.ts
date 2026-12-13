@@ -34,6 +34,32 @@ export const actions = {
   retry: "Try another take",
 };
 
+export const keyMessages = {
+  title: "Saved keys",
+  empty: "No saved keys",
+  checking: "Checking for a key…",
+  saved: "Key saved",
+  add: "Add key",
+  get: "Get an API key",
+  manage: "Manage",
+  retry: "Try again",
+  replace: "Replace",
+  remove: "Remove",
+  confirm: "Remove key",
+  openaiUses: "Conversations, coaching and transcription",
+  label: (name: string) => `${name} API key`,
+  replaceLabel: (name: string) => `Replace ${name} key`,
+  removeLabel: (name: string) => `Remove ${name} key`,
+  removeTitle: (name: string) => `Remove the ${name} key from Lisani?`,
+  removeOpenAI:
+    "You’ll need to add a key again for OpenAI conversations, coaching and transcription.",
+  removePartner: (name: string) => `You’ll need to add a key again for conversations with ${name}.`,
+  localOnly: "Removing it here won’t affect other apps.",
+  replaced: (name: string) => `${name} key replaced.`,
+  removed: (name: string) => `Saved ${name} key removed.`,
+  failed: (name: string) => `Couldn’t update your ${name} key.`,
+};
+
 export function timingSummary({
   durationMs,
   speechMs,

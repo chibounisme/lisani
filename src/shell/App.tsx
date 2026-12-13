@@ -7,7 +7,7 @@ import { Dictation } from "../dictation/Dictation";
 import { useDictationMenu } from "../dictation/useDictationMenu";
 import { useShortcut } from "../dictation/useShortcut";
 import { Drill } from "../drills/Drill";
-import { OpenAIAccess } from "../openai/Access";
+import { ProviderAccess } from "../openai/Access";
 import { daily } from "../practice/exercises";
 import { Session } from "../practice/Session";
 import { Progress } from "../progress/Progress";
@@ -28,9 +28,9 @@ export function App() {
   const state = useSettings();
   return (
     <NoticeProvider>
-      <OpenAIAccess settings={state.settings} update={state.update}>
+      <ProviderAccess settings={state.settings}>
         <Desktop {...state} />
-      </OpenAIAccess>
+      </ProviderAccess>
     </NoticeProvider>
   );
 }

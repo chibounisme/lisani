@@ -40,7 +40,7 @@ pub fn verify(main: &WebviewWindow) -> Result<(), String> {
     crate::smoke::material::verify(&view)?;
     check_access(&view)?;
     view.eval(
-        r#"Promise.all(["history", "openai_status", "begin_session"].map(command =>
+        r#"Promise.all(["history", "provider_status", "begin_session"].map(command =>
            window.__TAURI_INTERNALS__.invoke(command).then(
              () => false, e => String(e).includes("not allowed"))
         )).then(checks => window.denied = checks.every(Boolean))"#,

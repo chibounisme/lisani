@@ -29,8 +29,6 @@ export function features(config: Options) {
   const callbacks = new Map<number, Callback>();
   const listeners = new Map<number, string>();
   let next = 0;
-  let revision = 0;
-  let storage = "none";
   async function waitForReply() {
     if (config.delayed !== "openai") return;
     await new Promise<void>((resolve) =>
@@ -130,34 +128,16 @@ export function features(config: Options) {
               stable: "This is the start.",
             };
           return { text: "I would wait until Thursday", stable: "I would wait" };
-        case "openai_status":
-          return { storage, revision };
-        case "set_openai_key":
-          if (args.key !== undefined) throw "Unexpected key entry.";
-          if (args.source === "keychain") {
-            sessionStorage.setItem(
-              "restores",
-              String(Number(sessionStorage.getItem("restores")) + 1),
-            );
-            if (sessionStorage.getItem("locked")) throw "The vault is locked.";
-          }
-          storage = args.source === "session" ? "session" : "keychain";
-          return { storage, revision: ++revision };
-        case "forget_openai_key":
-          if (sessionStorage.getItem("refuseForget")) throw "Key is still in memory. Try again.";
-          if (args.saved) sessionStorage.setItem("deletedKey", "yes");
-          storage = "none";
-          return { storage, revision: ++revision };
         case "request_transcript":
           if (args.id !== 1 || args.durationMs !== 17000 || !args.confirmed)
             throw "Missing consent.";
           if (
             args.via !== "helper" &&
-            (storage === "none" ||
+            (window.openaiRevision() === undefined ||
               !args.via ||
               typeof args.via !== "object" ||
               !("key" in args.via) ||
-              args.via.key !== revision)
+              args.via.key !== window.openaiRevision())
           )
             throw "Choose a key or helper.";
           sessionStorage.setItem("via", args.via === "helper" ? "helper" : "key");
@@ -166,7 +146,11 @@ export function features(config: Options) {
           return "We need to run the tests first.";
         case "request_coaching":
         case "check_openai_model":
-          if (!args.confirmed || args.revision !== revision || storage === "none")
+          if (
+            !args.confirmed ||
+            args.revision !== window.openaiRevision() ||
+            window.openaiRevision() === undefined
+          )
             throw "Missing consent.";
           sessionStorage.setItem(command, "sent");
           if (command === "request_coaching") {

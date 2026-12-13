@@ -46,6 +46,7 @@ pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
     context.config_mut().app.windows[0].incognito = true;
     let (loaded, page) = mpsc::channel();
     let builder = builder
+        .manage(crate::openai::Fixture::default())
         .plugin(
             tauri::plugin::Builder::<Wry, ()>::new("smoke")
                 .on_page_load(move |view, payload| {

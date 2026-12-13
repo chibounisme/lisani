@@ -1,5 +1,5 @@
 import type { Scene, Setup, Turn } from "../src/conversation/api";
-import type { Status } from "../src/openai/client";
+import type { Status } from "../src/openai/Access";
 
 type Args = {
   id?: number;
@@ -9,13 +9,14 @@ type Args = {
   confirmed?: boolean;
   provider?: string;
   page?: string;
-  source?: string;
-  saved?: boolean;
+  action?: string;
+  revision?: number;
   progress?: { onmessage: (event: unknown) => void };
 };
 
 declare global {
   interface Window {
+    openaiRevision: () => number | undefined;
     conversation: (command: string, args: Args) => Promise<unknown> | undefined;
   }
 }
@@ -39,7 +40,7 @@ export function conversationBridge() {
   const commands = new Set([
     "provider_status",
     "set_provider_key",
-    "forget_provider_key",
+    "remove_provider_key",
     "open_provider_page",
     "local_voice_status",
     "download_local_voice",
@@ -59,28 +60,51 @@ export function conversationBridge() {
     storage.setItem(name, String(Number(storage.getItem(name)) + 1));
   }
 
-  function key(command: string, args: Args) {
-    const provider = args.provider;
-    if (provider === "openai") {
-      return window.features.invoke(command.replace("provider", "openai"), args, "installed");
-    }
-    if (provider !== "gemini" && provider !== "openrouter") throw "Choose a provider.";
-    const previous = keys.get(provider) ?? { storage: "none", revision: 0 };
-    if (command === "provider_status") return previous;
+  window.openaiRevision = () => {
+    const current = keys.get("openai");
+    return current?.state === "ready" ? current.revision : undefined;
+  };
+
+  async function key(command: string, args: Args) {
+    const { provider, action } = args;
+    if (provider !== "openai" && provider !== "gemini" && provider !== "openrouter")
+      throw "Choose a provider.";
     const saved = `${provider}Saved`;
-    const updated: Status = { storage: "none", revision: previous.revision + 1 };
-    if (command === "forget_provider_key") {
-      if (args.saved) storage.removeItem(saved);
-    } else {
-      if (args.source !== "session" && args.source !== "save" && args.source !== "keychain")
-        throw "Choose how to use the key.";
-      if (args.source === "keychain") {
-        count(`${provider}Restores`);
-        if (storage.getItem("locked")) throw "The vault is locked.";
-        if (!storage.getItem(saved)) throw "No saved key for this provider.";
+    const previous = keys.get(provider) ?? {
+      state: storage.getItem(saved) ? "saved" : "missing",
+      revision: 0,
+    };
+    if (command === "provider_status") {
+      if (storage.getItem("delayKeyCheck") === provider) {
+        storage.setItem("delayKeyCheck", "pending");
+        await new Promise<void>((resolve) =>
+          window.addEventListener("finish-key-check", () => resolve(), { once: true }),
+        );
       }
-      if (args.source === "save") storage.setItem(saved, "yes");
-      updated.storage = args.source === "session" ? "session" : "keychain";
+      if (storage.getItem("keyCheckError") === provider)
+        throw "Couldn’t check for a saved key. Try again.";
+      return previous;
+    }
+    if (args.revision !== previous.revision) throw "Key changed.";
+    const updated: Status = { state: "missing", revision: previous.revision + 1 };
+    if (command === "remove_provider_key") {
+      if (!args.confirmed) throw "Confirm removal first.";
+      if (storage.getItem("refuseRemove"))
+        throw "Couldn’t remove your key from this device. Try again.";
+      storage.removeItem(saved);
+    } else {
+      if (action === "restore") {
+        count(`${provider}Restores`);
+        if (storage.getItem("locked") || !storage.getItem(saved))
+          throw "Couldn’t access your saved key. Allow access and try again.";
+      } else {
+        if (action !== "add" && action !== "replace") throw "Unknown action.";
+        if (storage.getItem("cancelKey")) return null;
+        if (storage.getItem("keyError")) throw storage.getItem("keyError");
+        if (action === "add" && storage.getItem(saved)) throw "Already saved.";
+        storage.setItem(saved, "yes");
+      }
+      updated.state = "ready";
     }
     keys.set(provider, updated);
     return updated;
@@ -95,17 +119,10 @@ export function conversationBridge() {
       return;
     }
     if (model === "gemini-4-live" && !setup.professional) throw "Check Gemini eligibility.";
-    const state = model.startsWith("gpt-")
-      ? await window.features.invoke("openai_status", {}, "installed")
-      : keys.get(model.startsWith("gemini-") ? "gemini" : "openrouter");
-    if (
-      !state ||
-      typeof state !== "object" ||
-      !("revision" in state) ||
-      !("storage" in state) ||
-      state.storage === "none" ||
-      state.revision !== setup.revision
-    ) {
+    const state = keys.get(
+      model.startsWith("gpt-") ? "openai" : model.startsWith("gemini-") ? "gemini" : "openrouter",
+    );
+    if (state?.state !== "ready" || state.revision !== setup.revision) {
       throw "The provider key changed.";
     }
   }
@@ -218,7 +235,6 @@ export function conversationBridge() {
 
   window.conversation = (command, args) => {
     if (command === "clear_session") active = undefined;
-    if (["openai_status", "set_openai_key", "forget_openai_key"].includes(command)) count(command);
     return commands.has(command) ? invoke(command, args) : undefined;
   };
 }

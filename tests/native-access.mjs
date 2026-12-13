@@ -2,15 +2,12 @@ window.outcome = "";
 Promise.all(
   [
     "start_recording",
-    "openai_status",
     "provider_status",
-    "set_openai_key",
-    "forget_openai_key",
     "check_openai_model",
     "request_coaching",
     "request_transcript",
     "set_provider_key",
-    "forget_provider_key",
+    "remove_provider_key",
     "open_provider_page",
     "local_voice_status",
     "download_local_voice",

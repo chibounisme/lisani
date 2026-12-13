@@ -93,6 +93,42 @@ test("Escape from Finish restores focus and the scrolled review", async ({ page 
   await expect(title).not.toBeInViewport();
 });
 
+test("removing a key returns focus to Saved keys or the provider’s Add key button", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 760, height: 580 });
+  await openDesktop(page);
+  await press(page, "Settings");
+  await page.getByRole("switch", { name: "Larger text" }).check();
+  await page.evaluate(() => {
+    document.documentElement.dir = "rtl";
+    for (const name of ["openai", "gemini", "openrouter"])
+      sessionStorage.setItem(`${name}Saved`, "yes");
+  });
+  const enter = async (name: string) => {
+    await page.getByRole("button", { name, exact: true }).focus();
+    await page.keyboard.press("Enter");
+  };
+  await enter("Saved keys");
+  const list = page.getByRole("dialog", { name: "Saved keys" });
+  await expect(list.getByRole("button", { name: /^Replace/ })).toHaveCount(3);
+  await checkScreen(page, "Three saved providers");
+  for (const button of await list.getByRole("button").all()) {
+    await expect(button).toBeInViewport({ ratio: 1 });
+  }
+  await enter("Remove Google Gemini key");
+  await enter("Remove key");
+  await expect(page.getByRole("button", { name: "Saved keys" })).toBeFocused();
+  await enter("Coaching");
+  await page.getByRole("switch", { name: "Use OpenAI" }).check();
+  await enter("Manage");
+  await expect(list.getByRole("button", { name: /^Replace/ })).toHaveCount(2);
+  await expect(list).not.toContainText("Google Gemini");
+  await enter("Remove OpenAI key");
+  await enter("Remove key");
+  await expect(page.getByRole("button", { name: "Add key" })).toBeFocused();
+});
+
 test("the partner, voice sample and mixed-script conversation fit the small window", async ({
   page,
 }) => {
@@ -110,10 +146,22 @@ test("the partner, voice sample and mixed-script conversation fit the small wind
   await page.getByLabel("Conversation model").selectOption("google/gemini-3.1-flash-lite");
   await checkScreen(page, "Long model name");
   await provider.selectOption("openai");
-  await press(page, "Use key until I quit");
+  await press(page, "Add key");
   await page.getByText("Voice and conversation", { exact: true }).click();
   await page.getByLabel("Partner language").selectOption("Arabic");
   await checkScreen(page, "OpenAI key and voice controls");
+  const manage = page.getByRole("button", { name: "Manage" });
+  await manage.focus();
+  await page.keyboard.press("Enter");
+  await checkScreen(page, "Saved keys");
+  const remove = page.getByRole("button", { name: "Remove OpenAI key" });
+  await remove.focus();
+  await page.keyboard.press("Enter");
+  await checkScreen(page, "Confirm key removal");
+  await page.keyboard.press("Escape");
+  await expect(remove).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(manage).toBeFocused();
   await page.getByRole("button", { name: "Test voice" }).focus();
   await page.keyboard.press("Enter");
   await checkScreen(page, "Confirm sample");

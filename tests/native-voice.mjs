@@ -50,7 +50,39 @@ window.checkVoice = async ({ invoke, button, check, waitFor, press }) => {
     const partner = document.querySelector('select[aria-label="Conversation partner"]');
     check(partner?.value === "off", "unexpected first conversation partner");
     choosePartner("openai");
-    await waitFor(() => button("Use key until I quit"), "missing OpenAI setup");
+    await waitFor(() => button("Add key"), "missing OpenAI setup");
+    const provider = "openai";
+    const status = () => invoke("provider_status", { provider });
+    await press("Add key");
+    await waitFor(() => button("Manage"), "key was not saved");
+    const added = await status();
+    check(
+      added.state === "ready" && Object.keys(added).sort().join() === "revision,state",
+      "key value crossed into the window",
+    );
+    await press("Manage");
+    check(!document.querySelector("dialog input"), "saved key offered a text field");
+    await press("Replace OpenAI key");
+    await waitFor(() => !document.querySelector("dialog[open]"), "replacement did not finish");
+    const updated = await status();
+    check(updated.revision > added.revision && updated.state === "ready", "key did not change");
+    const refused = await invoke("remove_provider_key", {
+      provider,
+      revision: updated.revision,
+      confirmed: false,
+    }).then(
+      () => false,
+      () => true,
+    );
+    check(refused, "removed a key without confirmation");
+    await press("Manage");
+    await press("Remove OpenAI key");
+    await press("Cancel");
+    check((await status()).revision === updated.revision, "cancelled removal changed the key");
+    await press("Remove OpenAI key");
+    await press("Remove key");
+    await waitFor(() => button("Add key"), "removed key stayed active");
+    check((await status()).state === "missing", "key survived removal");
     choosePartner("local");
     if (window.testVoice) {
       window.lisaniCheck = "local voice preview";
@@ -70,7 +102,7 @@ window.checkVoice = async ({ invoke, button, check, waitFor, press }) => {
     }
     if (local.status === "missing")
       await waitFor(() => button("Download voice"), "missing local voice setup");
-    check(!button("Use key until I quit"), "local voice asked for an API key");
+    check(!button("Add key"), "local voice asked for an API key");
     choosePartner("off");
     await waitFor(
       () => !document.querySelector('select[aria-label="Conversation model"]'),
@@ -102,9 +134,9 @@ window.checkVoice = async ({ invoke, button, check, waitFor, press }) => {
   for (const provider of ["openai", "gemini", "openrouter"]) {
     const status = await invoke("provider_status", { provider });
     check(
-      status.storage === "none" &&
+      status.state === "missing" &&
         Number.isSafeInteger(status.revision) &&
-        Object.keys(status).sort().join() === "revision,storage",
+        Object.keys(status).sort().join() === "revision,state",
       "unexpected provider credentials",
     );
     if (provider === "openai") {

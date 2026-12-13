@@ -12,9 +12,10 @@ export async function ready(
   await openDesktop(page, options);
   await page.evaluate(
     ({ partner, english }) => {
+      sessionStorage.setItem("openaiSaved", "yes");
       localStorage.setItem(
         "lisani.preferences.v1",
-        JSON.stringify({ english, partner: { provider: "openai", ...partner }, rememberKey: true }),
+        JSON.stringify({ english, partner: { provider: "openai", ...partner } }),
       );
     },
     { partner, english },

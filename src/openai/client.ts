@@ -1,13 +1,5 @@
-import { invoke } from "@tauri-apps/api/core";
 import { explain } from "../desktop";
 import { afterRepair } from "../practice/feedback";
-
-export type Status = { storage: "none" | "session" | "keychain"; revision: number };
-export const keyStatus = () => invoke<Status>("openai_status");
-
-export function enterKey(remember: boolean) {
-  return invoke<Status>("set_openai_key", { source: remember ? "save" : "session" });
-}
 
 export function failure(error: unknown) {
   const message = explain(error);

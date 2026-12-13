@@ -5,13 +5,13 @@ Choose **Conversation partner** during setup or in **Settings → Conversation**
 ## Try OpenAI
 
 1. Choose **OpenAI → GPT-Realtime 2.1 mini**. You can speak without downloading English. [API billing is separate from ChatGPT](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform).
-2. Choose **Create API key** to open [OpenAI project keys](https://platform.openai.com/api-keys). Use a project with Realtime access. Choose **Use key until I quit** or **Save in Keychain** on Mac (**Save securely** on Windows and Linux). Enter the key in the system prompt. On Windows, paste it into **Password**.
+2. Choose **Get an API key** to open [OpenAI project keys](https://platform.openai.com/api-keys). Use a project with Realtime access. Choose **Add key** and paste the key in the prompt. On Windows, paste it into **Password**. After you save it, look for **Key saved**.
 3. Open **Voice and conversation** to choose a voice, language, pace, difficulty and turn-taking. **Test voice → Run paid test** asks a fictional appointment question with the microphone off. Listen for a reply. Adding a key alone makes no provider request.
 4. Choose **Today → Practice call**. Review the scene and sharing details, then choose **Start conversation**. OpenAI receives the scene and each submitted recording or typed reply. [OpenAI’s data controls](https://developers.openai.com/api/docs/guides/your-data) describe default abuse monitoring and exceptions.
 
 **GPT-Realtime 2.1** offers the same controls. With **GPT-6 Luna · Text**, your audio stays on this computer. Check or edit the English transcript before **Send reply**. The text model receives the scene, approved words and recent dialogue. Lisani requests no stored response and [disables prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching).
 
-OpenAI conversation and [coaching](openai.md) share one key. Each feature has its own controls. Other providers have separate keys. **Replace key** changes the active key. **Stop using key** disconnects a saved key. **Remove saved key → Remove key** deletes the local entry. Revoke a compromised key with its issuer. See [key storage](openai.md#change-or-remove-a-key).
+OpenAI conversations, [coaching and transcription](openai.md) share one key. Google Gemini and OpenRouter each use their own. You can [manage saved keys](openai.md#change-or-remove-a-key) even when practising offline.
 
 ## Practise offline
 

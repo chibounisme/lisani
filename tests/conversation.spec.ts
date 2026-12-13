@@ -38,7 +38,7 @@ test("Gemini can wait for more words without opening the microphone or restartin
 }) => {
   await ready(page);
   await page.getByLabel("Conversation partner", { exact: true }).selectOption("gemini");
-  await press(page, "Use key until I quit");
+  await press(page, "Add key");
   await page.getByRole("checkbox", { name: /18 or older/ }).check();
   await begin(page);
   await page.evaluate(() => {
@@ -182,7 +182,7 @@ test("Today prioritizes spoken practice until the speaker switches back to solo"
   await openDesktop(page, { firstRun: true });
   const partner = page.getByRole("combobox", { name: "Conversation partner", exact: true });
   await partner.selectOption("openai");
-  await press(page, "Use key until I quit");
+  await press(page, "Add key");
   await press(page, "Finish setup");
   await expect(page.getByRole("button", { name: "Quick breath" })).toHaveCount(0);
   await press(page, "New rehearsal");

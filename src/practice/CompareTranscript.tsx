@@ -2,12 +2,12 @@ import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
 import { audio, type Take } from "../desktop";
 import { format } from "../i18n/format";
-import { useAccess } from "../openai/Access";
-import { ConnectKey } from "../openai/OpenAISettings";
+import { useKeys } from "../openai/Access";
 import { RequestActions } from "../openai/RequestActions";
 import { useRequest } from "../openai/useRequest";
 import { Dialog } from "../ui/Dialog";
 import { Player } from "../ui/Player";
+import { ProviderKey } from "../ui/ProviderKey";
 import { stopSpeaking } from "../ui/ReadAloud";
 
 type Props = {
@@ -25,9 +25,9 @@ function Compare({ take, original, accept }: Props) {
   const [error, report] = useState("");
   const { pending, request, stopWaiting } = useRequest(report);
   const [alternative, setAlternative] = useState("");
-  const { status, busy } = useAccess();
+  const { status, busy } = useKeys().keys.openai;
   const [helper, chooseHelper] = useState(false);
-  const active = status && status.storage !== "none";
+  const active = status?.state === "ready";
   const cost = format.dollars((take.durationMs * 0.0045) / 60000);
   const tooLong = take.durationMs > Math.floor((25_000_000 - 44) / 32);
   function close() {
@@ -93,7 +93,7 @@ function Compare({ take, original, accept }: Props) {
                 Use your own API key to compare transcripts. You can replay the recording before
                 sending it.
               </p>
-              <ConnectKey />
+              <ProviderKey provider="openai" />
               <details>
                 <summary>Other options</summary>
                 <button
