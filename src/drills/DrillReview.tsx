@@ -9,7 +9,6 @@ import { StepTitle } from "../ui/StepTitle";
 import { missingAnswer } from "./decisions";
 import { Listener, Shuffle } from "./Listener";
 import type { Attempt } from "./modes";
-import { seatCount } from "./numbers";
 
 type Props = {
   settings: Preferences;
@@ -48,10 +47,6 @@ export function DrillReview({
   const { turn, selection, listener } = entry;
   const reply = !entry.incomplete && selection && "reply" in selection && selection.reply;
   const unverified = entry.test && missingAnswer(answer);
-  const count =
-    turn.shortfall !== undefined && settings.english && !answer.pending && !missingAnswer(answer)
-      ? seatCount(answer.text)
-      : undefined;
   const other = entries.findLastIndex((candidate, i) => i !== index && candidate.turn === turn);
   const marked = answers[other]?.bookmark;
   const pair = entries.findLastIndex(
@@ -64,7 +59,6 @@ export function DrillReview({
   const pairedTake = answers[pair]?.take;
   const pairedTarget = entries[pair]?.turn.emphasis;
   const shuffle = turn.emphasis && answer.take && pairedTake && pairedTarget;
-  const summary = entry.incomplete ? "Test incomplete" : entry.test ? "Test" : "Practice";
   const close = () => show(null);
   async function check(action: "listener" | "shuffle") {
     stopSpeaking();
@@ -77,84 +71,32 @@ export function DrillReview({
   }
   return (
     <main className="page review drill-review">
-      <StepTitle>Listen back</StepTitle>
-      <fieldset className="tabs" aria-label="Choose a turn">
-        {labels.map((label, i) => (
-          <button key={label} type="button" aria-pressed={i === index} onClick={() => select(i)}>
-            {label}
-          </button>
-        ))}
-      </fieldset>
-      <div className="drill-result">
-        <span className="kicker">
-          {summary} · {turn.label}
-        </span>
-        {turn.partner && <p>{turn.partner.words}</p>}
-        {reply && (
-          <>
-            <h2>{turn.partner?.name} · Simulated reply</h2>
-            <p className="quotation">{reply}</p>
-            <ReadAloud
-              text={reply}
-              rate={settings.rate}
-              voice={settings.voice}
-              automatic={settings.narration}
-            />
-          </>
-        )}
-        {entry.incomplete && (
-          <p>At least one turn is missing or couldn’t be checked. You can still practise a turn.</p>
-        )}
-
-        {listener ? (
-          <p>
-            Listener’s answer · <bdi>{listener}</bdi>
-          </p>
-        ) : (
-          <p className="hint">Independent listener · Not checked</p>
-        )}
-        <div className="chips">
-          <button type="button" className="link" onClick={() => check("listener")}>
-            Check with a listener
-          </button>
-          {shuffle && (
-            <button type="button" className="link" onClick={() => check("shuffle")}>
-              Shuffle recordings
+      <StepTitle>{answer.take ? "Listen back" : "Review"}</StepTitle>
+      {labels.length > 1 && (
+        <fieldset className="tabs" aria-label="Choose a turn">
+          {labels.map((label, i) => (
+            <button key={label} type="button" aria-pressed={i === index} onClick={() => select(i)}>
+              {label}
             </button>
-          )}
-        </div>
-        {error && <p role="alert">{error}</p>}
-        <details key={listener} open={!!listener || !!turn.shortfall}>
-          <summary>{turn.source ? "Reveal original message" : "Check against the task"}</summary>
-          <p>{turn.reference}</p>
-          {count !== undefined && (
-            <p>
-              “<bdi>{answer.text}</bdi>”{" "}
-              {count === turn.shortfall
-                ? "matches the seat shortage."
-                : "gives a different number. Check the wording and the two counts."}
-            </p>
-          )}
-          {turn.map && listener && listener !== "Unclear" && (
-            <p>
-              {listener === turn.map.shops[turn.map.door]
-                ? "The listener chose the marked door."
-                : "The listener chose the other door. Try a different landmark."}
-            </p>
-          )}
-        </details>
-        {turn.line && answer.bookmark !== undefined && (
-          <label className="field">
-            Your note at {format.duration(answer.bookmark)} · This session only
-            <select value={entry.note ?? ""} onChange={(e) => save({ note: e.target.value })}>
-              <option value="">No note</option>
-              <option>I took a breath here</option>
-              <option>This felt comfortable</option>
-              <option>This felt rushed</option>
-            </select>
-          </label>
-        )}
-      </div>
+          ))}
+        </fieldset>
+      )}
+      {entry.incomplete && <p role="status">Test incomplete.</p>}
+      {reply && (
+        <section className="caller-message drill-sheet glass">
+          <h2>
+            {turn.partner?.name}
+            <span>Simulated reply</span>
+          </h2>
+          <p className="quotation">{reply}</p>
+          <ReadAloud
+            text={reply}
+            rate={settings.rate}
+            voice={settings.voice}
+            automatic={settings.narration}
+          />
+        </section>
+      )}
       {(!unverified || answer.take) && (
         <AnswerReview
           answer={answer}
@@ -172,9 +114,47 @@ export function DrillReview({
           otherMark={marked}
         />
       )}
-      {!startTest && !entries.some((item) => item.test) && (
-        <p className="hint">Finish this session, then choose Test for a new attempt.</p>
-      )}
+      <div className="drill-result">
+        {listener && (
+          <p>
+            Listener’s answer · <bdi>{listener}</bdi>
+          </p>
+        )}
+        <div className="chips">
+          <button type="button" className="secondary" onClick={() => check("listener")}>
+            Check with a listener
+          </button>
+          {shuffle && (
+            <button type="button" className="secondary" onClick={() => check("shuffle")}>
+              Shuffle recordings
+            </button>
+          )}
+        </div>
+        {error && <p role="alert">{error}</p>}
+        <details key={listener} open={!!listener || !!turn.shortfall}>
+          <summary>{turn.source ? "Reveal original message" : "Check against the task"}</summary>
+          {turn.partner && <p>{turn.partner.words}</p>}
+          <p>{turn.reference}</p>
+          {turn.map && listener && listener !== "Unclear" && (
+            <p>
+              {listener === turn.map.shops[turn.map.door]
+                ? "The listener chose the marked door."
+                : "The listener chose the other door."}
+            </p>
+          )}
+        </details>
+        {turn.line && answer.bookmark !== undefined && (
+          <label className="field">
+            Your note at {format.duration(answer.bookmark)} · This session only
+            <select value={entry.note ?? ""} onChange={(e) => save({ note: e.target.value })}>
+              <option value="">No note</option>
+              <option>I took a breath here</option>
+              <option>This felt comfortable</option>
+              <option>This felt rushed</option>
+            </select>
+          </label>
+        )}
+      </div>
       <div className="actions review-actions">
         {resume && (
           <button type="button" className="secondary" onClick={resume.run}>

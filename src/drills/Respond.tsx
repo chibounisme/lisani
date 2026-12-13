@@ -1,12 +1,11 @@
-import { Lightbulb, Pencil } from "lucide-react";
+import { Lightbulb, Pencil, Phone } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { Take } from "../desktop";
 import { TypedAnswer } from "../practice/TypedAnswer";
 import type { Preferences } from "../preferences";
 import { ReadAloud, stopSpeaking } from "../ui/ReadAloud";
 import { Recorder } from "../ui/Recorder";
-import { StepTitle } from "../ui/StepTitle";
-import type { Attempt, PauseMarks } from "./modes";
+import { type Attempt, type PauseMarks, spokenPrompt } from "./modes";
 import { passageText, Reading, Seats, Street } from "./Visuals";
 
 type Props = {
@@ -46,42 +45,52 @@ export function Respond({
   const [hidden, hide] = useState(false);
   const [marks, update] = useState(entry.marks);
   const { partner, source, line } = turn;
-  const words = partner?.words ?? source ?? (line ? passageText(line) : turn.prompt);
+  const words = source ?? (line ? passageText(line) : spokenPrompt(turn));
   const learning = !!source && !hidden;
+  const material = turn.seats || turn.map || line || partner || learning || turn.context;
   return (
     <>
-      <StepTitle>{turn.prompt}</StepTitle>
-      {turn.seats && (
-        <div>
-          <Seats counts={turn.seats} />
-          <details className="prep-notes">
-            <summary>My notes</summary>
-            <textarea
-              dir="auto"
-              aria-label="Notes for this briefing"
-              maxLength={1800}
-              value={notes}
-              rows={3}
-              onChange={(e) => write(e.target.value)}
-              placeholder="Keep these just for this rehearsal."
+      {material && (
+        <div className="drill-sheet glass">
+          {turn.context && <p>{turn.context}</p>}
+          {turn.seats && (
+            <div>
+              <Seats counts={turn.seats} />
+              <details className="prep-notes">
+                <summary>My notes</summary>
+                <textarea
+                  dir="auto"
+                  aria-label="Notes for this briefing"
+                  maxLength={1800}
+                  value={notes}
+                  rows={3}
+                  onChange={(e) => write(e.target.value)}
+                  placeholder="Only for this rehearsal"
+                />
+              </details>
+            </div>
+          )}
+          {turn.map && <Street map={turn.map} marked />}
+          {line && (
+            <Reading
+              line={line}
+              editable={!test && !turn.emphasis && !active}
+              marks={marks}
+              update={update}
             />
-          </details>
+          )}
+          {learning && <p>{words}</p>}
+          {partner && (
+            <section className="caller-message">
+              <h2>
+                {partner.phone && <Phone />}
+                {partner.name}
+                {partner.phone && <span>Simulated call</span>}
+              </h2>
+              {captions && <p>{words}</p>}
+            </section>
+          )}
         </div>
-      )}
-      {turn.map && <Street map={turn.map} marked />}
-      {line && (
-        <Reading
-          line={line}
-          editable={!test && !turn.emphasis && !active}
-          marks={marks}
-          update={update}
-        />
-      )}
-      {(partner || learning) && (
-        <section className="caller-message">
-          <span className="kicker">{partner?.name ?? "Original message"}</span>
-          {(!partner || captions) && <p>{words}</p>}
-        </section>
       )}
       <div className="chips drill-tools" inert={active}>
         {(!source || learning) && (

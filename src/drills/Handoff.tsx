@@ -5,9 +5,8 @@ import type { Preferences } from "../preferences";
 import { Player } from "../ui/Player";
 import { ReadAloud } from "../ui/ReadAloud";
 import { StepTitle } from "../ui/StepTitle";
-import { matchingChoice } from "./calls";
-import { missingAnswer, testHandoff } from "./decisions";
-import type { Attempt, Choice } from "./modes";
+import { testHandoff } from "./decisions";
+import { type Attempt, type Choice, spokenPrompt } from "./modes";
 
 type Props = {
   entry: Attempt;
@@ -25,32 +24,24 @@ function TestHandoff({ entry, answer, settings, advance, change, stop }: Props) 
   const { turn } = entry;
   const route = testHandoff(turn, answer);
   const branch = (turn.choices?.length ?? 0) > 1;
-  const prompt = turn.partner?.words ?? turn.prompt;
+  const prompt = spokenPrompt(turn);
+  const status = {
+    waiting: "Checking your recording…",
+    missing: "Test incomplete",
+    unclear: answer.take ? "Check your answer" : "Test incomplete",
+  };
   return (
     <main className="page drill-page">
-      <span className="kicker">Test · {turn.label}</span>
-      <StepTitle>
-        {route === "missing"
-          ? "Test incomplete"
-          : route === "unclear"
-            ? "Check this turn"
-            : "Ready to continue?"}
-      </StepTitle>
-      {route === "waiting" && <p role="status">Checking the recording on this device…</p>}
-      {route === "missing" && (
-        <p>There isn’t a clear answer to check. You can review this turn when you stop.</p>
-      )}
-      {route === "unclear" && (
-        <p>The simulation couldn’t identify one clear reply. This turn is unscored.</p>
-      )}
+      <StepTitle>{typeof route === "string" ? status[route] : "Ready to continue?"}</StepTitle>
+      {route === "missing" && <p>No clear answer came through. Stop the test to review it.</p>}
+      {route === "unclear" && <p>The call needs a clear choice to continue.</p>}
       {branch && answer.take && answer.delivery && (
-        <div>
-          <p>Check the words from your recording before continuing.</p>
+        <div className="transcript">
           <Transcript answer={answer} change={change} provider={false} />
         </div>
       )}
       {repeat && (
-        <div className="caller-message">
+        <div className="drill-sheet glass">
           <p>{prompt}</p>
           <ReadAloud
             text={prompt}
@@ -88,33 +79,23 @@ export function Handoff(props: Props) {
   const { turn } = entry;
   const choices = turn.choices ?? [];
   const branch = choices.length > 1;
-  const match =
-    !missingAnswer(answer) &&
-    settings.english &&
-    settings.adaptive &&
-    matchingChoice(choices, answer.text);
   return (
     <main className="page drill-page" inert={busy} aria-busy={busy}>
-      <span className="kicker">Practice · {turn.label}</span>
-      <StepTitle>{branch ? "What did you say?" : "Ready to continue?"}</StepTitle>
-      {branch && <p>Choose the closest meaning to guide the simulated reply.</p>}
+      <StepTitle>{branch ? "Which answer is closest to yours?" : "Ready to continue?"}</StepTitle>
       {answer.take && <Player take={answer.take} />}
-      {answer.pending && <p role="status">Checking the recording on this device…</p>}
+      {answer.pending && <p role="status">Checking your recording…</p>}
       {answer.message && <p role="status">{answer.message}</p>}
       {(settings.english || !answer.take) && (
-        <Transcript answer={answer} change={change} provider={false} />
+        <div className="transcript">
+          <Transcript answer={answer} change={change} provider={false} />
+        </div>
       )}
-      {match && (
-        <p className="hint">
-          “<bdi>{answer.text}</bdi>” could mean “{match.label}”. Check before continuing.
-        </p>
-      )}
-      <div className="actions">
+      <div className={branch ? "actions drill-choices" : "actions"}>
         {choices.map((choice) => (
           <button
             type="button"
             key={choice.label}
-            className={!branch || choice === match ? "primary" : "secondary"}
+            className={branch ? "secondary" : "primary"}
             onClick={() => advance(choice)}
           >
             {choice.label}

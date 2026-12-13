@@ -29,11 +29,12 @@ export type MapCard = {
 export type Turn = {
   label: string;
   prompt: string;
+  context?: string;
   cue: string;
   review: string;
   question: string;
   reference: string;
-  partner?: { name: string; words: string };
+  partner?: { name: string; words: string; phone?: boolean };
   choices?: Choice[];
   line?: string;
   private?: boolean;
@@ -43,6 +44,10 @@ export type Turn = {
   shortfall?: number;
   map?: MapCard;
 };
+
+export function spokenPrompt(turn: Turn) {
+  return turn.partner?.words ?? [turn.prompt, turn.context].filter(Boolean).join(" ");
+}
 
 export type Choice = { label: string; match?: RegExp } & ({ next: Turn } | { reply: string });
 
@@ -57,16 +62,4 @@ export type Attempt = {
   listener?: string;
   marks?: PauseMarks;
   note?: string;
-};
-
-export const nextSteps: Record<DrillMode, string> = {
-  call: "In your next call, compare the final agreement with what you asked for.",
-  presentation:
-    "Before sharing your slides, ask someone what they would do after hearing your opening.",
-  directions: "Give a friend directions to a new place. Ask which landmark they would look for.",
-  retell: "Pass on a short message in your own words. Check the action, place and time.",
-  emphasis: "When you correct a detail, ask which word your listener heard you change.",
-  audience: "Explain a change to two people. Ask each of them what they need to do next.",
-  pacing: "Try your own request on a call. Leave time to think before you confirm the details.",
-  verse: "Try a voice message without a script. Ask which detail your friend heard you change.",
 };

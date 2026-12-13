@@ -36,6 +36,8 @@ pub fn verify(main: &WebviewWindow) -> Result<(), String> {
     let app = main.app_handle();
     main.hide().map_err(|e| e.to_string())?;
     let view = panel(app)?;
+    #[cfg(target_os = "macos")]
+    crate::smoke::material::verify(&view)?;
     check_access(&view)?;
     view.eval(
         r#"Promise.all(["history", "openai_status", "begin_session"].map(command =>
@@ -87,7 +89,7 @@ pub fn start_pacing(main: &WebviewWindow) -> Result<(), String> {
     closed(app)?;
     wait_for(
         main,
-        "document.querySelector('.drills')?.textContent.includes('Pace a sentence')",
+        r#"!!document.querySelector('main[aria-label="Pace a sentence"]')"#,
         "The selected exercise did not open.",
     )?;
     if !main.is_visible().map_err(|e| e.to_string())? {

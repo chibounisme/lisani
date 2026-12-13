@@ -7,13 +7,12 @@ import { Dialog } from "../ui/Dialog";
 import { stopSpeaking } from "../ui/ReadAloud";
 
 type Props = {
-  title: string;
   busy: boolean;
   hasAnswers: boolean;
   close: (quit: boolean) => Promise<void>;
 };
 
-export function PracticeBar({ title, busy, hasAnswers, close }: Props) {
+export function PracticeBar({ busy, hasAnswers, close }: Props) {
   const [confirm, ask] = useState<"quit" | "end" | null>(null);
   const [error, report] = useState("");
 
@@ -62,7 +61,6 @@ export function PracticeBar({ title, busy, hasAnswers, close }: Props) {
   return (
     <>
       <header className="toolbar" data-tauri-drag-region="">
-        <span>{title}</span>
         <button
           type="button"
           className="icon"

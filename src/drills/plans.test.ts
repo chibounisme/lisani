@@ -1,7 +1,6 @@
 import { expect, test } from "vitest";
 import { appointment, deadline, matchingChoice } from "./calls";
-import { drillTitle, type Turn } from "./modes";
-import { seatCount } from "./numbers";
+import { drillTitle, spokenPrompt, type Turn } from "./modes";
 import { firstTurn, turnsNeeded } from "./plans";
 
 function respond(turn: Turn, label: string) {
@@ -56,27 +55,15 @@ test("the client supplies a missing requirement without treating a preview as ap
   expect(deadline(1).partner?.words).toContain("approved release before our 10 am demo");
 });
 
-test("only an unambiguous seat count can be compared with the brief", () => {
-  for (const answer of [
-    "14",
-    "Fourteen seats.",
-    "We’re short 14 seats.",
-    "We are fourteen seats short.",
-  ]) {
-    expect(seatCount(answer)).toBe(14);
+test("the spoken prompt includes the facts for both audiences and only the caller’s lines on a call", () => {
+  const brief = firstTurn("audience", 0, false, "");
+  const customer = respond(brief, "Switch to the customer");
+  for (const turn of [brief, customer]) {
+    expect(spokenPrompt(turn)).toContain(turn.prompt);
+    expect(spokenPrompt(turn)).toContain("20 minutes");
   }
-  expect(seatCount("Thirteen")).toBe(13);
-  for (const answer of [
-    "We’re not 14 short.",
-    "14?",
-    "13, sorry, 14.",
-    "74 minus 60",
-    "13 or 14",
-    "−14",
-    "",
-  ]) {
-    expect(seatCount(answer)).toBeUndefined();
-  }
+  const visit = appointment(0);
+  expect(spokenPrompt(visit)).toBe(visit.partner?.words);
 });
 
 test("new briefs keep role and number of questions while changing the answer", () => {

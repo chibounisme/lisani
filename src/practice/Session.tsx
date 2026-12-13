@@ -68,19 +68,14 @@ export function Session({ exercise, onExit, settings }: SessionProps) {
   }
   return (
     <div className="session" key={step}>
-      <PracticeBar
-        title={exercise.title}
-        busy={active}
-        hasAnswers={answers.length > 0}
-        close={close}
-      />
+      <PracticeBar busy={active} hasAnswers={answers.length > 0} close={close} />
       {error && (
         <p role="alert" className="error">
           {error}
         </p>
       )}
       {(first || step === "follow") && (
-        <main className="focus">
+        <main className="focus" aria-label={exercise.title}>
           <span className="kicker">
             {first
               ? `Your answer · ${skills[exercise.skill]}`

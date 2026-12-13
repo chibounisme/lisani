@@ -36,42 +36,27 @@ export function StartOptions({
             Test
           </button>
         </fieldset>
-        <div className="chips">
-          {variants && (canWrite || mode === "call") && (
-            <fieldset className="tabs" aria-label="Choose material">
-              {variants.map((label, i) => (
-                <button
-                  key={label}
-                  type="button"
-                  aria-pressed={!setup.custom && setup.alternate === (i === 1)}
-                  onClick={() => update({ ...setup, alternate: i === 1, custom: false })}
-                >
-                  {label}
-                </button>
-              ))}
-            </fieldset>
-          )}
-          {canWrite && (
-            <button
-              type="button"
-              aria-pressed={!!setup.custom}
-              className="link"
-              onClick={() => edit(true)}
-            >
-              My own text
-            </button>
-          )}
-        </div>
+        {variants && (canWrite || mode === "call") && (
+          <fieldset className="tabs" aria-label="Choose material">
+            {variants.map((label, i) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={!setup.custom && setup.alternate === (i === 1)}
+                onClick={() => update({ ...setup, alternate: i === 1, custom: false })}
+              >
+                {label}
+              </button>
+            ))}
+            {canWrite && (
+              <button type="button" aria-pressed={!!setup.custom} onClick={() => edit(true)}>
+                My own text
+              </button>
+            )}
+          </fieldset>
+        )}
       </div>
-      {setup.test ? (
-        <p className="hint">
-          One attempt. Keep your access aids. Feedback waits until the end. A retry is practice.
-        </p>
-      ) : mode === "call" ? (
-        <p className="hint">
-          Simulated call. No number is dialled. Use Read aloud to hear the other person.
-        </p>
-      ) : null}
+      {setup.test && <p className="hint">One attempt. Review at the end.</p>}
       {editing && (
         <OwnText
           value={setup.passage}

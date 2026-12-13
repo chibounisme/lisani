@@ -1,10 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Take } from "../desktop";
-import { drillTitle, nextSteps } from "../drills/modes";
+import { drillTitle } from "../drills/modes";
 import { exercises } from "../practice/exercises";
 import { wordsPerMinute } from "../practice/feedback";
 import { free } from "../practice/personal";
-import { type Answer, quality } from "../practice/useAnswers";
+import type { Answer } from "../practice/useAnswers";
 
 export const questions = {
   ease: "I felt comfortable speaking.",
@@ -21,10 +21,11 @@ export const levels = ["Not yet", "Partly", "Yes"];
 export type Keep = { audio?: boolean; text?: boolean; note?: string };
 
 export const signalNotes = {
-  ...quality,
-  interrupted:
-    "The recording was interrupted. Check the microphone connection before trying again.",
-  unavailable: "Lisani couldn’t measure this recording. Try a new take.",
+  clipping: "Parts of the recording reached the microphone limit.",
+  interrupted: "The recording was interrupted. Some audio is missing.",
+  noSpeech: "There wasn’t enough clear speech to measure.",
+  quiet: "The recording was very quiet.",
+  unavailable: "Lisani couldn’t measure this recording.",
 };
 
 export function buildSave(
@@ -79,16 +80,6 @@ export function title(entry: HistoryItem) {
   return (
     drillTitle(exercise) ?? exercises.find((e) => e.id === exercise)?.title ?? "Your rehearsal"
   );
-}
-
-export function nextStep({ exercise, signal }: Entry["summary"]) {
-  if (signal) return signalNotes[signal];
-  if (drillTitle(exercise)) {
-    for (const [mode, step] of Object.entries(nextSteps)) {
-      if (exercise.endsWith(`-${mode}`)) return step;
-    }
-  }
-  return exercises.find((e) => e.id === exercise)?.realWorld ?? free.cue;
 }
 
 export function comparisons(entries: Entry[]) {

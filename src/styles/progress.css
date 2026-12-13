@@ -1,102 +1,189 @@
 .finish {
   display: grid;
-  gap: 20px;
-  width: min(90%, 620px);
+  gap: 16px;
+  width: min(90%, 540px);
 }
-.finish .listening h2 {
-  margin-bottom: 0;
-  overflow-wrap: anywhere;
+.finish-options,
+.history-list,
+.comparison {
+  border-radius: 18px;
 }
-.finish-options legend {
-  font-size: 1.2rem;
-  font-weight: 580;
-  letter-spacing: -0.015em;
+.finish-options {
+  padding: 6px 18px;
 }
-.check {
+.finish-options label,
+.saved-ratings > div {
   display: flex;
-  gap: 8px;
   align-items: center;
-  margin-block: 14px;
+  gap: 10px;
+  min-height: 40px;
+  font-size: 0.93rem;
+}
+.finish-options .check {
   cursor: pointer;
+}
+.finish-options .check:first-child {
+  font-weight: 600;
+}
+.check input {
+  margin: 0;
+}
+.finish-options .hint {
+  margin: -4px 0 12px;
+  margin-inline-start: 26px;
+}
+.finish-options [role="status"] {
+  margin-block: 8px;
+  font-size: 0.9rem;
+}
+.keep-take,
+.rating,
+.saved-ratings > div {
+  justify-content: space-between;
+  padding-block: 5px;
+}
+.keep-take,
+.finish-options .check:not(:first-child),
+.finish-options details,
+.saved-ratings > div + div {
+  border-block-start: 1px solid var(--line);
+}
+.keep-take select {
+  width: min(70%, 300px);
+}
+.rating select {
+  width: 7.5rem;
+  flex-shrink: 0;
+}
+.finish-options select {
+  min-height: 30px;
+  padding: 4px 8px;
+}
+.finish-options .field {
+  display: grid;
+  margin-block: 8px;
 }
 summary {
   cursor: pointer;
   font-weight: 540;
   color: var(--accent);
 }
-.finish details {
-  margin-top: 20px;
+.finish-options summary,
+.comparison summary,
+.saved-practice summary {
+  padding-block: 10px;
+  font-size: 0.93rem;
 }
-.finish details .setting {
-  font-size: 0.91rem;
+.finish .actions {
+  justify-content: flex-end;
 }
-.finish details select {
-  width: 145px;
+.history {
+  max-width: 680px;
+  margin-inline: auto;
+}
+.history-list {
+  padding: 5px;
+}
+.history-list .exercise-row {
+  padding: 8px 12px;
+  color: var(--muted);
+}
+.history-list .exercise-row + .exercise-row::before {
+  inset-inline: 12px;
+}
+.history-label {
+  display: grid;
+  gap: 2px;
+  margin-inline-end: auto;
+  font-size: 0.84rem;
+}
+.history-label strong {
+  color: var(--ink);
+}
+.history-list .lucide {
+  width: 16px;
+  height: 16px;
 }
 .saved {
   display: grid;
-  gap: 20px;
+  gap: 14px;
   min-width: 0;
 }
-.saved .bar {
-  font-size: 0.92rem;
+.saved-practice {
+  margin-top: 5px;
 }
-.saved .bar strong {
-  white-space: nowrap;
+.saved-practice > .link {
+  justify-self: start;
 }
 .saved h3 {
   font-size: 1rem;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
-.latest {
-  margin-block-end: 16px;
+.saved-ratings {
+  margin: 0;
 }
-.latest p {
-  color: var(--ink);
+.saved-ratings dd {
+  margin: 0;
+  white-space: nowrap;
+  font-weight: 550;
+}
+.saved-actions {
+  border-block-start: 1px solid var(--line);
+  padding-block-start: 12px;
+}
+.saved-actions .quiet {
+  color: var(--red);
 }
 dialog:has(.saved) {
   width: min(90%, 540px);
   max-width: 90%;
 }
 .comparison {
-  margin-top: 20px;
-  background: var(--subtle);
-  border-radius: 15px;
-  padding: 18px;
-  overflow-x: auto;
+  margin-bottom: 12px;
+  padding: 3px 16px;
 }
-.comparison p {
-  margin-top: 9px;
-}
-table {
+.comparison table {
   border-collapse: collapse;
   font-size: 0.9rem;
   width: 100%;
-  margin-top: 14px;
+  margin-block-end: 10px;
+  font-variant-numeric: tabular-nums;
+  table-layout: fixed;
+  overflow-wrap: anywhere;
 }
-th,
-td {
-  padding: 9px;
-  border-bottom: 1px solid var(--line);
+.comparison caption {
   text-align: start;
+  color: var(--muted);
 }
-th {
+.comparison th,
+.comparison td {
+  padding: 8px 4px;
+  text-align: center;
+}
+.comparison tbody tr {
+  border-block-start: 1px solid var(--line);
+}
+.comparison th {
   font-weight: 540;
 }
-.empty {
+.comparison th:first-child {
+  text-align: start;
+  width: 34%;
+}
+.history .empty {
   display: grid;
-  gap: 12px;
+  gap: 8px;
   text-align: center;
   justify-items: center;
-  max-width: 360px;
-  margin: 14vh auto 0;
+  max-width: 350px;
+  margin: 13vh auto 0;
 }
 .empty .lucide {
-  height: 31px;
-  width: 31px;
+  width: 32px;
+  height: 32px;
   color: var(--accent);
   margin-bottom: 5px;
 }
 .empty button {
-  margin-top: 10px;
+  margin-top: 8px;
 }

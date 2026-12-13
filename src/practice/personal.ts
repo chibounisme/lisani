@@ -8,7 +8,6 @@ export const free: Exercise = {
   prompt: "What’s on your mind?",
   cue: "Imagine one person listening. Start with the part you most want them to remember.",
   review: "Which sentence best captures your point?",
-  realWorld: "Try that sentence as the opening of a conversation today.",
   followUp: "What makes that important to you?",
   challenge: "How would you explain that to someone who sees it differently?",
   friendly: {
@@ -33,6 +32,5 @@ export function rehearsal(situation: string, listener: string, goal: string): Ex
       challenge: "I’d like to understand what’s at stake. Why does this matter to you?",
     },
     review: `Did your answer move you closer to your goal? ${goal}`,
-    realWorld: "Try the opening line you chose in the real conversation.",
   };
 }

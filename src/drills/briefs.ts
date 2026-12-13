@@ -96,7 +96,8 @@ export function audiences(variant: Variant): Turn {
   )[variant];
   const customer: Turn = {
     label: "Customer",
-    prompt: `Explain the same incident to a customer. ${issue}`,
+    prompt: "Explain the same incident to a customer.",
+    context: issue,
     cue: "Say what changed for them and what they can do now.",
     review: "Which part helps the customer decide what to do next?",
     question: "As a customer, what happened to you? What can you do now?",
@@ -104,7 +105,8 @@ export function audiences(variant: Variant): Turn {
   };
   return {
     label: "Engineer",
-    prompt: `Brief the engineer on duty. ${issue}`,
+    prompt: "Brief the engineer on duty.",
+    context: issue,
     cue: "Name the symptom, the scope and what you’d like investigated.",
     review: "Does the engineer know what to investigate and which details are still uncertain?",
     question: "As an engineer, what would you check first and why?",

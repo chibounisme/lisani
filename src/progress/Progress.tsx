@@ -1,9 +1,9 @@
-import { ChevronRight, Clock3, FileText, History, Volume2 } from "lucide-react";
+import { ChevronRight, FileText, History, Trash2, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { explain } from "../desktop";
 import { format } from "../i18n/format";
-import { actions, pages } from "../i18n/messages";
-import { Dialog } from "../ui/Dialog";
+import { pages } from "../i18n/messages";
+import { DeleteHistory } from "./DeleteHistory";
 import {
   areas,
   comparisons,
@@ -11,30 +11,10 @@ import {
   type HistoryItem,
   history,
   levels,
-  nextStep,
   questions,
   title,
 } from "./history";
 import { SavedPractice } from "./SavedPractice";
-
-function Latest({ entry }: { entry: HistoryItem }) {
-  const summary = entry.summary;
-  if (!summary) return null;
-  const { durationMs, speechMs } = summary;
-  return (
-    <section className="listening latest">
-      <span className="kicker">Latest practice · {title(entry)}</span>
-      <h2>
-        {durationMs == null
-          ? "You practiced without recording"
-          : speechMs == null
-            ? "No speech measurements saved"
-            : `Detected speech · ${format.decimal(speechMs / 1000)} s of ${format.decimal(durationMs / 1000)} s`}
-      </h2>
-      <p>{nextStep(summary)}</p>
-    </section>
-  );
-}
 
 function Compare({ items }: { items: Entry[] }) {
   const latest = items.at(-1);
@@ -44,19 +24,16 @@ function Compare({ items }: { items: Entry[] }) {
   const hasGaps = items.every((e) => e.summary.gaps != null);
   if (!hasPace && !hasGaps && !rows.length) return null;
   return (
-    <details className="comparison">
+    <details className="comparison glass">
       <summary>{title(latest)} · Last three answers</summary>
-      <p className="hint">
-        Oldest to newest for the same opening question. A faster answer or fewer gaps may not suit
-        your listener.
-      </p>
       <table>
+        <caption>Same opening question, oldest first</caption>
         <thead>
           <tr>
-            <th scope="col">Measure</th>
+            <th scope="col">Answer</th>
             {items.map((e) => (
               <th key={e.id} scope="col">
-                {format.day(e.createdMs)}
+                <bdi>{format.stamp(e.createdMs)}</bdi>
               </th>
             ))}
           </tr>
@@ -94,8 +71,7 @@ function Compare({ items }: { items: Entry[] }) {
 
 export function Progress({ browse }: { browse: () => void }) {
   const [entries, setEntries] = useState<HistoryItem[] | null>(null);
-  const [selected, select] = useState<HistoryItem | null>(null);
-  const [confirm, ask] = useState(false);
+  const [selected, select] = useState<HistoryItem | "clear" | null>(null);
   const [error, report] = useState("");
   useEffect(() => {
     let current = true;
@@ -111,24 +87,13 @@ export function Progress({ browse }: { browse: () => void }) {
       current = false;
     };
   }, []);
-  async function clear() {
-    try {
-      await history.clear();
-      setEntries([]);
-      report("");
-    } catch (e) {
-      report(explain(e));
-    } finally {
-      ask(false);
-    }
-  }
   return (
-    <>
+    <div className="history">
       <header className="page-title">
         <h1>{pages.progress}</h1>
         {(!!entries?.length || error) && (
-          <button type="button" className="quiet" onClick={() => ask(true)}>
-            Clear history
+          <button type="button" className="quiet" onClick={() => select("clear")}>
+            <Trash2 /> Clear history
           </button>
         )}
       </header>
@@ -137,7 +102,7 @@ export function Progress({ browse }: { browse: () => void }) {
         <div className="empty">
           <History />
           <h2>No saved practices yet</h2>
-          <p>Save a summary when you finish to see what you tried and what to practice next.</p>
+          <p>Save a summary after practice to find it here.</p>
           <button type="button" className="secondary" onClick={browse}>
             Choose an exercise
           </button>
@@ -145,17 +110,12 @@ export function Progress({ browse }: { browse: () => void }) {
       )}
       {!!entries?.length && (
         <>
-          {entries[0] && <Latest entry={entries[0]} />}
-          <p className="hint">
-            Progress compares the last three answers to the same opening question when they share a
-            measurement or reflection. Guided practice, free speaking and rehearsals stay separate.
-          </p>
           {comparisons(entries.filter((entry): entry is Entry => entry.summary !== null)).map(
             (group) => (
               <Compare key={group[0]?.summary.exercise} items={group} />
             ),
           )}
-          <div className="exercise-list">
+          <div className="history-list glass">
             {entries.map((entry) => (
               <button
                 type="button"
@@ -163,56 +123,43 @@ export function Progress({ browse }: { browse: () => void }) {
                 key={entry.id}
                 onClick={() => select(entry)}
               >
-                <span className="skill-symbol">
-                  {entry.hasAudio ? (
-                    <Volume2 aria-label="Audio saved" />
-                  ) : entry.hasText ? (
-                    <FileText aria-label="Text saved" />
-                  ) : (
-                    <Clock3 />
-                  )}
+                <span className="history-label">
+                  <strong>
+                    {title(entry)}
+                    {entry.summary?.followUp && " · Follow-up"}
+                  </strong>
+                  <bdi>{format.stamp(entry.createdMs)}</bdi>
                 </span>
-                <span>
-                  <strong>{title(entry)}</strong>
-                  <span>
-                    {format.stamp(entry.createdMs)}
-                    {entry.summary && (entry.summary.followUp ? " · Follow-up" : " · Answer")}
-                    {entry.summary?.durationMs != null &&
-                      ` · ${format.duration(entry.summary.durationMs)}`}
-                  </span>
-                </span>
-                <ChevronRight className="trailing" />
+                {entry.hasAudio && <Volume2 aria-label="Audio saved" />}
+                {entry.hasText && <FileText aria-label="Text saved" />}
+                <ChevronRight />
               </button>
             ))}
           </div>
         </>
       )}
-      {selected && (
-        <SavedPractice
-          entry={selected}
-          close={() => select(null)}
+      {selected === "clear" ? (
+        <DeleteHistory
+          target="all"
+          cancel={() => select(null)}
           removed={() => {
-            setEntries((list) => list?.filter((item) => item.id !== selected.id) ?? null);
+            setEntries([]);
+            report("");
             select(null);
           }}
         />
+      ) : (
+        selected && (
+          <SavedPractice
+            entry={selected}
+            close={() => select(null)}
+            removed={() => {
+              setEntries((list) => list?.filter((item) => item.id !== selected.id) ?? null);
+              select(null);
+            }}
+          />
+        )
       )}
-      {confirm && (
-        <Dialog title="Clear your entire history?" onClose={() => ask(false)}>
-          <p>
-            This permanently removes all saved summaries, audio, text and notes from Lisani on this
-            device.
-          </p>
-          <div className="actions">
-            <button type="button" className="secondary" onClick={() => ask(false)}>
-              {actions.cancel}
-            </button>
-            <button type="button" className="primary danger" onClick={clear}>
-              Delete all practices
-            </button>
-          </div>
-        </Dialog>
-      )}
-    </>
+    </div>
   );
 }

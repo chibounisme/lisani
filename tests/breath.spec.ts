@@ -100,7 +100,7 @@ for (const name of ["Practice call", "Pace a sentence"]) {
     await press(page, "Quick breath");
     await press(page, name);
     await expect(page.getByRole("group", { name: "Exercise mode" })).toBeVisible();
-    await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("main", { name })).toBeVisible();
     expect(await page.evaluate(() => sessionStorage.getItem("micStarts"))).toBeNull();
   });
 }

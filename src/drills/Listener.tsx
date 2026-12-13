@@ -22,22 +22,15 @@ export function Listener({
     <Dialog title="Listener check" onClose={close}>
       <p>
         {take
-          ? "Play this answer for someone who hasn’t seen the task."
-          : "Ask someone who heard the answer aloud."}{" "}
-        Their response stays in this session.
+          ? "Play this for someone who hasn’t seen the task."
+          : "Ask someone who heard your answer."}{" "}
+        Their reply stays in this session.
       </p>
       {take && <Player take={take} />}
       {street ? (
         <div className="listener-question">
           <Street map={street} marked={false} />
           <h3>{turn.question}</h3>
-          <div className="actions">
-            {street.shops.map((shop) => (
-              <button type="button" className="secondary" key={shop} onClick={() => heard(shop)}>
-                Beside the {shop.toLowerCase()}
-              </button>
-            ))}
-          </div>
         </div>
       ) : (
         <label className="field">
@@ -52,6 +45,11 @@ export function Listener({
         </label>
       )}
       <div className="actions">
+        {street?.shops.map((shop) => (
+          <button type="button" className="secondary" key={shop} onClick={() => heard(shop)}>
+            Beside the {shop.toLowerCase()}
+          </button>
+        ))}
         <button type="button" className="quiet" onClick={() => heard("Unclear")}>
           Unclear
         </button>
@@ -86,10 +84,7 @@ export function Shuffle({
   const [revealed, reveal] = useState(false);
   return (
     <Dialog title="Which detail changed?" onClose={close}>
-      <p>
-        Listen to the sound of each line. Choose the correction you hear, even if both sound the
-        same.
-      </p>
+      <p>Choose the correction you hear in each recording. They can sound the same.</p>
       {order.map(({ take, target }, i) => (
         <section className="listener-question" key={take.id}>
           <Player take={take} />

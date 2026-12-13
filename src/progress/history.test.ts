@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Answer } from "../practice/useAnswers";
-import { buildSave, comparisons, type Entry, nextStep } from "./history";
+import { buildSave, comparisons, type Entry } from "./history";
 
 const answer: Answer = {
   take: { id: 16, durationMs: 12_000, waveform: [0.4], interrupted: false },
@@ -57,11 +57,11 @@ it.each(["quiet", "noSpeech", "clipping", "interrupted", "unavailable"] as const
   },
 );
 
-it("offers a task-specific next step unless the microphone needs attention", () => {
-  const { summary } = buildSave("drill-directions", false, answer, {}, {});
-  expect(nextStep(summary)).toContain("landmark");
-  expect(nextStep({ ...summary, exercise: "test-call" })).toContain("agreement");
-  expect(nextStep({ ...summary, signal: "quiet" })).toContain("microphone closer");
+it("saves only the ratings the speaker supplied and treats a blank note as absent", () => {
+  const saved = buildSave("drill-directions", false, answer, { ease: 1 }, { note: "  " });
+  expect(saved.summary.ease).toBe(1);
+  expect(saved.summary.clarity).toBeUndefined();
+  expect(saved.reflection).toBeNull();
 });
 
 it("compares the last three takes of the same opening question only", () => {

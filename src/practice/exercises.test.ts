@@ -9,7 +9,6 @@ describe("individual exercises", () => {
       const situations = exercises.filter((e) => e.skill === skill);
       expect(new Set(situations.map((e) => e.prompt)).size).toBe(3);
       for (const exercise of situations) {
-        expect(exercise.realWorld.trim().length).toBeGreaterThan(0);
         expect(exercise.followUp).not.toBe(exercise.challenge);
       }
     }

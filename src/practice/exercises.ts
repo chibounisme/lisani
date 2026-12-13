@@ -11,14 +11,13 @@ export type Exercise = Partner & {
   prompt: string;
   cue: string;
   review: string;
-  realWorld: string;
 };
 
 export const daily: Exercise = {
   id: "release",
   skill: "work",
   title: "Make the call",
-  intro: "Explain a difficult decision to a teammate, then respond to a follow-up.",
+  intro: "Tell your team whether to ship today or wait. Explain why.",
   prompt:
     "Your team can ship today, but two customers still can’t check out. What do you recommend?",
   cue: "Name your decision first. Then give one reason your teammate can check.",
@@ -29,7 +28,6 @@ export const daily: Exercise = {
     challenge: "Our client is counting on us today. Could you walk them through your decision?",
   },
   review: "Could a teammate repeat your decision and the reason for it?",
-  realWorld: "In your next meeting, give your recommendation before the background.",
 };
 
 export const exercises: Exercise[] = [
@@ -48,7 +46,6 @@ export const exercises: Exercise[] = [
       challenge: "I wonder if you could do without it. What would you say to that?",
     },
     review: "Which detail helps someone picture why the tool matters?",
-    realWorld: "Tell a friend about a small thing that made today easier.",
   },
   {
     id: "turn",
@@ -64,7 +61,6 @@ export const exercises: Exercise[] = [
       challenge: "What do you think the story sounded like from the other side?",
     },
     review: "Can you hear where the original plan changed?",
-    realWorld: "At dinner, tell a story about a small surprise in your day.",
   },
   {
     id: "describe",
@@ -81,7 +77,6 @@ export const exercises: Exercise[] = [
       challenge: "Imagine I’ve never used a smartphone. Could you describe it for me?",
     },
     review: "Which words helped you describe the object without naming it?",
-    realWorld: "If you lose a word today, describe what the thing does.",
   },
   {
     id: "review",
@@ -98,7 +93,6 @@ export const exercises: Exercise[] = [
       challenge: "There’s time for one last check together. What would you pick and why?",
     },
     review: "Could someone else carry out the check you described?",
-    realWorld: "Explain the next change you review before reading its summary.",
   },
   {
     id: "outage",
@@ -115,7 +109,6 @@ export const exercises: Exercise[] = [
       challenge: "I’m worried this might happen again. What do we know for sure?",
     },
     review: "Which technical detail could you leave out for the customer?",
-    realWorld: "Try explaining one work decision to someone outside your field.",
   },
   {
     id: "call",
@@ -132,7 +125,6 @@ export const exercises: Exercise[] = [
       challenge: "We’re full for the next month, I’m afraid. What would work best for you?",
     },
     review: "How soon can the receptionist tell what you need?",
-    realWorld: "Make a routine call you’ve been putting off. Give yourself time to answer.",
   },
   {
     id: "plans",
@@ -148,7 +140,6 @@ export const exercises: Exercise[] = [
       challenge: "I’ve already booked a table. Can you help me understand why later won’t work?",
     },
     review: "Can you hear your own preference as well as your friend’s?",
-    realWorld: "Offer one specific alternative the next time a plan changes.",
   },
   {
     id: "train",
@@ -165,7 +156,6 @@ export const exercises: Exercise[] = [
       challenge: "My battery’s nearly gone. Could you give me the plan in one sentence?",
     },
     review: "What will your friend know to do after hearing this?",
-    realWorld: "Leave someone a short voice note with a clear next step.",
   },
   {
     id: "quote",
@@ -182,7 +172,6 @@ export const exercises: Exercise[] = [
       challenge: "I heard Thursday. Could you correct just the day for me?",
     },
     review: "Can you hear which word carries the message in each version?",
-    realWorld: "Choose one word to bring out in your next request.",
   },
   {
     id: "directions",
@@ -198,7 +187,6 @@ export const exercises: Exercise[] = [
       challenge: "I missed that first turn. Can you help me get back on track?",
     },
     review: "Do the gaps line up with the places a listener might need to think?",
-    realWorld: "Leave a pause between the steps of an explanation today.",
   },
   {
     id: "deadline",
@@ -214,6 +202,5 @@ export const exercises: Exercise[] = [
       challenge: "It’s a bit noisy in here. Could you repeat the update so we all hear the time?",
     },
     review: "Is the final time as easy to hear as the start of your update?",
-    realWorld: "Listen for the end of your next sentence when you give someone a time.",
   },
 ];

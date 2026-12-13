@@ -5,6 +5,7 @@ import { PracticeBar } from "../practice/PracticeBar";
 import { useAnswers } from "../practice/useAnswers";
 import type { Preferences } from "../preferences";
 import { Finish } from "../progress/Finish";
+import { StepTitle } from "../ui/StepTitle";
 import { DrillReview } from "./DrillReview";
 import { incomplete, reviewable } from "./decisions";
 import { Handoff } from "./Handoff";
@@ -12,7 +13,6 @@ import {
   type Attempt,
   type Choice,
   type DrillMode,
-  nextSteps,
   type PauseMarks,
   titles,
   type Variant,
@@ -117,7 +117,6 @@ export function Drill({ mode, settings, onExit }: Props) {
   return (
     <div className="session drills" key={`${step.phase}${index}`}>
       <PracticeBar
-        title={titles[mode]}
         busy={busy}
         hasAnswers={entries.length > 0 || !!setup.passage || Object.values(notes).some(Boolean)}
         close={close}
@@ -128,15 +127,12 @@ export function Drill({ mode, settings, onExit }: Props) {
         </p>
       )}
       {(step.phase === "start" || step.phase === "speak") && (
-        <main className="page drill-page">
-          {step.phase === "start" ? (
-            <div inert={busy}>
+        <main className="page drill-page" aria-label={titles[mode]}>
+          <StepTitle>{entry.turn.prompt}</StepTitle>
+          {step.phase === "start" && (
+            <div className="drill-options" inert={busy}>
               <StartOptions mode={mode} setup={setup} update={configure} />
             </div>
-          ) : (
-            <span className="kicker">
-              {entry.test ? "Test" : "Practice"} · {entry.turn.label}
-            </span>
           )}
           <Respond
             key={step.phase === "start" ? `${setup.test}-${setup.alternate}-${passage}` : index}
@@ -233,7 +229,7 @@ export function Drill({ mode, settings, onExit }: Props) {
         <Finish
           answers={answers}
           turns={turns}
-          exercise={{ id: `drill-${mode}`, realWorld: nextSteps[mode] }}
+          exercise={{ id: `drill-${mode}` }}
           initial={index}
           summaryByDefault={settings.history}
           goBack={() => review(index)}

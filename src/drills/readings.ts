@@ -57,7 +57,8 @@ export function voiceMessage(variant: Variant): Turn {
   const where = variant === 1 ? "east entrance" : variant === 2 ? "ticket desk" : "west gate";
   return {
     label: "Meeting place",
-    prompt: `A friend expects to meet at the main entrance at ${when}. Leave a voice message moving the meeting to the ${where}. Say the time again.`,
+    prompt: "Leave a voice message for a friend.",
+    context: `You planned to meet at the main entrance at ${when}. Move the meeting to the ${where} and repeat the time.`,
     cue: "Say what changed and which part of the plan stays the same.",
     review: "Could a friend find the new place and arrive on time?",
     question: "Where and when would you meet the speaker?",

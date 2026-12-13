@@ -6,9 +6,6 @@ export function regionalFormats(region?: string) {
     maximumFractionDigits: 1,
   }).format;
   const stamp = new Intl.DateTimeFormat(region, { dateStyle: "medium", timeStyle: "short" }).format;
-  const day = new Intl.DateTimeFormat(region, { month: "short", day: "numeric" }).format;
-  const today = new Intl.DateTimeFormat(region, { weekday: "long", month: "long", day: "numeric" })
-    .format;
   const dollars = new Intl.NumberFormat(region, {
     minimumFractionDigits: 5,
     maximumFractionDigits: 5,
@@ -19,7 +16,7 @@ export function regionalFormats(region?: string) {
     return `${count(Math.floor(total / 60))}:${seconds(total % 60)}`;
   }
 
-  return { count, decimal, stamp, day, today, dollars, duration };
+  return { count, decimal, stamp, dollars, duration };
 }
 
 export const format = regionalFormats();

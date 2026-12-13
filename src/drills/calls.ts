@@ -1,5 +1,20 @@
 import type { Choice, Turn, Variant } from "./modes";
-import { smallNumbers } from "./numbers";
+
+const hours = [
+  "",
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+  "eleven",
+  "twelve",
+];
 
 const visits = [
   ["Tuesday", "Thursday", 2, 10, 3],
@@ -14,14 +29,14 @@ export function appointment(variant: Variant): Turn {
   const open = "I’ll keep your original appointment for now.";
   const decline =
     /^(?:no(?:,? thanks)?|neither(?: works)?|leave it open|keep the original appointment)[.!]?$/i;
-  const partner = (words: string) => ({ name: "Receptionist", words });
+  const partner = (words: string) => ({ name: "Receptionist", words, phone: true });
 
   function offer(time: number, period: string, wrongDay: boolean): Choice {
     const hour = `${time} ${period}`;
     const readback = `${wrongDay ? oldDay : day} at ${hour}`;
     const slot = `${day} at ${hour}`;
     const confirm = `You’re booked for ${slot}.`;
-    const spokenTime = `(?:${smallNumbers[time]}|${time})(?::00)?(?: *${period[0]}\\.?m\\.?)?`;
+    const spokenTime = `(?:${hours[time]}|${time})(?::00)?(?: *${period[0]}\\.?m\\.?)?`;
     return {
       label: `I chose ${hour}`,
       match: new RegExp(
@@ -107,7 +122,7 @@ export function appointment(variant: Variant): Turn {
 export function deadline(variant: Variant): Turn {
   const day = (["Friday", "Monday", "Tuesday", "Thursday"] as const)[variant];
   const time = variant === 0 ? "noon" : "10 am";
-  const partner = (words: string) => ({ name: "Client", words });
+  const partner = (words: string) => ({ name: "Client", words, phone: true });
   const target = `The approved release before the ${time} demo on ${day}.`;
   const prompt = "A preview is ready. A reviewer still needs to approve the release.";
   const decision: Turn = {

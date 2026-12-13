@@ -32,14 +32,16 @@ test("an offer needs a readback and a deliberate response before a booking", asy
   await press(page, "Edit transcript");
   await page.getByRole("textbox").fill("Thursday at three, please.");
   await press(page, "Use correction");
-  await expect(page.getByText(/could mean/)).toBeVisible();
+  await expect(page.getByText(/Thursday at three, please/)).toHaveCount(1);
+  await expect(page.getByText(/could mean/)).toHaveCount(0);
   await press(page, "I chose 3 pm");
   await expect(page.getByText(/Tuesday at 3 pm/)).toBeVisible();
   await typed(page, "Thursday, not Tuesday.");
   await expect(page.getByText(/You’re booked/)).toHaveCount(0);
   await press(page, "I specified Thursday at 3 pm");
   await expect(page.getByText("You’re booked for Thursday at 3 pm.")).toBeVisible();
-  await expect(page.getByText(/Independent listener/)).toContainText("Not checked");
+  await expect(page.getByRole("button", { name: "Check with a listener" })).toBeVisible();
+  await expect(page.getByText(/Not checked/)).toHaveCount(0);
   await press(page, "Try a test");
   await expect(page.getByRole("button", { name: "Give me a cue" })).toHaveCount(0);
   await typed(page, "Can we change my visit?");
@@ -76,12 +78,14 @@ test("questions follow the briefing on request and a test retry is practice", as
   await typed(page, "We can ask for another room.");
   await press(page, "2 · Seat shortage");
   await expect(page.getByText(/14 people without a seat/)).toBeVisible();
-  await expect(page.getByText(/matches the seat shortage/)).toBeVisible();
+  await expect(page.getByText("Fourteen", { exact: true })).toBeVisible();
+  await expect(page.getByText(/matches the seat shortage/)).toHaveCount(0);
   await press(page, "Edit transcript");
   await page.getByRole("textbox").fill("Thirteen");
   await press(page, "Use correction");
-  await expect(page.getByText(/matches the seat shortage/)).toHaveCount(0);
-  await expect(page.getByText(/gives a different number/)).toBeVisible();
+  await expect(page.getByText("Thirteen", { exact: true })).toBeVisible();
+  await expect(page.getByText(/14 people without a seat/)).toBeVisible();
+  await expect(page.getByText(/gives a different number/)).toHaveCount(0);
   await press(page, "1 · Briefing");
   await press(page, "Check with a listener");
   const dialog = page.getByRole("dialog");
@@ -113,10 +117,12 @@ test("a listener picks a door without seeing the marker", async ({ page }) => {
   await launch(page, "Give directions");
   await expect(page.getByText("Use this door")).toBeVisible();
   await typed(page, "Take the door on Oak Street.");
+  await expect(page.getByRole("group", { name: "Choose a turn" })).toHaveCount(0);
   await press(page, "Check with a listener");
   await expect(page.getByRole("dialog").getByText("Use this door")).toHaveCount(0);
   await press(page, "Beside the pharmacy");
   await expect(page.getByText(/chose the other door/)).toBeVisible();
+  await expect(page.getByText(/Try a different landmark/)).toHaveCount(0);
   await press(page, "Retry this turn");
   await typed(page, "Beside the bakery.");
   await expect(page.getByText(/chose the other door/)).toHaveCount(0);
@@ -136,7 +142,8 @@ test("retelling hides the original until review and keeps paraphrases", async ({
   await press(page, "Hide message and retell");
   await typed(page, "A fresh message.");
   await press(page, "Practise this turn");
-  await expect(page.getByText(/Practice · Retelling/)).toBeVisible();
+  await press(page, "Hide message and retell");
+  await expect(page.getByRole("button", { name: "Give me a cue" })).toBeVisible();
 });
 
 test("a verse can be read twice and shuffled without a transcript", async ({ page }) => {

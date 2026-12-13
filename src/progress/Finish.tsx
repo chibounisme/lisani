@@ -18,7 +18,7 @@ import {
 
 type Props = {
   answers: Answer[];
-  exercise: Pick<Exercise, "id" | "realWorld">;
+  exercise: Pick<Exercise, "id">;
   turns?: { label: string; id: string; pending: boolean }[];
   initial: number;
   summaryByDefault: boolean;
@@ -56,6 +56,7 @@ export function Finish({
   async function finish(selected: Answer) {
     if (lock.current) return;
     lock.current = true;
+    report("");
     setBusy(true);
     onBusy(true);
     try {
@@ -77,43 +78,45 @@ export function Finish({
   return (
     <main className="finish page">
       <StepTitle>Finish practice</StepTitle>
-      <div className="listening">
-        <span className="kicker">Try this next</span>
-        <h2>{exercise.realWorld}</h2>
-      </div>
       {saved ? (
         <p role="status">Saved to Progress.</p>
       ) : (
-        <fieldset disabled={busy} className="finish-options">
-          <legend>What would you like to keep?</legend>
+        <fieldset disabled={busy} className="finish-options glass" aria-label="Save options">
           <label className="check">
-            <input type="checkbox" checked={save} onChange={(e) => offer(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={save}
+              aria-describedby="save-details"
+              onChange={(e) => offer(e.target.checked)}
+            />
             Save a summary on this device
           </label>
           {save ? (
             <>
-              <label className="field">
-                Take to keep
-                <select value={index} onChange={(e) => select(Number(e.target.value))}>
-                  {answers.map((a, i) => {
-                    const label = turns?.[i]?.label ?? takeLabel(i, answers);
-                    return (
-                      <option value={i} key={a.take?.id ?? label}>
-                        {label}
-                      </option>
-                    );
-                  })}
-                </select>
-              </label>
-              <p className="hint">
-                The summary includes the exercise, date, available measurements and any answers
-                below. Other takes are discarded.
+              <p className="hint" id="save-details">
+                {answer.take
+                  ? "Includes the exercise, available measurements and your ratings."
+                  : "Includes the exercise and your ratings."}
+                {answers.length > 1 && " Other takes are discarded."}
               </p>
-              {pending && <p role="status">Finishing the analysis before saving…</p>}
+              {answers.length > 1 && (
+                <label className="keep-take">
+                  Take to keep
+                  <select value={index} onChange={(e) => select(Number(e.target.value))}>
+                    {answers.map((a, i) => {
+                      const label = turns?.[i]?.label ?? takeLabel(i, answers);
+                      return (
+                        <option value={i} key={a.take?.id ?? label}>
+                          {label}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </label>
+              )}
+              {pending && <p role="status">Checking the recording…</p>}
               {answer.signal && answer.signal !== "usable" && (
-                <p role="status">
-                  {signalNotes[answer.signal]} The summary will include this reason.
-                </p>
+                <p role="status">{signalNotes[answer.signal]}</p>
               )}
               {answer.take && (
                 <label className="check">
@@ -138,7 +141,7 @@ export function Finish({
               <details>
                 <summary>Reflect on this answer</summary>
                 {areas.map((area) => (
-                  <label className="setting" key={area}>
+                  <label className="rating" key={area}>
                     {questions[area]}
                     <select
                       value={ratings[area] ?? ""}
@@ -168,14 +171,14 @@ export function Finish({
               </details>
             </>
           ) : (
-            <p className="hint">
-              All takes, text and measurements from this session will be discarded.
+            <p className="hint" id="save-details">
+              All takes, text and measurements will be discarded.
             </p>
           )}
         </fieldset>
       )}
       {error && <p role="alert">{error}</p>}
-      <div className="actions review-actions">
+      <div className="actions">
         {!saved && (
           <button type="button" disabled={busy} className="secondary" onClick={goBack}>
             Back to review

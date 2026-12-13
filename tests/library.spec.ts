@@ -12,7 +12,7 @@ test("browse twelve prompts alongside guided practice or narrow the library to o
   await press(page, "Everyday life");
   await expect(items).toHaveCount(3);
   await items.first().click();
-  await expect(page.getByText("Move an appointment", { exact: true })).toBeVisible();
+  await expect(page.getByRole("main", { name: "Move an appointment" })).toBeVisible();
   await press(page, "End practice");
   await expect(items).toHaveCount(3);
   await press(page, "Hide sidebar");

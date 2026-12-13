@@ -88,7 +88,7 @@ test("a negated slot leaves the call unscored without recommending a different t
   await call(page);
   const { day, time } = await offer(page);
   await answer(page, `I can’t do ${day} at ${time}.`);
-  await expect(page.getByText(/This turn is unscored/)).toBeVisible();
+  await expect(page.getByText(/The call needs a clear choice/)).toBeVisible();
   await expect(page.getByText(/I chose|I specified|You’re booked|Shall I book/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Continue call" })).toHaveCount(0);
 });
@@ -101,7 +101,7 @@ test("testing a client deadline gives no model answer or inferred promise", asyn
   await press(page, "Hear the follow-up");
   await expect(page.getByText(/What should we expect next/)).toBeVisible();
   await answer(page, "I’ll send you a note.");
-  await expect(page.getByText("Listen back")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Review", exact: true })).toBeVisible();
   await expect(page.getByText(/Simulated reply|I promised the release/)).toHaveCount(0);
 });
 
@@ -132,7 +132,7 @@ test("a background install keeps an open call correction while the transcript ca
   const { time } = await offer(page);
   await press(page, "Start speaking");
   await press(page, "Done speaking");
-  const checking = page.getByText(/Checking the recording on this device/);
+  const checking = page.getByText(/Checking your recording/);
   await expect(checking).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("finish-analysis")));
   await press(page, "Enter what you said");
@@ -199,7 +199,7 @@ test("redoing a call turn discards the previous listener’s answer", async ({ p
   await answer(page, "I can’t do Thursday.");
   await press(page, "Review now");
   await expect(page.getByText("Three o’clock")).toHaveCount(0);
-  await expect(page.getByText(/Independent listener/)).toContainText("Not checked");
+  await expect(page.getByText(/Listener’s answer/)).toHaveCount(0);
 });
 
 test("changing a practice answer requires a new readback choice", async ({ page }) => {

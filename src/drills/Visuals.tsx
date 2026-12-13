@@ -1,8 +1,9 @@
 import { DoorClosed, MapPin, Store } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { format } from "../i18n/format";
 import { Dialog } from "../ui/Dialog";
 import type { MapCard, PauseMarks } from "./modes";
+import "../styles/drill-material.css";
 
 export function Street({ map, marked }: { map: MapCard; marked: boolean }) {
   return (
@@ -77,15 +78,30 @@ export function Reading({
   update: (value: PauseMarks) => void;
 }) {
   const [draft, edit] = useState<string | null>(null);
+  const [scrollable, setScrollable] = useState(false);
+  const measure = useCallback((passage: HTMLElement | null) => {
+    if (!passage) return;
+    const observer = new ResizeObserver(() =>
+      setScrollable(passage.scrollHeight > passage.clientHeight),
+    );
+    observer.observe(passage);
+    return () => observer.disconnect();
+  }, []);
   const { line: marked, shown } = marks ?? { line, shown: false };
   const changed = draft !== null && passageText(draft) !== passageText(line);
   const visible = shown ? marked : passageText(marked);
   return (
     <div className="reading-card">
-      <p className="reading-line" dir="auto">
+      <section
+        ref={measure}
+        className="reading-line"
+        dir="auto"
+        aria-label="Reading passage"
+        tabIndex={scrollable ? 0 : undefined}
+      >
         <span aria-hidden="true">{visible}</span>
-        <span className="reading-description">{passageText(marked)}</span>
-      </p>
+        <span className="visually-hidden">{passageText(marked)}</span>
+      </section>
       {editable && (
         <div className="chips">
           <button
@@ -99,7 +115,7 @@ export function Reading({
           <button className="quiet" type="button" onClick={() => edit(marked)}>
             Move a mark
           </button>
-          {shown && <span className="hint">A slash is an optional pause.</span>}
+          {shown && <span className="hint">Pause at a slash if you like.</span>}
         </div>
       )}
       {draft !== null && (
@@ -160,10 +176,7 @@ export function OwnText({
           onChange={(event) => set(event.target.value)}
         />
       </label>
-      <p>
-        Use a space on either side of a slash for an optional pause. This passage stays on this
-        device.
-      </p>
+      <p>This passage stays on your device. Use a spaced slash ( / ) to mark a pause.</p>
       <div className="actions">
         <button type="button" className="secondary" onClick={close}>
           Cancel
