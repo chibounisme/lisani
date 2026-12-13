@@ -1,6 +1,10 @@
 import { expect, type Page } from "@playwright/test";
 import type { Options } from "./desktop";
 
+export function stored(page: Page, key: string) {
+  return page.evaluate((name) => sessionStorage.getItem(name), key);
+}
+
 export async function command(page: Page, name: string) {
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem("menu"))).toBe("ready");
   await page.evaluate(

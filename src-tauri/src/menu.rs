@@ -16,6 +16,17 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             continue;
         };
         let name = submenu.text()?.replace('&', "");
+        // The first predefined item opens a separate OS panel without our update controls.
+        if (cfg!(target_os = "macos") && i == 0) || (!cfg!(target_os = "macos") && name == "Help") {
+            submenu.remove_at(0)?;
+            submenu.prepend(&MenuItem::with_id(
+                app,
+                "about",
+                "About Lisani",
+                true,
+                None::<&str>,
+            )?)?;
+        }
         if name == "File" && !cfg!(target_os = "macos") {
             submenu.prepend(&shortcut("settings", "Settings…", "Ctrl+,")?)?;
         }
@@ -67,7 +78,8 @@ pub fn handle(app: &AppHandle, event: MenuEvent) {
     let id = event.id().as_ref();
     if matches!(
         id,
-        "settings"
+        "about"
+            | "settings"
             | "start"
             | "rehearsal"
             | "sidebar"

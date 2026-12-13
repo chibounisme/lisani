@@ -1,8 +1,14 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { features } from "./features";
 
 export function press(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true }).click();
+}
+
+export async function sample(page: Page) {
+  await press(page, "Test microphone");
+  await expect(page.getByRole("meter", { name: "Microphone level" })).toBeVisible();
+  await press(page, "Stop test");
 }
 
 export type Options = {
@@ -130,6 +136,7 @@ export async function openDesktop(page: Page, options: Options = {}) {
               model = "missing";
               return;
             case "begin_session":
+              if (sessionStorage.getItem("refuseBegin")) throw "Audio is busy.";
               sessionStorage.setItem("studio", "busy");
               return;
             case "start_recording":
@@ -202,6 +209,7 @@ export async function openDesktop(page: Page, options: Options = {}) {
               if (playing?.id === args.id) playing = undefined;
               return;
             case "clear_session":
+              if (sessionStorage.getItem("refuseClear")) throw "Couldn’t release audio.";
               sessionStorage.setItem("studio", args.quit ? "quit" : "idle");
               recording = false;
               playing = undefined;

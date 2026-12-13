@@ -191,7 +191,7 @@ test("choose an offline voice after setup and preview it without enabling automa
 }) => {
   await mockVoices(page, [online, us, other, uk, unknown]);
   await openDesktop(page, { firstRun: true });
-  for (const choice of ["Continue", "Finish setup", "Settings", "Voice"]) await press(page, choice);
+  for (const choice of ["Finish setup", "Settings", "Voice"]) await press(page, choice);
   const select = page.getByLabel("English voice", { exact: true });
   await expect(select).toBeEnabled();
   await expect(select.locator("option")).toHaveCount(3);

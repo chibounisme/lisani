@@ -22,7 +22,7 @@
   }
   const invoke = (name, args) => window.__TAURI_INTERNALS__.invoke(name, args);
   window.lisaniCheck = "setup";
-  if (button("Skip setup")) await press("Skip setup");
+  if (button("Finish setup")) await press("Finish setup");
   window.lisaniCheck = "local commands";
   check(
     ["granted", "prompt", "denied", "restricted", "unknown"].includes(
@@ -33,7 +33,15 @@
   check((await invoke("openai_status")).storage === "none", "key activated without consent");
   await invoke("plugin:app|set_app_theme", { theme: null });
   check((await invoke("history")).length === 0, "test history must be empty");
-  check((await invoke("update_info")).enabled === false, "expected local build");
+  const build = await invoke("update_info");
+  check(build.enabled === false, "expected local build");
+  await press("About Lisani");
+  await waitFor(
+    () => document.querySelector("dialog[open] .about")?.textContent.includes(build.version),
+    "missing installed version",
+  );
+  check(!button("Check for updates"), "local build offered online updates");
+  await press("Close");
   check(
     (await invoke("model_status")) === (window.testModel ? "installed" : "missing"),
     "unexpected model status",
@@ -93,7 +101,7 @@
       "no local English voice in WebKit",
     );
   window.lisaniCheck = "menu";
-  await press("Test microphone");
+  await waitFor(() => button("Test microphone"), "settings did not open");
   window.lisaniCheck = "synthetic input";
   await waitFor(
     () => document.querySelector('select option[value="lisani-fixture"]'),
@@ -102,16 +110,10 @@
   const input = document.querySelector('select option[value="lisani-fixture"]').parentElement;
   input.value = "lisani-fixture";
   input.dispatchEvent(new Event("change", { bubbles: true }));
-  await waitFor(() => button("Start speaking")?.disabled === false, "recorder disabled");
-  await press("Start speaking");
-  await waitFor(() => document.querySelector(".signal"), "no input graph");
-  if (window.testModel) {
-    await waitFor(
-      () => /Thursday/i.test(document.querySelector(".live-words")?.textContent),
-      "no live words",
-    );
-  }
-  await press("Done speaking");
+  await press("Test microphone");
+  await waitFor(() => document.querySelector(".mic-check meter"), "no inline level");
+  check(button("General") && button("Stop test"), "mic test left settings");
+  await press("Stop test");
   await waitFor(
     () =>
       window.testModel
@@ -119,7 +121,11 @@
         : document.body.textContent.includes("enough clear speech"),
     "missing feedback after stop",
   );
-  await press("Back to Settings");
+  await press("Close sample");
+  await waitFor(
+    () => document.body.textContent.includes("Sample deleted on close."),
+    "sample not discarded",
+  );
   check((await invoke("history")).length === 0, "mic check added history");
   await press("Dictation settings");
   await press("Try dictation");

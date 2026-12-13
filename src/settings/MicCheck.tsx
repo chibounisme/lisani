@@ -1,60 +1,37 @@
-import { RotateCcw } from "lucide-react";
+import { Square } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { audio, explain, type MicAccess, type Take } from "../desktop";
-import { useAnswers } from "../practice/useAnswers";
+import { audio, type MicAccess } from "../desktop";
+import { mac, recordKeys } from "../platform";
 import type { Preferences } from "../preferences";
 import { MicrophonePicker } from "../ui/MicrophonePicker";
-import { Player } from "../ui/Player";
-import { Recorder } from "../ui/Recorder";
-import { EnglishDownloadNotice, EnglishModel } from "./EnglishModel";
-import { useEnglishDownload } from "./englishDownload";
+import { useMeter } from "../ui/useMeter";
+import { MicSample } from "./MicSample";
+import type { useMicTest } from "./useMicTest";
+import "../styles/mic-check.css";
 
-const status: Record<MicAccess, string> = {
-  prompt: "Your Mac will ask for permission when you start speaking.",
-  granted: "Microphone access allowed.",
-  denied: "Access denied. Allow Lisani in System Settings under Privacy & Security → Microphone.",
-  restricted: "Microphone access is restricted on this Mac.",
-  unknown: "Start speaking to check access to the selected microphone.",
-};
-
-export function MicCheck({
-  settings,
-  update,
-  active,
-  onActive,
-}: {
+export type MicOptions = {
   settings: Preferences;
   update: (patch: Partial<Preferences>) => void;
-  active: boolean;
-  onActive: (value: boolean) => void;
-}) {
+  micTest: ReturnType<typeof useMicTest>;
+};
+
+function useAccess(idle: boolean, resetError: () => void) {
   const [access, setAccess] = useState<MicAccess>("unknown");
-  const { answers, add, undo, transcribe } = useAnswers(false);
-  const model = useEnglishDownload();
-  const ready = settings.english && model.status === "installed" && model.phase === "idle";
-  const [error, report] = useState("");
-  const answer = answers[0];
-  const requested = useRef<{ id: number; installation: number } | null>(null);
-  const requestTranscript = useEffectEvent((take: Take) => void transcribe(take));
+  const changed = useEffectEvent((next: MicAccess) => {
+    if (next === "granted" && (access === "denied" || access === "restricted")) resetError();
+    setAccess(next);
+  });
   useEffect(() => {
-    if (active || !ready || !answer?.delivery || !answer.take || answer.pending || answer.text)
-      return;
-    const previous = requested.current;
-    if (previous?.id === answer.take.id && previous.installation === model.installation) return;
-    requested.current = { id: answer.take.id, installation: model.installation };
-    requestTranscript(answer.take);
-  }, [active, ready, answer, model.installation]);
-  useEffect(() => {
-    if (active) return;
+    if (!idle) return;
     let request = 0;
     function refresh() {
       const current = ++request;
       audio.access().then(
         (result) => {
-          if (current === request) setAccess(result);
+          if (current === request) changed(result);
         },
         () => {
-          if (current === request) setAccess("unknown");
+          if (current === request) changed("unknown");
         },
       );
     }
@@ -64,94 +41,116 @@ export function MicCheck({
       request++;
       window.removeEventListener("focus", refresh);
     };
-  }, [active]);
-  async function retry() {
-    onActive(true);
-    try {
-      await undo();
-      report("");
-    } catch (e) {
-      report(explain(e));
-    } finally {
-      onActive(false);
+  }, [idle]);
+  return access;
+}
+
+function Level({ input, stop }: { input: string; stop: () => void }) {
+  const meter = useMeter(stop);
+  const level = Math.round(Math.max(0, Math.min(1, meter?.level ?? 0)) * 100);
+  return (
+    <div className="mic-level" data-clipping={meter?.clipping}>
+      <meter aria-label="Microphone level" min={0} max={100} value={level} />
+      <span role="status">
+        {meter?.clipping ? "Input too loud" : meter?.speech ? "Speech detected" : "Listening"}
+      </span>
+      <bdi title={input}>{input}</bdi>
+    </div>
+  );
+}
+
+export function MicCheck({ settings, update, micTest }: MicOptions) {
+  const { state, start, stop, clear, resetError } = micTest;
+  const release = useEffectEvent(() => void clear());
+  useEffect(() => () => release(), []);
+  const access = useAccess(state.phase === "ready", resetError);
+  const button = useRef<HTMLButtonElement>(null);
+  const running =
+    state.phase === "opening" || state.phase === "recording" || state.phase === "retry";
+  const locked = state.phase === "stopping" || state.phase === "clearing";
+  const error = state.phase === "ready" || state.phase === "retry" ? state.error : undefined;
+
+  function toggle() {
+    if (state.phase === "opening" || state.phase === "retry") void clear();
+    else if (state.phase === "recording") void stop();
+    else if (!locked) void start();
+  }
+
+  function status() {
+    switch (state.phase) {
+      case "opening":
+        return "Connecting microphone…";
+      case "stopping":
+        return "Finishing…";
+      case "clearing":
+        return "Clearing sample…";
+      case "ready":
+        if (access === "denied")
+          return "Access denied. Allow Lisani in System Settings → Privacy & Security → Microphone.";
+        if (access === "restricted") return "Microphone access is restricted on this Mac.";
+        return "Sample deleted on close.";
     }
   }
+
   return (
-    <div className="mic-check glass">
-      <p className="hint">Lisani deletes this local sample when you leave.</p>
-      {answer?.take ? (
-        <>
-          <div inert={active}>
-            <Player take={answer.take} />
-          </div>
-          {active && <p role="status">Discarding sample…</p>}
-          {!active && answer.pending && (
-            <p role="status">
-              {answer.delivery ? "Transcribing on this device…" : "Checking this recording…"}
-            </p>
-          )}
-          {!active && !answer.delivery && answer.message && <p role="status">{answer.message}</p>}
-          {!active && answer.delivery && (
-            <div className="sample-result">
-              <h2>{answer.text ? "Does this match what you said?" : "Speech detected"}</h2>
-              {answer.text ? (
-                <p dir="auto" className="quotation">
-                  {answer.text}
-                </p>
-              ) : ready && answer.message && answer.missingModelAt === undefined ? (
-                <p role="status">
-                  Lisani couldn’t transcribe this sample. Try a full English sentence.
-                </p>
-              ) : (
-                <p>Play the sample to check the sound.</p>
-              )}
-            </div>
-          )}
-          <button type="button" className="secondary" onClick={retry} disabled={active}>
-            <RotateCcw /> Try another recording
-          </button>
-        </>
-      ) : (
-        <>
-          <div inert={active}>
-            <MicrophonePicker
-              label="Microphone"
-              device={settings.device}
-              select={(device) => update({ device })}
-            />
-            <p className="hint">{status[access]}</p>
-          </div>
-          <p className="sample">
-            {settings.english
-              ? "Try saying “I can meet you on Thursday morning.”"
-              : "Say a short sentence in your own language."}
-          </p>
-          <Recorder
-            access={access}
+    <div className="mic-check">
+      <div className="mic-controls">
+        <fieldset disabled={running || locked}>
+          <MicrophonePicker
+            label="Microphone"
             device={settings.device}
-            selectDevice={(device) => update({ device })}
-            english={ready && settings.captions}
-            checkInput={false}
-            onTake={add}
-            onActive={onActive}
-            showPicker={false}
+            select={(device) => {
+              resetError();
+              if (state.phase === "sample") void clear();
+              update({ device });
+            }}
           />
-        </>
-      )}
-      {error && <p role="alert">{error}</p>}
-      {settings.english ? (
-        <div>
-          {!active && !ready && answer?.delivery && model.status && model.phase !== "checking" && (
-            <p className="hint">
-              {model.phase === "downloading"
-                ? "Stay here to see the transcript when English is ready."
-                : "Download English to transcribe this sample."}
-            </p>
+        </fieldset>
+        <button
+          type="button"
+          className={running ? "primary recording" : "secondary"}
+          ref={button}
+          aria-disabled={locked}
+          title={recordKeys}
+          aria-keyshortcuts={mac ? "Meta+Enter" : "Control+Enter"}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+            if (event.repeat || event.altKey || event.shiftKey || event.metaKey || event.ctrlKey) {
+              event.preventDefault();
+              const modifier = mac
+                ? event.metaKey && !event.ctrlKey
+                : event.ctrlKey && !event.metaKey;
+              if (modifier && !event.repeat && !event.altKey && !event.shiftKey) toggle();
+            }
+          }}
+          onClick={toggle}
+        >
+          {running ? (
+            <>
+              <Square fill="currentColor" />
+              {state.phase === "retry" ? "Retry close" : "Stop test"}
+            </>
+          ) : (
+            "Test microphone"
           )}
-          <EnglishModel compact />
-        </div>
+        </button>
+      </div>
+      {state.phase === "recording" ? (
+        <Level input={state.input} stop={stop} />
+      ) : state.phase === "sample" ? (
+        <MicSample
+          key={state.take.id}
+          take={state.take}
+          english={settings.english}
+          close={() => {
+            button.current?.focus({ preventScroll: true });
+            void clear();
+          }}
+        />
       ) : (
-        <EnglishDownloadNotice />
+        <div className="mic-ready">
+          {error ? <p role="alert">{error}</p> : <div role="status">{status()}</div>}
+        </div>
       )}
     </div>
   );

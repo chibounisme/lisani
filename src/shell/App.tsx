@@ -13,8 +13,10 @@ import { OpenAIAccess } from "../openai/Access";
 import { daily, type Topic } from "../practice/exercises";
 import { Session } from "../practice/Session";
 import { Progress } from "../progress/Progress";
+import { About } from "../settings/About";
 import { Settings, type SettingsSection } from "../settings/Settings";
 import { firstRun, Setup } from "../settings/Setup";
+import { useMicTest } from "../settings/useMicTest";
 import { Library, Today } from "./Library";
 import type { Practice } from "./PracticeTools";
 import { Rehearsal } from "./Rehearsal";
@@ -37,27 +39,35 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
   const [page, setPage] = useState<Page>("today");
   const [topic, setTopic] = useState<Topic | null>(null);
   const [collapsed, collapse] = useState(false);
-  const [rehearsal, custom] = useState(false);
-  const [help, showHelp] = useState(false);
-  const [session, setSession] = useState<Practice | "setup" | "microphone" | Request | null>(() =>
+  const [dialog, show] = useState<"shortcuts" | "rehearsal" | "about" | null>(null);
+  const [session, setSession] = useState<Practice | "setup" | Request | null>(() =>
     firstRun() ? "setup" : null,
   );
   const starting = useRef(false);
   const shortcut = useShortcut(settings, update);
+  const mic = useRef(false);
+  const micTest = useMicTest(settings.device, onMicActive);
+  const testingMic = micTest.state.phase !== "ready";
+
+  function onMicActive(active: boolean) {
+    if (active && (mic.current || starting.current)) return false;
+    mic.current = active;
+    return true;
+  }
   function navigate(to: Page) {
     if (session || document.querySelector("dialog[open]")) return;
     if (to !== "settings") setSettingsSection("general");
     setTopic(null);
     setPage(to);
   }
-  async function start(exercise: Practice | "microphone") {
-    if (starting.current) return;
+  async function start(exercise: Practice) {
+    if (starting.current || mic.current) return;
     if (exercise === "breath") {
       setSession(exercise);
       return;
     }
     starting.current = true;
-    custom(false);
+    show(null);
     try {
       await audio.begin();
       setSession(exercise);
@@ -78,11 +88,11 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
     const modal = document.querySelector("dialog[open]");
     if (
       (action === "dictate" || action === "dictate-hold") &&
-      (session || starting.current || modal)
+      (session || starting.current || mic.current || modal)
     ) {
       void invoke("decline_dictation").catch((error) => showWarning(explain(error)));
     }
-    if (starting.current || modal) return;
+    if (starting.current || modal || (mic.current && action.startsWith("dictat"))) return;
     if (action.startsWith("dictat") || action === "quit") {
       setSession((current) => {
         if (current === null && (action === "dictate" || action === "dictate-hold"))
@@ -122,22 +132,20 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
       case "sidebar":
         toggleSidebar();
         break;
+      case "about":
       case "rehearsal":
-        custom(true);
-        break;
       case "shortcuts":
-        showHelp(true);
+        if (!mic.current) show(action);
         break;
     }
   });
   if (session && typeof session === "object" && "source" in session)
     return <Dictation request={session} settings={settings} onExit={() => setSession(null)} />;
   if (session === "breath") return <Breath onExit={() => setSession(null)} start={start} />;
-  if (session === "setup" || session === "microphone")
+  if (session === "setup")
     return (
       <Setup
-        micOnly={session === "microphone"}
-        shortcut={shortcut}
+        micTest={micTest}
         settings={settings}
         update={update}
         warning={warning}
@@ -167,7 +175,13 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
           <PanelLeft />
         </button>
       </header>
-      <Sidebar page={page} navigate={navigate} collapsed={collapsed} />
+      <Sidebar
+        page={page}
+        navigate={navigate}
+        collapsed={collapsed}
+        testingMic={testingMic}
+        about={() => show("about")}
+      />
       <div className="workspace">
         <main className="content" key={page} data-page={page}>
           <div className="page">
@@ -194,15 +208,15 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
                 dictate={() => dictate("test")}
                 settings={settings}
                 update={update}
-                setup={() => setSession("setup")}
-                testMic={() => void start("microphone")}
+                micTest={micTest}
               />
             )}
           </div>
         </main>
       </div>
-      {help && <Shortcuts close={() => showHelp(false)} />}
-      {rehearsal && <Rehearsal start={start} close={() => custom(false)} />}
+      {dialog === "about" && <About close={() => show(null)} />}
+      {dialog === "shortcuts" && <Shortcuts close={() => show(null)} />}
+      {dialog === "rehearsal" && <Rehearsal start={start} close={() => show(null)} />}
     </div>
   );
 }

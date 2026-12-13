@@ -71,57 +71,15 @@
 .setup-option[open] > summary .lucide-chevron-right {
   transform: rotate(90deg);
 }
-.setup-option > .hint {
-  margin-block: 3px 7px;
+.setup-option:dir(rtl):not([open]) > summary .lucide-chevron-right {
+  transform: scaleX(-1);
 }
 .setup-actions {
   justify-content: flex-end;
   padding-block: 8px 20px;
 }
-.mic-check {
-  display: grid;
-  gap: 12px;
-  border-radius: 18px;
-  padding: 16px 18px 8px;
-  min-width: 0;
-}
-.mic-check > .hint {
-  order: 1;
-  text-align: center;
-  padding-block-end: 8px;
-}
-.mic-check [inert] > .hint {
-  visibility: hidden;
-}
-.mic-check .sample {
-  margin-block-start: 5px;
-  font-weight: 530;
-  text-align: center;
-  color: var(--ink);
-}
-.mic-check > .secondary {
-  justify-self: center;
-}
-.mic-check .quotation {
-  max-height: 9rem;
-  overflow: auto;
-}
-.mic-check .sample-result h2 {
-  font-size: 1.02rem;
-  margin-block-end: 5px;
-}
-.mic-check .model {
-  margin-block-start: 6px;
-}
 @media (max-height: 690px) {
-  .setup-body,
-  .mic-check {
+  .setup-body {
     gap: 9px;
   }
-  .mic-check {
-    padding-block: 8px;
-  }
-}
-html[dir="rtl"] .lucide-arrow-left {
-  transform: scaleX(-1);
 }

@@ -13,6 +13,15 @@
   background: var(--hover);
   border-radius: 15px;
 }
+@media (max-height: 690px) {
+  .settings .page-title,
+  .settings > .tabs {
+    margin-block-end: 10px;
+  }
+  .settings .setting {
+    padding-block: 6px;
+  }
+}
 .settings > .tabs button {
   flex: 1;
   padding: 5px 8px;
@@ -36,14 +45,11 @@
   border-radius: 18px;
   min-width: 0;
 }
-.setting,
-.settings-input {
+.setting {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-}
-.setting {
   min-height: 43px;
   padding-block: 8px;
   font-size: 0.95rem;
@@ -75,20 +81,7 @@
 label.setting:has(input[role="switch"]:enabled) {
   cursor: pointer;
 }
-.settings-input {
-  flex-wrap: wrap;
-  gap: 0 10px;
-}
-.settings-input .setting {
-  flex: 1;
-}
-.settings-input [role="alert"] {
-  order: 1;
-  flex-basis: 100%;
-  padding-block-end: 10px;
-}
-.settings-group > :is(.setting, .settings-input, .model, details) + :is(.setting, .model, details),
-.mic-check .model {
+.settings-group > :is(.setting, .mic-check, .model, details) + :is(.setting, .model, details) {
   border-block-start: 1px solid var(--line);
 }
 .settings-group > .hint,

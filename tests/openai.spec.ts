@@ -11,7 +11,7 @@ test("setup and settings explain when OpenAI practice needs English", async ({ p
   await expect(page.getByText(hint)).toBeVisible();
   await expect(offer).toHaveAccessibleDescription(hint);
   await expect(offer).not.toBeChecked();
-  await press(page, "Skip setup");
+  await press(page, "Finish setup");
   await press(page, "Settings");
   await press(page, "Coaching");
   await expect(offer).toHaveAccessibleDescription(hint);

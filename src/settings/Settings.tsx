@@ -1,40 +1,36 @@
-import { Mic, RotateCcw } from "lucide-react";
+import { Mic } from "lucide-react";
 import { DictationSettings } from "../dictation/DictationSettings";
 import type { DictationOptions } from "../dictation/useShortcut";
 import { pages } from "../i18n/messages";
 import { OpenAISettings } from "../openai/OpenAISettings";
-import { MicrophonePicker } from "../ui/MicrophonePicker";
 import { VoicePicker } from "../ui/VoicePicker";
 import { Appearance } from "./Appearance";
 import { EnglishDownloadNotice, EnglishModel } from "./EnglishModel";
 import { Language } from "./Language";
-import { Updates } from "./Updates";
+import { MicCheck, type MicOptions } from "./MicCheck";
 
 const sections = [
   ["general", "General"],
   ["voice", "Voice"],
   ["dictation", "Dictation"],
   ["coaching", "Coaching"],
-  ["privacy", "Privacy"],
 ] as const;
 
 export type SettingsSection = (typeof sections)[number][0];
-type Props = DictationOptions & {
-  setup: () => void;
-  testMic: () => void;
-  dictate: () => void;
-  section: SettingsSection;
-  selectSection: (section: SettingsSection) => void;
-};
+type Props = DictationOptions &
+  Pick<MicOptions, "micTest"> & {
+    dictate: () => void;
+    section: SettingsSection;
+    selectSection: (section: SettingsSection) => void;
+  };
 type SwitchName =
   "captions" | "adaptive" | "narration" | "friendly" | "challenge" | "history" | "largeText";
 
 export function Settings({
   settings,
   update,
-  setup,
-  testMic,
   dictate,
+  micTest,
   shortcut,
   section,
   selectSection,
@@ -67,9 +63,6 @@ export function Settings({
     <div className="settings">
       <header className="page-title">
         <h1>{pages.settings}</h1>
-        <button type="button" className="quiet" onClick={setup}>
-          <RotateCcw /> Run setup again
-        </button>
       </header>
       <fieldset className="tabs" aria-label="Settings sections">
         {sections.map(([id, label]) => (
@@ -94,25 +87,17 @@ export function Settings({
               {toggle("largeText", "Larger text")}
             </div>
             <div className="settings-group glass">
-              <div className="settings-input">
-                <MicrophonePicker
-                  label="Microphone"
-                  device={settings.device}
-                  select={(device) => update({ device })}
-                />
-                <button type="button" className="secondary" onClick={testMic}>
-                  Test microphone
-                </button>
-              </div>
+              <MicCheck settings={settings} update={update} micTest={micTest} />
               <Language english={settings.english} change={(english) => update({ english })} />
               {settings.english ? (
                 <>
                   <EnglishModel />
-                  {toggle("captions", "Live transcript", "Show draft words as you speak.")}
+                  {toggle("captions", "Live transcript")}
                 </>
               ) : (
                 <EnglishDownloadNotice />
               )}
+              {toggle("history", "Offer to save a summary")}
             </div>
           </>
         )}
@@ -157,18 +142,6 @@ export function Settings({
           <div className="settings-group glass">
             <OpenAISettings />
           </div>
-        )}
-        {section === "privacy" && (
-          <>
-            <div className="settings-group glass">
-              {toggle(
-                "history",
-                "Offer to save a summary",
-                "Choose separately whether to keep recordings, transcripts or notes.",
-              )}
-            </div>
-            <Updates />
-          </>
         )}
       </section>
     </div>
