@@ -112,7 +112,7 @@ export function Player({
     })
     .join("");
   return (
-    <div className="player" dir="ltr">
+    <div className="player glass" dir="ltr">
       <button
         type="button"
         className="play"
@@ -135,6 +135,7 @@ export function Player({
           </defs>
           <path stroke={`url(#${waveId})`} strokeWidth="2.4" strokeLinecap="round" d={wave} />
         </svg>
+        {offset > 0 && <span className="playhead" style={{ left: `${(offset / end) * 100}%` }} />}
         <input
           aria-label="Playback position"
           type="range"

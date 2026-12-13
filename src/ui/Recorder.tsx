@@ -1,12 +1,12 @@
 import { Mic, Square, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { audio, explain, type MicAccess, type Take } from "../desktop";
 import { mac, recordKeys } from "../platform";
 import { LiveInput } from "./LiveInput";
 import { MicrophonePicker } from "./MicrophonePicker";
 import { stopSpeaking } from "./ReadAloud";
 
-type Phase = "ready" | "opening" | "recording" | "stopping";
+type Phase = "ready" | "opening" | "recording" | "stopping" | "discarding";
 
 export function Recorder({
   access,
@@ -17,6 +17,7 @@ export function Recorder({
   checkInput,
   onTake,
   onActive,
+  children,
 }: {
   access?: MicAccess;
   english?: boolean;
@@ -26,6 +27,7 @@ export function Recorder({
   checkInput: boolean;
   onTake: (take: Take) => void;
   onActive: (isActive: boolean) => void;
+  children?: ReactNode;
 }) {
   const [phase, setPhase] = useState<Phase>("ready");
   const [input, setInput] = useState("");
@@ -60,13 +62,13 @@ export function Recorder({
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
   const active = phase === "recording";
-  const locked = phase === "opening" || phase === "stopping";
+  const locked = phase !== "ready" && !active;
   const toggle = async (discard = false) => {
     if (busy.current || locked) return;
     busy.current = true;
     try {
       if (active) {
-        setPhase("stopping");
+        setPhase(discard ? "discarding" : "stopping");
         if (discard) await audio.cancel();
         else onTake(await audio.finish());
         setPhase("ready");
@@ -88,38 +90,7 @@ export function Recorder({
     }
   };
   return (
-    <div className="recorder">
-      <div className="input-space">
-        {!active && (failure || checkInput) && (
-          <div inert={active || locked}>
-            {!locked && failure?.device === device && <p role="alert">{failure.message}</p>}
-            {showPicker && (
-              <MicrophonePicker
-                label="Microphone for this practice"
-                device={device}
-                select={selectDevice}
-              />
-            )}
-          </div>
-        )}
-        {active && <LiveInput english={english} onInterrupted={() => void toggle()} />}
-      </div>
-      <div className="mic-status">
-        <span role="status" data-live={active}>
-          {active ? (
-            <>
-              <span>Recording</span>
-              {input && <bdi title={input}>{input}</bdi>}
-            </>
-          ) : phase === "opening" ? (
-            "Connecting microphone…"
-          ) : phase === "stopping" ? (
-            "Finishing…"
-          ) : (
-            "Microphone off"
-          )}
-        </span>
-      </div>
+    <div className={active ? "recorder glass" : "recorder"} data-captions={english}>
       <div className="record-controls">
         <button
           type="button"
@@ -148,12 +119,43 @@ export function Recorder({
             type="button"
             aria-label="Cancel recording"
             title="Cancel recording"
-            onClick={() => void toggle(true)}
+            onClick={(event) => {
+              if (event.currentTarget === document.activeElement)
+                button.current?.focus({ preventScroll: true });
+              void toggle(true);
+            }}
           >
             <X />
           </button>
         )}
       </div>
+      <div className="mic-status" role="status" data-live={active}>
+        {active && (
+          <>
+            <span>Recording</span>
+            {input && <bdi title={input}>{input}</bdi>}
+          </>
+        )}
+        {phase === "opening" && "Connecting microphone…"}
+        {phase === "stopping" && "Finishing…"}
+        {phase === "discarding" && "Discarding recording…"}
+      </div>
+      <div className="input-space">
+        {phase === "ready" && (failure || checkInput) && (
+          <div>
+            {failure?.device === device && <p role="alert">{failure.message}</p>}
+            {showPicker && (
+              <MicrophonePicker
+                label="Microphone for this practice"
+                device={device}
+                select={selectDevice}
+              />
+            )}
+          </div>
+        )}
+        {active && <LiveInput english={english} onInterrupted={() => void toggle()} />}
+      </div>
+      {phase === "ready" && children}
     </div>
   );
 }

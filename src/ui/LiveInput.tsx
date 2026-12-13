@@ -2,6 +2,7 @@ import { ArrowDown, Captions, CaptionsOff } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { audio, type Caption, explain, type Meter } from "../desktop";
 import { useEnglishInstallation } from "../settings/englishDownload";
+import { keyboardScroll } from "./keyboardScroll";
 
 function LiveWords({
   recordingId,
@@ -39,8 +40,11 @@ function LiveWords({
   }, [recordingId]);
 
   useEffect(() => {
-    if (!reading && words?.text && line.current) line.current.scrollTop = line.current.scrollHeight;
-  }, [words?.text, reading]);
+    const log = line.current;
+    if (!visible || !words?.text || !log) return;
+    if (!reading) log.scrollTop = log.scrollHeight;
+    return keyboardScroll(log);
+  }, [words?.text, reading, visible]);
 
   if (!visible) return null;
   if (error)

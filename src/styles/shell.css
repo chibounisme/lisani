@@ -8,7 +8,8 @@
   display: flex;
   flex: none;
   flex-direction: column;
-  padding: 0 11px 6px 3px;
+  padding-block: 0 6px;
+  padding-inline: 3px 11px;
   user-select: none;
 }
 .sidebar-top,

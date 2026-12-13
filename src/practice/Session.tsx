@@ -1,7 +1,6 @@
 import { Lightbulb, Pencil } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { audio, explain, type Take } from "../desktop";
-import { skills } from "../i18n/messages";
 import type { Preferences } from "../preferences";
 import { Finish } from "../progress/Finish";
 import { Player } from "../ui/Player";
@@ -30,6 +29,7 @@ export function Session({ exercise, onExit, settings }: SessionProps) {
   const [busy, setBusy] = useState(false);
   const [tip, showTip] = useState(false);
   const [error, setError] = useState("");
+  const sourceId = useId();
   const previous = answers.at(-1);
   const first = step === "answer";
   const privatePrompt = first && exercise.id === "personal";
@@ -76,20 +76,11 @@ export function Session({ exercise, onExit, settings }: SessionProps) {
       )}
       {(first || step === "follow") && (
         <main className="focus" aria-label={exercise.title}>
-          <span className="kicker">
-            {first
-              ? `Your answer · ${skills[exercise.skill]}`
-              : waiting
-                ? "Microphone off"
-                : question.evidence
-                  ? "Follow-up · Based on your answer"
-                  : "Prepared follow-up"}
-          </span>
           <StepTitle listener={first ? exercise.listener : undefined}>
-            {waiting ? "Listening back to your answer…" : question.text}
+            {waiting ? "Preparing a follow-up…" : question.text}
           </StepTitle>
-          {!waiting && (
-            <div className="chips prompt-tools" inert={active}>
+          <div className="chips prompt-tools" inert={active}>
+            {!waiting && (
               <ReadAloud
                 key={question.text}
                 text={question.text}
@@ -97,32 +88,57 @@ export function Session({ exercise, onExit, settings }: SessionProps) {
                 rate={settings.rate}
                 voice={settings.voice}
               />
-              {first && (
-                <button
-                  className="quiet"
-                  type="button"
-                  onClick={() => showTip(!tip)}
-                  aria-expanded={tip}
-                >
-                  <Lightbulb /> {tip ? "Hide cue" : "Give me a cue"}
-                </button>
-              )}
-            </div>
-          )}
+            )}
+            {first ? (
+              <button
+                className="quiet"
+                type="button"
+                onClick={() => showTip(!tip)}
+                aria-expanded={tip}
+              >
+                <Lightbulb /> {tip ? "Hide cue" : "Give me a cue"}
+              </button>
+            ) : (
+              previous && (
+                <>
+                  {!waiting && (
+                    <p className="hint" id={sourceId}>
+                      {question.evidence ? (
+                        <>
+                          {previous.take && previous.source !== "speaker"
+                            ? "From your transcript"
+                            : "From your answer"}{" "}
+                          “<bdi>{question.evidence}</bdi>”
+                        </>
+                      ) : (
+                        "Prepared follow-up"
+                      )}
+                    </p>
+                  )}
+                  {settings.adaptive &&
+                    settings.english &&
+                    (waiting || question.evidence || prepared) && (
+                      <button
+                        type="button"
+                        className="link"
+                        aria-describedby={waiting ? undefined : sourceId}
+                        onClick={() => prepare(!prepared)}
+                      >
+                        {prepared ? "Use my answer" : "Use a prepared question"}
+                      </button>
+                    )}
+                </>
+              )
+            )}
+          </div>
           {tip && first && (
             <p className="cue" dir="auto">
               {exercise.cue}
             </p>
           )}
           {!first && previous && (
-            <section className="previous" inert={active}>
+            <section className="previous" aria-label="Previous answer" inert={active}>
               {previous.take && <Player take={previous.take} />}
-              {previous.message && <p role="status">{previous.message}</p>}
-              {!waiting && question.evidence && (
-                <p className="hint">
-                  You said “<bdi>{question.evidence}</bdi>”
-                </p>
-              )}
               <div className="chips">
                 {(settings.english || !previous.take) && (
                   <Transcript
@@ -132,17 +148,11 @@ export function Session({ exercise, onExit, settings }: SessionProps) {
                     change={(patch) => change(answers.length - 1, patch)}
                   />
                 )}
-                {settings.adaptive &&
-                  settings.english &&
-                  (waiting || question.evidence || prepared) && (
-                    <button type="button" className="link" onClick={() => prepare(!prepared)}>
-                      {prepared ? "Use my answer" : "Use a prepared question"}
-                    </button>
-                  )}
                 <button type="button" className="quiet" onClick={redo}>
                   Redo answer
                 </button>
               </div>
+              {previous.message && <p role="status">{previous.message}</p>}
             </section>
           )}
           {!waiting && !busy && (
@@ -153,21 +163,19 @@ export function Session({ exercise, onExit, settings }: SessionProps) {
               checkInput={checkInput}
               onActive={(started) => setReply(started ? { question, mode: "record" } : undefined)}
               onTake={complete}
-            />
-          )}
-          {!waiting && (
-            <button
-              type="button"
-              inert={active}
-              className="quiet"
-              onClick={() => {
-                stopSpeaking();
-                setReply({ question, mode: "type" });
-              }}
             >
-              <Pencil />
-              Continue without recording
-            </button>
+              <button
+                type="button"
+                className="quiet"
+                onClick={() => {
+                  stopSpeaking();
+                  setReply({ question, mode: "type" });
+                }}
+              >
+                <Pencil />
+                Continue without recording
+              </button>
+            </Recorder>
           )}
         </main>
       )}

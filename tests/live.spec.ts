@@ -41,7 +41,7 @@ for (const task of ["briefing notes", "a long rehearsal"]) {
       ).toBe(true);
     }
     await press(page, "Cancel recording");
-    await expect(page.getByText("Microphone off")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
   });
 }
 

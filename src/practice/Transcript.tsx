@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { actions } from "../i18n/messages";
 import { Dialog } from "../ui/Dialog";
+import { keyboardScroll } from "../ui/keyboardScroll";
 import { CompareTranscript } from "./CompareTranscript";
 import type { Answer } from "./useAnswers";
 
@@ -30,24 +31,26 @@ export function Transcript({
   return (
     <>
       {!compact && answer.text && (
-        <p className="quotation" dir="auto">
+        <p key={answer.text} ref={keyboardScroll} className="quotation" dir="auto">
           {answer.text}
         </p>
       )}
-      <button className="link" type="button" onClick={() => setDraft(answer.text)}>
-        {answer.text
-          ? answer.source || !answer.take
-            ? "Edit transcript"
-            : "Misheard me"
-          : "Enter what you said"}
-      </button>
-      {provider && answer.take && answer.delivery && !answer.pending && (
-        <CompareTranscript
-          take={answer.take}
-          original={answer.text}
-          accept={(text) => save(text, "provider")}
-        />
-      )}
+      <div className="chips">
+        <button className="link" type="button" onClick={() => setDraft(answer.text)}>
+          {answer.text
+            ? answer.source || !answer.take
+              ? "Edit transcript"
+              : "Misheard me"
+            : "Enter what you said"}
+        </button>
+        {provider && answer.take && answer.delivery && !answer.pending && (
+          <CompareTranscript
+            take={answer.take}
+            original={answer.text}
+            accept={(text) => save(text, "provider")}
+          />
+        )}
+      </div>
       {draft !== null && (
         <Dialog title="Correct the transcript" onClose={() => setDraft(null)}>
           <p>The words change. Your recording and its timing stay the same.</p>

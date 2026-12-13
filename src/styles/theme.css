@@ -100,6 +100,10 @@ button {
       box-shadow 0.15s;
   }
 }
+button[aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.65;
+}
 button:disabled {
   opacity: 0.55;
   cursor: default;

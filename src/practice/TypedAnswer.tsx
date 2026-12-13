@@ -1,5 +1,4 @@
-import { ArrowUpRight } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { actions } from "../i18n/messages";
 import { Dialog } from "../ui/Dialog";
 
@@ -11,12 +10,14 @@ export function TypedAnswer({
   submit: (text: string) => void;
 }) {
   const [typed, setTyped] = useState("");
+  const field = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => field.current?.focus(), []);
   return (
-    <Dialog title="Practise without recording" onClose={close}>
-      <p>Say your answer aloud. The microphone stays off.</p>
+    <Dialog title="Answer without recording" onClose={close}>
       <label className="field">
         What you said (optional)
         <textarea
+          ref={field}
           dir="auto"
           rows={4}
           maxLength={4000}
@@ -30,7 +31,6 @@ export function TypedAnswer({
         </button>
         <button type="button" className="primary" onClick={() => submit(typed.trim())}>
           {actions.continue}
-          <ArrowUpRight />
         </button>
       </div>
     </Dialog>
