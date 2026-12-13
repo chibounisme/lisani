@@ -35,6 +35,40 @@ export function SavedKeys({ keys, selected, close }: Props) {
 
   return (
     <>
+      {/* Close the confirmation first so the list can return focus to its opener. */}
+      {remove && (
+        <Dialog
+          title={messages.removeTitle(providers[remove])}
+          locked={editing}
+          onClose={() => confirm(null)}
+        >
+          <p>
+            {remove === "openai"
+              ? messages.removeOpenAI
+              : messages.removePartner(providers[remove])}{" "}
+            {messages.localOnly}
+          </p>
+          {failure && <p role="alert">{failure.message}</p>}
+          <div className="actions">
+            <button
+              type="button"
+              className="secondary"
+              disabled={editing}
+              onClick={() => confirm(null)}
+            >
+              {actions.cancel}
+            </button>
+            <button
+              type="button"
+              className="primary danger"
+              disabled={editing}
+              onClick={() => edit(remove, "remove")}
+            >
+              {messages.confirm}
+            </button>
+          </div>
+        </Dialog>
+      )}
       <Dialog title={messages.title} locked={editing} onClose={close}>
         <div className="saved-keys">
           {checking && <p role="status">{messages.checking}</p>}
@@ -85,39 +119,6 @@ export function SavedKeys({ keys, selected, close }: Props) {
           })}
         </div>
       </Dialog>
-      {remove && (
-        <Dialog
-          title={messages.removeTitle(providers[remove])}
-          locked={editing}
-          onClose={() => confirm(null)}
-        >
-          <p>
-            {remove === "openai"
-              ? messages.removeOpenAI
-              : messages.removePartner(providers[remove])}{" "}
-            {messages.localOnly}
-          </p>
-          {failure && <p role="alert">{failure.message}</p>}
-          <div className="actions">
-            <button
-              type="button"
-              className="secondary"
-              disabled={editing}
-              onClick={() => confirm(null)}
-            >
-              {actions.cancel}
-            </button>
-            <button
-              type="button"
-              className="primary danger"
-              disabled={editing}
-              onClick={() => edit(remove, "remove")}
-            >
-              {messages.confirm}
-            </button>
-          </div>
-        </Dialog>
-      )}
     </>
   );
 }
