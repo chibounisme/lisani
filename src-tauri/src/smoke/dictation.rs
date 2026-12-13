@@ -87,3 +87,22 @@ pub(super) fn finish(window: &WebviewWindow, cancel: bool) -> Result<(), String>
     dictation::trigger(app, event).map_err(|e| e.to_string())?;
     indicator::check_cleared(app, cancel)
 }
+
+pub(super) fn interrupt(window: &WebviewWindow) -> Result<(), String> {
+    let app = window.app_handle();
+    app.get_webview_window(indicator::LABEL)
+        .ok_or("Missing dictation indicator")?
+        .destroy()
+        .map_err(|e| e.to_string())?;
+    super::wait_for(
+        window,
+        "!!document.querySelector('.shell:not([inert])')",
+        "Losing the indicator did not end dictation.",
+    )?;
+    indicator::check_cleared(app, true)?;
+    if cfg!(target_os = "macos") && window.is_visible().map_err(|e| e.to_string())? {
+        return Err("Losing the indicator took focus from the destination.".into());
+    }
+    crate::tray::reveal(app);
+    Ok(())
+}

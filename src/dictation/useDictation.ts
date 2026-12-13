@@ -4,12 +4,13 @@ import { audio, type Delivery, explain, type Meter, type Segment, type Take } fr
 import { type Answer, quality } from "../practice/useAnswers";
 import type { Preferences } from "../preferences";
 import { refreshEnglishModel } from "../settings/englishDownload";
+import { useNotice } from "../ui/Notices";
 import { stopSpeaking } from "../ui/ReadAloud";
 import { insertion } from "./useShortcut";
 
 export type Pending = { id: number; answer: Answer; until: number };
 export type Request = ({ source: "toggle" | "hold" } | { source: "review"; last: Pending }) & {
-  command?: "stop" | "cancel" | "quit";
+  command?: "stop" | "cancel" | "interrupted" | "quit";
 };
 type Result = {
   delivery: Delivery;
@@ -56,6 +57,7 @@ function recovery(
 }
 
 export function useDictation({ request, settings, onExit, showModel }: Props) {
+  const notify = useNotice();
   const [phase, setPhase] = useState<Phase>("opening");
   const [answer, setAnswer] = useState<Answer>();
   const [message, report] = useState("");
@@ -84,6 +86,14 @@ export function useDictation({ request, settings, onExit, showModel }: Props) {
     try {
       await release(quit);
       onExit();
+      if (request.command === "interrupted")
+        notify({
+          id: "dictation",
+          error: true,
+          message: live
+            ? "Dictation stopped unexpectedly. Check the original field before trying again."
+            : "Dictation stopped unexpectedly. Try again.",
+        });
     } catch (e) {
       run.closed = false;
       report(explain(e));
@@ -133,6 +143,7 @@ export function useDictation({ request, settings, onExit, showModel }: Props) {
       if (run.closed) return;
       await audio.start(settings.device);
       if (run.closed) return;
+      notify({ id: "dictation", message: "" });
       setPhase("recording");
       display("recording");
     } catch (error) {
@@ -193,12 +204,11 @@ export function useDictation({ request, settings, onExit, showModel }: Props) {
   const finish = useEffectEvent(() => void stop());
   const cancel = useEffectEvent((quit: boolean) => void close(quit));
   useEffect(() => {
-    if (request.command === "cancel" || request.command === "quit")
-      cancel(request.command === "quit");
+    if (!request.command) begin();
     else if (request.command === "stop") {
       if (phase === "recording") finish();
       else if (phase === "opening") cancel(false);
-    } else begin();
+    } else cancel(request.command === "quit");
   }, [request.command, phase]);
 
   return {

@@ -12,8 +12,9 @@ function update(current: Request | null, action: string): Request | null {
     return null;
   }
   if (action === "quit") return { ...current, command: "quit" };
-  if (current.command === "quit" || current.command === "cancel" || current.source === "review")
+  if ((current.command && current.command !== "stop") || current.source === "review")
     return current;
+  if (action === "dictation-interrupted") return { ...current, command: "interrupted" };
   if (action === "dictation-cancel") return { ...current, command: "cancel" };
   if (
     action === "dictate" ||

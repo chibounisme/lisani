@@ -5,6 +5,7 @@ import { takeLabel } from "../i18n/messages";
 import type { Exercise } from "../practice/exercises";
 import type { Answer } from "../practice/useAnswers";
 import { Dialog } from "../ui/Dialog";
+import { useNotice } from "../ui/Notices";
 import { stopSpeaking } from "../ui/ReadAloud";
 import {
   areas,
@@ -36,6 +37,7 @@ export function Finish({
   goBack,
   close,
 }: Props) {
+  const notify = useNotice();
   const [index, select] = useState(initial);
   const [save, offer] = useState(summaryByDefault);
   const [choices, setChoices] = useState<Record<number, Keep>>({});
@@ -69,6 +71,7 @@ export function Finish({
         setSaved(true);
       }
       await close();
+      if (save) notify({ id: "history", message: "Saved to Progress.", action: "progress" });
     } catch (e) {
       report(explain(e));
     } finally {
@@ -79,7 +82,7 @@ export function Finish({
   return (
     <Dialog title="Finish practice" locked={busy || saved} onClose={goBack}>
       {saved ? (
-        <p role="status">Saved to Progress.</p>
+        error && <p role="status">Saved to Progress.</p>
       ) : (
         <fieldset disabled={busy} className="finish-options" aria-label="Save options">
           <label className="check">

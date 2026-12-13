@@ -16,7 +16,10 @@
     throw new Error(message);
   }
   async function press(name) {
-    await waitFor(() => button(name)?.disabled === false, `missing or disabled ${name}`);
+    await waitFor(
+      () => button(name)?.matches(':enabled:not([aria-disabled="true"])'),
+      `missing or disabled ${name}`,
+    );
     button(name).click();
     await delay();
   }
@@ -145,6 +148,15 @@
     check(!idle() && !document.querySelector(".live-words"), "dictation exposed a draft");
     window.lisaniCheck = "cancel dictation";
     await waitFor(idle, "cancel did not release dictation");
+    check(!document.querySelector(".notice"), "cancel was reported as an interruption");
+    await started("retry dictation");
+    window.lisaniCheck = "interrupt dictation";
+    await waitFor(
+      () =>
+        document.querySelector(".notice [role=alert]")?.textContent.includes("Dictation stopped"),
+      "no explanation after losing the dictation bar",
+    );
+    await press("Dismiss notification");
     await started("retry dictation");
     window.lisaniCheck = "stop dictation";
     await waitFor(
@@ -168,11 +180,12 @@
   await press("Start speaking");
   await press("Cancel recording");
   await press("Start speaking");
+  await waitFor(() => button("Done speaking"), "recording did not restart after cancellation");
   if (window.testModel)
-    await waitFor(
-      () => /Thursday/i.test(document.querySelector(".live-words")?.textContent),
-      "no live words in free response",
-    );
+    await waitFor(() => {
+      check(!document.querySelector(".captions [role=status]"), "live transcription failed");
+      return /Thursday/i.test(document.querySelector(".live-words")?.textContent);
+    }, "no live words in free response");
   await press("Done speaking");
   await waitFor(() => button("Finish"), "missing review actions");
   await waitFor(

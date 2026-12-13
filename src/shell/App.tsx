@@ -13,6 +13,7 @@ import { About } from "../settings/About";
 import { Settings, type SettingsSection } from "../settings/Settings";
 import { firstRun, Setup } from "../settings/Setup";
 import { useMicTest } from "../settings/useMicTest";
+import { NoticeProvider, Notices } from "../ui/Notices";
 import { Library, type LibraryView, Today } from "./Library";
 import type { Practice } from "./PracticeTools";
 import { Rehearsal } from "./Rehearsal";
@@ -24,13 +25,21 @@ import { useSettings } from "./useSettings";
 export function App() {
   const state = useSettings();
   return (
-    <OpenAIAccess settings={state.settings} update={state.update}>
-      <Desktop {...state} />
-    </OpenAIAccess>
+    <NoticeProvider>
+      <OpenAIAccess settings={state.settings} update={state.update}>
+        <Desktop {...state} />
+      </OpenAIAccess>
+    </NoticeProvider>
   );
 }
 
-function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof useSettings>) {
+function Desktop({
+  settings,
+  update,
+  warning,
+  showWarning,
+  retrySave,
+}: ReturnType<typeof useSettings>) {
   const [settingsSection, setSettingsSection] = useState<SettingsSection>("general");
   const [page, setPage] = useState<Page>("today");
   const [library, setLibrary] = useState<LibraryView>({});
@@ -56,6 +65,10 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
     if (to !== "settings") setSettingsSection("general");
     setLibrary({});
     setPage(to);
+  }
+  function openDictation() {
+    setSettingsSection("dictation");
+    navigate("settings");
   }
   async function start(exercise: Practice) {
     if (starting.current || mic.current || dictation.request) return;
@@ -134,7 +147,18 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
         {!collapsed && <Sidebar page={page} navigate={navigate} />}
         <main className="content" ref={content} tabIndex={-1} key={page} data-page={page}>
           <div className="page">
-            {warning && <p role="alert">{warning}</p>}
+            {warning && (
+              <div className="actions">
+                <p role="alert">{warning}</p>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={retrySave ?? (() => showWarning(""))}
+                >
+                  {retrySave ? "Retry save" : "Dismiss"}
+                </button>
+              </div>
+            )}
             {micTest.state.phase === "retry" &&
               (page !== "settings" || settingsSection !== "general") && (
                 <div className="actions">
@@ -162,6 +186,9 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
             )}
           </div>
         </main>
+        {!dictation.request && !dialog && micTest.state.phase === "ready" && (
+          <Notices viewProgress={() => navigate("progress")} openDictation={openDictation} />
+        )}
         {dialog === "about" && <About close={() => show(null)} />}
         {dialog === "shortcuts" && <Shortcuts close={() => show(null)} />}
         {dialog === "rehearsal" && <Rehearsal start={start} close={() => show(null)} />}
@@ -173,8 +200,7 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
           onExit={dictation.exit}
           showModel={() => {
             dictation.exit();
-            setSettingsSection("dictation");
-            navigate("settings");
+            openDictation();
           }}
         />
       )}

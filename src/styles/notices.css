@@ -1,0 +1,37 @@
+.notice {
+  position: fixed;
+  z-index: 2;
+  inset-inline-end: 16px;
+  inset-block-end: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-inline-size: min(400px, calc(100% - 32px));
+  padding: 8px;
+  padding-inline-start: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  font-size: 0.94rem;
+  overflow-wrap: anywhere;
+}
+.notice > svg {
+  color: var(--accent);
+}
+.notice > .lucide-circle-alert {
+  color: var(--red);
+}
+.notice .link {
+  flex-shrink: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .notice {
+    animation: notice-in 140ms ease-out;
+  }
+  @keyframes notice-in {
+    from {
+      opacity: 0;
+    }
+  }
+}

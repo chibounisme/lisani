@@ -4,6 +4,8 @@
 2. Choose **English** for local captions or **Any language** for replay and speech timing. **Download English** adds Whisper base.en (148 MB). You can practise while it downloads. With English installed, you can also check the words in your sample.
 3. Choose **Finish setup**. This discards the sample. You can finish without testing the microphone, downloading a model or connecting an account.
 
+If you leave setup during a download, Lisani lets you know when English is ready. If the download fails, choose **Retry**. These messages wait until you finish practising.
+
 **Settings → General** has the same microphone and language controls. **Theme → System** follows light and dark appearance changes. Choose **About Lisani** in General to check the installed version. Use **View → Toggle Sidebar** to hide or show navigation.
 
 ## Take your time
@@ -52,7 +54,13 @@ Choose **Try another take** to keep your first answer and record a second. Befor
 
 Change one thing at a time. For the checkout question, start with the decision. Use **Mark this moment** on the first recording, then **Play at the other take’s mark** on the second. Which opening would make it easier for a teammate to act?
 
-**Finish** lets you choose a take. Keep a summary, add the recording, text or a private note, or uncheck **Save a summary on this device**. The other takes are discarded. In **Progress**, **Compare answers** appears when three answers to the same opening share a measure. Follow-ups and personal rehearsals stay out of the comparison. Delete one practice or use **Clear history**.
+**Finish** lets you choose a take. Keep a summary, add the recording, text or a private note, or uncheck **Save a summary on this device**. The other takes are discarded.
+
+After **Save and finish**, choose **View** to open **Progress**. If the message closes, choose **Progress** in the sidebar.
+
+![Saved to Progress with a View button](assets/save-notice.png)
+
+In **Progress**, **Compare answers** appears when three answers to the same opening share a measure. Follow-ups and personal rehearsals stay out of the comparison. Delete one practice or use **Clear history**.
 
 ## Dictate outside a practice
 

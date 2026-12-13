@@ -1,6 +1,7 @@
 import { Square, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { audio, explain } from "../desktop";
+import { usePauseNotices } from "./Notices";
 import { prepareVoice, voiceId } from "./voices";
 
 let cancelPrompt: (() => void) | undefined;
@@ -29,6 +30,7 @@ export function ReadAloud({
   preview?: boolean;
 }) {
   const [playing, setPlaying] = useState(false);
+  usePauseNotices(playing);
   const [message, setMessage] = useState("");
 
   const read = useCallback(async () => {

@@ -194,7 +194,9 @@ for (const changed of [false, true]) {
       await expect(page.getByRole("button", { name: "Ask OpenAI…" })).toHaveCount(0);
       await press(page, "Close");
     }
+    await expect(page.locator(".shell[inert]")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
+    await expect(page.locator(".notice")).toHaveCount(0);
     expect(await stored(page, "inserted")).toBe(changed ? null : "once");
     expect(await stored(page, "reviewId")).toBeNull();
     expect(await stored(page, "barHasWords")).toBeNull();

@@ -3,6 +3,7 @@ import { explain } from "../desktop";
 import { format } from "../i18n/format";
 import { actions } from "../i18n/messages";
 import { Dialog } from "../ui/Dialog";
+import { useNotice } from "../ui/Notices";
 import { type HistoryItem, history, title } from "./history";
 
 export function DeleteHistory({
@@ -15,6 +16,7 @@ export function DeleteHistory({
   removed: () => void;
 }) {
   const entry = target === "all" ? null : target;
+  const notify = useNotice();
   const [busy, wait] = useState(false);
   const [error, report] = useState("");
   async function remove() {
@@ -24,6 +26,7 @@ export function DeleteHistory({
       if (target === "all") await history.clear();
       else await history.remove(target.id);
       removed();
+      notify({ id: "history", message: entry ? "Practice deleted." : "History cleared." });
     } catch (e) {
       report(explain(e));
       wait(false);
