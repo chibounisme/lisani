@@ -39,5 +39,7 @@ elif [[ ${1:-} == --timing ]]; then
   cargo test --quiet --locked --manifest-path src-tauri/Cargo.toml "$@" \
     capture::timing::synthetic_speech_timings -- --exact --ignored --nocapture
 else
-  cargo test --locked --manifest-path src-tauri/Cargo.toml local_audio_keeps -- --ignored --nocapture
+  # Each live preview has a deadline and already uses four CPU threads.
+  cargo test --locked --manifest-path src-tauri/Cargo.toml local_audio_keeps -- \
+    --ignored --nocapture --test-threads=1
 fi
