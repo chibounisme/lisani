@@ -1,10 +1,11 @@
-# Lisani 0.3.0
+# Lisani 0.4.0
 
-On Mac, open **Settings → Dictation**, enable **Insert into the focused text field** and choose **Write text → As I speak**. Start with the shortcut or the menu bar. The bar follows the original window while Lisani updates your draft. If you already used insertion, you keep **When I stop** until you change it.
+Choose **Pace a sentence** on Today. With English installed and **Live transcript** on, a marker follows the words you read. Pause as long as you like. After **Done speaking**, listen back to words the transcript missed. The count shows how much of the passage matched. It can’t judge pronunciation.
 
-- **Live** updates supported fields. **On stop** waits for the final words. **Preview** lets you check and copy the text, including on Windows and Linux.
-- In a local Codex prompt in Rex, Lisani sends settled phrases without pressing Return. Words already pasted remain there on Cancel. Allow Accessibility and, when prompted, permission to control Rex.
-- **Quick breath** offers one or five minutes with adjustable pacing, optional spoken cues and a pause button.
-- **Analyze with AI** asks for one change to try. Choose a focus, review the words and decide whether to include timing. OpenAI bills your API account. Saving a key in the system key store reconnects it on launch.
+- The microphone bars respond in place. Use **Test microphone** in **Settings → General** to check the level and play a sample.
+- Find **About Lisani** below Settings in the sidebar. Use **File → New Rehearsal** for your own situation.
+- We removed **Speak freely**. Saved takes still play in **Progress** under **Voice recording**.
 
-English transcription runs on this device. Keep your existing model or download it from **Dictation**. Saved practices stay in **Progress**. This local build has no public update channel.
+Turn on **Settings → Dictation** to write in other apps. On Mac, **As I speak** updates supported fields at the cursor. Search fields wait until you stop. In Rex, words already pasted stay in the prompt when you cancel. On Windows and Linux, choose **Copy text**.
+
+Your English download and insertion choice carry over. If you enable **Review my delivery**, you have two minutes after insertion to open the recording from the menu bar or Settings. Dictation stays out of Progress. OpenAI charges your API account for requests you choose to send.
