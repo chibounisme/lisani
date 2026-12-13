@@ -61,9 +61,7 @@ dialog {
   border-radius: 22px;
   padding: 24px;
   max-width: min(92vw, 430px);
-  background: color-mix(in srgb, var(--pane) 65%, var(--surface));
-  -webkit-backdrop-filter: var(--frost);
-  backdrop-filter: var(--frost);
+  background: linear-gradient(145deg, var(--glass-fill), var(--pane)), var(--surface);
   color: inherit;
 }
 dialog::backdrop {
