@@ -50,6 +50,7 @@ test("a locked vault offers a session key and never switches to a different key 
   page,
 }) => {
   await openDesktop(page, { mac: false });
+  await expect(page.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
   await page.evaluate(() => {
     localStorage.setItem(
       "lisani.preferences.v1",
