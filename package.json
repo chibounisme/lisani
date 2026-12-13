@@ -9,6 +9,7 @@
   "packageManager": "npm@11.21.3",
   "scripts": {
     "tauri": "tauri",
+    "icons": "node scripts/icons.mjs",
     "dev": "vite",
     "build": "tsc -p tsconfig.json && vite build",
     "provider": "bash scripts/provider.sh",

@@ -1,4 +1,5 @@
 fn main() {
+    println!("cargo:rerun-if-changed=icons");
     let manifest = tauri_build::AppManifest::new().commands(&[
         "finish_breath",
         "microphones",
