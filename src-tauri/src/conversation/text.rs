@@ -57,6 +57,12 @@ impl<'a> Endpoint<'a> {
             "{instructions}\nReturn only a short spoken reply in plain text. No formatting, role labels, or stage directions."
         );
         if matches!(self, Self::Openai(_)) {
+            // Only the final answer from each turn is kept for follow-ups.
+            for message in &mut messages {
+                if message["role"] == "assistant" {
+                    message["phase"] = json!("final_answer");
+                }
+            }
             return json!({
                 "model":model, "instructions": instructions, "input":messages, "store":false,
                 "prompt_cache_options":{"mode":"explicit"}, "reasoning":{"effort":"none"},

@@ -93,7 +93,10 @@ function ProviderSettings({
           <p className="hint">OpenAI bills API usage separately from ChatGPT.</p>
         )}
         {provider === "openrouter" && (
-          <p className="hint">Starting a conversation uses your OpenRouter credits.</p>
+          <p className="hint">
+            OpenRouter may charge your credits. If you linked a provider key, that provider may bill
+            you separately.
+          </p>
         )}
         {provider === "gemini" && (
           <>

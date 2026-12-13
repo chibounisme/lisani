@@ -122,7 +122,7 @@ export function TestVoice({
             <>
               <p role="status">
                 Reply received in {format.decimal(state.elapsed / 1000)} s.
-                {state.reply.costUsd !== null && (
+                {paid && state.reply.costUsd !== null && (
                   <>
                     {" "}
                     Estimated cost <bdi>US${format.dollars(state.reply.costUsd)}</bdi>.

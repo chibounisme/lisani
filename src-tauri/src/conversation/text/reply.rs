@@ -20,18 +20,21 @@ fn openai(data: &Value) -> Result<&str, &'static str> {
         if item["type"] == "reasoning" {
             continue;
         }
-        if item["type"] != "message"
-            || item["role"] != "assistant"
-            || text.is_some()
-            || (!item["phase"].is_null() && item["phase"] != "final_answer")
-        {
+        if item["type"] != "message" || item["role"] != "assistant" || text.is_some() {
             return Err(BAD_REPLY);
         }
         let part = only(&item["content"])?;
         if part["type"] != "output_text" {
             return Err(BAD_REPLY);
         }
-        text = Some(part["text"].as_str().ok_or(BAD_REPLY)?);
+        let words = part["text"].as_str().ok_or(BAD_REPLY)?;
+        if item["phase"] == "commentary" {
+            continue;
+        }
+        if !item["phase"].is_null() && item["phase"] != "final_answer" {
+            return Err(BAD_REPLY);
+        }
+        text = Some(words);
     }
     text.ok_or(BAD_REPLY)
 }
@@ -101,8 +104,10 @@ impl Endpoint<'_> {
                 if choice["finish_reason"] != "stop" || !choice["error"].is_null() {
                     return Err(BAD_REPLY);
                 }
-                let cost = data["usage"]["cost"]
+                let usage = &data["usage"];
+                let cost = usage["cost"]
                     .as_f64()
+                    .filter(|_| usage["is_byok"] != true)
                     .filter(|cost| cost.is_finite() && *cost >= 0.0);
                 (chat(&choice["message"])?, cost)
             }

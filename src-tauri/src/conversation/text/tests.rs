@@ -90,10 +90,46 @@ async fn openai_keeps_corrections_and_negatives_verbatim_and_emits_the_complete_
         second["input"],
         json!([
             {"role":"user","content":OPENING},
-            {"role":"assistant","content":PROMPT},
+            {"role":"assistant","content":PROMPT,"phase":"final_answer"},
             {"role":"user","content":words}
         ])
     );
+}
+
+#[tokio::test]
+async fn luna_only_speaks_the_final_answer_and_keeps_its_phase_in_context() {
+    let mut dialogue = Dialogue::default();
+    let mut first = response(PROMPT);
+    let mut aside = response("Checking the calendar.")["output"][1].clone();
+    aside["phase"] = json!("commentary");
+    first["output"][1]["phase"] = json!("final_answer");
+    first["output"].as_array_mut().unwrap().insert(1, aside);
+    dialogue.queue(first);
+    assert_eq!(dialogue.luna(Input::Opening).await.unwrap().text, PROMPT);
+    dialogue.queue(response("What about Thursday?"));
+    dialogue.luna(Input::Text("Not Tuesday.")).await.unwrap();
+    let next = body(&dialogue.mock.requests[1]);
+    assert_eq!(next["input"].as_array().unwrap().len(), 3);
+    assert_eq!(
+        next["input"][1],
+        json!({"role":"assistant","content":PROMPT,"phase":"final_answer"})
+    );
+    let mut partial = response(PROMPT);
+    partial["output"][1]["phase"] = json!("commentary");
+    dialogue.queue(partial);
+    assert!(dialogue.luna(Input::Text("When?")).await.is_err());
+    assert_eq!(dialogue.turns.len(), 2);
+}
+
+#[test]
+fn a_linked_provider_can_charge_outside_openrouter() {
+    let secret = router_key();
+    let route = Endpoint::select("openai/gpt-6-luna", Some(&secret)).unwrap();
+    let response = json!({
+        "choices":[{"message":chat(PROMPT),"finish_reason":"stop"}],
+        "usage":{"cost":0,"is_byok":true,"cost_details":{"upstream_inference_cost":0.002}}
+    });
+    assert_eq!(route.parse(&response).unwrap().cost_usd, None);
 }
 
 #[tokio::test]

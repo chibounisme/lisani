@@ -42,7 +42,7 @@ If you choose a local service, only the partner’s reply goes to it. Start the 
 ## Connect another provider
 
 - **Google Gemini → Gemini 4 Live** uses a [Google AI Studio key](https://aistudio.google.com/apikey). Read [Google’s terms](https://ai.google.dev/gemini-api/terms). Lisani asks adults to confirm professional use, an eligible region and a paid project. Google receives the scene and submitted recordings or typed replies. Keep private details out of the scene. Lisani cannot verify your account’s billing status.
-- **OpenRouter** uses [its own key](https://openrouter.ai/settings/keys) and credits. Select GPT-6 Luna through OpenAI or Gemini 3.1 Flash Lite through Google Vertex AI. OpenRouter and the named provider receive the scene, approved words and recent dialogue. Audio stays on this computer. Lisani [requests a route](https://openrouter.ai/docs/guides/routing/provider-selection) through the displayed provider with data collection and fallback routes disabled. A route can be unavailable with these settings.
+- **OpenRouter** uses [its own key](https://openrouter.ai/settings/keys). Select GPT-6 Luna through OpenAI or Gemini 3.1 Flash Lite through Google Vertex AI. OpenRouter and the named provider receive the scene, approved words and recent dialogue. Audio stays on this computer. Lisani [requests a route](https://openrouter.ai/docs/guides/routing/provider-selection) through the displayed provider with data collection and fallback routes disabled. A route can be unavailable with these settings.
 
 ## Change or stop a conversation
 
@@ -52,7 +52,7 @@ For solo practice choose **Practise on my own** in Settings or **Set up later** 
 
 ## Check costs
 
-**View usage** opens your provider’s records. Lisani shows an estimate when it can account for the reported usage. An interrupted or failed request can still incur a charge. Check model access, billing and usage limits before retrying.
+**View usage** opens your provider’s records. Lisani shows an estimate when it can account for the reported usage. If [OpenRouter uses a provider key you linked](https://openrouter.ai/docs/guides/overview/auth/byok), check both accounts for charges. Lisani hides the estimate for those requests. An interrupted or failed request can still incur a charge. Check model access, billing and usage limits before retrying.
 
 For six minutes of submitted audio and four minutes of generated speech, the table prices just the new audio. [Previous turns, cached inputs, text and reasoning](https://developers.openai.com/api/docs/guides/voice-latency-cost) can change the total.
 
@@ -68,4 +68,4 @@ With local recognition and playback, [GPT-6 Luna](https://developers.openai.com/
 
 [OpenAI Realtime](https://developers.openai.com/api/docs/guides/realtime-conversations#disable-vad), [Gemini Live](https://ai.google.dev/gemini-api/docs/live-guide#disable-automatic-vad) and the local server let Lisani wait for the speaker’s chosen end of turn. See [why a pause can be intentional](research.md#why-the-speaker-ends-the-turn).
 
-[GPT-Live](https://developers.openai.com/api/docs/guides/voice-agents), [Moshi](https://github.com/kyutai-labs/moshi#requirements) and [PersonaPlex](https://huggingface.co/nvidia/personaplex-7b-v1) use overlapping or continuous speech. Lisani leaves them out because it needs to keep an entire recording local until the speaker submits it and to discard cancelled turns.
+[GPT-Live](https://developers.openai.com/api/docs/guides/voice-agents), [Moshi](https://github.com/kyutai-labs/moshi#requirements), [PersonaPlex](https://huggingface.co/nvidia/personaplex-7b-v1) and [MiniCPM-o 4.5’s live demo](https://github.com/OpenBMB/MiniCPM-V/blob/main/docs/minicpm_o4dot5_en.md) support simultaneous listening and speaking. Lisani leaves these modes out so it can keep an entire recording local until the speaker submits it and discard cancelled turns.
