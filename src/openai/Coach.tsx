@@ -4,21 +4,21 @@ import { useState } from "react";
 import type { Span } from "../desktop";
 import { format } from "../i18n/format";
 import { Dialog } from "../ui/Dialog";
-import { useAccess } from "./Access";
+import { ProviderKey } from "../ui/ProviderKey";
+import { useKeys } from "./Access";
 import { type CoachingInput, CoachPreview } from "./CoachPreview";
 import { focusLabel, type Goal, matches, type Suggestion } from "./client";
-import { ConnectKey } from "./OpenAISettings";
 import { useRequest } from "./useRequest";
 
 type Props = CoachingInput & { play: (span: Span) => void };
 
 export function Coach({ text, task, timing, play }: Props) {
-  const { status, busy } = useAccess();
+  const { status, busy } = useKeys().keys.openai;
   const [open, show] = useState(false);
   const [suggestion, suggest] = useState<Suggestion>();
   const [error, report] = useState("");
   const { pending, request, stopWaiting } = useRequest(report);
-  const connected = status && status.storage !== "none";
+  const connected = status?.state === "ready";
   function close() {
     stopWaiting();
     show(false);
@@ -102,7 +102,7 @@ export function Coach({ text, task, timing, play }: Props) {
                 Use your own paid API key for feedback. You’ll review the text and cost before
                 sending anything.
               </p>
-              <ConnectKey />
+              <ProviderKey provider="openai" />
             </>
           )}
         </Dialog>

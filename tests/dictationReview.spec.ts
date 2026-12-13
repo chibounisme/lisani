@@ -32,7 +32,7 @@ test("review waits for a request and the speaker can ask for pacing feedback", a
   await expect(page.getByRole("button", { name: "Pause playback" })).toBeVisible();
   await press(page, "Pause playback");
   await press(page, "Ask OpenAI…");
-  await press(page, "Use key until I quit");
+  await press(page, "Add key");
   await page.getByRole("checkbox", { name: "Include timing" }).check();
   await page.getByRole("combobox", { name: "Focus" }).selectOption("pacing");
   expect(await stored(page, "request_coaching")).toBeNull();

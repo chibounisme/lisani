@@ -1,9 +1,9 @@
 # Use your own OpenAI key
 
-Turn on **Settings → Coaching → Use OpenAI** for coaching or a second transcript. [Conversation partners](voice-providers.md#try-openai) have a separate setting. Both features can use the same OpenAI key. Adding a key sends nothing to OpenAI.
+Turn on **Settings → Coaching → Use OpenAI** for coaching or a second transcript. [Conversation partners](voice-providers.md#try-openai) have a separate setting. OpenAI conversations, coaching and transcription share one key. Adding a key sends nothing to OpenAI.
 
 1. Create a [project key](https://platform.openai.com/api-keys) for your own use. Restrict it to the requests you need. Keep it out of recordings, prompts, screenshots and source files. See [OpenAI’s key safety guidance](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety).
-2. Choose **Use key until I quit** for a session or **Save in Keychain** on Mac (**Save securely** on Windows and Linux) to reconnect on launch. Enter the project key in the system prompt. On Windows put it in **Password** and leave **OpenAI** as the username. Lisani never needs your Windows password.
+2. Choose **Add key** and paste your project key in the prompt. On Windows, use the **Password** field and leave **OpenAI** as the username. Choose **Save key** on Mac or Linux, or **OK** on Windows. **Key saved** means Lisani can use it again on this device.
 3. **Check access → Check model** is optional. It sends your key and the selected model name for a [metadata lookup](https://developers.openai.com/api/reference/resources/models/methods/retrieve/). It sends no practice material and requests no generation. Success leaves billing and request access untested. A restricted key may still work after a failed lookup. [Reading model details and making model requests have separate permissions](https://developers.openai.com/api/docs/guides/rbac).
 
 ## Choose what to send
@@ -20,7 +20,7 @@ A suggestion includes a sentence from your answer and one thing to try aloud. Th
 
 ### A second transcript
 
-Turn on **Use OpenAI** in Settings. **Compare with OpenAI** lets you replay one take. If you have no active key, connect one or explicitly choose **Other options → Use local helper** with the [helper running](../CONTRIBUTING.md#optional-transcription).
+Turn on **Use OpenAI** in Settings. **Compare with OpenAI** lets you replay one take. If you haven’t added a key, choose **Add key** or **Other options → Use local helper** with the [helper running](../CONTRIBUTING.md#optional-transcription).
 
 **Send this recording** sends one WAV to [GPT-Transcribe](https://developers.openai.com/api/docs/models/gpt-transcribe) at US$0.0045 per minute. **Use this transcript** replaces the words and clears the phrase markers. **Keep original** changes nothing.
 
@@ -28,10 +28,11 @@ Turn on **Use OpenAI** in Settings. **Compare with OpenAI** lets you replay one 
 
 ## Change or remove a key
 
-**Replace key** changes the key for both features. **Forget key** clears a session key. Reloading or quitting also clears it. **Stop using key** disconnects a saved key without deleting it. Open **Saved key** to reconnect or remove it. Turning off coaching leaves the key connected if OpenAI is your conversation partner.
+Open **Settings → General → Saved keys**, or choose **Manage** next to **Key saved**. You can see the provider names. Lisani never displays the saved keys. Switching partners, turning off coaching or quitting keeps them on this device.
 
-Saved keys use [macOS Keychain](https://developer.apple.com/documentation/security/adding-a-password-to-the-keychain), [Windows Credential Manager](https://learn.microsoft.com/windows/win32/api/wincred/ns-wincred-credentialw) or a [Secret Service keyring](https://specifications.freedesktop.org/secret-service/latest-single/) on Linux. Only native code handles the secret. If the key store is locked, unlock it or choose **Use key until I quit**.
+- **Replace** opens a blank prompt for a new key. **Cancel** keeps the current one.
+- **Remove → Remove key** removes that provider’s key from Lisani on this device. Other providers keep their keys. To revoke the key everywhere, visit the provider’s website.
 
-**Remove saved key → Remove key** deletes the local entry and disconnects the active key. Revoke a compromised key at OpenAI.
+If Lisani can’t access a saved key, allow access when prompted and choose **Try again**.
 
 If a request fails, [check project access, billing and request limits](https://developers.openai.com/api/docs/guides/error-codes). A timeout may still incur a charge. Lisani never retries automatically. Check [API usage](https://platform.openai.com/usage) before trying again.

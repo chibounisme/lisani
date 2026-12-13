@@ -46,6 +46,7 @@ pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
     context.config_mut().app.windows[0].incognito = true;
     let (loaded, page) = mpsc::channel();
     let builder = builder
+        .manage(crate::openai::Fixture::default())
         .plugin(
             tauri::plugin::Builder::<Wry, ()>::new("smoke")
                 .on_page_load(move |view, payload| {
@@ -169,10 +170,9 @@ pub(crate) fn check_access(view: &WebviewWindow) -> Result<(), String> {
     view.eval(
         r#"window.outcome = "";
         Promise.all([
-            "start_recording", "openai_status", "provider_status",
-            "set_openai_key", "forget_openai_key", "check_openai_model",
+            "start_recording", "provider_status", "check_openai_model",
             "request_coaching", "request_transcript",
-            "set_provider_key", "forget_provider_key", "open_provider_page",
+            "set_provider_key", "remove_provider_key", "open_provider_page",
             "local_voice_status", "download_local_voice", "cancel_local_voice", "remove_local_voice",
             "begin_conversation", "conversation_reply", "end_conversation"
         ].map(async command => {

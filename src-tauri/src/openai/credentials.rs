@@ -1,4 +1,4 @@
-use super::{BUSY, Credentials, Provider, Secret, Status, Storage, Vault};
+use super::{BUSY, Credentials, KeyState, Provider, Secret, Status, Vault};
 #[cfg(test)]
 use super::{CHANGED, INVALID, MISSING};
 use std::sync::{
@@ -14,15 +14,24 @@ pub(super) struct SystemStore {
     pub(super) provider: Provider,
 }
 
+pub(super) const CHECK_FAILED: &str = "Couldn’t check for a saved key. Try again.";
+pub(super) const READ_FAILED: &str = "Couldn’t access your saved key. Allow access and try again.";
+pub(super) const SAVE_FAILED: &str = "Couldn’t save your key on this device. Try again.";
+pub(super) const REMOVE_FAILED: &str = "Couldn’t remove your key from this device. Try again.";
+
 pub(super) trait Store {
+    fn exists(&self) -> Result<bool, &'static str>;
     fn save(&self, key: &str) -> Result<(), &'static str>;
+    fn replace(&self, key: &str) -> Result<(), &'static str> {
+        self.save(key)
+    }
     fn read(&self) -> Result<Zeroizing<Vec<u8>>, &'static str>;
     fn remove(&self) -> Result<(), &'static str>;
 }
 
 pub(super) enum Edit {
-    Session(Secret),
-    Save(Secret),
+    Inspect,
+    Save { secret: Secret, replacing: bool },
     Restore,
     Delete,
 }
@@ -37,11 +46,12 @@ impl Edit {
         let handle = app.clone();
         // The OS may wait for an unlock dialog. Keep the event loop and session lock free.
         tauri::async_runtime::spawn_blocking(move || {
-            self.apply(
-                provider.credentials(&handle)?,
-                revision,
-                &SystemStore { provider },
-            )
+            let state = provider.credentials(&handle)?;
+            #[cfg(any(test, feature = "smoke"))]
+            if let Some(fixture) = tauri::Manager::try_state::<super::Fixture>(&handle) {
+                return self.apply(state, revision, fixture.entry(provider));
+            }
+            self.apply(state, revision, &SystemStore { provider })
         })
         .await
         .map_err(|_| "Couldn’t complete the key change. Check your saved key.")?
@@ -53,28 +63,38 @@ impl Edit {
         revision: u32,
         store: &impl Store,
     ) -> Result<Status, &'static str> {
-        if state.lock()?.status.revision != revision {
-            return Err(state.provider.changed());
-        }
-        let save = matches!(self, Self::Save(_));
-        let (storage, secret) = match self {
-            Self::Session(input) => (Storage::Session, input),
-            Self::Save(input) => (Storage::Keychain, input),
+        let active = state.at(revision)?.key.is_some();
+        let secret = match self {
+            Self::Inspect => {
+                let saved = active || store.exists()?;
+                let current = state.at(revision)?;
+                return Ok(current.status(saved));
+            }
+            Self::Save { secret, replacing } => {
+                state.provider.validate(&secret)?;
+                if replacing {
+                    store.replace(&secret)?;
+                } else {
+                    if active || store.exists()? {
+                        return Err("A key is already saved. Open Saved keys to replace it.");
+                    }
+                    drop(state.at(revision)?);
+                    store.save(&secret)?;
+                }
+                Some(secret)
+            }
             Self::Restore => {
                 let bytes = store.read()?;
                 let text = std::str::from_utf8(&bytes).map_err(|_| state.provider.invalid())?;
-                (Storage::Keychain, Secret::new(text.to_owned()))
+                state.provider.validate(text)?;
+                Some(Secret::new(text.to_owned()))
             }
             Self::Delete => {
                 store.remove()?;
-                return state.finish_edit(revision, Storage::None, None);
+                None
             }
         };
-        state.provider.validate(&secret)?;
-        if save {
-            store.save(&secret)?;
-        }
-        state.finish_edit(revision, storage, Some(secret))
+        state.finish_edit(revision, secret)
     }
 }
 
@@ -87,11 +107,23 @@ impl Drop for Guard<'_> {
 }
 
 impl Vault {
-    fn update(&mut self, storage: Storage, key: Option<Secret>) -> Status {
+    fn status(&self, saved: bool) -> Status {
+        Status {
+            state: if self.key.is_some() {
+                KeyState::Ready
+            } else if saved {
+                KeyState::Saved
+            } else {
+                KeyState::Missing
+            },
+            revision: self.revision,
+        }
+    }
+
+    fn update(&mut self, key: Option<Secret>) -> Status {
         self.key = key;
-        self.status.storage = storage;
-        self.status.revision = self.status.revision.wrapping_add(1);
-        self.status
+        self.revision = self.revision.wrapping_add(1);
+        self.status(false)
     }
 }
 
@@ -102,33 +134,32 @@ impl Credentials {
             .map_err(|_| "Restart Lisani to use provider keys.")
     }
 
-    pub(super) fn start_edit(&self) -> Result<(u32, Guard<'_>), &'static str> {
+    fn at(&self, revision: u32) -> Result<MutexGuard<'_, Vault>, &'static str> {
         let vault = self.lock()?;
+        if vault.revision != revision {
+            return Err(self.provider.changed());
+        }
+        Ok(vault)
+    }
+
+    pub(super) fn start_edit(&self, revision: u32) -> Result<Guard<'_>, &'static str> {
+        let _vault = self.at(revision)?;
         if self.editing.swap(true, Ordering::AcqRel) {
             return Err("Finish entering the current key first.");
         }
-        Ok((vault.status.revision, Guard(&self.editing)))
+        Ok(Guard(&self.editing))
     }
 
     pub(super) fn finish_edit(
         &self,
         revision: u32,
-        storage: Storage,
         secret: Option<Secret>,
     ) -> Result<Status, &'static str> {
-        let mut vault = self.lock()?;
-        if vault.status.revision != revision {
-            return Err(self.provider.changed());
-        }
-        Ok(vault.update(storage, secret))
+        Ok(self.at(revision)?.update(secret))
     }
 
-    pub(super) fn replace(
-        &self,
-        storage: Storage,
-        key: Option<Secret>,
-    ) -> Result<Status, &'static str> {
-        Ok(self.lock()?.update(storage, key))
+    pub(super) fn replace(&self, key: Option<Secret>) -> Result<Status, &'static str> {
+        Ok(self.lock()?.update(key))
     }
 
     pub(super) fn approve(
@@ -152,7 +183,7 @@ impl Credentials {
         vault: &'a Vault,
         revision: u32,
     ) -> Result<&'a Secret, &'static str> {
-        if vault.status.revision != revision {
+        if vault.revision != revision {
             return Err(self.provider.changed());
         }
         let secret = vault.key.as_ref().ok_or(self.provider.missing())?;

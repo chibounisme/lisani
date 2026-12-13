@@ -2,14 +2,14 @@
   border-block-end: 1px solid var(--line);
   margin-block-end: 8px;
 }
-.settings .about-button {
+.settings .settings-dialog {
   border-block-start: 1px solid var(--line);
   border-radius: 0;
 }
-.about-button:hover {
+.settings-dialog:hover {
   background: var(--hover);
 }
-.about-button .lucide {
+.settings-dialog .lucide {
   color: var(--muted);
   width: 14px;
 }
@@ -82,7 +82,7 @@ label.setting:has(input[role="switch"]:enabled) {
   justify-items: start;
   font-size: 0.91rem;
 }
-.settings-group .openai-settings:has(.openai-key) {
+.settings-group .openai-settings:has(.provider-key) {
   padding-block-end: 10px;
 }
 .model-status {

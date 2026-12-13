@@ -1,6 +1,6 @@
 use crate::openai::{
-    Credentials, Edit, Provider, ProviderKeys, Secret, Storage, check_conversation_key, clear,
-    conversation_key, forget_openai_key, forget_provider_key, openai_status, provider_status,
+    Credentials, Edit, Fixture, KeyAction, Provider, ProviderKeys, check_conversation_key, clear,
+    conversation_key, provider_status, remove_provider_key,
 };
 use serde_json::json;
 use tauri::{
@@ -11,23 +11,22 @@ use tauri::{
 
 const PROVIDERS: [Provider; 3] = [Provider::Openai, Provider::Gemini, Provider::Openrouter];
 
-fn key(provider: Provider) -> Secret {
-    let prefix = match provider {
-        Provider::Openai => "sk-proj-",
-        Provider::Gemini => "AQ.",
-        Provider::Openrouter => "sk-or-v1-",
-    };
-    Secret::new(format!("{prefix}{}", "fiction".repeat(3)))
-}
-
 fn connected() -> tauri::App<MockRuntime> {
     let app = mock_builder()
         .manage(Credentials::default())
         .manage(ProviderKeys::default())
+        .manage(Fixture::default())
         .build(mock_context(noop_assets()))
         .unwrap();
     for provider in PROVIDERS {
-        block_on(Edit::Session(key(provider)).run(app.handle(), provider, 0)).unwrap();
+        block_on(
+            Edit::Save {
+                secret: Fixture::key(provider),
+                replacing: false,
+            }
+            .run(app.handle(), provider, 0),
+        )
+        .unwrap();
     }
     app
 }
@@ -51,41 +50,78 @@ fn provider_ids_are_closed_and_keep_the_original_openai_store() {
 }
 
 #[test]
+fn entry_offers_only_add_or_replace_and_never_accepts_a_temporary_key() {
+    for action in ["add", "replace", "restore"] {
+        assert!(serde_json::from_value::<KeyAction>(json!(action)).is_ok());
+    }
+    for action in ["session", "keychain", "forget", "remove", "read"] {
+        assert!(serde_json::from_value::<KeyAction>(json!(action)).is_err());
+    }
+    for provider in PROVIDERS {
+        assert!(provider.prompt_title(false).starts_with("Add "));
+        assert!(provider.prompt_title(true).starts_with("Replace "));
+        assert!(provider.prompt_detail(false).contains("this device"));
+    }
+    assert!(
+        Provider::Openai
+            .prompt_detail(true)
+            .contains("coaching and transcription")
+    );
+}
+
+#[test]
 fn only_confirmed_conversations_can_use_the_selected_key() {
     let app = connected();
     let handle = app.handle();
     for provider in PROVIDERS {
-        let status = provider_status(handle.clone(), provider).unwrap();
-        assert_eq!(json!(status), json!({"revision":1,"storage":"session"}));
+        let status = block_on(provider_status(handle.clone(), provider)).unwrap();
+        assert_eq!(json!(status), json!({"revision":1,"state":"ready"}));
         assert!(conversation_key(handle, provider, 1, false).is_err());
         assert!(conversation_key(handle, provider, 0, true).is_err());
-        assert!(conversation_key(handle, provider, 1, true).unwrap() == key(provider));
+        assert!(conversation_key(handle, provider, 1, true).unwrap() == Fixture::key(provider));
         assert!(check_conversation_key(handle, provider, 1).is_ok());
     }
     let openai = app.state::<Credentials>();
     let (secret, _busy) = openai.approve(1, true).unwrap();
-    assert!(secret == key(Provider::Openai));
+    assert!(secret == Fixture::key(Provider::Openai));
     assert!(conversation_key(handle, Provider::Openai, 1, true).is_err());
     assert!(conversation_key(handle, Provider::Gemini, 1, true).is_ok());
 }
 
 #[test]
-fn disconnecting_a_provider_only_invalidates_its_own_conversations() {
+fn removing_a_key_requires_current_confirmation_and_only_invalidates_its_provider() {
     let app = connected();
     let handle = app.handle();
-    let forgotten = block_on(forget_provider_key(handle.clone(), Provider::Gemini, false)).unwrap();
-    assert_eq!(json!(forgotten), json!({"revision":2,"storage":"none"}));
+    let remove = |revision, confirmed| {
+        block_on(remove_provider_key(
+            handle.clone(),
+            Provider::Gemini,
+            revision,
+            confirmed,
+        ))
+    };
+    assert!(remove(1, false).is_err());
+    assert!(remove(0, true).is_err());
+    assert!(check_conversation_key(handle, Provider::Gemini, 1).is_ok());
+    let forgotten = remove(1, true).unwrap();
+    assert_eq!(json!(forgotten), json!({"revision":2,"state":"missing"}));
     for revision in [1, 2] {
         assert!(check_conversation_key(handle, Provider::Gemini, revision).is_err());
         assert!(conversation_key(handle, Provider::Gemini, revision, true).is_err());
     }
     assert!(check_conversation_key(handle, Provider::Openai, 1).is_ok());
-    block_on(forget_openai_key(handle.clone(), false)).unwrap();
+    block_on(remove_provider_key(
+        handle.clone(),
+        Provider::Openai,
+        1,
+        true,
+    ))
+    .unwrap();
     assert!(check_conversation_key(handle, Provider::Openai, 1).is_err());
     assert!(check_conversation_key(handle, Provider::Openrouter, 1).is_ok());
     assert_eq!(
-        json!(openai_status(app.state()).unwrap()),
-        json!({"revision":2,"storage":"none"})
+        json!(block_on(provider_status(handle.clone(), Provider::Openai)).unwrap()),
+        json!({"revision":2,"state":"missing"})
     );
 }
 
@@ -95,22 +131,23 @@ fn cancelling_entry_keeps_the_key_and_reloading_drops_all_late_results() {
     let handle = app.handle();
     let provider = Provider::Openrouter;
     let credentials = provider.credentials(handle).unwrap();
-    let (revision, edit) = credentials.start_edit().unwrap();
+    let revision = 1;
+    let edit = credentials.start_edit(revision).unwrap();
     assert!(check_conversation_key(handle, provider, revision).is_err());
     assert!(conversation_key(handle, provider, revision, true).is_err());
     drop(edit);
     assert!(check_conversation_key(handle, provider, revision).is_ok());
-    let (revision, _edit) = credentials.start_edit().unwrap();
+    let _edit = credentials.start_edit(revision).unwrap();
     clear(handle);
     assert!(
         credentials
-            .finish_edit(revision, Storage::Session, Some(key(provider)))
+            .finish_edit(revision, Some(Fixture::key(provider)))
             .is_err()
     );
     for provider in PROVIDERS {
         assert!(check_conversation_key(handle, provider, 1).is_err());
-        let status = provider_status(handle.clone(), provider).unwrap();
-        assert_eq!(json!(status), json!({"revision":2,"storage":"none"}));
+        let status = block_on(provider_status(handle.clone(), provider)).unwrap();
+        assert_eq!(json!(status), json!({"revision":2,"state":"saved"}));
     }
 }
 
@@ -129,7 +166,7 @@ fn malformed_keys_cannot_reach_a_request() {
             "/",
             &"x".repeat(513),
         ] {
-            let mut invalid = key(provider);
+            let mut invalid = Fixture::key(provider);
             invalid.push_str(suffix);
             assert!(provider.validate(&invalid).is_err());
         }

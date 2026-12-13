@@ -1,18 +1,5 @@
-import { invoke } from "@tauri-apps/api/core";
-import { beforeEach, expect, test, vi } from "vitest";
-import { coachingEstimate, enterKey, failure, matches } from "./client";
-
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
-beforeEach(() => vi.clearAllMocks());
-
-test("native key entry never includes a webview secret or a model lookup", async () => {
-  await enterKey(false);
-  await enterKey(true);
-  expect(vi.mocked(invoke).mock.calls).toEqual([
-    ["set_openai_key", { source: "session" }],
-    ["set_openai_key", { source: "save" }],
-  ]);
-});
+import { expect, test } from "vitest";
+import { coachingEstimate, failure, matches } from "./client";
 
 test("a credential-shaped error is never displayed", () => {
   expect(failure("Bearer fictional")).not.toContain("fictional");

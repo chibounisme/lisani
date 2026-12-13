@@ -41,7 +41,7 @@ async function testSystemVoice(page: Page) {
   await openDesktop(page, { firstRun: true });
   await page.getByLabel("Conversation partner", { exact: true }).selectOption("openai");
   await page.getByLabel("Conversation model").selectOption("gpt-6-luna");
-  await press(page, "Use key until I quit");
+  await press(page, "Add key");
   await press(page, "Test voice");
   await press(page, "Run paid test");
 }

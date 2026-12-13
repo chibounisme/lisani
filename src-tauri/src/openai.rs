@@ -1,6 +1,10 @@
 mod coaching;
 mod credentials;
 use credentials::Edit;
+#[cfg(any(test, feature = "smoke"))]
+mod fixture;
+#[cfg(any(test, feature = "smoke"))]
+pub use fixture::Fixture;
 mod keys;
 pub use keys::{
     Provider, ProviderKeys, check_conversation_key, clear, contains_credential, conversation_key,
@@ -26,31 +30,30 @@ use zeroize::Zeroizing;
 
 const MISSING: &str = "Add your OpenAI project key in Settings first.";
 const CHANGED: &str = "The OpenAI key changed. Close the preview and check your selection.";
-const INVALID: &str = "Enter a personal OpenAI project key starting with sk-.";
+const INVALID: &str = "Enter the full API key from your OpenAI project.";
 const BUSY: &str = "Finish the current OpenAI request first.";
 const CLOSED: &str = "Couldn’t open the secure key prompt. Reopen Settings to try again.";
 const CANCELLED: &str = "Key entry cancelled. Nothing changed.";
 type Secret = Zeroizing<String>;
 
-#[derive(Clone, Copy, Default, Serialize)]
+#[derive(Clone, Copy, Serialize)]
 #[serde(rename_all = "camelCase")]
-enum Storage {
-    #[default]
-    None,
-    Session,
-    Keychain,
+enum KeyState {
+    Missing,
+    Saved,
+    Ready,
 }
 
-#[derive(Clone, Copy, Default, Serialize)]
+#[derive(Clone, Copy, Serialize)]
 pub struct Status {
-    storage: Storage,
+    state: KeyState,
     revision: u32,
 }
 
 #[derive(Default)]
 struct Vault {
     key: Option<Secret>,
-    status: Status,
+    revision: u32,
 }
 
 #[derive(Default)]
@@ -64,79 +67,65 @@ pub struct Credentials {
 }
 
 #[tauri::command]
-pub fn openai_status(credentials: State<'_, Credentials>) -> Result<Status, &'static str> {
-    Ok(credentials.lock()?.status)
-}
-
-#[tauri::command]
-pub fn provider_status<R: tauri::Runtime>(
+pub async fn provider_status<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
     provider: Provider,
 ) -> Result<Status, &'static str> {
-    Ok(provider.credentials(&app)?.lock()?.status)
+    let revision = provider.credentials(&app)?.lock()?.revision;
+    Edit::Inspect.run(&app, provider, revision).await
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum Source {
-    Session,
-    Save,
-    Keychain,
-}
-
-#[tauri::command]
-pub async fn set_openai_key(app: tauri::AppHandle, source: Source) -> Result<Status, &'static str> {
-    set_provider_key(app, Provider::Openai, source).await
+pub enum KeyAction {
+    Add,
+    Replace,
+    Restore,
 }
 
 #[tauri::command]
 pub async fn set_provider_key(
     app: tauri::AppHandle,
     provider: Provider,
-    source: Source,
-) -> Result<Status, &'static str> {
+    action: KeyAction,
+    revision: u32,
+) -> Result<Option<Status>, &'static str> {
     let credentials = provider.credentials(&app)?;
-    let (revision, _edit) = credentials.start_edit()?;
-    if matches!(source, Source::Keychain) {
-        return Edit::Restore.run(&app, provider, revision).await;
+    let _edit = credentials.start_edit(revision)?;
+    if matches!(action, KeyAction::Restore) {
+        return Edit::Restore.run(&app, provider, revision).await.map(Some);
     }
-    let save = matches!(source, Source::Save);
+    let replacing = matches!(action, KeyAction::Replace);
     let (sender, mut receiver) = tauri::async_runtime::channel(1);
     let handle = app.clone();
     app.run_on_main_thread(move || {
         if !sender.is_closed() {
-            let _ = sender.try_send(provider.prompt(&handle, save, revision));
+            let _ = sender.try_send(provider.prompt(&handle, replacing, revision));
         }
     })
     .map_err(|_| CLOSED)?;
-    let secret = receiver.recv().await.ok_or(CLOSED)??;
-    let change = if save {
-        Edit::Save(secret)
-    } else {
-        Edit::Session(secret)
+    let secret = match receiver.recv().await.ok_or(CLOSED)? {
+        Err(CANCELLED) => return Ok(None),
+        result => result?,
     };
-    change.run(&app, provider, revision).await
+    Edit::Save { secret, replacing }
+        .run(&app, provider, revision)
+        .await
+        .map(Some)
 }
 
 #[tauri::command]
-pub async fn forget_openai_key<R: tauri::Runtime>(
-    app: tauri::AppHandle<R>,
-    saved: bool,
-) -> Result<Status, &'static str> {
-    forget_provider_key(app, Provider::Openai, saved).await
-}
-
-#[tauri::command]
-pub async fn forget_provider_key<R: tauri::Runtime>(
+pub async fn remove_provider_key<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
     provider: Provider,
-    saved: bool,
+    revision: u32,
+    confirmed: bool,
 ) -> Result<Status, &'static str> {
-    if !saved {
-        return provider.unload(&app);
+    if !confirmed {
+        return Err("Confirm removal first.");
     }
     let credentials = provider.credentials(&app)?;
-    let (revision, _edit) = credentials.start_edit()?;
+    let _edit = credentials.start_edit(revision)?;
     Edit::Delete.run(&app, provider, revision).await
 }
 

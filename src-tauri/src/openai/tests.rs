@@ -68,27 +68,28 @@ fn key() -> Secret {
 
 fn credentials() -> Credentials {
     let credentials = Credentials::default();
-    credentials.replace(Storage::Session, Some(key())).unwrap();
+    credentials.replace(Some(key())).unwrap();
     credentials
 }
 
 #[test]
-fn status_has_no_key_and_forgetting_invalidates_the_preview() {
+fn status_has_no_key_and_unloading_invalidates_the_preview() {
     let app = mock_builder()
+        .manage(Fixture::default())
         .manage(credentials())
         .build(mock_context(noop_assets()))
         .unwrap();
-    let status = openai_status(app.state()).unwrap();
-    assert_eq!(json!(status), json!({"storage": "session", "revision": 1}));
+    let status = block_on(provider_status(app.handle().clone(), Provider::Openai)).unwrap();
+    assert_eq!(json!(status), json!({"state": "ready", "revision": 1}));
     let state = app.state::<Credentials>();
     assert!(state.approve(1, false).is_err());
     let (_secret, guard) = state.approve(1, true).unwrap();
     assert!(matches!(state.approve(1, true), Err(BUSY)));
     drop(guard);
-    let forgotten = block_on(forget_openai_key(app.handle().clone(), false)).unwrap();
-    assert_eq!(json!(forgotten), json!({"storage": "none", "revision": 2}));
+    let forgotten = Provider::Openai.unload(app.handle()).unwrap();
+    assert_eq!(json!(forgotten), json!({"state": "missing", "revision": 2}));
     assert!(matches!(state.approve(2, true), Err(MISSING)));
-    state.replace(Storage::Session, Some(key())).unwrap();
+    state.replace(Some(key())).unwrap();
     assert!(matches!(state.approve(1, true), Err(CHANGED)));
     assert!(state.mock.visits.lock().unwrap().is_empty());
     for invalid in ["", "sk-admin-fiction", "sk-\nfictional", "not a key"] {

@@ -2,7 +2,8 @@ import { ChevronRight } from "lucide-react";
 import { PartnerSettings } from "../conversation/PartnerSettings";
 import { DictationSettings } from "../dictation/DictationSettings";
 import type { DictationOptions } from "../dictation/useShortcut";
-import { pages } from "../i18n/messages";
+import { keyMessages, pages } from "../i18n/messages";
+import { useKeys } from "../openai/Access";
 import { OpenAISettings } from "../openai/OpenAISettings";
 import { VoicePicker } from "../ui/VoicePicker";
 import { Appearance } from "./Appearance";
@@ -41,6 +42,7 @@ export function Settings({
   about,
   selectSection,
 }: Props) {
+  const { manage } = useKeys();
   function toggle(name: SwitchName, label: string, detail?: string) {
     return (
       <label className="setting">
@@ -107,7 +109,16 @@ export function Settings({
             </div>
             <button
               type="button"
-              className="setting about-button"
+              className="setting settings-dialog"
+              aria-haspopup="dialog"
+              disabled={micTest.state.phase !== "ready"}
+              onClick={() => manage()}
+            >
+              {keyMessages.title} <ChevronRight />
+            </button>
+            <button
+              type="button"
+              className="setting settings-dialog"
               aria-haspopup="dialog"
               disabled={micTest.state.phase !== "ready"}
               onClick={about}
@@ -165,7 +176,7 @@ export function Settings({
         )}
         {section === "coaching" && (
           <div className="settings-group">
-            <OpenAISettings />
+            <OpenAISettings settings={settings} update={update} />
           </div>
         )}
       </section>

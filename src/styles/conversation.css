@@ -16,14 +16,10 @@ dialog:has(> .partner-settings) {
   max-width: none;
   max-height: 88dvh;
 }
-.partner-settings .openai-key {
-  margin-block: 8px;
-  gap: 6px;
-}
 .partner-settings .setting > button {
   flex-shrink: 0;
 }
-.partner-settings :is(.partner-options, .partner-key) > summary {
+.partner-settings .partner-options > summary {
   cursor: pointer;
   color: var(--accent);
   font-size: 0.93rem;

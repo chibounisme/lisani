@@ -129,7 +129,7 @@ test("sending is off by default and accepting a different transcript is a separa
   const provider = page.getByRole("switch", { name: "Use OpenAI" });
   await expect(provider).not.toBeChecked();
   await provider.click();
-  await press(page, "Use key until I quit");
+  await press(page, "Add key");
   await press(page, "Today");
   await press(page, "Start practice");
   await press(page, "Start speaking");

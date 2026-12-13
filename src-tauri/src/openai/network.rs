@@ -97,7 +97,7 @@ impl Credentials {
             .build()
             .map_err(|_| SETUP)?;
         drop(key);
-        if self.lock()?.status.revision != revision {
+        if self.lock()?.revision != revision {
             return Err(CHANGED);
         }
         #[cfg(not(test))]
@@ -107,7 +107,7 @@ impl Credentials {
         let response = response.map_err(|_| if lookup { LOOKUP } else { FAILED })?;
         let result = read(response, lookup).await?;
         let vault = self.lock()?;
-        if vault.status.revision != revision {
+        if vault.revision != revision {
             return Err(CHANGED);
         }
         if let Some(text) = result["text"].as_str()

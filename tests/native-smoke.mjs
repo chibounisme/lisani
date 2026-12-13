@@ -31,7 +31,10 @@
     ),
     "unexpected microphone permission",
   );
-  check((await invoke("openai_status")).storage === "none", "key activated without consent");
+  check(
+    (await invoke("provider_status", { provider: "openai" })).state === "missing",
+    "key activated without consent",
+  );
   await invoke("plugin:app|set_app_theme", { theme: null });
   check((await invoke("history")).length === 0, "test history must be empty");
   const build = await invoke("update_info");

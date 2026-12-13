@@ -4,7 +4,8 @@ use crate::openai::network::Job;
 #[test]
 fn a_pending_key_change_cannot_send_with_the_previous_key() {
     let state = credentials();
-    let (revision, edit) = state.start_edit().unwrap();
+    let revision = 1;
+    let edit = state.start_edit(revision).unwrap();
     assert!(state.approve(revision, true).is_err());
     drop(edit);
     assert!(state.approve(revision, true).is_ok());
@@ -18,21 +19,19 @@ fn a_late_prompt_cannot_activate_a_key_after_the_window_closes() {
         .build(mock_context(noop_assets()))
         .unwrap();
     let state = app.state::<Credentials>();
-    let (revision, edit) = state.start_edit().unwrap();
-    assert!(state.start_edit().is_err());
+    let revision = 1;
+    let edit = state.start_edit(revision).unwrap();
+    assert!(state.start_edit(revision).is_err());
     clear(app.handle());
     assert!(matches!(
-        state.finish_edit(revision, Storage::Session, Some(key())),
+        state.finish_edit(revision, Some(key())),
         Err(CHANGED)
     ));
     drop(edit);
-    let (next, _second_edit) = state.start_edit().unwrap();
+    let next = revision + 1;
+    let _second_edit = state.start_edit(next).unwrap();
     assert!(matches!(state.approve(next, true), Err(MISSING)));
-    assert!(
-        state
-            .finish_edit(next, Storage::Session, Some(key()))
-            .is_ok()
-    );
+    assert!(state.finish_edit(next, Some(key())).is_ok());
     assert!(state.mock.visits.lock().unwrap().is_empty());
 }
 
@@ -164,7 +163,7 @@ fn late_provider_text_cannot_survive_replacing_or_forgetting_the_key() {
             std::task::Poll::Ready(())
         })
         .await;
-        state.replace(Storage::None, None).unwrap();
+        state.replace(None).unwrap();
         assert_eq!(pending.await, Err(CHANGED));
     });
 }

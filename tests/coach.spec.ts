@@ -11,7 +11,7 @@ async function review(page: Page) {
   for (const name of ["Start practice", "Start speaking", "Done speaking", "Ask OpenAI…"])
     await press(page, name);
   await expect(page.getByRole("dialog")).toContainText("Connect OpenAI");
-  await press(page, "Use key until I quit");
+  await press(page, "Add key");
   await expect(page.getByRole("dialog")).toContainText("Send to OpenAI?");
   expect(await page.evaluate(() => sessionStorage.getItem("request_coaching"))).toBeNull();
 }
@@ -80,7 +80,7 @@ test("typed answers and personal rehearsals keep private context and timing out 
   await page.getByRole("textbox").fill("Could you help?");
   await press(page, "Continue");
   await press(page, "Ask OpenAI…");
-  await press(page, "Use key until I quit");
+  await press(page, "Add key");
   const preview = page.getByRole("dialog");
   await expect(preview).toContainText("Could you help?");
   await expect(preview).not.toContainText(/visitor|teammate|desk|timing/i);

@@ -1,144 +1,121 @@
 import { invoke } from "@tauri-apps/api/core";
-import { createContext, type PropsWithChildren, use, useEffect, useState } from "react";
-import { type Hosted, type Options, providers } from "../conversation/partners";
+import {
+  createContext,
+  type PropsWithChildren,
+  use,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
+import { type Hosted, providers } from "../conversation/partners";
 import { explain } from "../desktop";
+import { keyMessages } from "../i18n/messages";
 import type { Preferences } from "../preferences";
 import { useNotice } from "../ui/Notices";
-import { enterKey, failure, keyStatus, type Status } from "./client";
+import { SavedKeys } from "../ui/SavedKeys";
 
-type KeyAction = "save" | "session" | "restore" | "forget" | "delete";
-export type KeyAccess = {
-  busy: boolean;
-  status?: Status;
-  error: string;
-  change: (action: KeyAction) => Promise<void>;
-};
-type Action = KeyAction | "disable" | "enable";
-type Access = Omit<KeyAccess, "change"> & {
-  enabled: boolean;
-  english: boolean;
-  conversation: KeyAccess;
-  change: (action: Action) => Promise<void>;
+export type Status = { state: "missing" | "saved" | "ready"; revision: number };
+type Action = "inspect" | "restore" | "add" | "replace" | "remove";
+type State = { status?: Status; pending?: Action; error?: string };
+export type KeyAccess = ReturnType<typeof useKey>;
+type Access = {
+  keys: Record<Hosted, KeyAccess>;
+  manage: (provider?: Hosted) => void;
 };
 const context = createContext<Access | null>(null);
-const remember = {
-  openai: "rememberKey",
-  gemini: "rememberGemini",
-  openrouter: "rememberOpenrouter",
-} as const;
 
-export function useAccess() {
+export function useKeys() {
   const current = use(context);
-  if (!current) throw new Error("Missing OpenAI settings");
+  if (!current) throw new Error("Missing provider keys");
   return current;
 }
 
-export function editKey(provider: Hosted, action: KeyAction) {
-  if (action === "forget" || action === "delete") {
-    const saved = action === "delete";
-    return provider === "openai"
-      ? invoke<Status>("forget_openai_key", { saved })
-      : invoke<Status>("forget_provider_key", { provider, saved });
-  }
-  const source = action === "restore" ? "keychain" : action;
-  if (provider !== "openai") return invoke<Status>("set_provider_key", { provider, source });
-  return source === "keychain"
-    ? invoke<Status>("set_openai_key", { source })
-    : enterKey(source === "save");
+export function editKey(provider: Hosted, action: Exclude<Action, "inspect">, revision: number) {
+  return action === "remove"
+    ? invoke<Status>("remove_provider_key", { provider, revision, confirmed: true })
+    : invoke<Status | null>("set_provider_key", { provider, action, revision });
 }
 
-export async function currentKey(provider: Hosted, remembered: boolean, current: () => boolean) {
-  const previous = await (provider === "openai"
-    ? keyStatus()
-    : invoke<Status>("provider_status", { provider }));
-  return current() && remembered && previous.storage === "none"
-    ? editKey(provider, "restore")
-    : previous;
-}
-
-function keyFailure(provider: Hosted, cause: unknown) {
+export function keyFailure(provider: Hosted, cause: unknown) {
   const message = explain(cause);
-  if (/(?:sk-|AQ\.|AIza|bearer\s+)[\w-]{8,}/i.test(message)) {
-    return `Couldn’t update your ${providers[provider]} key.`;
-  }
-  return provider === "openai" ? failure(cause) : message;
+  return /sk-|AQ\.|AIza|bearer\s/i.test(message)
+    ? keyMessages.failed(providers[provider])
+    : message;
 }
 
-export function useNativeKey(
-  provider: Hosted | null,
-  { settings, update }: Options,
-  inspect = true,
-) {
+function useKey(provider: Hosted, enabled: boolean) {
   const notice = useNotice();
-  const [status, setStatus] = useState<Status>();
-  const [pending, wait] = useState(false);
-  const [error, fail] = useState("");
-  const remembered = provider ? settings[remember[provider]] : false;
-  const checking = Boolean(provider && inspect && !status && !error && !pending);
-  const busy = checking || pending;
+  const [{ status, pending, error }, set] = useState<State>({});
+  const running = useRef(false);
+  const automatic =
+    !enabled || pending || error
+      ? null
+      : !status
+        ? "inspect"
+        : status.state === "saved"
+          ? "restore"
+          : null;
 
-  useEffect(() => {
-    if (!checking || !provider) return;
-    let current = true;
-    currentKey(provider, remembered, () => current).then(
-      (next) => {
-        if (current) setStatus(next);
-      },
-      (cause) => {
-        if (current) fail(keyFailure(provider, cause));
-      },
-    );
-    return () => {
-      current = false;
-    };
-  }, [checking, provider, remembered]);
-
-  async function change(action: KeyAction, patch: Partial<Preferences> = {}) {
-    if (busy || !provider) return;
-    fail("");
-    wait(true);
+  async function change(action: Action, report?: (message: string) => void) {
+    if (running.current) return false;
+    running.current = true;
+    set({ status: action === "inspect" ? undefined : status, pending: action });
     try {
-      const next = await editKey(provider, action);
-      setStatus(next);
-      update({ ...patch, [remember[provider]]: next.storage === "keychain" });
-      if (action === "delete") notice({ message: `Saved ${providers[provider]} key removed.` });
+      const next =
+        action === "inspect" || !status
+          ? await invoke<Status>("provider_status", { provider })
+          : await editKey(provider, action, status.revision);
+      set(next ? { status: next } : { status, error });
+      if (next && action === "remove")
+        notice({ message: keyMessages.removed(providers[provider]) });
+      if (next && action === "replace")
+        notice({ message: keyMessages.replaced(providers[provider]) });
+      return !!next;
     } catch (cause) {
-      fail(keyFailure(provider, cause));
+      const message = keyFailure(provider, cause);
+      if (report) {
+        set({ status, error });
+        report(message);
+      } else {
+        set({ status: action === "inspect" ? undefined : status, error: message });
+      }
+      return false;
     } finally {
-      wait(false);
+      running.current = false;
     }
   }
-  return { status, busy, error, change };
+
+  const check = useEffectEvent(change);
+  useEffect(() => {
+    if (automatic) void check(automatic);
+  }, [automatic]);
+
+  return { status, error, pending, busy: !!pending || !!automatic, change };
 }
 
-export function OpenAIAccess({ settings, update, children }: PropsWithChildren<Options>) {
-  const selected = settings.partner.provider === "openai";
-  const key = useNativeKey(
-    "openai",
-    { settings, update },
-    selected || (settings.provider && settings.rememberKey),
-  );
-
-  async function change(action: Action) {
-    if (key.busy) return;
-    if (action === "enable" || (action === "disable" && selected)) {
-      update({ provider: action === "enable" });
-      return;
+export function ProviderAccess({
+  settings,
+  children,
+}: PropsWithChildren<{ settings: Preferences }>) {
+  const [managing, show] = useState<Hosted | "all" | null>(null);
+  const selected = settings.partner.provider;
+  const keys = {
+    openai: useKey("openai", settings.provider || selected === "openai"),
+    gemini: useKey("gemini", selected === "gemini"),
+    openrouter: useKey("openrouter", selected === "openrouter"),
+  };
+  function manage(provider?: Hosted) {
+    for (const key of Object.values(keys)) {
+      if (key.status?.state === "ready" || (key.status?.state === "saved" && key.error)) continue;
+      void key.change("inspect");
     }
-    await key.change(action === "disable" ? "forget" : action, { provider: action !== "disable" });
+    show(provider ?? "all");
   }
-
   return (
-    <context.Provider
-      value={{
-        ...key,
-        enabled: settings.provider,
-        english: settings.english,
-        conversation: key,
-        change,
-      }}
-    >
+    <context.Provider value={{ keys, manage }}>
       {children}
+      {managing && <SavedKeys keys={keys} selected={managing} close={() => show(null)} />}
     </context.Provider>
   );
 }

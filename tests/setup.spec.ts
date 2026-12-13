@@ -37,7 +37,7 @@ test("first use leaves dictation in Settings and coaching off", async ({ page })
   await expect(coaching).toHaveCount(0);
   await expect(page.getByText(/dictation/i)).toHaveCount(0);
   await expect(page.getByLabel("Conversation partner")).toHaveValue("off");
-  await expect(page.getByRole("button", { name: "Use key until I quit" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add key" })).toHaveCount(0);
   await expect(dictate).toHaveCount(0);
   await press(page, "Finish setup");
   await press(page, "Settings");
@@ -47,7 +47,7 @@ test("first use leaves dictation in Settings and coaching off", async ({ page })
   await dictate.check();
   await expect(page.getByLabel("Global shortcut")).toHaveValue("letter");
   await expect(page.getByLabel("Write text")).toHaveValue("live");
-  for (const key of ["micStarts", "sends", "restores", "inserted"])
+  for (const key of ["micStarts", "sends", "openaiRestores", "inserted"])
     expect(await stored(page, key)).toBeNull();
 });
 
