@@ -93,6 +93,27 @@ fn revisions_count_utf16_units_and_only_append_an_exact_suffix() {
 }
 
 #[test]
+fn incomplete_characters_never_attach_to_the_text_outside_a_draft() {
+    let field = Field::default();
+    let mut draft = Draft::default();
+    for fragment in [
+        "\u{301} today",
+        "🏽 now",
+        "\u{200d}💻",
+        "👩\u{200d}",
+        "\u{fe0f}",
+    ] {
+        draft.preview(&field, fragment, || true);
+        assert!(!draft.finish(&field, fragment, || true).inserted);
+    }
+    assert!(field.writes.borrow().is_empty());
+    draft.preview(&field, "Cafe", || true);
+    draft.preview(&field, "Cafe\u{301} 👩", || true);
+    assert!(draft.finish(&field, "Cafe\u{301} 👩🏽‍💻", || true).inserted);
+    assert_eq!(field.content.borrow().as_str(), "Cafe\u{301} 👩🏽‍💻");
+}
+
+#[test]
 fn replacing_an_unsettled_word_leaves_completed_words_in_place() {
     let field = Field::default();
     let mut draft = Draft::default();

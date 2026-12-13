@@ -81,4 +81,16 @@ pub(crate) fn verify() {
     assert!(draft.finish(&field, "Other", || true).partial);
     draft.cancel(&field, || true);
     assert_eq!(view.string().to_string(), "👋 User suite");
+
+    view.setString(&NSString::from_str("cafe here"));
+    view.setSelectedRange(NSRange::new(4, 0));
+    let field = Field {
+        view: &view,
+        caret: 4,
+    };
+    let mut draft = Draft::default();
+    draft.preview(&field, "\u{301} today", || true);
+    draft.cancel(&field, || true);
+    assert_eq!(view.string().to_string(), "cafe here");
+    assert_eq!(view.selectedRange(), NSRange::new(4, 0));
 }

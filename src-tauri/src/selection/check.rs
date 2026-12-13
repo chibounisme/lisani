@@ -1,3 +1,6 @@
+use regex::Regex;
+use std::sync::LazyLock;
+
 pub(super) fn application(pid: i32, bundle: &str) -> bool {
     if pid <= 0 || pid as u32 == std::process::id() || bundle.trim().is_empty() {
         return false;
@@ -60,7 +63,15 @@ pub(super) fn cursor(location: isize, length: isize, expected: isize) -> Option<
 }
 
 pub(super) fn safe(text: &str) -> bool {
+    // AppKit expands the selection into adjacent text if a draft joins the preceding character.
+    static FRAGMENT: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(
+            r"\A[\p{gcb=Extend}\p{gcb=SpacingMark}\p{gcb=ZWJ}]|[\p{gcb=ZWJ}\p{gcb=Prepend}]\z",
+        )
+        .unwrap()
+    });
     !text.trim().is_empty()
+        && !FRAGMENT.is_match(text)
         && !text
             .chars()
             .any(|c| c.is_control() || matches!(c, '\u{2028}' | '\u{2029}'))
