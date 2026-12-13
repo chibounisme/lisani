@@ -40,6 +40,8 @@ The [writer](../src-tauri/src/dictation/output.rs) accepts a live caption only i
 
 [The host](../src-tauri/src/main.rs) tells the [interface](../src/platform.ts) whether to reserve space for Mac window controls. Browser identification can be misleading in WebKit. Change [menu accelerators](../src-tauri/src/menu.rs), [labels](../src/shell/Shortcuts.tsx) and [keyboard tests](../tests/platform.spec.ts) together.
 
+Edit the lām (ل) and eight-point star in [scripts/icons.mjs](../scripts/icons.mjs), then run `npm run icons`. This rebuilds the desktop icons, the in-app logo and the Mac menu bar template. The template uses its alpha channel for the outline. Keep the letter upright in both reading directions.
+
 On Mac, [window materials](../src-tauri/src/material.rs) use [Tauri’s native effects](https://v2.tauri.app/reference/config/#windoweffectsconfig). Keep controls legible over both light and dark backgrounds. Reduce Transparency and Increase Contrast switch to solid surfaces. Check the [material guidance](https://developer.apple.com/design/human-interface-guidelines/materials) before applying another layer.
 
 ## Local files

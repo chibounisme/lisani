@@ -1,4 +1,4 @@
-![Lisani](docs/assets/lisani.png)
+![Lisani · لساني](docs/assets/lisani.png)
 
 [![Build targets for macOS, Windows and Linux](docs/assets/build.svg)](CONTRIBUTING.md#start-the-app)
 [![Version](docs/assets/version.svg)](package.json)
