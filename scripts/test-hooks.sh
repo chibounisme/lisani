@@ -24,9 +24,12 @@ root=$PWD
     git show-ref --quiet --verify refs/heads/work/task
   }
   node "$finish" "$PWD"
-  git worktree add -qb t3/topic "$tmp/automatic"
-  node "$finish" "$tmp/automatic"
-  test ! -e "$tmp/automatic"
+  git worktree add -qb t3/topic "$tmp/alias/automatic"
+  mv "$tmp/alias" "$tmp/physical"
+  node -e 'require("node:fs").symlinkSync(process.argv[1], process.argv[2], "junction")' \
+    "$tmp/physical" "$tmp/alias"
+  node "$finish" "$tmp/physical/automatic"
+  test ! -e "$tmp/physical/automatic"
   test -z "$(git branch --list t3/topic)"
   git -C "$tree" branch -m personal
   node "$finish" "$tree"
