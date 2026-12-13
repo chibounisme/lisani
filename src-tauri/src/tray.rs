@@ -1,10 +1,11 @@
 use crate::{breath, dictation, menu};
 use tauri::{
     AppHandle, Emitter, Manager, Wry,
-    image::Image,
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::TrayIconBuilder,
 };
+
+mod icon;
 
 struct Items {
     dictate: MenuItem<Wry>,
@@ -12,26 +13,6 @@ struct Items {
 }
 
 const START: &str = "Start Dictation";
-
-fn icon(active: bool) -> Image<'static> {
-    let mut pixels = vec![0; 36 * 36 * 4];
-    for (i, h) in [5usize, 10, 15, 8, 4].into_iter().enumerate() {
-        for y in 18 - h..18 + h {
-            for x in 2 + i * 7..6 + i * 7 {
-                let j = 4 * (36 * y + x);
-                let rgb = if active {
-                    [220, 48, 65, 255]
-                } else if cfg!(target_os = "macos") {
-                    [0, 0, 0, 255]
-                } else {
-                    [43, 165, 141, 255]
-                };
-                pixels[j..j + 4].copy_from_slice(&rgb);
-            }
-        }
-    }
-    Image::new_owned(pixels, 36, 36)
-}
 
 pub fn reveal(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
@@ -63,7 +44,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         ],
     )?;
     TrayIconBuilder::with_id("lisani")
-        .icon_templated(icon(false))
+        .icon_templated(icon::status(false))
         .tooltip("Lisani")
         .menu(&menu)
         .show_menu_on_left_click(true)
@@ -123,9 +104,9 @@ pub fn status(app: &AppHandle, state: Status) {
     }
     if let Some(tray) = app.tray_by_id("lisani") {
         let _ = if state == Status::Recording {
-            tray.set_icon(Some(icon(true)))
+            tray.set_icon(Some(icon::status(true)))
         } else {
-            tray.set_icon_templated(Some(icon(false)))
+            tray.set_icon_templated(Some(icon::status(false)))
         };
         let _ = tray.set_tooltip(Some(tooltip));
     }
