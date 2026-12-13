@@ -3,7 +3,7 @@ import { openDesktop, press } from "./desktop";
 
 for (const [option, submit, evidence, expected] of [
   ["Compare with OpenAI", "Send this recording", "sends", "1"],
-  ["Analyze with AI", "Send this text", "request_coaching", "sent"],
+  ["Ask OpenAI…", "Send this text", "request_coaching", "sent"],
 ] as const) {
   test(`stop waiting for ${submit} without applying a late reply`, async ({ page }) => {
     await openDesktop(page, { delayed: "openai" });

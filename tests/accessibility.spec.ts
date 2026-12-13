@@ -49,7 +49,7 @@ test("practice and settings stay readable with a keyboard and no network", async
   await checkScreen(page, "Follow-up");
   await press(page, "Start speaking");
   await press(page, "Done speaking");
-  await press(page, "See details");
+  await press(page, "Timing and delivery");
   await checkScreen(page, "Review");
   await press(page, "Finish");
   await checkScreen(page, "Finish");
@@ -69,7 +69,7 @@ test("Escape from Finish restores focus and the scrolled review", async ({ page 
     "Ask a follow-up",
     "Start speaking",
     "Done speaking",
-    "See details",
+    "Timing and delivery",
   ])
     await press(page, name);
   const title = page.getByRole("heading", { level: 1 });
@@ -86,7 +86,9 @@ test("Escape from Finish restores focus and the scrolled review", async ({ page 
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(finish).toBeFocused();
-  await expect(page.getByRole("button", { name: "Hide details" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Timing and delivery", expanded: true }),
+  ).toBeVisible();
   expect(await scroll()).toBe(position);
   await expect(title).not.toBeInViewport();
 });

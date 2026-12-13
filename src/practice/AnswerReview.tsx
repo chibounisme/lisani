@@ -17,7 +17,7 @@ type Props = {
   otherMark?: number;
   comparison?: Comparison;
   change: (patch: Partial<Answer>) => void;
-  exercise: Pick<Exercise, "review">;
+  exercise: Pick<Exercise, "review"> & { id?: string };
   task?: string;
   showTranscript?: boolean;
   foldTranscript?: boolean;
@@ -56,6 +56,7 @@ export function AnswerReview({
         }
       : undefined;
   const ending = delivery?.ending;
+  const opening = exercise.id && exercise.id !== "personal" && !followUp;
   const play = (span: Span) => player.current?.listen(span);
   const playMark = (at: number) => play({ startMs: at, endMs: at + 1200 });
   return (
@@ -68,6 +69,7 @@ export function AnswerReview({
           mark={(at) => change({ bookmark: at })}
         />
       )}
+      {opening && delivery && <p className="reflection">{exercise.review}</p>}
       {bookmark !== undefined && (
         <div className="bar">
           <button type="button" className="link" onClick={() => playMark(bookmark)}>
@@ -108,7 +110,8 @@ export function AnswerReview({
         />
       )}
       <div className="review-tools">
-        {task &&
+        {provider &&
+          task &&
           english &&
           !answer.pending &&
           text.trim() &&
@@ -130,15 +133,15 @@ export function AnswerReview({
             className="details-toggle"
             onClick={() => toggle(!expanded)}
           >
-            {expanded ? "Hide details" : "See details"} <ChevronDown />
+            <ChevronDown /> Timing and delivery
           </button>
         )}
       </div>
       {expanded && (
-        <section className="details glass">
+        <section className="details">
           {delivery && (
             <>
-              {!followUp && <p>{exercise.review}</p>}
+              {!followUp && !opening && <p>{exercise.review}</p>}
               <DeliveryStats delivery={delivery} pace={wpm} other={comparison} />
               <p className="hint">
                 Estimated from this take. Gaps last at least 0.4 seconds between speech.{" "}

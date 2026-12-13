@@ -48,19 +48,20 @@ test("About Lisani shows only the installed version on a local build", async ({ 
 
 test("the application menu opens the same About dialog with a hidden sidebar", async ({ page }) => {
   await openDesktop(page, { mac: true });
-  await press(page, "Hide sidebar");
+  await command(page, "sidebar");
   await command(page, "about");
   const dialog = page.getByRole("dialog", { name: "About Lisani" });
   await expect(dialog.getByText("0.1.0", { exact: true })).toBeVisible();
   await command(page, "about");
   await expect(dialog).toHaveCount(1);
   await press(page, "Close");
-  await expect(page.getByRole("button", { name: "Show sidebar" })).toBeVisible();
+  await expect(page.getByRole("navigation")).toHaveCount(0);
 });
 
 test("review notes, decline an update and retry after verification fails", async ({ page }) => {
   await openDesktop(page, { updates: "available" });
   await watchUpdates(page, "install_update");
+  await press(page, "Settings");
   await press(page, "About Lisani");
   await expect(page.getByRole("button", { name: "Check for updates" })).toBeEnabled();
   expect(await page.evaluate(() => sessionStorage.getItem("check_update"))).toBeNull();
@@ -88,6 +89,7 @@ test("review notes, decline an update and retry after verification fails", async
 test("reopening About cannot start two concurrent checks", async ({ page }) => {
   await openDesktop(page, { updates: "current" });
   await watchUpdates(page, "check_update");
+  await press(page, "Settings");
   await press(page, "About Lisani");
   await expect(page.getByText(/up to date/)).toHaveCount(0);
   await press(page, "Check for updates");

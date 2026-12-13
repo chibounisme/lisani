@@ -18,10 +18,10 @@ export const skills = {
 export const navigation = {
   main: "Main",
   newRehearsal: "New rehearsal",
-  showSidebar: "Show sidebar",
-  hideSidebar: "Hide sidebar",
   start: "Start practice",
-  all: "All exercises",
+  guided: "Guided practice",
+  conversations: "Conversation starters",
+  allSkills: "All skills",
   surprise: "Surprise me",
 };
 
@@ -31,7 +31,7 @@ export const actions = {
   continue: "Continue",
   end: "End practice",
   finish: "Finish",
-  retry: "Try again",
+  retry: "Try another take",
 };
 
 export function timingSummary({

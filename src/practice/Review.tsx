@@ -1,4 +1,3 @@
-import { RotateCcw } from "lucide-react";
 import { actions, takeLabel } from "../i18n/messages";
 import { StepTitle } from "../ui/StepTitle";
 import { AnswerReview } from "./AnswerReview";
@@ -35,7 +34,10 @@ export function Review({
   const canRetry = answers.filter((item) => !item.followUp).length < 2;
   return (
     <main className="review page">
-      <StepTitle>{answer.take ? "Listen back" : "Review"}</StepTitle>
+      <div className="bar">
+        <StepTitle>{answer.take ? "Listen back" : "Review"}</StepTitle>
+        <span className="hint">{exercise.title}</span>
+      </div>
       {answers.length > 1 && (
         <fieldset className="tabs" aria-label="Compare your answers">
           {answers.map((item, i) => (
@@ -74,13 +76,12 @@ export function Review({
       />
       <div className="actions review-actions">
         {canFollow && (
-          <button type="button" className="secondary" onClick={onFollow}>
+          <button type="button" className="quiet follow" onClick={onFollow}>
             Ask a follow-up
           </button>
         )}
         {canRetry && (
-          <button type="button" className="secondary" onClick={onRetry}>
-            <RotateCcw />
+          <button type="button" className="quiet" onClick={onRetry}>
             {actions.retry}
           </button>
         )}

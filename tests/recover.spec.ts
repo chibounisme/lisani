@@ -7,7 +7,8 @@ test("a silent input can be replaced without abandoning the first take", async (
   await page.evaluate(() => sessionStorage.setItem("noSpeech", "true"));
   for (const name of ["Start practice", "Start speaking", "Done speaking"]) await press(page, name);
   await expect(page.getByText(/enough clear speech/)).toBeVisible();
-  await press(page, "Try again");
+  await expect(page.getByText(/Could a teammate repeat your decision/)).toHaveCount(0);
+  await press(page, "Try another take");
   const input = page.getByLabel("Microphone for this practice");
   await expect(input).toBeVisible();
   await input.selectOption("usb");
@@ -116,7 +117,7 @@ test("a background download keeps the current question and recording controls", 
   await expect(page.getByRole("log", { name: "Live transcript" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Done speaking" })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("finish-analysis")));
-  await expect(page.getByText("Misheard me")).toBeAttached();
+  await expect(page.getByText("Edit transcript")).toBeAttached();
   await page.clock.runFor(300);
   await expect(question).toBeVisible();
   expect(await voiceState(page, "utterances")).toBeNull();
@@ -133,7 +134,7 @@ test("a background download cannot interrupt a typed reply with a new spoken que
   await page.getByRole("dialog").getByRole("textbox").fill("A successful payment.");
   await page.clock.runFor(1000);
   await page.evaluate(() => window.dispatchEvent(new Event("finish-analysis")));
-  await expect(page.getByText("Misheard me")).toBeAttached();
+  await expect(page.getByText("Edit transcript")).toBeAttached();
   await page.clock.runFor(300);
   expect(await voiceState(page, "utterances")).toBeNull();
   await expect(page.locator("h1")).toHaveText("What would change your mind?");

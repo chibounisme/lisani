@@ -18,7 +18,7 @@ Expect `arm64` and a path to Clang. If the architecture is `x86_64`, open a nati
 
 In setup or **Settings → General**, choose **Test microphone**, grant access and say a sentence. Choose **Stop test** to play it back. With English installed, compare the words with the recording. The focused test button also accepts ⌘ Return. If you declined access, open **System Settings → Privacy & Security → Microphone**. Check the app or terminal that requested permission. Retry or choose **Continue without recording**.
 
-Use ⌘ , for Settings. Check that **About Lisani** shows the same installed version from the sidebar and the application menu. Collapse the sidebar, resize to the smallest window and check that the title bar buttons stay clear of the app controls. Try [VoiceOver](https://support.apple.com/guide/voiceover/welcome/mac) through replay and deletion.
+Use ⌘ , for Settings. Check that **About Lisani** shows the same installed version from **Settings → General** and the application menu. Use **View → Toggle Sidebar** (⌃⌘S), resize to the smallest window and check that the title bar buttons stay clear of the app controls. Try [VoiceOver](https://support.apple.com/guide/voiceover/welcome/mac) through replay and deletion.
 
 With **Theme → System**, switch the Mac between light and dark appearance. Check **Quick Breath** in the menu bar. It should open without asking for the microphone.
 

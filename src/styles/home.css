@@ -1,125 +1,82 @@
-.bar,
-.toolbar,
-.actions,
-.mic-status {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-.bar {
-  justify-content: space-between;
-}
-.toolbar {
-  height: 54px;
-  padding-inline: var(--window-inset, 18px) 16px;
-  justify-content: flex-end;
-  user-select: none;
-  font-size: 0.93rem;
-}
-.page {
-  width: min(732px, 90%);
-  margin: 20px auto 42px;
-}
 .content[data-page="today"] > .page {
   margin-block: auto;
-  padding-block: 8px clamp(32px, 9vh, 94px);
+  padding-block: 16px clamp(48px, 11dvh, 108px);
 }
 .today {
   display: grid;
-  gap: 18px;
-}
-.hero,
-.welcome-art {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  background: var(--indigo);
-  color: #fffaf0;
-  box-shadow: var(--shadow);
-}
-.hero::before,
-.welcome-art::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(90deg, #102148 var(--art-edge, 36%), transparent var(--art-clear, 58%)),
-    url("../assets/courtyard.jpg") right center / auto 100% no-repeat;
-  z-index: -1;
-}
-:dir(rtl):is(.hero, .welcome-art)::before {
-  transform: scaleX(-1);
+  gap: clamp(32px, 6dvh, 56px);
 }
 .hero {
-  min-height: clamp(185px, min(33dvh, 27vw), 278px);
-  padding: clamp(26px, 4vw, 46px);
-  border-radius: 26px;
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) 32%;
+  gap: 24px;
+}
+.hero::before {
+  content: "";
+  grid-area: 1 / 2;
+  aspect-ratio: 0.765;
+  border-radius: 1000px 1000px 4px 4px;
+  background: url("../assets/courtyard.jpg") 84.5% 71% / auto 107% no-repeat;
+}
+.hero:dir(rtl)::before {
+  transform: scaleX(-1);
 }
 .hero-copy {
-  max-width: 48%;
+  overflow-wrap: anywhere;
+}
+.subject {
+  color: var(--gold);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.9rem;
+  font-weight: 530;
+}
+.subject::before {
+  content: "";
+  width: 1em;
+  height: 1em;
+  background: currentColor;
+  clip-path: polygon(
+    50% 0,
+    65% 15%,
+    85% 15%,
+    85% 35%,
+    100% 50%,
+    85% 65%,
+    85% 85%,
+    65% 85%,
+    50% 100%,
+    35% 85%,
+    15% 85%,
+    15% 65%,
+    0 50%,
+    15% 35%,
+    15% 15%,
+    35% 15%
+  );
 }
 .hero h1 {
-  font-family: ui-serif, "New York", Georgia, serif;
-  font-size: clamp(2.05rem, 3.5vw, 2.8rem);
-  margin-bottom: 10px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  text-wrap: balance;
+  margin-block: 14px 12px;
+  font: 500 clamp(2.15rem, 4.2vw, 3.25rem) / 1.12 var(--serif);
+  letter-spacing: -0.035em;
 }
 .hero p {
-  font-size: 1.04rem;
-  line-height: 1.44;
-  max-width: 27ch;
-  color: #e9edfb;
+  font-size: 1.1rem;
+  line-height: 1.55;
+  max-width: 30ch;
+  text-wrap: balance;
 }
 .hero .primary {
-  margin-block-start: 22px;
-  color: var(--indigo);
-  background: var(--honey);
-  box-shadow:
-    inset 0 1px 1px #fff9,
-    0 1px 4px #06163c38;
-}
-.hero .primary:hover {
-  background: #ffe1a8;
-}
-.hero .primary:focus-visible {
-  outline-color: #fff;
-}
-.today > .link {
-  gap: 7px;
-  justify-self: center;
-  font-size: 0.94rem;
-}
-@media (max-width: 950px), (max-height: 620px) {
-  .today {
-    gap: 12px;
-  }
-  .hero {
-    padding: 23px;
-    border-radius: 21px;
-  }
-  .hero-copy {
-    max-width: 53%;
-  }
-  .hero .primary {
-    margin-block-start: 15px;
-  }
-  .content[data-page="today"] > .page {
-    padding-block: 12px 24px;
-  }
-}
-@media (max-width: 900px) {
-  .hero {
-    --art-edge: 44%;
-    --art-clear: 65%;
-  }
+  margin-block-start: 24px;
+  gap: 12px;
 }
 @media (forced-colors: active) {
-  .hero::before,
-  .welcome-art::before {
+  .hero {
+    grid-template-columns: 1fr;
+  }
+  .hero::before {
     display: none;
   }
 }

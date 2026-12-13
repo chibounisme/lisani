@@ -3,10 +3,6 @@ dialog:has(.finish-options) {
   max-width: 90%;
   overscroll-behavior: contain;
 }
-.history-list,
-.comparison {
-  border-radius: 18px;
-}
 .finish-options {
   margin: 12px -4px;
   padding-inline: 4px;
@@ -68,24 +64,16 @@ summary {
   color: var(--accent);
 }
 .finish-options summary,
-.comparison summary,
 .saved-practice summary {
   padding-block: 10px;
   font-size: 0.93rem;
 }
-.history {
-  max-width: 680px;
-  margin-inline: auto;
-}
-.history-list {
-  padding: 5px;
+.history > .quiet {
+  margin-block-start: 16px;
+  color: var(--red);
 }
 .history-list .exercise-row {
-  padding: 8px 12px;
   color: var(--muted);
-}
-.history-list .exercise-row + .exercise-row::before {
-  inset-inline: 12px;
 }
 .history-label {
   display: grid;
@@ -136,7 +124,12 @@ dialog:has(.saved) {
 }
 .comparison {
   margin-bottom: 12px;
-  padding: 3px 16px;
+  padding-block: 8px;
+  border-block-end: 1px solid var(--line);
+}
+.comparison h2 {
+  font-size: 1rem;
+  margin-block-end: 8px;
 }
 .comparison table {
   border-collapse: collapse;

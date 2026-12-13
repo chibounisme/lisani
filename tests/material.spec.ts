@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
+import { command } from "./features";
 
 test("increased contrast keeps the keyboard ring on selected tabs and buttons", async ({
   page,
@@ -26,7 +27,10 @@ test("the installed name reads right to left without changing the window directi
     await expect(name).toHaveCSS("direction", "rtl");
     await expect(page.locator("html")).toHaveCSS("direction", "ltr");
     await press(page, next);
-    if (next === "Finish setup") await press(page, "About Lisani");
+    if (next === "Finish setup") {
+      await press(page, "Settings");
+      await press(page, "About Lisani");
+    }
   }
 });
 
@@ -55,47 +59,39 @@ test("Reduce Transparency switches off the glass without a reload", async ({ pag
   await expect.poll(async () => (await opacity()).effect).toContain("blur");
 });
 
-test("the sidebar toggle stays under the pointer and keeps keyboard focus", async ({ page }) => {
+test("the View menu hides and restores navigation with the title bar clear", async ({ page }) => {
   await openDesktop(page, { mac: true });
-  const hide = page.getByRole("button", { name: "Hide sidebar" });
-  const show = page.getByRole("button", { name: "Show sidebar" });
   for (const width of [1136, 760]) {
     await page.setViewportSize({ width, height: 580 });
     for (const dir of ["ltr", "rtl"]) {
       await page.locator("html").evaluate((root, value) => root.setAttribute("dir", value), dir);
-      const start = await hide.boundingBox();
-      await hide.press("Space");
-      await expect(show).toBeVisible();
-      expect(await show.boundingBox()).toEqual(start);
-      await expect(show).toBeFocused();
-      await expect(show).toHaveAttribute("aria-expanded", "false");
-      await expect(page.getByRole("navigation")).toHaveCount(0);
-      await show.press("Enter");
-      await expect(hide).toBeFocused();
-      await expect(hide).toHaveAttribute("aria-expanded", "true");
-      await expect(page.getByRole("navigation")).toBeVisible();
+      const nav = page.getByRole("navigation");
+      const title = page.getByRole("banner");
+      await expect(title.getByRole("button")).toHaveCount(0);
+      await expect(title).toHaveAttribute("data-tauri-drag-region", "");
+      const today = nav.getByRole("button", { name: "Today" });
+      expect((await today.boundingBox())?.y).toBeGreaterThan(44);
+      await today.focus();
+      await command(page, "sidebar");
+      await expect(nav).toHaveCount(0);
+      await expect(page.getByRole("main")).toBeFocused();
+      await expect(title.getByRole("button")).toHaveCount(0);
+      await command(page, "sidebar");
+      await expect(today).toHaveAttribute("aria-current", "page");
     }
   }
 });
 
-test("only the sidebar toggle remains in the title bar and clears native buttons", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 760, height: 580 });
-  await openDesktop(page, { mac: true });
-  for (const dir of ["rtl", "ltr"]) {
-    await page.locator("html").evaluate((root, value) => root.setAttribute("dir", value), dir);
-    for (const label of ["Hide sidebar", "Show sidebar"]) {
-      const buttons = page.getByRole("banner").getByRole("button");
-      await expect(buttons).toHaveCount(1);
-      await expect(buttons).toHaveAccessibleName(label);
-      const box = await buttons.boundingBox();
-      expect(box?.x).toBeGreaterThanOrEqual(92);
-      expect(box?.height).toBeGreaterThanOrEqual(28);
-      expect(box?.height).toBeLessThanOrEqual(34);
-      await press(page, label);
+test("browsing pages share one heading alignment in both appearances", async ({ page }) => {
+  await openDesktop(page);
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    const positions = [];
+    for (const name of ["Practice", "Progress", "Settings"]) {
+      await press(page, name);
+      const heading = page.getByRole("heading", { name, exact: true });
+      positions.push((await heading.boundingBox())?.x);
     }
+    expect(new Set(positions).size).toBe(1);
   }
-  await press(page, "Start practice");
-  await expect(page.getByRole("banner")).toHaveText("");
 });

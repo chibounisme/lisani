@@ -39,11 +39,7 @@ export function Transcript({
       )}
       <div className="chips">
         <button className="link" type="button" onClick={() => setDraft(answer.text)}>
-          {answer.text
-            ? answer.source || !answer.take
-              ? "Edit transcript"
-              : "Misheard me"
-            : "Enter what you said"}
+          {answer.text ? "Edit transcript" : "Enter what you said"}
         </button>
         {provider && answer.take && answer.delivery && !answer.pending && (
           <CompareTranscript
@@ -63,7 +59,7 @@ export function Transcript({
           <div className="transcript">{content}</div>
         </details>
       ) : review === "expanded" ? (
-        <section className="transcript glass">
+        <section className="transcript">
           <h3>
             {answer.source === "provider"
               ? "OpenAI transcript"

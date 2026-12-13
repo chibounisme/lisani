@@ -1,4 +1,4 @@
-import { ChartNoAxesCombined, Compass, Info, Settings, Sun } from "lucide-react";
+import { ChartNoAxesCombined, Compass, Settings, Sun } from "lucide-react";
 import { navigation, pages } from "../i18n/messages";
 
 const destinations = {
@@ -13,12 +13,9 @@ export type Page = keyof typeof destinations;
 type Props = {
   page: Page;
   navigate: (page: Page) => void;
-  collapsed: boolean;
-  testingMic: boolean;
-  about: () => void;
 };
 
-export function Sidebar({ page, navigate, collapsed, testingMic, about }: Props) {
+export function Sidebar({ page, navigate }: Props) {
   function item(name: Page) {
     const Icon = destinations[name];
     return (
@@ -33,25 +30,13 @@ export function Sidebar({ page, navigate, collapsed, testingMic, about }: Props)
     );
   }
   return (
-    <aside id="sidebar" className="sidebar" hidden={collapsed} data-tauri-drag-region="">
-      <nav aria-label={navigation.main}>
+    <aside className="sidebar" data-tauri-drag-region="">
+      <nav aria-label={navigation.main} data-tauri-drag-region="">
         {item("today")}
         {item("practice")}
         {item("progress")}
-      </nav>
-      <div className="sidebar-foot">
         {item("settings")}
-        <button
-          type="button"
-          className="about-button"
-          aria-haspopup="dialog"
-          disabled={testingMic}
-          onClick={about}
-        >
-          <Info />
-          About Lisani
-        </button>
-      </div>
+      </nav>
     </aside>
   );
 }

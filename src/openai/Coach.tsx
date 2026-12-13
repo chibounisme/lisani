@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { AudioLines, Play } from "lucide-react";
+import { Play } from "lucide-react";
 import { useState } from "react";
 import type { Span } from "../desktop";
 import { format } from "../i18n/format";
@@ -77,14 +77,8 @@ export function Coach({ text, task, timing, play }: Props) {
           </div>
         </section>
       ) : null}
-      <button
-        className={suggestion ? "link" : "secondary"}
-        type="button"
-        aria-disabled={busy || pending}
-        onClick={preview}
-      >
-        <AudioLines />
-        {suggestion ? "Choose another focus" : "Analyze with AI"}
+      <button className="link" type="button" aria-disabled={busy || pending} onClick={preview}>
+        {suggestion ? "Choose another focus" : "Ask OpenAI…"}
       </button>
       {error && <p role="alert">{error}</p>}
       {open && (

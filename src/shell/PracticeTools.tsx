@@ -1,6 +1,8 @@
 import {
   AudioLines,
   BookOpen,
+  ChevronRight,
+  type LucideIcon,
   MessageCircle,
   Phone,
   Presentation,
@@ -31,39 +33,64 @@ const tools = [
   ["verse", BookOpen, "expression", titles.verse, "Read aloud and listen back"],
 ] as const;
 
+export function ExerciseRow({
+  id,
+  icon: Icon,
+  title,
+  description,
+  choose,
+}: {
+  id: string;
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  choose: (button: HTMLButtonElement) => void;
+}) {
+  return (
+    <div className="exercise-row">
+      <Icon />
+      <div className="exercise-label">
+        <button
+          type="button"
+          id={`exercise-${id}`}
+          aria-describedby={`description-${id}`}
+          onClick={(event) => choose(event.currentTarget)}
+        >
+          {title}
+        </button>
+        <small id={`description-${id}`}>
+          <bdi>{description}</bdi>
+        </small>
+      </div>
+      <ChevronRight className="trailing" />
+    </div>
+  );
+}
+
 export function PracticeTools({
   start,
   topic,
   quick = false,
 }: {
-  start: (choice: Practice) => void;
-  topic?: Topic | null;
+  start: (choice: Practice, button: HTMLButtonElement) => void;
+  topic?: Topic;
   quick?: boolean;
 }) {
+  const choices = tools.filter(([mode, , skill]) =>
+    quick ? mode === "breath" || mode === "pacing" : !topic || skill === topic,
+  );
   return (
-    <section
-      aria-label={quick ? "Quick practice" : "Guided practice"}
-      className={quick ? "tools quick" : "tools"}
-    >
-      {tools
-        .filter(([, , skill], index) => (quick ? index < 4 : !topic || skill === topic))
-        .map(([mode, Icon, skill, title, description]) => (
-          <div className="tool glass" key={mode}>
-            <span className="skill-symbol" data-topic={skill}>
-              <Icon />
-            </span>
-            <div>
-              <button
-                type="button"
-                aria-describedby={quick ? undefined : mode}
-                onClick={() => start(mode)}
-              >
-                {title}
-              </button>
-              {!quick && <small id={mode}>{description}</small>}
-            </div>
-          </div>
-        ))}
-    </section>
+    <div className={quick ? "quick" : undefined}>
+      {choices.map(([mode, icon, , title, description]) => (
+        <ExerciseRow
+          key={mode}
+          id={mode}
+          icon={icon}
+          title={title}
+          description={quick ? (mode === "breath" ? "1 or 5 minutes" : "Read aloud") : description}
+          choose={(button) => start(mode, button)}
+        />
+      ))}
+    </div>
   );
 }

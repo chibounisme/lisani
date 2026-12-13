@@ -1,6 +1,6 @@
 # Use your own OpenAI key
 
-Choose **Analyze with AI** after an English answer, or turn on **Settings → Coaching → Use OpenAI**. Adding a key sends nothing to OpenAI. Keep it off for offline practice.
+Turn on **Settings → Coaching → Use OpenAI** for coaching or a second transcript. Adding a key sends nothing to OpenAI. Keep it off for offline practice.
 
 1. Create a [project key](https://platform.openai.com/api-keys) for your own use. Restrict it to the requests you need. Keep it out of recordings, prompts, screenshots and source files. See [OpenAI’s key safety guidance](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety).
 2. Choose **Use key until I quit** for a session or **Save in Keychain** on Mac (**Save securely** on Windows and Linux) to reconnect on launch. Enter the project key in the system prompt. On Windows put it in **Password** and leave **OpenAI** as the username. Lisani never needs your Windows password.
@@ -12,7 +12,7 @@ With **Speaking language** set to **English**, review the preview and estimated 
 
 ### Coaching
 
-**Analyze with AI** shows the task and your words. Choose **Clarity**, **Wording and grammar** or **Choose for me**. For a recording you can add the take length, estimated speech time and the start and end of the longest measured pause. Selecting **Include timing** on a take with a pause unlocks **Pacing**. **Send this text** sends the displayed material with coaching instructions. The recording stays here.
+After an English answer, choose **Ask OpenAI…** to review the task and your words. Choose **Clarity**, **Wording and grammar** or **Choose for me**. For a recording you can add the take length, estimated speech time and the start and end of the longest measured pause. Selecting **Include timing** on a take with a pause unlocks **Pacing**. **Send this text** sends the displayed material with coaching instructions. The recording stays here.
 
 [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) lists US$0.10 per million input tokens and US$0.50 per million output tokens at standard rates. The estimate approximates input size and includes the limit of 448 output tokens. Actual charges vary.
 

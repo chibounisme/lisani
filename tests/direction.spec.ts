@@ -61,8 +61,7 @@ test("mirroring keeps Mac controls clear and elapsed time aligned with the wavef
   await press(page, "Today");
   const sidebar = await page.getByRole("complementary").boundingBox();
   expect(sidebar?.x).toBeGreaterThan(500);
-  const toggle = await page.getByRole("button", { name: "Hide sidebar" }).boundingBox();
-  expect(toggle?.x).toBeGreaterThan(92);
+  await expect(page.getByRole("banner").getByRole("button")).toHaveCount(0);
   const banner = page.locator(".hero");
   const background = await banner.evaluate((el) => getComputedStyle(el, "::before").transform);
   expect(background).toBe("matrix(-1, 0, 0, 1, 0, 0)");
@@ -97,7 +96,7 @@ test("long labels and mixed-direction content fit the minimum window", async ({ 
         button.textContent = "Ausdruck und Betonung üben";
       });
     await page
-      .getByRole("button", { name: /Practice call|محادثة/ })
+      .getByRole("button", { name: /Pace a sentence|محادثة/ })
       .first()
       .evaluate((button) => {
         button.textContent = "التدرب على محادثة جديدة";

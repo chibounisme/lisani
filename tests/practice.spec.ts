@@ -26,7 +26,7 @@ test("editing an answer changes the question and removes outdated suggestions", 
   await press("Done speaking");
   await press("Ask a follow-up");
   await expect(page.getByRole("heading", { name: /checkout before deciding/ })).toBeVisible();
-  await press("Misheard me");
+  await press("Edit transcript");
   await page
     .getByRole("textbox", { name: "What you said" })
     .fill("We should check whether the tests pass before we release.");
@@ -36,12 +36,12 @@ test("editing an answer changes the question and removes outdated suggestions", 
   await press("Done speaking");
   await expect(page.getByRole("heading", { name: "Listen back" })).toBeVisible();
   await press("Answer");
-  await press("See details");
+  await press("Timing and delivery");
   await expect(
     page.getByText("We should check whether the tests pass before we release.", { exact: true }),
   ).toBeVisible();
   await expect(page.getByText(/due to the fact/)).toHaveCount(0);
-  await press("Try again");
+  await press("Try another take");
   await expect(page.getByRole("heading", { name: /two customers/ })).toBeVisible();
 });
 

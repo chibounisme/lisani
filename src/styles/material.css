@@ -4,16 +4,6 @@ body {
 :root[data-glass] body {
   background: color-mix(in srgb, var(--subtle) 63%, transparent);
 }
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: -1;
-  background:
-    radial-gradient(ellipse 65% 80% at 15% 9%, #647fcc35, transparent 85%),
-    radial-gradient(ellipse 65% 77% at 92% 22%, #f0b35926, transparent);
-}
 .glass {
   background-color: var(--glass-fill);
   border: 1px solid var(--line);
@@ -34,9 +24,6 @@ body::before {
 :root[data-solid] body {
   background: var(--subtle);
 }
-:root[data-solid] body::before {
-  display: none;
-}
 :root[data-solid] .breath-panel {
   --glass-fill: var(--breath-bg);
 }
@@ -50,9 +37,6 @@ body::before {
   :root[data-glass] body {
     background: var(--subtle);
   }
-  body::before {
-    display: none;
-  }
 }
 @media (prefers-contrast: more) {
   :root[data-theme] {
@@ -61,7 +45,7 @@ body::before {
     --muted: var(--ink);
   }
   .secondary:not(:focus-visible),
-  .hero,
+  .primary:not(:focus-visible),
   .tabs button[aria-pressed="true"]:not(:focus-visible) {
     outline: 1px solid var(--muted);
   }

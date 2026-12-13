@@ -2,14 +2,15 @@ import {
   ArrowRight,
   AudioLines,
   BriefcaseBusiness,
-  ChevronRight,
+  ListFilter,
   MessagesSquare,
   Shuffle,
   Zap,
 } from "lucide-react";
+import { useLayoutEffect } from "react";
 import { navigation, pages, skills } from "../i18n/messages";
-import { daily, type Exercise, exercises, type Topic, topics } from "../practice/exercises";
-import { type Practice, PracticeTools } from "./PracticeTools";
+import { daily, exercises, type Topic, topics } from "../practice/exercises";
+import { ExerciseRow, type Practice, PracticeTools } from "./PracticeTools";
 
 type Start = (exercise: Practice) => void;
 
@@ -20,29 +21,12 @@ const icons = {
   expression: AudioLines,
 };
 
-function Row({ exercise, start }: { exercise: Exercise; start: Start }) {
-  const Icon = icons[exercise.skill];
-  return (
-    <button type="button" className="exercise-row" onClick={() => start(exercise)}>
-      <span className="skill-symbol" data-topic={exercise.skill}>
-        <Icon />
-      </span>
-      <span>
-        <strong>{exercise.title}</strong>
-        <span>
-          <bdi>{exercise.intro}</bdi>
-        </span>
-      </span>
-      <ChevronRight className="trailing" />
-    </button>
-  );
-}
-
-export function Today({ start, browse }: { start: Start; browse: () => void }) {
+export function Today({ start }: { start: Start }) {
   return (
     <div className="today">
       <section className="hero">
         <div className="hero-copy">
+          <div className="subject">{skills[daily.skill]}</div>
           <h1>
             <span className="visually-hidden">{pages.today}. </span>
             {daily.title}
@@ -51,65 +35,115 @@ export function Today({ start, browse }: { start: Start; browse: () => void }) {
             <bdi>{daily.intro}</bdi>
           </p>
           <button type="button" className="primary" onClick={() => start(daily)}>
-            <AudioLines />
-            {navigation.start}
+            {navigation.start} <ArrowRight />
           </button>
         </div>
       </section>
       <PracticeTools start={start} quick />
-      <button className="link" type="button" onClick={browse}>
-        {navigation.all} <ArrowRight />
-      </button>
     </div>
   );
 }
 
+export type LibraryView = {
+  topic?: Topic;
+  conversations?: boolean;
+  origin?: { id: string; scroll: number };
+};
+
 export function Library({
   start,
-  topic,
-  filter,
+  view,
+  update,
 }: {
   start: Start;
-  topic: Topic | null;
-  filter: (choice: Topic | null) => void;
+  view: LibraryView;
+  update: (view: LibraryView) => void;
 }) {
+  const { topic, conversations = false, origin } = view;
   const choices = exercises.filter((e) => !topic || e.skill === topic);
-  function choose() {
-    const exercise = choices[Math.floor(Math.random() * choices.length)];
-    if (exercise) start(exercise);
+
+  useLayoutEffect(() => {
+    if (!origin) return;
+    const button = document.getElementById(origin.id);
+    const content = button?.closest("main");
+    if (!button || !content) return;
+    content.scrollTop = origin.scroll;
+    button.focus({ preventScroll: true });
+    button.scrollIntoView({ block: "nearest" });
+  }, [origin]);
+
+  function begin(exercise: Practice, button: HTMLButtonElement) {
+    update({
+      topic,
+      conversations,
+      origin: { id: button.id, scroll: button.closest("main")?.scrollTop ?? 0 },
+    });
+    start(exercise);
   }
   return (
     <>
       <header className="page-title">
         <h1>{pages.practice}</h1>
-        <button type="button" className="secondary" onClick={choose}>
-          <Shuffle />
-          {navigation.surprise}
-        </button>
+        <label className="skill-filter">
+          <ListFilter />
+          <select
+            aria-label="Skill"
+            value={topic ?? ""}
+            onChange={(e) =>
+              update({ conversations, topic: topics.find((t) => t === e.target.value) })
+            }
+          >
+            <option value="">{navigation.allSkills}</option>
+            {topics.map((skill) => (
+              <option key={skill} value={skill}>
+                {skills[skill]}
+              </option>
+            ))}
+          </select>
+        </label>
       </header>
-      <fieldset className="tabs filters" aria-label="Skill">
-        <button type="button" aria-pressed={topic === null} onClick={() => filter(null)}>
-          All
-        </button>
-        {topics.map((skill) => (
+      <div className="library-sections">
+        <fieldset className="tabs" aria-label="Practice type">
+          <button type="button" aria-pressed={!conversations} onClick={() => update({ topic })}>
+            {navigation.guided}
+          </button>
           <button
             type="button"
-            key={skill}
-            aria-pressed={topic === skill}
-            onClick={() => filter(skill)}
+            aria-pressed={conversations}
+            onClick={() => update({ topic, conversations: true })}
           >
-            {skills[skill]}
+            {navigation.conversations}
           </button>
-        ))}
-      </fieldset>
-      <PracticeTools start={start} topic={topic} />
-      <section className="exercise-list">
-        <h2>Conversation starters</h2>
-        <div className="glass exercise-rows">
-          {choices.map((e) => (
-            <Row key={e.id} exercise={e} start={start} />
-          ))}
-        </div>
+        </fieldset>
+        {conversations && (
+          <button
+            type="button"
+            className="quiet"
+            id="surprise"
+            onClick={(event) => {
+              const exercise = choices[Math.floor(Math.random() * choices.length)];
+              if (exercise) begin(exercise, event.currentTarget);
+            }}
+          >
+            <Shuffle /> {navigation.surprise}
+          </button>
+        )}
+      </div>
+      <section aria-label={conversations ? navigation.conversations : navigation.guided}>
+        {conversations ? (
+          choices.map((e) => (
+            <ExerciseRow
+              key={e.id}
+              id={e.id}
+              icon={icons[e.skill]}
+              title={e.title}
+              description={e.intro}
+              choose={(button) => begin(e, button)}
+            />
+          ))
+        ) : (
+          <PracticeTools start={begin} topic={topic} />
+        )}
       </section>
     </>
   );

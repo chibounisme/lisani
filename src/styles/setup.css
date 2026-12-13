@@ -21,12 +21,31 @@
   gap: 14px;
 }
 .welcome-art {
-  --art-edge: 56%;
-  --art-clear: 74%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  background: var(--indigo);
+  color: #fffaf0;
   gap: 12px;
   padding: 10px 18px;
-  border-radius: 20px;
+  border-radius: 12px;
   min-height: clamp(96px, 15vh, 122px);
+}
+@media (forced-colors: none) {
+  .welcome-art::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, #102148 56%, transparent 74%),
+      url("../assets/courtyard.jpg") right center / auto 100% no-repeat;
+    z-index: -1;
+  }
+  .welcome-art:dir(rtl)::before {
+    transform: scaleX(-1);
+  }
 }
 .welcome-art img {
   width: 56px;
@@ -42,35 +61,6 @@
 }
 .welcome-art:dir(rtl) .arabic-name {
   text-align: start;
-}
-.setup-option > summary {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
-  padding-block: 11px;
-  border-radius: 8px;
-  font-weight: 470;
-  color: var(--ink);
-  font-size: 0.95rem;
-}
-.setup-option > summary::-webkit-details-marker {
-  display: none;
-}
-.setup-option > summary .lucide {
-  width: 16px;
-  height: 16px;
-  color: var(--muted);
-}
-.setup-option > summary:hover,
-.setup-option > summary:hover .lucide {
-  color: var(--accent);
-}
-.setup-option[open] > summary .lucide-chevron-right {
-  transform: rotate(90deg);
-}
-.setup-option:dir(rtl):not([open]) > summary .lucide-chevron-right {
-  transform: scaleX(-1);
 }
 .setup-actions {
   justify-content: flex-end;

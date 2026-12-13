@@ -1,4 +1,4 @@
-import { Mic, Square, X } from "lucide-react";
+import { Mic, Square } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { audio, explain, type MicAccess, type Take } from "../desktop";
 import { mac, recordKeys } from "../platform";
@@ -92,11 +92,11 @@ export function Recorder({
     }
   };
   return (
-    <div className={active ? "recorder glass" : "recorder"} data-captions={english && !follow}>
+    <div className={active ? "recorder live" : "recorder"} data-captions={english && !follow}>
       <div className="record-controls">
         <button
           type="button"
-          className={active ? "primary recording" : "primary"}
+          className="primary"
           ref={button}
           title={recordKeys}
           aria-keyshortcuts={mac ? "Meta+Enter" : "Control+Enter"}
@@ -117,17 +117,15 @@ export function Recorder({
         </button>
         {active && (
           <button
-            className="icon"
+            className="quiet"
             type="button"
-            aria-label="Cancel recording"
-            title="Cancel recording"
             onClick={(event) => {
               if (event.currentTarget === document.activeElement)
                 button.current?.focus({ preventScroll: true });
               void toggle(true);
             }}
           >
-            <X />
+            Cancel recording
           </button>
         )}
       </div>

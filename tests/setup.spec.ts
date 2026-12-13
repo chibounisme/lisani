@@ -36,8 +36,7 @@ test("first use leaves dictation in Settings and coaching off", async ({ page })
   const dictate = page.getByRole("switch", { name: "Enable dictation" });
   await expect(coaching).toHaveCount(0);
   await expect(page.getByText(/dictation/i)).toHaveCount(0);
-  await page.getByText("OpenAI coaching", { exact: true }).press("Enter");
-  await expect(coaching).not.toBeChecked();
+  await expect(page.getByText(/OpenAI/)).toHaveCount(0);
   await expect(dictate).toHaveCount(0);
   await press(page, "Finish setup");
   await press(page, "Settings");
@@ -156,7 +155,7 @@ test("any language keeps replay and timing while disabling English inference", a
   for (const label of ["Start practice", "Start speaking", "Done speaking"])
     await press(page, label);
   await expect(page.getByText("Speech", { exact: true })).toHaveCount(0);
-  await press(page, "See details");
+  await press(page, "Timing and delivery");
   await expect(page.getByText("Speech", { exact: true })).toBeVisible();
   await expect(page.getByText("English transcript")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();

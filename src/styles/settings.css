@@ -1,56 +1,35 @@
-.settings {
-  max-width: 640px;
-  margin-inline: auto;
-}
-.settings .page-title {
-  margin-block-end: 14px;
-}
 .settings > .tabs {
-  width: 100%;
-  margin-block-end: 16px;
-  gap: 2px;
-  border: 1px solid var(--line);
-  background: var(--hover);
-  border-radius: 15px;
+  border-block-end: 1px solid var(--line);
+  margin-block-end: 8px;
 }
-@media (max-height: 690px) {
-  .settings .page-title,
-  .settings > .tabs {
-    margin-block-end: 10px;
-  }
-  .settings .setting {
-    padding-block: 6px;
-  }
+.settings .about-button {
+  border-block-start: 1px solid var(--line);
+  border-radius: 0;
 }
-.settings > .tabs button {
-  flex: 1;
-  padding: 5px 8px;
-  min-height: 29px;
-  font-weight: 530;
-  border-radius: 11px;
-}
-.settings .tabs button[aria-pressed="false"]:hover {
+.about-button:hover {
   background: var(--hover);
 }
-[data-theme="dark"] .settings .tabs button[aria-pressed="true"] {
-  color: var(--accent);
-  background: var(--tint);
+.about-button .lucide {
+  color: var(--muted);
+  width: 14px;
 }
 #settings-panel {
   display: grid;
-  gap: 14px;
+  gap: 0;
 }
 .settings-group {
-  padding: 4px 16px;
-  border-radius: 18px;
+  padding-block: 2px;
   min-width: 0;
+}
+.settings-group + .settings-group {
+  border-block-start: 1px solid var(--line);
 }
 .setting {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  min-height: 43px;
+  min-height: 48px;
   padding-block: 8px;
   font-size: 0.95rem;
 }
@@ -130,4 +109,13 @@ progress {
   display: block;
   height: 10px;
   margin-block-start: 4px;
+}
+@media (max-height: 690px) {
+  .settings .setting {
+    min-height: 36px;
+    padding-block: 4px;
+  }
+  .settings .page-title {
+    margin-block-end: 8px;
+  }
 }

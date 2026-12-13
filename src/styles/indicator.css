@@ -1,9 +1,6 @@
 :root[data-glass] body:has(.dictation-indicator) {
   background: transparent;
 }
-body:has(.dictation-indicator)::before {
-  display: none;
-}
 .dictation-indicator.glass {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) 28px;

@@ -186,7 +186,7 @@ export function Finish({
         )}
         <button
           type="button"
-          className="primary"
+          className={save ? "primary" : "primary danger"}
           disabled={busy || (!saved && save && pending)}
           onClick={() => finish(answer)}
         >

@@ -30,7 +30,7 @@ test("canceling Finish restores the drill without keeping consent or stacking Qu
   await openDesktop(page);
   for (const label of ["Practice", "Give directions", "Start speaking", "Done speaking"])
     await press(page, label);
-  await press(page, "See details");
+  await press(page, "Timing and delivery");
   await press(page, "Play answer");
   await press(page, "Finish");
   const sheet = page.getByRole("dialog", { name: "Finish practice" });
@@ -41,7 +41,9 @@ test("canceling Finish restores the drill without keeping consent or stacking Qu
   await expect(sheet).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Hide details" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Timing and delivery", expanded: true }),
+  ).toBeVisible();
   await press(page, "Finish");
   await expect(keep).not.toBeChecked();
   await press(page, "Back to review");

@@ -4,7 +4,11 @@ import { command } from "./features";
 
 async function review(page: Page) {
   await openDesktop(page, { mac: true });
-  for (const name of ["Start practice", "Start speaking", "Done speaking", "Analyze with AI"])
+  await press(page, "Settings");
+  await press(page, "Coaching");
+  await page.getByRole("switch", { name: "Use OpenAI" }).check();
+  await press(page, "Today");
+  for (const name of ["Start practice", "Start speaking", "Done speaking", "Ask OpenAI…"])
     await press(page, name);
   await expect(page.getByRole("dialog")).toContainText("Connect OpenAI");
   await press(page, "Use key until I quit");
@@ -25,7 +29,7 @@ test("connecting from a review does not upload the answer or bypass the preview"
   expect(await page.evaluate(() => sessionStorage.getItem("sends"))).toBeNull();
   await press(page, "Dismiss");
   await expect(page.getByText(/State the decision first/)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Analyze with AI" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Ask OpenAI…" })).toBeEnabled();
 });
 
 test("pacing needs the measured time and plays the approved gap", async ({ page }) => {
@@ -53,7 +57,7 @@ test("pacing needs the measured time and plays the approved gap", async ({ page 
   await press(page, "Choose another focus");
   await expect(timing).not.toBeChecked();
   await press(page, "Cancel");
-  await press(page, "Try again");
+  await press(page, "Try another take");
   await press(page, "Start speaking");
   await press(page, "Done speaking");
   await expect(page.getByText("Try this next")).toHaveCount(0);
@@ -63,6 +67,10 @@ test("typed answers and personal rehearsals keep private context and timing out 
   page,
 }) => {
   await openDesktop(page, { mac: true });
+  await press(page, "Settings");
+  await press(page, "Coaching");
+  await page.getByRole("switch", { name: "Use OpenAI" }).check();
+  await press(page, "Today");
   await command(page, "rehearsal");
   await page.getByLabel("What’s happening?").fill("A visitor is arriving.");
   await page.getByLabel("Who’s listening?").fill("a teammate");
@@ -71,7 +79,7 @@ test("typed answers and personal rehearsals keep private context and timing out 
   await press(page, "Continue without recording");
   await page.getByRole("textbox").fill("Could you help?");
   await press(page, "Continue");
-  await press(page, "Analyze with AI");
+  await press(page, "Ask OpenAI…");
   await press(page, "Use key until I quit");
   const preview = page.getByRole("dialog");
   await expect(preview).toContainText("Could you help?");

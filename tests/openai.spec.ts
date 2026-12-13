@@ -1,20 +1,18 @@
 import { expect, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
 
-test("setup and settings explain when OpenAI practice needs English", async ({ page }) => {
+test("coaching stays in settings and explains when it needs English", async ({ page }) => {
   await openDesktop(page, { firstRun: true, mac: true });
   const language = page.getByLabel("Speaking language");
   const offer = page.getByRole("switch", { name: "Use OpenAI" });
   const hint = /Set Speaking language to English/;
   await language.selectOption("any");
-  await page.getByText("OpenAI coaching", { exact: true }).click();
-  await expect(page.getByText(hint)).toBeVisible();
-  await expect(offer).toHaveAccessibleDescription(hint);
-  await expect(offer).not.toBeChecked();
+  await expect(page.getByText(/OpenAI/)).toHaveCount(0);
   await press(page, "Finish setup");
   await press(page, "Settings");
   await press(page, "Coaching");
   await expect(offer).toHaveAccessibleDescription(hint);
+  await expect(offer).not.toBeChecked();
   await press(page, "General");
   await language.selectOption("en");
   await press(page, "Coaching");
@@ -73,28 +71,22 @@ test("a suggestion requires a separate preview and expires with the quoted words
   await press(page, "Use key until I quit");
   await expect(page.getByText(/Key in memory/)).toBeVisible();
   expect(await page.evaluate(() => JSON.stringify(localStorage))).toEqual(beforeKey);
-  for (const label of [
-    "Today",
-    "Start practice",
-    "Start speaking",
-    "Done speaking",
-    "Analyze with AI",
-  ])
+  for (const label of ["Today", "Start practice", "Start speaking", "Done speaking", "Ask OpenAI…"])
     await press(page, label);
   await expect(page.getByRole("dialog")).toContainText("checkout is broken");
   await expect(page.getByRole("dialog")).toContainText("What do you recommend?");
   await press(page, "Cancel");
   expect(await page.evaluate(() => sessionStorage.getItem("request_coaching"))).toBeNull();
-  await press(page, "Analyze with AI");
+  await press(page, "Ask OpenAI…");
   await press(page, "Send this text");
   await expect(page.getByText("Try this next")).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem("sends"))).toBeNull();
-  await press(page, "Misheard me");
+  await press(page, "Edit transcript");
   await page.getByLabel("What you said").fill("We should call the customer first.");
   await press(page, "Use correction");
   await expect(page.getByText(/checkout is broken/)).toHaveCount(0);
   await expect(page.getByText("Try this next")).toHaveCount(0);
-  await press(page, "Analyze with AI");
+  await press(page, "Ask OpenAI…");
   await press(page, "Send this text");
   await expect(page.getByRole("alert")).toContainText(/didn’t match/);
 });

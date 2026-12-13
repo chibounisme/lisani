@@ -1,168 +1,83 @@
-.filters.tabs {
-  margin-block-end: 18px;
+.library-sections,
+.skill-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-.exercise-list {
-  margin-top: 26px;
+.skill-filter,
+.skill-filter select {
+  font-size: 0.92rem;
+  color: var(--muted);
 }
-.exercise-list h2 {
-  font-size: 1.09rem;
+.skill-filter select {
+  width: auto;
+  border-color: transparent;
+  box-shadow: none;
+  padding-inline-start: 4px;
 }
-.exercise-list > h2 {
-  margin-bottom: 9px;
+.library-sections {
+  flex-wrap: wrap;
+  border-block-end: 1px solid var(--line);
+  margin-block-end: 12px;
 }
-.exercise-rows {
-  padding: 4px;
-  border-radius: 20px;
+.library-sections .quiet {
+  margin-inline-start: auto;
 }
 .exercise-row {
-  width: 100%;
-  padding: 10px;
-  text-align: start;
-  gap: 11px;
-  justify-content: flex-start;
   position: relative;
-  border-radius: 14px;
-}
-.exercise-row + .exercise-row::before {
-  position: absolute;
-  content: "";
-  top: 0;
-  inset-inline-end: 9px;
-  inset-inline-start: 55px;
-  height: 1px;
-  background: var(--line);
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  padding-block: 10px;
+  text-align: start;
+  gap: 12px;
+  justify-content: flex-start;
+  border-radius: 0;
 }
 .exercise-row:hover {
-  background: var(--subtle);
+  background: var(--hover);
 }
-.exercise-row .trailing {
-  margin-inline-start: auto;
+.exercise-row + .exercise-row,
+.quick .exercise-row:first-child {
+  border-block-start: 1px solid var(--line);
+}
+.exercise-row button {
+  justify-content: start;
+  text-align: start;
+  font-weight: 550;
+}
+.exercise-row button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.exercise-row .lucide {
   color: var(--muted);
   width: 16px;
 }
+.exercise-row .trailing {
+  margin-inline-start: auto;
+  width: 14px;
+}
+.exercise-label {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+}
 .exercise-row strong {
-  font-size: 1.01rem;
-  font-weight: 570;
-  letter-spacing: -0.018em;
+  color: var(--ink);
+  font-weight: 550;
+  letter-spacing: -0.01em;
 }
-.exercise-row strong + span {
+.exercise-label small {
+  font-size: 0.9rem;
   color: var(--muted);
-  font-size: 0.91rem;
-  display: block;
-  margin-top: 2px;
 }
-.skill-symbol {
-  flex: none;
-  display: grid;
-  place-items: center;
-  background: color-mix(in srgb, currentColor 11%, transparent);
-  color: var(--accent);
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
-}
-.skill-symbol .lucide {
-  width: 18px;
-  height: 18px;
-}
-.skill-symbol[data-topic="everyday"] {
-  color: #285f7a;
-}
-.skill-symbol[data-topic="impromptu"] {
-  color: var(--gold);
-}
-.skill-symbol[data-topic="expression"] {
-  color: #705398;
-}
-[data-theme="dark"] .skill-symbol[data-topic="everyday"] {
-  color: #9dd6e7;
-}
-[data-theme="dark"] .skill-symbol[data-topic="expression"] {
-  color: #d6bbfa;
-}
-.tools {
-  display: grid;
-  gap: 10px;
-}
-.tools:not(.quick) {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.tool {
-  position: relative;
+.quick .exercise-label {
   display: flex;
-  font-size: 0.96rem;
-  font-weight: 590;
-  line-height: 1.3;
-  padding: 12px;
-  text-align: start;
   align-items: center;
-  justify-content: flex-start;
-  gap: 12px;
-  border-radius: 16px;
-}
-.tool > div {
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
-}
-.tool button {
-  font: inherit;
-  text-align: inherit;
-  text-wrap: balance;
-}
-.tool button::after {
-  content: "";
-  inset: 0;
-  position: absolute;
-  border-radius: 16px;
-}
-.tool:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.tool button:focus-visible {
-  outline: none;
-}
-.tool:hover {
-  background: var(--tint);
-}
-.tools small {
-  font-weight: 400;
-  font-size: 0.83rem;
-  display: block;
-  margin-top: 4px;
-  color: var(--muted);
-}
-.tools.quick {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.quick .tool {
-  padding: 13px 9px;
-  flex-direction: column;
-  text-align: center;
-  justify-content: flex-start;
-  gap: 8px;
-  text-wrap: balance;
-}
-.quick .skill-symbol {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-}
-.filters.tabs button {
-  padding: 5px 11px;
-}
-@media (max-width: 980px) {
-  .tools.quick {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .quick .tool {
-    padding: 11px;
-    gap: 9px;
-    flex-direction: row;
-    text-align: start;
-  }
-  .quick .skill-symbol {
-    width: 32px;
-    height: 32px;
-  }
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 16px;
 }

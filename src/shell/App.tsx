@@ -1,4 +1,3 @@
-import { PanelLeft } from "lucide-react";
 import { useRef, useState } from "react";
 import { Breath } from "../breath/Breath";
 import { audio, explain } from "../desktop";
@@ -6,16 +5,15 @@ import { Dictation } from "../dictation/Dictation";
 import { useDictationMenu } from "../dictation/useDictationMenu";
 import { useShortcut } from "../dictation/useShortcut";
 import { Drill } from "../drills/Drill";
-import { navigation } from "../i18n/messages";
 import { OpenAIAccess } from "../openai/Access";
-import { daily, type Topic } from "../practice/exercises";
+import { daily } from "../practice/exercises";
 import { Session } from "../practice/Session";
 import { Progress } from "../progress/Progress";
 import { About } from "../settings/About";
 import { Settings, type SettingsSection } from "../settings/Settings";
 import { firstRun, Setup } from "../settings/Setup";
 import { useMicTest } from "../settings/useMicTest";
-import { Library, Today } from "./Library";
+import { Library, type LibraryView, Today } from "./Library";
 import type { Practice } from "./PracticeTools";
 import { Rehearsal } from "./Rehearsal";
 import { Shortcuts } from "./Shortcuts";
@@ -35,7 +33,8 @@ export function App() {
 function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof useSettings>) {
   const [settingsSection, setSettingsSection] = useState<SettingsSection>("general");
   const [page, setPage] = useState<Page>("today");
-  const [topic, setTopic] = useState<Topic | null>(null);
+  const [library, setLibrary] = useState<LibraryView>({});
+  const content = useRef<HTMLElement>(null);
   const [collapsed, collapse] = useState(false);
   const [dialog, show] = useState<"shortcuts" | "rehearsal" | "about" | null>(null);
   const [session, setSession] = useState<Practice | "setup" | null>(() =>
@@ -46,7 +45,6 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
   const dictation = useDictationMenu(settings, showWarning);
   const mic = useRef(false);
   const micTest = useMicTest(settings.device, onMicActive);
-  const testingMic = micTest.state.phase !== "ready";
 
   function onMicActive(active: boolean) {
     if (active && (mic.current || starting.current || dictation.request)) return false;
@@ -56,7 +54,7 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
   function navigate(to: Page) {
     if (session || document.querySelector("dialog[open]")) return;
     if (to !== "settings") setSettingsSection("general");
-    setTopic(null);
+    setLibrary({});
     setPage(to);
   }
   async function start(exercise: Practice) {
@@ -77,9 +75,6 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
     } finally {
       starting.current = false;
     }
-  }
-  function toggleSidebar() {
-    collapse((current) => !current);
   }
   useMenu((action) => {
     const modal = document.querySelector("dialog[open]");
@@ -104,7 +99,8 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
         void start(daily);
         break;
       case "sidebar":
-        toggleSidebar();
+        if (document.activeElement?.closest(".sidebar")) content.current?.focus();
+        collapse(!collapsed);
         break;
       case "about":
       case "rehearsal":
@@ -131,65 +127,41 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
     return <Drill mode={session} settings={settings} onExit={() => setSession(null)} />;
   if (session)
     return <Session exercise={session} settings={settings} onExit={() => setSession(null)} />;
-  const sidebarLabel = collapsed ? navigation.showSidebar : navigation.hideSidebar;
   return (
     <>
       <div className="shell" inert={!!dictation.request}>
-        <header className="topbar" data-tauri-drag-region="">
-          <button
-            type="button"
-            aria-label={sidebarLabel}
-            title={sidebarLabel}
-            aria-expanded={!collapsed}
-            aria-controls="sidebar"
-            className="icon glass"
-            onClick={toggleSidebar}
-          >
-            <PanelLeft />
-          </button>
-        </header>
-        <Sidebar
-          page={page}
-          navigate={navigate}
-          collapsed={collapsed}
-          testingMic={testingMic}
-          about={() => show("about")}
-        />
-        <div className="workspace">
-          <main className="content" key={page} data-page={page}>
-            <div className="page">
-              {warning && <p role="alert">{warning}</p>}
-              {micTest.state.phase === "retry" &&
-                (page !== "settings" || settingsSection !== "general") && (
-                  <div className="actions">
-                    <p role="alert">{micTest.state.error}</p>
-                    <button
-                      type="button"
-                      className="secondary"
-                      onClick={() => void micTest.clear()}
-                    >
-                      Retry close
-                    </button>
-                  </div>
-                )}
-              {page === "today" && <Today start={start} browse={() => navigate("practice")} />}
-              {page === "practice" && <Library topic={topic} start={start} filter={setTopic} />}
-              {page === "progress" && <Progress browse={() => navigate("practice")} />}
-              {page === "settings" && (
-                <Settings
-                  section={settingsSection}
-                  selectSection={setSettingsSection}
-                  shortcut={shortcut}
-                  review={dictation.review}
-                  forget={dictation.forget}
-                  settings={settings}
-                  update={update}
-                  micTest={micTest}
-                />
+        <header className="topbar" data-tauri-drag-region="" />
+        {!collapsed && <Sidebar page={page} navigate={navigate} />}
+        <main className="content" ref={content} tabIndex={-1} key={page} data-page={page}>
+          <div className="page">
+            {warning && <p role="alert">{warning}</p>}
+            {micTest.state.phase === "retry" &&
+              (page !== "settings" || settingsSection !== "general") && (
+                <div className="actions">
+                  <p role="alert">{micTest.state.error}</p>
+                  <button type="button" className="secondary" onClick={() => void micTest.clear()}>
+                    Retry close
+                  </button>
+                </div>
               )}
-            </div>
-          </main>
-        </div>
+            {page === "today" && <Today start={start} />}
+            {page === "practice" && <Library view={library} start={start} update={setLibrary} />}
+            {page === "progress" && <Progress browse={() => navigate("practice")} />}
+            {page === "settings" && (
+              <Settings
+                section={settingsSection}
+                about={() => show("about")}
+                selectSection={setSettingsSection}
+                shortcut={shortcut}
+                review={dictation.review}
+                forget={dictation.forget}
+                settings={settings}
+                update={update}
+                micTest={micTest}
+              />
+            )}
+          </div>
+        </main>
         {dialog === "about" && <About close={() => show(null)} />}
         {dialog === "shortcuts" && <Shortcuts close={() => show(null)} />}
         {dialog === "rehearsal" && <Rehearsal start={start} close={() => show(null)} />}

@@ -1,131 +1,114 @@
 .shell {
-  --title-height: 42px;
+  --title-height: 52px;
   height: 100dvh;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: var(--title-height) minmax(0, 1fr);
-  padding: 8px;
+  background: var(--surface);
 }
 .topbar {
   grid-area: 1 / 1 / 2 / -1;
   z-index: 1;
-  display: flex;
-  align-items: center;
-  padding-inline: 12px;
   user-select: none;
 }
-.topbar .icon {
-  min-width: 32px;
-  min-height: 32px;
-  width: auto;
-  height: auto;
-  padding: 5px;
-  border-radius: 22px;
-  color: var(--ink);
-}
-.sidebar:not([hidden]) {
-  grid-area: 2 / 1;
+.sidebar {
+  grid-area: 1 / 1 / -1 / 2;
+  background: var(--subtle);
+  border-inline-end: 1px solid var(--line);
   width: clamp(168px, 17vw, 205px);
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  padding-block: 13px 6px;
-  padding-inline: 3px 11px;
+  padding: var(--title-height) 8px 12px;
   user-select: none;
 }
 .sidebar nav {
-  overflow-y: auto;
-  padding: 5px;
-  margin: -5px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
-.sidebar-foot button,
-.sidebar nav button {
-  width: 100%;
+.sidebar button {
   justify-content: flex-start;
   text-align: start;
-  border-radius: 12px;
-  min-height: 34px;
-  padding: 7px 11px;
-  gap: 10px;
-  font-size: 0.97rem;
-  margin-bottom: 3px;
+  min-height: 32px;
+  padding: 6px 10px;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.94rem;
+  font-weight: 450;
   overflow-wrap: anywhere;
-  font-weight: 480;
-  letter-spacing: -0.01em;
+}
+.sidebar button:last-child {
+  margin-block-start: auto;
 }
 .sidebar button:hover {
   background: var(--hover);
 }
 .sidebar button[aria-current="page"] {
-  background: var(--glass-fill);
-  color: var(--accent);
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
   font-weight: 600;
-  box-shadow:
-    inset 0 1px var(--rim),
-    0 1px 4px #15245616;
 }
-.sidebar-foot {
-  margin-block-start: auto;
-  padding-block-start: 12px;
-}
-.workspace {
-  grid-area: 1 / 2 / -1 / -1;
-  padding-block-start: var(--title-height);
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  border-radius: 20px;
-  overflow: hidden;
-  background: var(--pane);
-  border: 1px solid var(--rim);
-  box-shadow: 0 1px 8px #16295713;
+.sidebar .lucide {
+  width: 16px;
+  height: 16px;
 }
 .content {
-  flex: 1;
+  grid-area: 2 / 2;
   display: flex;
   flex-direction: column;
-  overflow: auto;
   min-width: 0;
+  overflow: auto;
+  scroll-padding-block: 8px;
+}
+.content:focus-visible {
+  outline-offset: -3px;
+}
+.page {
+  width: min(732px, 90%);
+  margin: 20px auto 42px;
 }
 .content > .page {
-  width: min(89%, 744px);
-  margin-block: 12px 40px;
+  width: min(calc(100% - 64px), 680px);
+  margin-block: 8px 36px;
 }
 .page-title {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
-  gap: 10px;
-}
-@media (max-width: 900px) {
-  .sidebar:not([hidden]) {
-    padding-inline-end: 8px;
-  }
-  .sidebar-foot button,
-  .sidebar nav button {
-    font-size: 0.91rem;
-    padding: 7px 8px;
-    gap: 8px;
-  }
-  .content > .page {
-    width: 91%;
-  }
+  margin-bottom: 16px;
+  gap: 8px;
 }
 html[data-mac] {
   --window-inset: 96px;
 }
-html[data-mac] .topbar {
-  padding-inline: 88px 12px;
+html[dir="rtl"]
+  :is(.lucide-arrow-left, .lucide-arrow-right, .lucide-arrow-up-right, .lucide-chevron-right) {
+  transform: scaleX(-1);
 }
-html[data-mac][dir="rtl"] .topbar {
-  padding-inline: 12px 88px;
+.bar,
+.toolbar,
+.actions,
+.mic-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bar {
+  justify-content: space-between;
+}
+.toolbar {
+  height: 54px;
+  padding-inline: var(--window-inset, 18px) 16px;
+  justify-content: flex-end;
+  user-select: none;
+  font-size: 0.93rem;
 }
 html[data-mac][dir="rtl"] .toolbar {
-  padding-inline-end: 96px;
+  padding-inline: 16px 96px;
 }
-html[dir="rtl"]
-  :is(.lucide-arrow-right, .lucide-arrow-up-right, .lucide-chevron-right, .lucide-panel-left) {
-  transform: scaleX(-1);
+@media (prefers-contrast: more), (forced-colors: active) {
+  .sidebar [aria-current="page"] {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
