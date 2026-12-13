@@ -37,14 +37,14 @@
 }
 .breath-panel {
   background: var(--glass-fill);
-  color: var(--cloud);
+  color: var(--ink);
   border-radius: 28px;
   overflow: hidden;
   padding-block: 20px 24px;
   text-align: center;
 }
 .breath-panel :focus-visible {
-  outline-color: var(--haze);
+  outline-color: var(--muted);
 }
 .breath-bar,
 .breath-clock,
@@ -113,7 +113,7 @@
 }
 .breath-script .breath-note {
   font-size: 0.88rem;
-  color: var(--haze);
+  color: var(--muted);
 }
 .breath-options,
 .breath-actions {
@@ -142,7 +142,7 @@
 }
 .breath-pace select {
   appearance: none;
-  background: var(--sky);
+  background: var(--breath-bg);
   border-color: var(--outline);
   width: auto;
   padding-inline-end: 36px;
@@ -169,8 +169,8 @@
   background: var(--wash);
 }
 .breath-bar button[aria-pressed="true"] {
-  color: var(--sky);
-  background: var(--cloud);
+  color: var(--breath-bg);
+  background: var(--ink);
 }
 @media (max-height: 680px), (max-width: 800px) {
   .breath-content {

@@ -77,6 +77,9 @@ export function About({ close }: { close: () => void }) {
     <Dialog title="About Lisani" onClose={close} locked={update.phase === "installing"}>
       <div className="about">
         <img src={logo} width="80" height="80" alt="" draggable={false} />
+        <bdi lang="ar" dir="rtl" className="arabic-name">
+          لساني
+        </bdi>
         {build && (
           <p>
             Version <bdi>{build.version}</bdi>

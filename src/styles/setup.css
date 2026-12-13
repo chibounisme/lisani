@@ -21,29 +21,27 @@
   gap: 14px;
 }
 .welcome-art {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding-inline: 22px;
+  --art-edge: 56%;
+  --art-clear: 74%;
+  gap: 12px;
+  padding: 10px 18px;
   border-radius: 20px;
-  height: clamp(88px, 15vh, 122px);
-  overflow: hidden;
-  background: linear-gradient(
-    120deg,
-    var(--art) 48%,
-    color-mix(in srgb, var(--art), var(--sun) 18%)
-  );
+  min-height: clamp(96px, 15vh, 122px);
 }
 .welcome-art img {
-  width: 48px;
-  height: 48px;
+  width: 56px;
+  height: 56px;
 }
-.welcome-art .landscape {
-  width: min(48%, 37vh);
-  height: 100%;
-  mask-image: linear-gradient(to right, transparent 6%, black 61%);
+.welcome-art h1 {
+  font-size: 1.4rem;
+  font-weight: 590;
+}
+.welcome-art .arabic-name {
+  color: var(--honey);
+  text-align: end;
+}
+.welcome-art:dir(rtl) .arabic-name {
+  text-align: start;
 }
 .setup-option > summary {
   display: flex;

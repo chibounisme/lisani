@@ -1,6 +1,35 @@
 import { expect, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
 
+test("increased contrast keeps the keyboard ring on selected tabs and buttons", async ({
+  page,
+}) => {
+  await page.emulateMedia({ contrast: "more" });
+  await openDesktop(page, { mac: true });
+  await press(page, "Settings");
+  await page.keyboard.press("Tab");
+  for (const name of ["General", "Test microphone"]) {
+    const control = page.getByRole("button", { name, exact: true });
+    await control.focus();
+    await expect(control).toBeFocused();
+    await expect(control).toHaveCSS("outline-width", "3px");
+  }
+});
+
+test("the installed name reads right to left without changing the window direction", async ({
+  page,
+}) => {
+  await openDesktop(page, { mac: true, firstRun: true });
+  for (const next of ["Finish setup", "Close"]) {
+    const name = page.locator('bdi[lang="ar"]', { hasText: "لساني" });
+    await expect(name).toBeVisible();
+    await expect(name).toHaveCSS("direction", "rtl");
+    await expect(page.locator("html")).toHaveCSS("direction", "ltr");
+    await press(page, next);
+    if (next === "Finish setup") await press(page, "About Lisani");
+  }
+});
+
 test("Reduce Transparency switches off the glass without a reload", async ({ page }) => {
   await openDesktop(page, { mac: true });
   const opacity = () =>

@@ -62,7 +62,7 @@
   font-weight: 600;
   box-shadow:
     inset 0 1px var(--rim),
-    0 1px 4px #092c2612;
+    0 1px 4px #15245616;
 }
 .sidebar-foot {
   margin-block-start: auto;
@@ -78,7 +78,7 @@
   overflow: hidden;
   background: var(--pane);
   border: 1px solid var(--rim);
-  box-shadow: 0 1px 8px #0a302810;
+  box-shadow: 0 1px 8px #16295713;
 }
 .content {
   flex: 1;
@@ -126,12 +126,6 @@ html[data-mac][dir="rtl"] .toolbar {
   padding-inline-end: 96px;
 }
 html[dir="rtl"]
-  :is(
-    .landscape,
-    .lucide-arrow-right,
-    .lucide-arrow-up-right,
-    .lucide-chevron-right,
-    .lucide-panel-left
-  ) {
+  :is(.lucide-arrow-right, .lucide-arrow-up-right, .lucide-chevron-right, .lucide-panel-left) {
   transform: scaleX(-1);
 }

@@ -2,7 +2,6 @@ import { Check, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import logo from "../assets/lisani.png";
 import { OpenAISettings } from "../openai/OpenAISettings";
-import { Soundscape } from "../ui/Soundscape";
 import { StepTitle } from "../ui/StepTitle";
 import { EnglishDownloadNotice, EnglishModel } from "./EnglishModel";
 import { Language } from "./Language";
@@ -45,9 +44,13 @@ export function Setup({
       <main>
         <div className="setup-body">
           <div className="welcome-art">
-            <Soundscape />
             <img src={logo} alt="" draggable={false} />
-            <StepTitle>Welcome to Lisani</StepTitle>
+            <div>
+              <StepTitle>Welcome to Lisani</StepTitle>
+              <bdi lang="ar" dir="rtl" className="arabic-name">
+                لساني
+              </bdi>
+            </div>
           </div>
           <div className="settings-group glass">
             <MicCheck settings={settings} update={update} micTest={micTest} />

@@ -2,54 +2,49 @@
   font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   color-scheme: light;
   font-size: 14px;
-  --surface: #fdfefd;
-  --subtle: #f0f4f3;
-  --ink: #162827;
-  --muted: #516563;
-  --faint: #5d6e6c;
-  --line: #173d361b;
-  --edge: #748683;
-  --hover: #1639340e;
-  --accent: #08685a;
-  --strong: #0b6857;
-  --tint: #dff2eb;
-  --wave: #709890;
-  --red: #b72538;
-  --art: #e1f2eb;
-  --sun: #ffd187;
-  --light: #ed9661;
-  --coast: #268c79;
-  --tide: #177a71;
-  --pane: #fafcfbc7;
-  --glass-fill: #ffffffa6;
-  --rim: #ffffffbd;
-  --shadow: 0 2px 6px #1539380b, 0 10px 32px #15393808;
-  --frost: blur(24px) saturate(145%);
+  --indigo: #172553;
+  --honey: #fad389;
+  --surface: #fffefa;
+  --subtle: #f5f3ed;
+  --ink: #172343;
+  --muted: #4f5a73;
+  --faint: #58637a;
+  --line: #293a631e;
+  --edge: #778095;
+  --hover: #263c720e;
+  --accent: #294e99;
+  --strong: #254485;
+  --gold: #865517;
+  --tint: #e5ebfa;
+  --wave: #6b7ca3;
+  --red: #b3263b;
+  --pane: #fdfcf7d4;
+  --glass-fill: #ffffffad;
+  --rim: #ffffffcd;
+  --shadow: 0 2px 6px #1626570b, 0 10px 32px #14225109;
+  --frost: blur(24px) saturate(135%);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --surface: #1d2527;
-  --subtle: #171e20;
-  --ink: #f1f8f6;
-  --muted: #b4c3c1;
-  --faint: #a3b6b3;
-  --line: #ccfff01e;
-  --edge: #809490;
-  --hover: #e3f6f210;
-  --accent: #87e5c8;
-  --strong: #126956;
-  --tint: #21443e;
-  --wave: #789b96;
-  --red: #ff9da5;
-  --art: #193733;
-  --coast: #67d6bd;
-  --tide: #6cbbb6;
-  --light: #ef9169;
-  --pane: #151d1fcd;
-  --glass-fill: #34424083;
-  --rim: #ffffff13;
-  --shadow: 0 2px 6px #020e0d22, 0 12px 32px #020e0d10;
+  --surface: #192339;
+  --subtle: #101729;
+  --ink: #f9f6ed;
+  --muted: #bcc6df;
+  --faint: #aab6d1;
+  --line: #c8d4ff21;
+  --edge: #929eb9;
+  --hover: #dce5ff12;
+  --accent: #b3cbff;
+  --strong: #3c5fa8;
+  --gold: var(--honey);
+  --tint: #253963;
+  --wave: #8fa5d3;
+  --red: #ffa2ab;
+  --pane: #111a2ed6;
+  --glass-fill: #2b375695;
+  --rim: #e0e8ff18;
+  --shadow: 0 2px 6px #01061325, 0 12px 32px #040c251a;
 }
 
 :root.large {
@@ -110,6 +105,14 @@ button:disabled {
 }
 button:active:not(:disabled) {
   opacity: 0.8;
+}
+.arabic-name {
+  display: block;
+  font-family: "Geeza Pro", "Noto Naskh Arabic", "Segoe UI", serif;
+  font-weight: 500;
+  font-size: 1.68rem;
+  line-height: 1.45;
+  letter-spacing: normal;
 }
 .visually-hidden {
   position: absolute;

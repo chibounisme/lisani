@@ -9,7 +9,6 @@ import {
 } from "lucide-react";
 import { navigation, pages, skills } from "../i18n/messages";
 import { daily, type Exercise, exercises, type Topic, topics } from "../practice/exercises";
-import { Soundscape } from "../ui/Soundscape";
 import { type Practice, PracticeTools } from "./PracticeTools";
 
 type Start = (exercise: Practice) => void;
@@ -43,7 +42,6 @@ export function Today({ start, browse }: { start: Start; browse: () => void }) {
   return (
     <div className="today">
       <section className="hero">
-        <Soundscape />
         <div className="hero-copy">
           <h1>
             <span className="visually-hidden">{pages.today}. </span>

@@ -12,6 +12,11 @@
   margin-block-start: 12px;
   text-align: center;
 }
+.about .arabic-name {
+  color: var(--ink);
+  font-size: 1.9rem;
+  margin-block: -8px 0;
+}
 .about-release {
   display: grid;
   gap: 12px;

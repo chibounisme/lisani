@@ -21,8 +21,8 @@
   background: var(--surface);
   color: var(--ink);
   box-shadow:
-    0 1px 4px #0d342721,
-    0 0 0 1px #18231708;
+    0 1px 4px #182a5021,
+    0 0 0 1px #14224b08;
 }
 .review-tools {
   display: flex;

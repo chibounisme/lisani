@@ -10,9 +10,9 @@
   color: var(--accent);
 }
 .reading-line [data-word="next"] {
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  box-shadow: 0 0 0 0.1em color-mix(in srgb, var(--accent) 16%, transparent);
-  text-decoration: underline 0.12em var(--accent);
+  background: color-mix(in srgb, var(--gold) 16%, transparent);
+  box-shadow: 0 0 0 0.1em color-mix(in srgb, var(--gold) 16%, transparent);
+  text-decoration: underline 0.12em var(--gold);
   text-underline-offset: 0.19em;
 }
 .reading-line [data-word="check"] {

@@ -3,7 +3,7 @@ import { useLayoutEffect } from "react";
 import { format } from "../i18n/format";
 import { breathPace } from "../i18n/messages";
 import { StepTitle } from "../ui/StepTitle";
-import { Cove } from "./Cove";
+import { Rosette } from "./Rosette";
 import { counts, useGuide } from "./useGuide";
 import { useSpokenCue } from "./useSpokenCue";
 import "../styles/breath.css";
@@ -116,7 +116,7 @@ export function Breath({ onExit, start, standalone, error }: Props) {
               ))}
             </fieldset>
           </div>
-          <Cove started={timer.started} pace={pace} />
+          <Rosette started={timer.started} pace={pace} />
           <div className="breath-script">
             <StepTitle>{heading}</StepTitle>
             <p>{instruction}</p>

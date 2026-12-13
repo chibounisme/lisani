@@ -1,0 +1,65 @@
+.breath-panel.glass {
+  --breath-bg: color-mix(in srgb, var(--surface) 88%, var(--honey));
+  --glass-fill: color-mix(in srgb, var(--breath-bg) 90%, transparent);
+  --glow: #efbe6457;
+  --outline: color-mix(in srgb, var(--ink) 25%, transparent);
+  --wash: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+[data-theme="dark"] .breath-panel {
+  --breath-bg: color-mix(in srgb, var(--surface) 40%, var(--indigo));
+  --glow: #657bd15c;
+}
+.breath-rosette {
+  display: block;
+  width: 100%;
+  height: clamp(144px, 31dvh, 244px);
+  background: radial-gradient(ellipse 44% 50%, var(--glow), transparent);
+}
+.breath-light {
+  transform-origin: 400px 122px;
+  transform: scale(0.72);
+}
+.breath-beats {
+  display: flex;
+  gap: 9px;
+  padding-block: 5px;
+  color: var(--gold);
+}
+.breath-beats span {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+}
+.breath-beats [data-lit="true"] {
+  border-color: currentColor;
+  background: currentColor;
+}
+@media (prefers-reduced-motion: reduce) {
+  .breath-light {
+    transform: scale(0.9);
+  }
+}
+@media (max-height: 680px), (max-width: 800px) {
+  .breath-rosette {
+    height: clamp(128px, 26dvh, 185px);
+  }
+}
+@media (max-width: 520px), (max-height: 524px) {
+  .breath-rosette {
+    height: clamp(84px, 20dvh, 152px);
+  }
+}
+@media (prefers-contrast: more) {
+  :root .breath-panel {
+    --outline: var(--muted);
+  }
+  .breath-beats {
+    color: var(--ink);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root .breath-panel.glass {
+    --glass-fill: var(--breath-bg);
+  }
+}

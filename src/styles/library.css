@@ -55,7 +55,7 @@
   flex: none;
   display: grid;
   place-items: center;
-  background: var(--tint);
+  background: color-mix(in srgb, currentColor 11%, transparent);
   color: var(--accent);
   width: 34px;
   height: 34px;
@@ -66,29 +66,19 @@
   height: 18px;
 }
 .skill-symbol[data-topic="everyday"] {
-  background: #e4eefb;
-  color: #336091;
+  color: #285f7a;
 }
 .skill-symbol[data-topic="impromptu"] {
-  background: #fdf0d6;
-  color: #975d19;
+  color: var(--gold);
 }
 .skill-symbol[data-topic="expression"] {
-  background: #eeeafb;
-  color: #685599;
+  color: #705398;
 }
-[data-theme="dark"] .skill-symbol {
-  background: color-mix(in srgb, currentColor 13%, transparent);
-  color: var(--accent);
+[data-theme="dark"] .skill-symbol[data-topic="everyday"] {
+  color: #9dd6e7;
 }
-[data-theme="dark"] [data-topic="impromptu"] {
-  color: #ffd08d;
-}
-[data-theme="dark"] [data-topic="expression"] {
-  color: #cbb9f9;
-}
-[data-theme="dark"] [data-topic="everyday"] {
-  color: #a7ceff;
+[data-theme="dark"] .skill-symbol[data-topic="expression"] {
+  color: #d6bbfa;
 }
 .tools {
   display: grid;
@@ -109,6 +99,10 @@
   justify-content: flex-start;
   gap: 12px;
   border-radius: 16px;
+}
+.tool > div {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 .tool button {
   font: inherit;

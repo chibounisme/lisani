@@ -71,6 +71,10 @@
 .cue {
   overflow-wrap: anywhere;
 }
+.session h1:dir(rtl) {
+  letter-spacing: normal;
+  line-height: 1.5;
+}
 @media (max-height: 690px) {
   .focus {
     padding-block: 12px;
