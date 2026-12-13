@@ -26,8 +26,6 @@ pub(super) struct Client {
     executable: PathBuf,
     #[cfg(test)]
     pub server: Option<String>,
-    #[cfg(test)]
-    pub fixture_pid: Option<i32>,
 }
 
 impl Client {
@@ -54,12 +52,10 @@ impl Client {
             executable,
             #[cfg(test)]
             server: None,
-            #[cfg(test)]
-            fixture_pid: None,
         })
     }
 
-    fn command(&self) -> Command {
+    pub(super) fn command(&self) -> Command {
         let mut cmd = Command::new(&self.executable);
         // Never inherit REX_SERVER, REX_BLOCK, a login token or a remote host from a shell.
         cmd.env_clear().env("PATH", "/usr/bin:/bin");
@@ -103,12 +99,9 @@ impl Client {
         {
             return None;
         }
-        #[cfg(test)]
-        if self.server.is_some() && self.fixture_pid == Some(pid) {
-            return Some(pid);
-        }
         signed_process(pid, CODEX)?;
-        Some(pid)
+        let modes = self.read(&["block", "call", "-s", session, "-b", block, "modes"])?;
+        accepts_paste(&modes).then_some(pid)
     }
 
     pub(super) fn paste(
@@ -136,6 +129,40 @@ impl Client {
             .wait_with_output()
             .is_ok_and(|result| result.status.success() && written)
     }
+}
+
+fn accepts_paste(terminal: &Value) -> bool {
+    let Some(modes) = terminal["modes"].as_array() else {
+        return false;
+    };
+    let enabled = |name: &str| {
+        modes
+            .iter()
+            .find(|m| m["name"] == name)?
+            .get("set")?
+            .as_bool()
+    };
+    enabled("bracketed_paste") == Some(true)
+        && enabled("cursor_visible") == Some(true)
+        && enabled("disable_keyboard") == Some(false)
+}
+
+#[test]
+fn a_signed_process_alone_does_not_identify_a_paste_target() {
+    let prompt = json!({"modes":[
+        {"name":"bracketed_paste","set":true},
+        {"name":"cursor_visible","set":true},
+        {"name":"disable_keyboard","set":false}
+    ]});
+    assert!(accepts_paste(&prompt));
+    for i in 0..3 {
+        let mut changed = prompt.clone();
+        changed["modes"][i]["set"] = json!(i == 2);
+        assert!(!accepts_paste(&changed));
+        changed["modes"][i]["set"] = json!("true");
+        assert!(!accepts_paste(&changed));
+    }
+    assert!(!accepts_paste(&json!({})));
 }
 
 #[cfg(test)]

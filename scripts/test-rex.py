@@ -1,8 +1,9 @@
-"""Check the native paste against a disposable Rex server with no interactive shell."""
+"""Paste fictional text into an isolated Codex prompt without a remote provider."""
 
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import time
@@ -10,14 +11,50 @@ import time
 REX = "/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex"
 
 
+def codex_profile(base):
+    directory = str(base)
+    path = shutil.which("codex")
+    if not path:
+        raise RuntimeError("This test needs the signed macOS Codex CLI on PATH.")
+    cli = Path(path).resolve()
+    subprocess.run(
+        ["/usr/bin/codesign", "--verify",
+         '-R=anchor apple generic and certificate leaf[subject.OU] = "2DC432GLL2" and identifier "codex"',
+         str(cli)],
+        check=True,
+    )
+    profile = base / ".codex"
+    profile.mkdir(mode=0o700)
+    config_text = f"""model_provider = "test"
+model = "gpt-5.4"
+check_for_update_on_startup = false
+cli_auth_credentials_store = "file"
+analytics.enabled = false
+feedback.enabled = false
+[model_providers.test]
+name = "Offline test"
+base_url = "http://127.0.0.1:1/v1"
+wire_api = "responses"
+requires_openai_auth = false
+[projects."{directory}"]
+trust_level = "trusted"
+"""
+    (profile / "config.toml").write_text(config_text)
+    return cli, profile
+
+
 def check(directory):
     base = Path(directory)
+    cli, profile = codex_profile(base)
     socket = base / "rex.sock"
     endpoint = f"unix://{socket}"
     config = base / "init.lua"
     config.write_text("")
     isolated = {
         "HOME": directory,
+        "CODEX_HOME": str(profile),
+        "HTTPS_PROXY": "http://127.0.0.1:1",
+        "HTTP_PROXY": "http://127.0.0.1:1",
         "XDG_CONFIG_HOME": directory,
         "XDG_STATE_HOME": directory,
         "TMPDIR": directory,
@@ -26,9 +63,9 @@ def check(directory):
         "SHELL": "/bin/sh",
         "LANG": "en_US.UTF-8",
     }
-    # Terminal echo displays the pasted line. A newline wakes the reader and adds a marker.
+    # A matching process name must fail when the signature is wrong.
     fixture = base / "codex"
-    reader = '#include <stdio.h>\nint main(void){while(getchar()!=EOF) puts("Submitted");}'
+    reader = '#include <stdio.h>\nint main(void){return getchar();}'
     subprocess.run(
         ["/usr/bin/clang", "-x", "c", "-", "-o", fixture],
         text=True, input=reader, check=True,
@@ -54,36 +91,45 @@ def check(directory):
             if socket.is_socket() or server.poll() is not None:
                 break
             time.sleep(0.05)
-        def start(label, program):
-            session = json.loads(rex("new", "--shell=none", "--json", label, "--", program))
+
+        def start(label, *program):
+            session = json.loads(rex(
+                "new", "--shell=none", "--cwd", directory, "--env", f"CODEX_HOME={profile}",
+                "--env", f"HOME={directory}", "--json", label, "--", *program,
+            ))
             return session["session_id"], session["initial_windows"][0]["block_ids"][0]
 
-        session, block = start("composer", fixture)
-        other, untouched = start("other", "/bin/cat")
-        for _ in range(40):
-            info = json.loads(rex("block", "call", "-s", session, "-b", block, "process"))
-            if info.get("foreground", {}).get("name") == fixture.name:
-                program = info["foreground"]["pid"]
+        session, block = start("composer", cli, "--no-daemon", "--sandbox", "read-only", "--no-alt-screen")
+        other, untouched = start("imitation", fixture)
+        for _ in range(100):
+            screen = rex("capture", "-b", block, "--trim")
+            if "›" in screen and "gpt-5.4" in screen:
                 break
-            time.sleep(0.05)
+            time.sleep(0.1)
         else:
-            raise RuntimeError("Synthetic foreground program unavailable.")
+            raise RuntimeError("The isolated Codex prompt did not become ready.")
         subprocess.run(
             [
                 "cargo", "test", "--manifest-path", "src-tauri/Cargo.toml", "--locked",
                 "--offline", "isolated_rex_paste", "--", "--ignored",
             ],
             env=dict(os.environ, LISANI_MOCK_REX=str(socket), LISANI_MOCK_SESSION=session,
-                     LISANI_MOCK_OTHER=other, LISANI_MOCK_PROGRAM=str(program)),
+                     LISANI_MOCK_OTHER=other),
             check=True,
         )
-        time.sleep(0.1)
-        text = rex("capture", "-b", block, "--trim").strip()
-        if text != "Move Thursday’s appointment to Friday.":
-            raise RuntimeError("Expected one line without submission.")
+        expected = "Move Thursday’s appointment to Friday."
+        for _ in range(35):
+            text = rex("capture", "-b", block, "--trim")
+            if f"› {expected}" in text:
+                break
+            time.sleep(0.1)
+        else:
+            raise RuntimeError("The prompt did not contain the final unsent sentence.")
+        if text.count("Thursday") != 1 or "Cancelled" in text or "Wrong host" in text:
+            raise RuntimeError("Unexpected extra text in the test prompt.")
         if rex("capture", "-b", untouched, "--trim").strip():
-            raise RuntimeError("The second session received input.")
-        print("Imitation rejected. Cancel sent nothing. One line, no submission. The other pane stayed empty.")
+            raise RuntimeError("The imitation received input.")
+        print("Signed Codex prompt received live words and one unsent sentence. Imitation stayed empty.")
     finally:
         if server.poll() is None:
             server.terminate()

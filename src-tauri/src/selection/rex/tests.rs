@@ -23,7 +23,7 @@ fn an_unrelated_tab_a_similar_name_or_a_nonterminal_never_receives_words() {
 }
 
 #[test]
-#[ignore = "requires a dedicated local Rex socket and a synthetic foreground program"]
+#[ignore = "requires a disposable Rex server with a signed Codex prompt"]
 fn isolated_rex_paste() {
     use std::{os::unix::fs::FileTypeExt, path::Path};
     let path = std::env::var("LISANI_MOCK_REX").unwrap();
@@ -44,13 +44,6 @@ fn isolated_rex_paste() {
     let mut client = Client::from_bundle(Path::new("/Applications/Rex.app")).unwrap();
     client.server = Some(format!("unix://{path}"));
     assert!(Pane::selected(client.clone(), other.clone()).is_none());
-    assert!(Pane::selected(client.clone(), session.clone()).is_none());
-    client.fixture_pid = Some(
-        std::env::var("LISANI_MOCK_PROGRAM")
-            .unwrap()
-            .parse()
-            .unwrap(),
-    );
     let capture = || Pane::selected(client.clone(), session.clone());
     let target = capture().unwrap();
     let moved = Session::parse(&format!(
@@ -79,6 +72,24 @@ fn isolated_rex_paste() {
         ..Default::default()
     };
     prefix.preview(&caption, paste);
+    let deadline = Instant::now() + Duration::from_secs(4);
+    loop {
+        assert!(client.server.is_some());
+        let screen = client
+            .command()
+            .args(["capture", "-b", &target.block, "--trim"])
+            .output()
+            .unwrap();
+        let line = String::from_utf8_lossy(&screen.stdout);
+        if line.contains("› Move Thursday’s appointment") && !line.contains("Monday") {
+            break;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "Expected a partial draft before Stop"
+        );
+        std::thread::sleep(Duration::from_millis(75));
+    }
     prefix.preview(&caption, |_| panic!("repeated preview sent twice"));
     assert!(
         prefix
