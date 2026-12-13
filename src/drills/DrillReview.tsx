@@ -9,6 +9,7 @@ import { StepTitle } from "../ui/StepTitle";
 import { missingAnswer } from "./decisions";
 import { Listener, Shuffle } from "./Listener";
 import type { Attempt } from "./modes";
+import { ReadingResult } from "./ReadAlong";
 
 type Props = {
   settings: Preferences;
@@ -41,10 +42,14 @@ export function DrillReview({
 }: Props) {
   const [dialog, show] = useState<"listener" | "shuffle" | null>(null);
   const [error, report] = useState("");
+  const [preparing, prepare] = useState(false);
   const answer = answers[index];
   const entry = entries[index];
   if (!answer || !entry) return null;
   const { turn, selection, listener } = entry;
+  const previous = entries.findLastIndex(
+    (e, i) => i < index && e.turn.line === turn.line && !!answers[i]?.take,
+  );
   const reply = !entry.incomplete && selection && "reply" in selection && selection.reply;
   const unverified = entry.test && missingAnswer(answer);
   const other = entries.findLastIndex((candidate, i) => i !== index && candidate.turn === turn);
@@ -61,14 +66,30 @@ export function DrillReview({
   const shuffle = turn.emphasis && answer.take && pairedTake && pairedTarget;
   const close = () => show(null);
   async function check(action: "listener" | "shuffle") {
+    if (preparing) return;
+    prepare(true);
     stopSpeaking();
     try {
       await audio.stop();
-      show(action);
+      if (!document.querySelector("dialog[open]")) show(action);
     } catch (error) {
       report(explain(error));
+    } finally {
+      prepare(false);
     }
   }
+  const listenerTools = (
+    <div className="chips" inert={preparing}>
+      <button type="button" className="quiet" onClick={() => check("listener")}>
+        Check with a listener
+      </button>
+      {shuffle && (
+        <button type="button" className="secondary" onClick={() => check("shuffle")}>
+          Shuffle recordings
+        </button>
+      )}
+    </div>
+  );
   return (
     <main className="page review drill-review">
       <StepTitle>{answer.take ? "Listen back" : "Review"}</StepTitle>
@@ -97,10 +118,14 @@ export function DrillReview({
           />
         </section>
       )}
-      {(!unverified || answer.take) && (
+      <ReadingResult entry={entry} answer={answer} previous={answers[previous]} />
+      {!unverified || answer.take ? (
         <AnswerReview
           answer={answer}
           showTranscript={!unverified}
+          foldTranscript={
+            !!turn.line && !!answer.take && !answer.source && !!answer.segments.length
+          }
           exercise={turn}
           english={settings.english}
           provider={settings.provider && !turn.private}
@@ -112,7 +137,11 @@ export function DrillReview({
           followUp={false}
           change={change}
           otherMark={marked}
-        />
+        >
+          {listenerTools}
+        </AnswerReview>
+      ) : (
+        listenerTools
       )}
       <div className="drill-result">
         {listener && (
@@ -120,29 +149,21 @@ export function DrillReview({
             Listener’s answer · <bdi>{listener}</bdi>
           </p>
         )}
-        <div className="chips">
-          <button type="button" className="secondary" onClick={() => check("listener")}>
-            Check with a listener
-          </button>
-          {shuffle && (
-            <button type="button" className="secondary" onClick={() => check("shuffle")}>
-              Shuffle recordings
-            </button>
-          )}
-        </div>
         {error && <p role="alert">{error}</p>}
-        <details key={listener} open={!!listener || !!turn.shortfall}>
-          <summary>{turn.source ? "Reveal original message" : "Check against the task"}</summary>
-          {turn.partner && <p>{turn.partner.words}</p>}
-          <p>{turn.reference}</p>
-          {turn.map && listener && listener !== "Unclear" && (
-            <p>
-              {listener === turn.map.shops[turn.map.door]
-                ? "The listener chose the marked door."
-                : "The listener chose the other door."}
-            </p>
-          )}
-        </details>
+        {(!turn.line || turn.emphasis || listener) && (
+          <details key={listener} open={!!listener || !!turn.shortfall}>
+            <summary>{turn.source ? "Reveal original message" : "Check against the task"}</summary>
+            {turn.partner && <p>{turn.partner.words}</p>}
+            <p>{turn.reference}</p>
+            {turn.map && listener && listener !== "Unclear" && (
+              <p>
+                {listener === turn.map.shops[turn.map.door]
+                  ? "The listener chose the marked door."
+                  : "The listener chose the other door."}
+              </p>
+            )}
+          </details>
+        )}
         {turn.line && answer.bookmark !== undefined && (
           <label className="field">
             Your note at {format.duration(answer.bookmark)} · This session only
@@ -155,7 +176,7 @@ export function DrillReview({
           </label>
         )}
       </div>
-      <div className="actions review-actions">
+      <div className="actions review-actions" inert={preparing}>
         {resume && (
           <button type="button" className="secondary" onClick={resume.run}>
             {resume.label}

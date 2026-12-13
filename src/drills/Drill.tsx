@@ -50,6 +50,7 @@ export function Drill({ mode, settings, onExit }: Props) {
   const index = "index" in step ? step.index : entries.length;
   const current = entries[index];
   const resume = current && continuation(current, entries.length);
+  const repeatReading = mode === "pacing" && !!current?.turn.line && !!resume;
   const origin = step.phase === "speak" ? step.origin : undefined;
   const answer = answers[index];
   const checking = entries.some((e, i) => e.test && answers[i]?.pending && !answers[i]?.signal);
@@ -58,7 +59,10 @@ export function Drill({ mode, settings, onExit }: Props) {
     id: `${e.incomplete ? "incomplete" : e.test ? "test" : "drill"}-${mode}`,
     pending: e.test && checking,
   }));
-  const hasTest = entries.some((item) => item.test);
+  const canTest =
+    !repeatReading &&
+    !entries.some((item) => item.test) &&
+    entries.length + turnsNeeded(testTurn) <= 6;
   const choices = opening.choices?.[0];
 
   const review = (i: number) => go({ phase: "review", index: i });
@@ -72,8 +76,9 @@ export function Drill({ mode, settings, onExit }: Props) {
     record(next);
     if (take?.interrupted && entry.test) {
       stopTest(next);
-    } else if (entry.turn.choices && !entry.single) go({ phase: "handoff", index });
-    else review(index);
+    } else if (entry.turn.choices && !entry.single && (!entry.turn.line || entry.test)) {
+      go({ phase: "handoff", index });
+    } else review(index);
   }
   function patch(changes: Partial<Attempt>) {
     record((items) => items.map((item, i) => (i === index ? { ...item, ...changes } : item)));
@@ -114,10 +119,11 @@ export function Drill({ mode, settings, onExit }: Props) {
   function startTest() {
     go({ phase: "speak", entry: { turn: testTurn, test: true } });
   }
-  return (
-    <div className="session drills" key={`${step.phase}${index}`}>
+  const screen = step.phase === "finish" ? "review" : step.phase;
+  const session = (
+    <div className="session drills" key={`${screen}${index}`}>
       <PracticeBar
-        busy={busy}
+        busy={busy || step.phase === "finish"}
         hasAnswers={entries.length > 0 || !!setup.passage || Object.values(notes).some(Boolean)}
         close={close}
       />
@@ -184,7 +190,7 @@ export function Drill({ mode, settings, onExit }: Props) {
           stop={() => (current.test ? stopTest(entries) : review(index))}
         />
       )}
-      {step.phase === "review" && current && (
+      {screen === "review" && current && (
         <DrillReview
           settings={settings}
           entries={entries}
@@ -210,7 +216,7 @@ export function Drill({ mode, settings, onExit }: Props) {
               : undefined
           }
           retry={
-            entries.length < 6
+            !repeatReading && entries.length < 6
               ? () =>
                   go({
                     phase: "speak",
@@ -219,12 +225,15 @@ export function Drill({ mode, settings, onExit }: Props) {
                   })
               : undefined
           }
-          startTest={
-            !hasTest && entries.length + turnsNeeded(testTurn) <= 6 ? startTest : undefined
-          }
+          startTest={canTest ? startTest : undefined}
           finish={() => go({ phase: "finish", index })}
         />
       )}
+    </div>
+  );
+  return (
+    <>
+      {session}
       {step.phase === "finish" && (
         <Finish
           answers={answers}
@@ -234,9 +243,8 @@ export function Drill({ mode, settings, onExit }: Props) {
           summaryByDefault={settings.history}
           goBack={() => review(index)}
           close={close}
-          onBusy={lock}
         />
       )}
-    </div>
+    </>
   );
 }

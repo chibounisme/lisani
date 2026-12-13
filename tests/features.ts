@@ -84,6 +84,21 @@ export function features(config: Options) {
             interrupted: !!config.interrupted,
           };
         }
+        case "transcribe": {
+          if (config.delayed === "words") {
+            await new Promise<void>((resolve) =>
+              window.addEventListener("finish-analysis", () => resolve(), { once: true }),
+            );
+          }
+          if (model !== "installed") throw "Download English in Settings.";
+          if (config.transcript === "empty") return [];
+          if (config.transcript === "unavailable")
+            throw "Local transcription is unavailable. Type what you said or use a prepared question.";
+          const text =
+            sessionStorage.getItem("finalReading") ??
+            "I would wait due to the fact that the checkout is broken.";
+          return [{ startMs: 0, endMs: 16000, text }];
+        }
         case "live_transcript":
           if (args.recordingId !== recordingId) throw "Wrong recording.";
           sessionStorage.setItem("preview", String(recordingId));
@@ -94,6 +109,8 @@ export function features(config: Options) {
             );
             return { text: "Old draft", stable: "" };
           }
+          if (sessionStorage.getItem("readingDraft") !== null)
+            return { text: sessionStorage.getItem("readingDraft"), stable: "" };
           if (sessionStorage.getItem("longDraft"))
             return {
               text:

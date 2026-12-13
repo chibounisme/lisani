@@ -16,6 +16,7 @@ export function Recorder({
   selectDevice,
   checkInput,
   onTake,
+  follow,
   onActive,
   children,
 }: {
@@ -26,6 +27,7 @@ export function Recorder({
   selectDevice: (device: string | null) => void;
   checkInput: boolean;
   onTake: (take: Take) => void;
+  follow?: (text: string | null) => void;
   onActive: (isActive: boolean) => void;
   children?: ReactNode;
 }) {
@@ -90,7 +92,7 @@ export function Recorder({
     }
   };
   return (
-    <div className={active ? "recorder glass" : "recorder"} data-captions={english}>
+    <div className={active ? "recorder glass" : "recorder"} data-captions={english && !follow}>
       <div className="record-controls">
         <button
           type="button"
@@ -153,7 +155,9 @@ export function Recorder({
             )}
           </div>
         )}
-        {active && <LiveInput english={english} onInterrupted={() => void toggle()} />}
+        {active && (
+          <LiveInput english={english} follow={follow} onInterrupted={() => void toggle()} />
+        )}
       </div>
       {phase === "ready" && children}
     </div>

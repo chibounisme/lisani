@@ -78,7 +78,7 @@ export function Coach({ text, task, timing, play }: Props) {
         </section>
       ) : null}
       <button
-        className={suggestion ? "link" : "primary"}
+        className={suggestion ? "link" : "secondary"}
         type="button"
         aria-disabled={busy || pending}
         onClick={preview}

@@ -59,7 +59,7 @@ test("practice and settings stay readable with a keyboard and no network", async
   expect(outside).toEqual([]);
 });
 
-test("each new step starts at its title, even after scrolling a long review", async ({ page }) => {
+test("Escape from Finish restores focus and the scrolled review", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
   await openDesktop(page);
   for (const name of [
@@ -73,13 +73,20 @@ test("each new step starts at its title, even after scrolling a long review", as
   ])
     await press(page, name);
   const title = page.getByRole("heading", { level: 1 });
+  const finish = page.getByRole("button", { name: "Finish", exact: true });
+  const scroll = () => page.locator(".session").evaluate((element) => element.scrollTop);
   await page.mouse.move(380, 300);
   await page.mouse.wheel(0, 2500);
   await expect(title).not.toBeInViewport();
-  await press(page, "Finish");
-  await expect(title).toHaveText("Finish practice");
-  await expect(title).toBeInViewport({ ratio: 1 });
-  await expect(title).toBeFocused();
-  await press(page, "Back to review");
-  await expect(title).toBeFocused();
+  await finish.focus();
+  const position = await scroll();
+  await page.keyboard.press("Enter");
+  const sheet = page.getByRole("dialog", { name: "Finish practice" });
+  await expect(sheet.getByRole("button", { name: "Close" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(finish).toBeFocused();
+  await expect(page.getByRole("button", { name: "Hide details" })).toBeVisible();
+  expect(await scroll()).toBe(position);
+  await expect(title).not.toBeInViewport();
 });

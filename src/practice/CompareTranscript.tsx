@@ -57,13 +57,18 @@ function Compare({ take, original, accept }: Props) {
         type="button"
         className="link"
         aria-disabled={busy || pending}
-        onClick={() => {
+        onClick={(event) => {
           if (busy || pending) return;
+          const opener = event.currentTarget;
           stopSpeaking();
           report("");
           void request(
             () => audio.stop(),
-            () => show(true),
+            () => {
+              const dialogs = document.querySelectorAll("dialog[open]");
+              if (opener.isConnected && [...dialogs].every((dialog) => dialog.contains(opener)))
+                show(true);
+            },
           );
         }}
       >

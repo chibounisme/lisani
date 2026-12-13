@@ -1,12 +1,14 @@
 import { Lightbulb, Pencil, Phone } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { Take } from "../desktop";
+import { hasNonLatinText } from "../practice/feedback";
 import { TypedAnswer } from "../practice/TypedAnswer";
 import type { Preferences } from "../preferences";
 import { ReadAloud, stopSpeaking } from "../ui/ReadAloud";
 import { Recorder } from "../ui/Recorder";
 import { type Attempt, type PauseMarks, spokenPrompt } from "./modes";
-import { passageText, Reading, Seats, Street } from "./Visuals";
+import { passageText } from "./ReadAlong";
+import { Reading, Seats, Street } from "./Visuals";
 
 type Props = {
   entry: Attempt;
@@ -45,6 +47,8 @@ export function Respond({
   const [hidden, hide] = useState(false);
   const [marks, update] = useState(entry.marks);
   const { partner, source, line } = turn;
+  const [draft, follow] = useState<string | null>(null);
+  const scripted = !!line && !hasNonLatinText(line);
   const words = source ?? (line ? passageText(line) : spokenPrompt(turn));
   const learning = !!source && !hidden;
   const material = turn.seats || turn.map || line || partner || learning || turn.context;
@@ -74,6 +78,7 @@ export function Respond({
           {line && (
             <Reading
               line={line}
+              draft={draft}
               editable={!test && !turn.emphasis && !active}
               marks={marks}
               update={update}
@@ -127,9 +132,13 @@ export function Respond({
             device={device}
             selectDevice={selectDevice}
             checkInput={checkInput}
-            english={settings.english && settings.captions}
+            english={settings.english && settings.captions && (!line || scripted)}
+            follow={scripted ? follow : undefined}
             onTake={(take) => submit(take, undefined, marks)}
-            onActive={onActive}
+            onActive={(recording) => {
+              follow(null);
+              onActive(recording);
+            }}
           />
           <button
             type="button"

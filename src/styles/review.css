@@ -37,7 +37,7 @@
   width: 100%;
   order: 1;
 }
-.review-tools > button + .details-toggle {
+.review-tools > :not(:first-child).details-toggle {
   margin-inline-start: auto;
 }
 .details-toggle[aria-expanded="true"] .lucide {
@@ -79,6 +79,9 @@
   color: var(--muted);
   font-size: 0.86rem;
   font-weight: 520;
+}
+.transcript-fold .transcript {
+  padding: 6px 0;
 }
 .analysis-status {
   color: var(--accent);
@@ -123,9 +126,6 @@
 .review-actions {
   justify-self: end;
   justify-content: flex-end;
-  position: sticky;
-  bottom: 14px;
-  z-index: 1;
   padding: 5px;
   border-radius: 23px;
   border: 1px solid var(--line);

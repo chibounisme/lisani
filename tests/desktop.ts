@@ -224,20 +224,6 @@ export async function openDesktop(page: Page, options: Options = {}) {
                 pitchHz: [100, 180],
                 ending: { startMs: 14500, endMs: 15500, differenceDb: -4 },
               };
-            case "transcribe": {
-              const installed = model === "installed";
-              if (config.delayed === "words") {
-                await new Promise<void>((resolve) =>
-                  window.addEventListener("finish-analysis", () => resolve(), { once: true }),
-                );
-              }
-              if (!installed) throw "Download English in Settings.";
-              if (config.transcript === "empty") return [];
-              if (config.transcript === "unavailable")
-                throw "Local transcription is unavailable. Type what you said or use a prepared question.";
-              const text = "I would wait due to the fact that the checkout is broken.";
-              return [{ startMs: 0, endMs: 16000, text }];
-            }
             default:
               return window.features.invoke(command, args, model);
           }

@@ -34,7 +34,8 @@ export function Session({ exercise, onExit, settings }: SessionProps) {
   const first = step === "answer";
   const privatePrompt = first && exercise.id === "personal";
   const adaptive = !prepared && !first;
-  const active = !!reply || busy;
+  const screen = step === "finish" ? "review" : step;
+  const active = !!reply || busy || step === "finish";
   const waiting = Boolean(!reply && adaptive && previous?.pending && !previous.source);
   const question =
     reply?.question ??
@@ -66,8 +67,8 @@ export function Session({ exercise, onExit, settings }: SessionProps) {
       setBusy(false);
     }
   }
-  return (
-    <div className="session" key={step}>
+  const session = (
+    <div className="session" key={screen}>
       <PracticeBar busy={active} hasAnswers={answers.length > 0} close={close} />
       {error && (
         <p role="alert" className="error">
@@ -179,7 +180,7 @@ export function Session({ exercise, onExit, settings }: SessionProps) {
           )}
         </main>
       )}
-      {step === "review" && (
+      {screen === "review" && (
         <Review
           answers={answers}
           exercise={exercise}
@@ -196,20 +197,24 @@ export function Session({ exercise, onExit, settings }: SessionProps) {
           onFinish={() => setStep("finish")}
         />
       )}
+      {reply?.mode === "type" && (
+        <TypedAnswer close={() => setReply(undefined)} submit={(text) => complete(null, text)} />
+      )}
+    </div>
+  );
+  return (
+    <>
+      {session}
       {step === "finish" && (
         <Finish
           answers={answers}
           initial={selection}
           exercise={exercise}
           summaryByDefault={settings.history}
-          onBusy={setBusy}
           goBack={() => setStep("review")}
           close={close}
         />
       )}
-      {reply?.mode === "type" && (
-        <TypedAnswer close={() => setReply(undefined)} submit={(text) => complete(null, text)} />
-      )}
-    </div>
+    </>
   );
 }

@@ -103,6 +103,9 @@
   justify-items: start;
   overflow-wrap: anywhere;
 }
+.drill-result:empty {
+  display: none;
+}
 .drill-result details p + p {
   margin-top: 6px;
 }

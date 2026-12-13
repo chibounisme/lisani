@@ -1,5 +1,5 @@
 import { Bookmark, ChevronDown, Play } from "lucide-react";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import type { Span } from "../desktop";
 import { format } from "../i18n/format";
 import { Coach } from "../openai/Coach";
@@ -13,28 +13,34 @@ import type { Answer } from "./useAnswers";
 
 type Props = {
   answer: Answer;
+  children?: ReactNode;
   otherMark?: number;
   comparison?: Comparison;
   change: (patch: Partial<Answer>) => void;
   exercise: Pick<Exercise, "review">;
   task?: string;
   showTranscript?: boolean;
+  foldTranscript?: boolean;
   english: boolean;
   provider: boolean;
   followUp: boolean;
+  onPlayback?: (playing: boolean) => void;
 };
 
 export function AnswerReview({
   answer,
+  children,
   otherMark,
   comparison,
   change,
   exercise,
   task,
   showTranscript = true,
+  foldTranscript = false,
   english,
   provider,
   followUp,
+  onPlayback,
 }: Props) {
   const player = useRef<Playback>(null);
   const [expanded, toggle] = useState(false);
@@ -54,7 +60,14 @@ export function AnswerReview({
   const playMark = (at: number) => play({ startMs: at, endMs: at + 1200 });
   return (
     <>
-      {take && <Player ref={player} take={take} mark={(at) => change({ bookmark: at })} />}
+      {take && (
+        <Player
+          ref={player}
+          take={take}
+          onPlayback={onPlayback}
+          mark={(at) => change({ bookmark: at })}
+        />
+      )}
       {bookmark !== undefined && (
         <div className="bar">
           <button type="button" className="link" onClick={() => playMark(bookmark)}>
@@ -86,18 +99,13 @@ export function AnswerReview({
       {answer.message && <p role="status">{answer.message}</p>}
       {answer.missingModelAt !== undefined && !answer.source && <EnglishModel compact />}
       {showTranscript && (english || !take) && (
-        <section className="transcript glass">
-          <h3>
-            {answer.source === "provider"
-              ? "OpenAI transcript"
-              : answer.source === "speaker"
-                ? "Your wording"
-                : take
-                  ? "English transcript"
-                  : "Your answer"}
-          </h3>
-          <Transcript answer={answer} change={change} provider={provider && english} />
-        </section>
+        <Transcript
+          key={take?.id}
+          answer={answer}
+          change={change}
+          provider={provider && english}
+          review={foldTranscript ? "folded" : "expanded"}
+        />
       )}
       <div className="review-tools">
         {task &&
@@ -114,6 +122,7 @@ export function AnswerReview({
               timing={timing}
             />
           )}
+        {children}
         {(delivery || answer.segments.length > 0) && (
           <button
             type="button"

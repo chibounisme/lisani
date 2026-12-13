@@ -10,11 +10,13 @@ export function Transcript({
   change,
   compact = false,
   provider,
+  review,
 }: {
   answer: Answer;
   change: (patch: Partial<Answer>) => void;
   compact?: boolean;
   provider: boolean;
+  review?: "folded" | "expanded";
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   function save(text: string, source: "provider" | "speaker") {
@@ -28,7 +30,7 @@ export function Transcript({
     });
     setDraft(null);
   }
-  return (
+  const content = (
     <>
       {!compact && answer.text && (
         <p key={answer.text} ref={keyboardScroll} className="quotation" dir="auto">
@@ -51,6 +53,31 @@ export function Transcript({
           />
         )}
       </div>
+    </>
+  );
+  return (
+    <>
+      {review === "folded" ? (
+        <details className="transcript-fold">
+          <summary>Check transcript</summary>
+          <div className="transcript">{content}</div>
+        </details>
+      ) : review === "expanded" ? (
+        <section className="transcript glass">
+          <h3>
+            {answer.source === "provider"
+              ? "OpenAI transcript"
+              : answer.source === "speaker"
+                ? "Your wording"
+                : answer.take
+                  ? "English transcript"
+                  : "Your answer"}
+          </h3>
+          {content}
+        </section>
+      ) : (
+        content
+      )}
       {draft !== null && (
         <Dialog title="Correct the transcript" onClose={() => setDraft(null)}>
           <p>The words change. Your recording and its timing stay the same.</p>

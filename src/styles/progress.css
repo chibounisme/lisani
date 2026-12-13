@@ -1,15 +1,18 @@
-.finish {
-  display: grid;
-  gap: 16px;
-  width: min(90%, 540px);
+dialog:has(.finish-options) {
+  width: min(90%, 480px);
+  max-width: 90%;
+  overscroll-behavior: contain;
 }
-.finish-options,
 .history-list,
 .comparison {
   border-radius: 18px;
 }
 .finish-options {
-  padding: 6px 18px;
+  margin: 12px -4px;
+  padding-inline: 4px;
+  max-block-size: calc(100dvh - 200px);
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 .finish-options label,
 .saved-ratings > div {
@@ -69,9 +72,6 @@ summary {
 .saved-practice summary {
   padding-block: 10px;
   font-size: 0.93rem;
-}
-.finish .actions {
-  justify-content: flex-end;
 }
 .history {
   max-width: 680px;

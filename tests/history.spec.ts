@@ -24,7 +24,8 @@ test("the speaker can discard a session or save only a summary", async ({ page }
   await expect(page.getByText("No saved practices yet")).toBeVisible();
   await press(page, "Today");
   await practice(page);
-  await expect(page.getByText(/In your next meeting/)).toHaveCount(0);
+  const sheet = page.getByRole("dialog", { name: "Finish practice" });
+  await expect(sheet.getByText(/In your next meeting|checkout is broken/)).toHaveCount(0);
   await expect(page.getByLabel(/Keep this recording/)).not.toBeChecked();
   await expect(page.getByLabel("Keep the text of this answer")).not.toBeChecked();
   await press(page, "Save and finish");
@@ -60,7 +61,9 @@ test("a delayed clipping result survives a summary without keeping the recording
   await expect(page.getByLabel("Take to keep")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Save and finish" })).toBeDisabled();
   await page.evaluate(() => window.dispatchEvent(new Event("finish-analysis")));
-  await expect(page.getByRole("status")).toContainText("reached the microphone limit");
+  await expect(page.getByRole("dialog").getByRole("status")).toContainText(
+    "reached the microphone limit",
+  );
   await press(page, "Save and finish");
   await press(page, "Progress");
   await expect(page.getByText(/Try lowering the input level/)).toHaveCount(0);
@@ -112,7 +115,7 @@ test("saving a recording and a note requires explicit choices", async ({ page })
   await expect(modal.getByText("Yes", { exact: true })).toBeVisible();
   await press(page, "Marked at 0:00");
   await expect(page.getByRole("button", { name: "Pause playback" })).toBeVisible();
-  await press(page, "Done");
+  await modal.getByRole("button", { name: "Close" }).click();
   await press(page, "Clear history");
   await press(page, "Cancel");
   await press(page, "Clear history");
@@ -152,7 +155,7 @@ test("changing the selected take keeps recordings, ratings and notes private to 
   await rating.selectOption("2");
   await note.fill("ملاحظة عن الموعد");
   await expect(note).toHaveCSS("direction", "rtl");
-  expect(await page.getByRole("main").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+  expect(await page.getByRole("dialog").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );
   await press(page, "Save and finish");

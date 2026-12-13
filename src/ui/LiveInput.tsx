@@ -116,9 +116,11 @@ export function LiveInput({
   english,
   onInterrupted,
   frame,
+  follow,
   liveInsertion = false,
 }: {
   liveInsertion?: boolean;
+  follow?: (text: string | null) => void;
   english: boolean;
   onInterrupted: () => void;
   frame?: (meter: Meter, words: string) => void;
@@ -133,7 +135,7 @@ export function LiveInput({
     <div className="live-input">
       {meter && <Signal meter={meter} />}
       {(english || liveInsertion) && meter && (
-        <div className={english ? "captions" : undefined} hidden={!english}>
+        <div className={english && !follow ? "captions" : undefined} hidden={!english || !!follow}>
           {(visible || liveInsertion) && (
             <LiveWords
               key={installation}
@@ -141,6 +143,7 @@ export function LiveInput({
               recordingId={meter.recordingId}
               changed={(value) => {
                 draft.current = value;
+                follow?.(value);
               }}
             />
           )}

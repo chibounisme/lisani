@@ -1,8 +1,9 @@
 import { DoorClosed, MapPin, Store } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { format } from "../i18n/format";
 import { Dialog } from "../ui/Dialog";
 import type { MapCard, PauseMarks } from "./modes";
+import { passageText, ReadAlong } from "./ReadAlong";
 import "../styles/drill-material.css";
 
 export function Street({ map, marked }: { map: MapCard; marked: boolean }) {
@@ -62,46 +63,26 @@ export function Seats({ counts }: { counts: [number, number, number] }) {
   );
 }
 
-export function passageText(text: string) {
-  return text.replaceAll(" / ", " ");
-}
-
 export function Reading({
   line,
+  draft: transcript,
   editable,
   marks,
   update,
 }: {
   line: string;
+  draft: string | null;
   editable: boolean;
   marks?: PauseMarks;
   update: (value: PauseMarks) => void;
 }) {
   const [draft, edit] = useState<string | null>(null);
-  const [scrollable, setScrollable] = useState(false);
-  const measure = useCallback((passage: HTMLElement | null) => {
-    if (!passage) return;
-    const observer = new ResizeObserver(() =>
-      setScrollable(passage.scrollHeight > passage.clientHeight),
-    );
-    observer.observe(passage);
-    return () => observer.disconnect();
-  }, []);
   const { line: marked, shown } = marks ?? { line, shown: false };
   const changed = draft !== null && passageText(draft) !== passageText(line);
   const visible = shown ? marked : passageText(marked);
   return (
     <div className="reading-card">
-      <section
-        ref={measure}
-        className="reading-line"
-        dir="auto"
-        aria-label="Reading passage"
-        tabIndex={scrollable ? 0 : undefined}
-      >
-        <span aria-hidden="true">{visible}</span>
-        <span className="visually-hidden">{passageText(marked)}</span>
-      </section>
+      <ReadAlong line={visible} transcript={transcript} />
       {editable && (
         <div className="chips">
           <button

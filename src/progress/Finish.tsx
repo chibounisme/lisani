@@ -1,10 +1,11 @@
 import { Check } from "lucide-react";
-import { useRef, useState } from "react";
-import { explain } from "../desktop";
+import { useEffect, useRef, useState } from "react";
+import { audio, explain } from "../desktop";
 import { takeLabel } from "../i18n/messages";
 import type { Exercise } from "../practice/exercises";
 import type { Answer } from "../practice/useAnswers";
-import { StepTitle } from "../ui/StepTitle";
+import { Dialog } from "../ui/Dialog";
+import { stopSpeaking } from "../ui/ReadAloud";
 import {
   areas,
   buildSave,
@@ -24,7 +25,6 @@ type Props = {
   summaryByDefault: boolean;
   goBack: () => void;
   close: () => Promise<void>;
-  onBusy: (busy: boolean) => void;
 };
 
 export function Finish({
@@ -35,7 +35,6 @@ export function Finish({
   summaryByDefault,
   goBack,
   close,
-  onBusy,
 }: Props) {
   const [index, select] = useState(initial);
   const [save, offer] = useState(summaryByDefault);
@@ -49,6 +48,10 @@ export function Finish({
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
+  useEffect(() => {
+    stopSpeaking();
+    void audio.stop().catch((cause) => report(explain(cause)));
+  }, []);
   const answer = answers[index];
   if (!answer) return null;
   const turn = turns?.[index];
@@ -58,7 +61,6 @@ export function Finish({
     lock.current = true;
     report("");
     setBusy(true);
-    onBusy(true);
     try {
       if (save && !saved) {
         await history.save(
@@ -72,16 +74,14 @@ export function Finish({
     } finally {
       lock.current = false;
       setBusy(false);
-      onBusy(false);
     }
   }
   return (
-    <main className="finish page">
-      <StepTitle>Finish practice</StepTitle>
+    <Dialog title="Finish practice" locked={busy || saved} onClose={goBack}>
       {saved ? (
         <p role="status">Saved to Progress.</p>
       ) : (
-        <fieldset disabled={busy} className="finish-options glass" aria-label="Save options">
+        <fieldset disabled={busy} className="finish-options" aria-label="Save options">
           <label className="check">
             <input
               type="checkbox"
@@ -187,13 +187,13 @@ export function Finish({
         <button
           type="button"
           className="primary"
-          disabled={busy || (save && pending)}
+          disabled={busy || (!saved && save && pending)}
           onClick={() => finish(answer)}
         >
           <Check />
-          {saved ? "Close" : save ? "Save and finish" : "Finish without saving"}
+          {saved ? "Close practice" : save ? "Save and finish" : "Finish without saving"}
         </button>
       </div>
-    </main>
+    </Dialog>
   );
 }

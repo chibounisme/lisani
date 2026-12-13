@@ -148,9 +148,6 @@ export function SavedPractice({
             <Trash2 />
             Delete
           </button>
-          <button type="button" className="secondary" onClick={close}>
-            Done
-          </button>
         </div>
       </div>
     </Dialog>

@@ -1,5 +1,13 @@
 import { Bookmark, Pause, Play } from "lucide-react";
-import { type Ref, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
+import {
+  type Ref,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { audio, explain, type Span, type Take } from "../desktop";
 import { format } from "../i18n/format";
 import { stopSpeaking } from "./ReadAloud";
@@ -10,10 +18,12 @@ export function Player({
   take,
   ref,
   mark,
+  onPlayback,
 }: {
   take: Take;
   ref?: Ref<Playback>;
   mark?: (at: number) => void;
+  onPlayback?: (playing: boolean) => void;
 }) {
   const [playing, setPlaying] = useState(false);
   const [offset, setOffset] = useState(0);
@@ -47,6 +57,10 @@ export function Player({
     },
     [waveId],
   );
+
+  useLayoutEffect(() => {
+    onPlayback?.(playing);
+  }, [playing, onPlayback]);
 
   useEffect(() => {
     if (!playing) return;
