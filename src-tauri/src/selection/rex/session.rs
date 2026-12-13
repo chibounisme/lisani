@@ -38,7 +38,27 @@ fn get(pid: i32, path: &Descriptor) -> Option<Retained<Descriptor>> {
     unsafe { msg_send![&reply, paramDescriptorForKeyword: key] }
 }
 
-pub(super) fn local(pid: i32) -> Option<String> {
+#[derive(Clone, PartialEq)]
+pub(super) struct Session {
+    host: String,
+    pub(super) id: String,
+}
+
+impl Session {
+    pub(super) fn parse(value: &str) -> Option<Self> {
+        // RexScriptSession.uniqueID qualifies the server's session ID with the host UUID.
+        let (host, id) = value.split_once('/')?;
+        if !super::valid_id(host) || !super::valid_id(id.strip_prefix("session:")?) {
+            return None;
+        }
+        Some(Self {
+            host: host.to_owned(),
+            id: id.to_owned(),
+        })
+    }
+}
+
+pub(super) fn local(pid: i32) -> Option<Session> {
     objc2::rc::autoreleasepool(|_| {
         // Rex.sdef declares current session (RxCS), remote (RxRm) and id (ID  ).
         let session = property(b"RxCS", &Descriptor::nullDescriptor())?;
@@ -51,9 +71,32 @@ pub(super) fn local(pid: i32) -> Option<String> {
         let value = get(pid, &*property(b"ID  ", &session)?)?
             .stringValue()?
             .to_string();
-        let id = value.rsplit("session:").next()?;
-        super::valid_id(id).then(|| format!("session:{id}"))
+        Session::parse(&value)
     })
+}
+
+#[cfg(test)]
+#[test]
+fn only_a_full_local_session_id_is_accepted() {
+    let host = "ABCDEF01-2345-6789-ABCD-EF0123456789";
+    let session = "session:12345678-1234-1234-1234-123456789abc";
+    let parsed = Session::parse(&format!("{host}/{session}")).unwrap();
+    assert_eq!(parsed.id, session);
+    assert_eq!(parsed.host, host);
+    for prefix in ["", "remote:", "other/", "session:", "-s ", " "] {
+        assert!(Session::parse(&format!("{prefix}{session}")).is_none());
+    }
+    for invalid in [
+        host,
+        "session:",
+        "session:active",
+        "block:12345678-1234-1234-1234-123456789abc",
+    ] {
+        assert!(Session::parse(&format!("{host}/{invalid}")).is_none());
+    }
+    for extra in ["session:", "other/", "/", " "] {
+        assert!(Session::parse(&format!("{host}/{extra}{session}")).is_none());
+    }
 }
 
 #[cfg(test)]

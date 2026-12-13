@@ -9,23 +9,33 @@ use std::{
 
 const HELPER: &str = "Contents/Helpers/Rex Server.rex/Contents/MacOS/rex";
 const TEAM: &str = "anchor apple generic and certificate leaf[subject.OU] = \"AG92C3PT77\"";
+const CODEX: &str = r#"anchor apple generic and certificate leaf[subject.OU] = "2DC432GLL2" and identifier "codex""#;
+
+fn signed_process(pid: i32, requirement: &str) -> Option<SecCode> {
+    let mut attrs = GuestAttributes::new();
+    attrs.set_pid(pid);
+    let process = SecCode::copy_guest_with_attribues(None, &attrs, Flags::NONE).ok()?;
+    process
+        .check_validity(Flags::NONE, &requirement.parse().ok()?)
+        .ok()?;
+    Some(process)
+}
 
 #[derive(Clone, PartialEq)]
 pub(super) struct Client {
     executable: PathBuf,
     #[cfg(test)]
     pub server: Option<String>,
+    #[cfg(test)]
+    pub fixture_pid: Option<i32>,
 }
 
 impl Client {
     pub(super) fn trusted(pid: i32) -> Option<Self> {
-        let mut attrs = GuestAttributes::new();
-        attrs.set_pid(pid);
-        let app = SecCode::copy_guest_with_attribues(None, &attrs, Flags::NONE).ok()?;
-        let rule = format!(r#"{TEAM} and identifier "com.superlogical.rex""#)
-            .parse()
-            .ok()?;
-        app.check_validity(Flags::NONE, &rule).ok()?;
+        let app = signed_process(
+            pid,
+            &format!(r#"{TEAM} and identifier "com.superlogical.rex""#),
+        )?;
         let bundle = app.path(Flags::NONE).ok()?.to_path()?;
         Self::from_bundle(&bundle)
     }
@@ -44,6 +54,8 @@ impl Client {
             executable,
             #[cfg(test)]
             server: None,
+            #[cfg(test)]
+            fixture_pid: None,
         })
     }
 
@@ -79,12 +91,35 @@ impl Client {
         self.read(&["api", "call", "-s", session, "session.view"])
     }
 
-    pub(super) fn process(&self, session: &str, block: &str) -> Option<Value> {
-        self.read(&["block", "call", "-s", session, "-b", block, "process"])
+    pub(super) fn codex_pid(&self, session: &str, block: &str) -> Option<i32> {
+        let process = self.read(&["block", "call", "-s", session, "-b", block, "process"])?;
+        let foreground = &process["foreground"];
+        let pid = i32::try_from(foreground["pid"].as_u64()?).ok()?;
+        if pid == 0
+            || !matches!(
+                foreground["name"].as_str()?,
+                "codex" | "codex-aarch64-apple-darwin" | "codex-x86_64-apple-darwin"
+            )
+        {
+            return None;
+        }
+        #[cfg(test)]
+        if self.server.is_some() && self.fixture_pid == Some(pid) {
+            return Some(pid);
+        }
+        signed_process(pid, CODEX)?;
+        Some(pid)
     }
 
-    pub(super) fn paste(&self, session: &str, block: &str, words: &str) -> bool {
-        let packet = json!({"block_id":block,"event":{"type":"paste","payload":{"text":words}}});
+    pub(super) fn paste(
+        &self,
+        session: &str,
+        block: &str,
+        words: &str,
+        active: impl FnOnce() -> bool,
+    ) -> bool {
+        let packet =
+            json!({"block_id":block,"event":{"type":"paste","payload":{"text":words}}}).to_string();
         let Ok(mut child) = self
             .command()
             .args(["api", "call", "-s", session, "block.event", "-"])
@@ -96,7 +131,7 @@ impl Client {
         let written = child
             .stdin
             .take()
-            .is_some_and(|mut input| input.write_all(packet.to_string().as_bytes()).is_ok());
+            .is_some_and(|mut input| active() && input.write_all(packet.as_bytes()).is_ok());
         child
             .wait_with_output()
             .is_ok_and(|result| result.status.success() && written)

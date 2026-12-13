@@ -62,16 +62,19 @@ def check(directory):
         other, untouched = start("other", "/bin/cat")
         for _ in range(40):
             info = json.loads(rex("block", "call", "-s", session, "-b", block, "process"))
-            if "foreground" in info:
+            if info.get("foreground", {}).get("name") == fixture.name:
+                program = info["foreground"]["pid"]
                 break
             time.sleep(0.05)
+        else:
+            raise RuntimeError("Synthetic foreground program unavailable.")
         subprocess.run(
             [
                 "cargo", "test", "--manifest-path", "src-tauri/Cargo.toml", "--locked",
                 "--offline", "isolated_rex_paste", "--", "--ignored",
             ],
             env=dict(os.environ, LISANI_MOCK_REX=str(socket), LISANI_MOCK_SESSION=session,
-                     LISANI_MOCK_OTHER=other),
+                     LISANI_MOCK_OTHER=other, LISANI_MOCK_PROGRAM=str(program)),
             check=True,
         )
         time.sleep(0.1)
@@ -80,7 +83,7 @@ def check(directory):
             raise RuntimeError("Expected one line without submission.")
         if rex("capture", "-b", untouched, "--trim").strip():
             raise RuntimeError("The second session received input.")
-        print("One line, no submission. The other pane stayed empty.")
+        print("Imitation rejected. Cancel sent nothing. One line, no submission. The other pane stayed empty.")
     finally:
         if server.poll() is None:
             server.terminate()

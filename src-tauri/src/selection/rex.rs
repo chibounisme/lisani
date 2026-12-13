@@ -5,7 +5,9 @@ mod tests;
 
 use cli::Client;
 use serde_json::Value;
+use session::Session;
 use std::{
+    cell::Cell,
     sync::mpsc::{Receiver, sync_channel},
     time::{Duration, Instant},
 };
@@ -47,46 +49,48 @@ fn focused<'a>(session: &str, view: &'a Value) -> Option<(&'a str, &'a str)> {
 #[derive(PartialEq)]
 pub(super) struct Pane {
     client: Client,
-    session: String,
+    session: Session,
     tab: String,
     block: String,
-    program: u64,
+    program: i32,
 }
 
 impl Pane {
     fn current(pid: i32) -> Option<Self> {
         let client = Client::trusted(pid)?;
-        let session = session::local(pid)?;
-        let selected = Self::selected(client, &session)?;
-        (session::local(pid)? == session).then_some(selected)
+        let selected = Self::selected(client, session::local(pid)?)?;
+        (session::local(pid)? == selected.session).then_some(selected)
     }
 
-    fn selected(client: Client, session: &str) -> Option<Self> {
-        let view = client.view(session)?;
-        let (tab, block) = focused(session, &view)?;
-        let process = client.process(session, block)?;
-        let foreground = &process["foreground"];
-        let program = foreground["pid"].as_u64()?;
-        let name = foreground["name"].as_str()?;
-        if program == 0
-            || !matches!(
-                name,
-                "codex" | "codex-aarch64-apple-darwin" | "codex-x86_64-apple-darwin"
-            )
-        {
-            return None;
-        }
+    fn selected(client: Client, session: Session) -> Option<Self> {
+        let view = client.view(&session.id)?;
+        let (tab, block) = focused(&session.id, &view)?;
+        let program = client.codex_pid(&session.id, block)?;
         Some(Self {
             client,
-            session: session.to_owned(),
+            session,
             tab: tab.to_owned(),
             block: block.to_owned(),
             program,
         })
     }
 
-    pub(super) fn paste(self, words: &str) -> bool {
-        self.client.paste(&self.session, &self.block, words)
+    fn paste(
+        &self,
+        capture: impl FnOnce() -> Option<Self>,
+        words: &str,
+        active: impl Fn() -> bool,
+    ) -> Option<bool> {
+        let stopped = Cell::new(false);
+        let allowed = || {
+            stopped.set(!active());
+            !stopped.get()
+        };
+        let sent = super::check::insert(self, capture, words, allowed, |pane, text| {
+            pane.client
+                .paste(&pane.session.id, &pane.block, text, allowed)
+        });
+        (!stopped.get()).then_some(sent)
     }
 }
 
@@ -120,7 +124,7 @@ impl Pending {
         &mut self,
         focus: &super::ax::Focus,
         text: &str,
-        active: impl FnOnce() -> bool,
+        active: impl Fn() -> bool,
     ) -> Option<bool> {
         if self.original.is_none() {
             self.original = self.initial.recv_timeout(Duration::from_millis(200)).ok()?;
@@ -128,20 +132,13 @@ impl Pending {
         let Some(original) = &self.original else {
             return Some(false);
         };
-        let mut stopped = false;
-        let sent = super::check::insert(
-            original,
+        original.paste(
             || {
                 let pane = Pane::current(self.pid)?;
                 (super::ax::Focus::capture().as_ref() == Some(focus)).then_some(pane)
             },
             text,
-            || {
-                stopped = !active();
-                !stopped
-            },
-            Pane::paste,
-        );
-        (!stopped).then_some(sent)
+            active,
+        )
     }
 }

@@ -27,7 +27,6 @@ fn an_unrelated_tab_a_similar_name_or_a_nonterminal_never_receives_words() {
 fn isolated_rex_paste() {
     use std::{os::unix::fs::FileTypeExt, path::Path};
     let path = std::env::var("LISANI_MOCK_REX").unwrap();
-    let session = std::env::var("LISANI_MOCK_SESSION").unwrap();
     assert!(path.starts_with("/private/tmp/lisani-test-") && path.ends_with("/rex.sock"));
     assert!(
         Path::new(&path)
@@ -36,21 +35,43 @@ fn isolated_rex_paste() {
             .file_type()
             .is_socket()
     );
-    assert!(valid_id(session.strip_prefix("session:").unwrap()));
+    let local = |name| {
+        let id = std::env::var(name).unwrap();
+        Session::parse(&format!("12345678-1234-1234-1234-123456789abc/{id}")).unwrap()
+    };
+    let session = local("LISANI_MOCK_SESSION");
+    let other = local("LISANI_MOCK_OTHER");
     let mut client = Client::from_bundle(Path::new("/Applications/Rex.app")).unwrap();
     client.server = Some(format!("unix://{path}"));
-    let other = std::env::var("LISANI_MOCK_OTHER").unwrap();
-    assert!(Pane::selected(client.clone(), &other).is_none());
-    let target = Pane::selected(client.clone(), &session).unwrap();
-    let paste = |words: &str| {
-        Some(crate::selection::check::insert(
-            &target,
-            || Pane::selected(client.clone(), &session),
-            words,
-            || true,
-            Pane::paste,
-        ))
-    };
+    assert!(Pane::selected(client.clone(), other.clone()).is_none());
+    assert!(Pane::selected(client.clone(), session.clone()).is_none());
+    client.fixture_pid = Some(
+        std::env::var("LISANI_MOCK_PROGRAM")
+            .unwrap()
+            .parse()
+            .unwrap(),
+    );
+    let capture = || Pane::selected(client.clone(), session.clone());
+    let target = capture().unwrap();
+    let moved = Session::parse(&format!(
+        "98765432-1234-1234-1234-123456789abc/{}",
+        session.id
+    ))
+    .unwrap();
+    assert_eq!(
+        target.paste(
+            || Pane::selected(client.clone(), moved),
+            "Wrong host",
+            || panic!()
+        ),
+        Some(false)
+    );
+    let active = Cell::new(true);
+    assert_eq!(
+        target.paste(capture, "Cancelled", || active.replace(false)),
+        None
+    );
+    let paste = |words: &str| target.paste(capture, words, || true);
     let mut prefix = crate::selection::prefix::Prefix::default();
     let caption = crate::speech::Caption {
         text: "Move Thursday’s appointment to Monday".into(),
@@ -74,11 +95,8 @@ fn isolated_rex_paste() {
             .finish("Move Thursday’s appointment to Friday..", |_| panic!())
             .partial
     );
-    assert!(!crate::selection::check::insert(
-        &target,
-        || Pane::selected(client, &other),
-        "Never sent",
-        || true,
-        |_, _| panic!()
-    ));
+    assert_eq!(
+        target.paste(|| Pane::selected(client, other), "Never sent", || true),
+        Some(false)
+    );
 }
