@@ -30,7 +30,7 @@ if [ "$scope" = local ] || [ "$scope" = full ]; then
 fi
 
 if [ "${1:-}" = --ci ] || [ "${1:-}" = --desktop ]; then
-  if [ "$scope" = local ]; then npm run e2e -- --workers=1; fi
+  if [ "$scope" = local ]; then npm run e2e; fi
   bash scripts/test-speech.sh --window
 fi
 

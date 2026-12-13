@@ -125,9 +125,11 @@ jobs:
           else
             npx --no-install playwright install webkit chromium
           fi
-          args=()
-          if [[ "$BROWSERS" != all ]]; then args+=(--only-changed "$BROWSERS"); fi
-          npm run e2e -- --workers=1 "${args[@]}"
+          if [[ "$BROWSERS" == all ]]; then
+            npm run e2e
+          else
+            npm run e2e -- --only-changed "$BROWSERS"
+          fi
       - name: Check the native window and installer
         if: env.DESKTOP != 'none'
         run: |

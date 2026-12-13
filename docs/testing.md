@@ -57,7 +57,9 @@ Run `node scripts/ci-scope.mjs origin/main` on the committed branch. The [select
 | Styles or the HTML entry point | All browser journeys, native window and package |
 | Rust source or native fixtures | Rust checks, update signatures, native window and package |
 
-Changes combine. The browser tests load the app through Vite, so Playwright cannot trace app imports to individual journeys. Shared configuration, dependencies, scripts, unknown paths, renames, deletions and an unavailable or empty diff select the full suite. Pushes to main, merge groups, manual runs and local `npm run ci` also run the full suite.
+Changes combine. Local and hosted runs use the worker count in [playwright.config.ts](../playwright.config.ts). The browser tests load the app through Vite, so Playwright cannot trace app imports to individual journeys.
+
+Shared configuration, dependencies, scripts, unknown paths, renames, deletions and an unavailable or empty diff select the full suite. Pushes to main, merge groups, manual runs and local `npm run ci` also run the full suite.
 
 ## Change the workflow
 
