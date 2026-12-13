@@ -15,9 +15,68 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  desktop:
+  checks:
     # Keep all hosted jobs off for private and internal repositories.
     if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      browsers: ${{ steps.scope.outputs.browsers }}
+      desktop: ${{ steps.scope.outputs.desktop }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Select tests
+        id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: node scripts/ci-scope.mjs "$BASE" | tee -a "$GITHUB_OUTPUT"
+      - name: Check code, docs and types
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run lint
+          npm run typecheck
+      - name: Unit tests
+        if: steps.scope.outputs.unit != 'none'
+        env:
+          UNIT: ${{ steps.scope.outputs.unit }}
+        run: |
+          if [[ "$UNIT" == all ]]; then
+            npm test
+          else
+            npm test -- --changed "$UNIT" --passWithNoTests
+          fi
+
+  security:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Check workflow, shell scripts and repository security
+        run: |
+          bash scripts/ci-tools.sh
+          npm run check:workflow
+          cargo install --locked --version 0.23.0 cargo-audit
+          npm run security
+
+  desktop:
+    needs: checks
+    if: needs.checks.outputs.desktop != 'none' || needs.checks.outputs.browsers != 'none'
     name: ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
@@ -28,6 +87,8 @@ jobs:
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_BUILD_JOBS: "3"
+      DESKTOP: ${{ needs.checks.outputs.desktop }}
+      BROWSERS: ${{ needs.checks.outputs.browsers }}
     defaults:
       run:
         shell: bash
@@ -35,47 +96,46 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
+          fetch-depth: ${{ (env.BROWSERS == 'none' || env.BROWSERS == 'all') && 1 || '0' }}
       - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
       - name: Install Ubuntu development libraries
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && env.DESKTOP != 'none'
         run: |
           sh scripts/setup-ubuntu.sh
           sudo apt-get install -y --no-install-recommends \
             pulseaudio pulseaudio-utils libasound2-plugins \
             at-spi2-core gir1.2-atspi-2.0 python3-gi xdotool
       - name: Select MSVC, Git Bash and LLVM
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && env.DESKTOP != 'none'
         run: |
           rustup set default-host x86_64-pc-windows-msvc
           echo "npm_config_script_shell=$(cygpath -w "$(command -v bash)")" >> "$GITHUB_ENV"
           printf '%s\n' 'LIBCLANG_PATH=C:\Program Files\LLVM\bin' >> "$GITHUB_ENV"
           test -f "/c/Program Files/LLVM/bin/libclang.dll"
           7z i
-      - name: Install locked dependencies and browsers
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Test browser journeys
+        if: env.BROWSERS != 'none'
         run: |
-          bash scripts/ci-tools.sh
-          npm ci --ignore-scripts --no-audit --no-fund
-          cargo fetch --locked --manifest-path src-tauri/Cargo.toml --target "$(rustc -vV | tr -d '\r' | sed -n 's/^host: //p')"
           if [[ "$RUNNER_OS" == Linux ]]; then
             npx --no-install playwright install --with-deps webkit chromium
           else
             npx --no-install playwright install webkit chromium
           fi
-      - name: Check workflow, shell scripts and repository security
-        if: runner.os == 'Linux'
+          args=()
+          if [[ "$BROWSERS" != all ]]; then args+=(--only-changed "$BROWSERS"); fi
+          npm run e2e -- --workers=1 "${args[@]}"
+      - name: Check the native window and installer
+        if: env.DESKTOP != 'none'
         run: |
-          npm run check:workflow
-          cargo install --locked --version 0.23.0 cargo-audit
-          npm run security
-      - name: Check the app, native window and installer
-        run: |
+          if [[ "$DESKTOP" == full ]]; then bash scripts/ci-tools.sh; fi
+          cargo fetch --locked --manifest-path src-tauri/Cargo.toml --target "$(rustc -vV | tr -d '\r' | sed -n 's/^host: //p')"
           if [[ "$RUNNER_OS" == Linux ]]; then
-            xvfb-run -a dbus-run-session -- npm run ci
+            xvfb-run -a dbus-run-session -- npm run ci -- "$DESKTOP"
             npm run test:audio -- --package
           else
-            npm run ci
+            npm run ci -- "$DESKTOP"
           fi
