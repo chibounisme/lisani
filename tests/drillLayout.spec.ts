@@ -58,10 +58,13 @@ test("the speaker can scroll a long personal passage from the keyboard", async (
   await press(page, "My own text");
   await page
     .getByLabel("Your passage")
-    .fill("أهلاً يا ليلى.\nWhat time does the train leave?\n".repeat(45));
+    .fill("أَهْلًا يَا لَيْلَى.\nWhat time does the train leave?\n".repeat(45));
   await press(page, "Use my words");
   const passage = page.getByRole("region", { name: "Reading passage" });
   await expect(passage).toHaveCSS("direction", "rtl");
+  const systemFont = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
+  await expect(passage).toHaveCSS("font-family", systemFont);
+  await expect(passage).toHaveCSS("letter-spacing", "normal");
   await expect(passage).toHaveCSS("unicode-bidi", "plaintext");
   await expect(passage).toHaveAttribute("tabindex", "0");
   await passage.focus();

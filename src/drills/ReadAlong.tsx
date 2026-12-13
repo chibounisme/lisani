@@ -41,10 +41,12 @@ function Progress({
       />
       <span>
         {complete && <CircleCheck aria-hidden="true" />}
-        {format.count(count)} / {format.count(total)}
-        {final && " matched"}
+        <bdi dir="ltr">
+          {format.count(count)} / {format.count(total)}
+          {final && " matched"}
+        </bdi>
       </span>
-      {previous !== undefined && <span>{format.count(previous)} last time</span>}
+      {previous !== undefined && <bdi dir="ltr">{format.count(previous)} last time</bdi>}
     </div>
   );
 }

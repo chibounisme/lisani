@@ -15,6 +15,10 @@
   max-height: 32dvh;
   user-select: text;
 }
+.reading-line:dir(rtl) {
+  font-family: inherit;
+  letter-spacing: normal;
+}
 .reading-line .visually-hidden {
   user-select: none;
 }

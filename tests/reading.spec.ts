@@ -18,8 +18,10 @@ test("a marker follows the original, waits through a pause and leaves the microp
 }) => {
   await page.clock.install();
   await openReading(page);
+  await page.locator("html").evaluate((root) => root.setAttribute("dir", "rtl"));
   await press(page, "Show marks");
   const passage = page.getByRole("region", { name: "Reading passage" });
+  await expect(passage).toHaveCSS("font-family", /Georgia/);
   const marker = passage.locator('[data-word="next"]');
   const count = page.getByRole("progressbar", { name: "Words matched" });
   await say(page, "I'm calling about");
@@ -30,6 +32,9 @@ test("a marker follows the original, waits through a pause and leaves the microp
   await expect(page.getByText("I'm calling about", { exact: true })).toHaveCount(0);
   await expect(count).toHaveAttribute("aria-valuenow", "3");
   await expect(count).toHaveAttribute("aria-valuemax", "13");
+  const fraction = page.getByText("3 / 13", { exact: true });
+  await expect(fraction).toHaveCSS("direction", "ltr");
+  await expect(fraction).toHaveCSS("unicode-bidi", "isolate");
   await page.clock.runFor(16000);
   await expect(marker).toHaveText("Tuesday’s");
   await say(page, "I'm calling about visit could we");
