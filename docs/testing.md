@@ -39,7 +39,9 @@ For a visual change, inspect the affected screen at 760 × 580 and at the normal
 
 From a clean commit with [dependencies installed](../CONTRIBUTING.md#set-up-the-checks), run `npm run ci`. It runs the code checks, both browsers, the native window without a model, then packages and inspects the app. Look for a successful package checksum at the end. The job discards its copy. Use [local release packaging](releases.md#prepare-a-candidate) to keep an installer.
 
-The [workflow](../.github/workflows/ci.yml) runs on pushes to main, pull requests, merge groups and manual dispatches **only for public repositories**. [Standard hosted runners](https://docs.github.com/en/billing/concepts/product-billing/github-actions) are free for public code. Private runs skip the job before any runner starts. A skipped job provides no test result. Record the output of the local command in the review.
+The [workflow](../.github/workflows/ci.yml) runs on pushes to main, pull requests, merge groups and manual dispatches **only for public repositories**. [Standard hosted runners](https://docs.github.com/en/billing/concepts/product-billing/github-actions) are free for public code. Private runs skip the job before any runner starts. A skipped job provides no test result.
+
+For a private pull request, run the desktop job in a clean checkout of the proposed branch. A linked Git worktree works too. In **Verification**, record `git rev-parse HEAD`, the platform, the result and any checks you skipped. After a new push, rerun the job on the new commit and update the review.
 
 The matrix builds on Apple silicon, Windows x64 with MSVC and Ubuntu x64. Ubuntu also tests the packaged app for [keyboard access, capture and replay](platforms/linux.md#check-capture-without-a-microphone). The same job checks workflow and shell syntax, secrets and dependency advisories. On machines without a display, use the [Ubuntu instructions](platforms/linux.md#check-the-window). CI has no signing keys, speech downloads, paid provider calls or artifact uploads.
 

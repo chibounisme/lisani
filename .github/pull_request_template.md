@@ -4,7 +4,15 @@
 
 ## How to check it
 
-<!-- Give the shortest reproduction, result and failure case. Name the OS and architecture. Separate device tests, simulated input and cross-builds. A skipped job gives no result. -->
+<!-- Give the shortest reproduction, expected result and failure case. -->
+
+## Verification
+
+<!-- For private repositories, run npm run ci locally. Report the tested commit, OS, architecture and result. Distinguish simulated input from hardware. A skipped job gives no result. -->
+
+- Tested commit and platform
+- Commands and results
+- Checks left out
 
 ## Risk
 

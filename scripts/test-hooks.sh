@@ -25,7 +25,7 @@ root=$PWD
 )
 
 export GIT_INDEX_FILE="$tmp/index"
-GIT_ALTERNATE_OBJECT_DIRECTORIES="$(git rev-parse --absolute-git-dir)/objects"
+GIT_ALTERNATE_OBJECT_DIRECTORIES="$(git rev-parse --path-format=absolute --git-path objects)"
 export GIT_ALTERNATE_OBJECT_DIRECTORIES
 export GIT_OBJECT_DIRECTORY="$tmp/objects"
 mkdir "$GIT_OBJECT_DIRECTORY"
