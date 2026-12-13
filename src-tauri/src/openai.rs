@@ -181,14 +181,18 @@ pub async fn check_openai_model(
 }
 
 #[tauri::command]
-pub async fn request_coaching(
-    credentials: State<'_, Credentials>,
-    studio: State<'_, studio::SharedStudio>,
+pub async fn request_coaching<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     revision: u32,
     confirmed: bool,
     text: String,
     task: String,
+    timing: Option<coaching::Timing>,
+    goal: Option<coaching::Goal>,
 ) -> Result<coaching::Suggestion, &'static str> {
+    let studio = app.state::<studio::SharedStudio>();
+    let credentials = app.state::<Credentials>();
+    let goal = goal.unwrap_or_default();
     let session = {
         let current = studio::lock(&studio)?;
         if !current.in_practice {
@@ -196,13 +200,19 @@ pub async fn request_coaching(
         }
         current.session.clone()
     };
-    let payload = coaching::body(&text, &task)?;
+    let payload = goal.body(timing.as_ref(), &text, &task)?;
+    if let Some(preview) = &timing {
+        preview.verify(studio.clone()).await?;
+    }
     session.check()?;
     let data = credentials
         .send(revision, confirmed, network::Job::Coach(payload))
         .await?;
     session.check()?;
-    coaching::parse(&text, data)
+    if let Some(preview) = &timing {
+        preview.check(&studio)?;
+    }
+    goal.parse(timing.as_ref(), &text, data)
 }
 
 pub async fn transcribe(

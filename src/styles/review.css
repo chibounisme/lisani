@@ -1,7 +1,7 @@
 .review {
   max-width: 655px;
   display: grid;
-  gap: 20px;
+  gap: 16px;
 }
 .tabs {
   background: var(--subtle);
@@ -24,26 +24,21 @@
     0 1px 4px #0d342721,
     0 0 0 1px #18231708;
 }
-.listening {
-  padding: 22px;
-  background: var(--art);
-  border-radius: 17px;
-}
-.listening .kicker {
+.review-tools {
   display: flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 10px;
 }
-.listening .chips {
-  margin-top: 12px;
+.review-tools:empty {
+  display: none;
 }
-.listening h2 {
-  margin: 12px 0 8px;
-  letter-spacing: -0.02em;
-  line-height: 1.3;
+.review-tools [role="alert"] {
+  width: 100%;
+  order: 1;
 }
-.details-toggle {
-  justify-self: start;
+.review-tools > button + .details-toggle {
+  margin-inline-start: auto;
 }
 .details-toggle[aria-expanded="true"] .lucide {
   transform: rotate(180deg);
@@ -51,7 +46,9 @@
 .details {
   display: grid;
   justify-items: start;
-  gap: 13px;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 18px;
 }
 .details h3 {
   margin-top: 12px;
@@ -68,6 +65,16 @@
   justify-items: start;
   min-width: 0;
 }
+.transcript.glass {
+  padding: 16px 18px;
+  border-radius: 18px;
+}
+.transcript .link {
+  padding-inline: 2px;
+}
+.transcript .chips {
+  gap: 10px;
+}
 .transcript h3 {
   color: var(--muted);
   font-size: 0.86rem;
@@ -77,11 +84,8 @@
   color: var(--accent);
   font-size: 0.92rem;
 }
-.quotation,
-.note {
-  overflow-wrap: anywhere;
-}
 .quotation {
+  overflow-wrap: anywhere;
   line-height: 1.55;
   white-space: pre-wrap;
   user-select: text;
@@ -90,14 +94,6 @@
 .transcript .quotation {
   max-height: 9em;
   overflow: auto;
-}
-.note {
-  padding: 12px 16px;
-  border-inline-start: 3px solid var(--wave);
-  font-size: 0.95rem;
-}
-.note p {
-  margin-top: 6px;
 }
 .stats {
   width: 100%;
@@ -125,20 +121,25 @@
   font-weight: 460;
 }
 .review-actions {
+  justify-self: end;
   justify-content: flex-end;
   position: sticky;
-  bottom: 0;
-  padding: 14px 0;
-  background: var(--surface);
-  border-top: 1px solid var(--line);
+  bottom: 14px;
+  z-index: 1;
+  padding: 5px;
+  border-radius: 23px;
+  border: 1px solid var(--line);
+  box-shadow:
+    inset 0 1px var(--rim),
+    var(--shadow);
+  background: var(--pane);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
 }
 
 @media (max-height: 690px) {
   .review {
     margin-block-start: 8px;
     gap: 12px;
-  }
-  .review .listening {
-    padding-block: 14px;
   }
 }

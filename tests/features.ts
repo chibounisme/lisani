@@ -189,8 +189,21 @@ export function features(config: Options) {
           sessionStorage.setItem(command, "sent");
           if (command === "request_coaching") {
             if (args.id || !args.task || !args.text) throw "Unexpected coaching request.";
+            if (args.timing) sessionStorage.setItem("coachingTiming", JSON.stringify(args.timing));
+            sessionStorage.setItem("coachingGoal", String(args.goal));
             await waitForReply();
+            if (args.goal === "pacing")
+              return {
+                quote: "I would wait due to the fact that the checkout is broken.",
+                focus: "pacing",
+                moment: "gap",
+                insight: "A pause can separate the decision from its reason.",
+                retry: "Replay the gap, then try a short pause after your recommendation.",
+              };
             return {
+              moment: null,
+              insight: "The reason for waiting comes late in the sentence.",
+              retry: "State the decision first, then describe the checkout problem.",
               quote: "I would wait due to the fact that the checkout is broken.",
               focus: "split",
             };

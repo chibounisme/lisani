@@ -1,127 +1,116 @@
 import { invoke } from "@tauri-apps/api/core";
+import { AudioLines, Play } from "lucide-react";
 import { useState } from "react";
+import type { Span } from "../desktop";
 import { format } from "../i18n/format";
 import { Dialog } from "../ui/Dialog";
-import { coachingEstimate, experiments, keyStatus, matches, type Suggestion } from "./client";
-import { RequestActions } from "./RequestActions";
+import { useAccess } from "./Access";
+import { type CoachingInput, CoachPreview } from "./CoachPreview";
+import { focusLabel, type Goal, matches, type Suggestion } from "./client";
+import { ConnectKey } from "./OpenAISettings";
 import { useRequest } from "./useRequest";
 
-type Props = { text: string; task: string };
+type Props = CoachingInput & { play: (span: Span) => void };
 
-export function Coach({ text, task }: Props) {
-  if (!text.trim() || !task.trim()) return null;
-  return <Review key={JSON.stringify([task, text])} text={text} task={task} />;
-}
-
-function Review({ text, task }: Props) {
-  const [revision, preview] = useState<number>();
+export function Coach({ text, task, timing, play }: Props) {
+  const { status, busy } = useAccess();
+  const [open, show] = useState(false);
   const [suggestion, suggest] = useState<Suggestion>();
-  const [skipped, skip] = useState(false);
   const [error, report] = useState("");
   const { pending, request, stopWaiting } = useRequest(report);
+  const connected = status && status.storage !== "none";
   function close() {
     stopWaiting();
-    preview(undefined);
+    show(false);
+  }
+  async function send(goal: Goal, withTiming: boolean) {
+    if (!connected || pending) return;
+    const selected = withTiming ? timing : undefined;
+    await request(
+      () =>
+        invoke<unknown>("request_coaching", {
+          revision: status.revision,
+          task,
+          text,
+          goal,
+          confirmed: true,
+          timing: selected,
+        }),
+      (result) => {
+        if (matches(text, result, goal, Boolean(selected?.gap))) suggest(result);
+        else report("The suggestion didn’t match your words. Your answer is unchanged.");
+      },
+    );
+    show(false);
   }
 
-  function open() {
-    if (pending) return;
-    skip(false);
-    report("");
+  function preview() {
+    if (busy || pending) return;
     if (text.length > 12000 || task.length > 1000) {
       report("Choose a shorter task or answer before sending.");
       return;
     }
-    void request(keyStatus, (status) => {
-      if (status.storage === "none") {
-        report("Add your OpenAI key in Settings to ask for a suggestion.");
-        return;
-      }
-      preview(status.revision);
-    });
+    report("");
+    show(true);
   }
 
-  async function send() {
-    if (pending || revision === undefined) return;
-    await request(
-      () => invoke<unknown>("request_coaching", { revision, task, text, confirmed: true }),
-      (result) => {
-        if (matches(text, result)) suggest(result);
-        else report("The suggestion didn’t match your words. Your answer is unchanged.");
-      },
-    );
-    preview(undefined);
-  }
-
-  if (suggestion) {
-    return (
-      <div className="openai-advice">
-        <h3>One idea from your wording</h3>
-        <p className="quotation" dir="auto">
-          “{suggestion.quote}”
-        </p>
-        <p>{experiments[suggestion.focus]}</p>
-        <p className="hint">
-          OpenAI picked this phrase from the text. It may have missed your meaning.
-        </p>
-        <div className="chips">
-          <button
-            type="button"
-            className="link"
-            onClick={() => {
-              suggest(undefined);
-              skip(true);
-            }}
-          >
-            That’s not what I meant
-          </button>
-          <button type="button" className="quiet" onClick={() => suggest(undefined)}>
-            Dismiss idea
-          </button>
-        </div>
-      </div>
-    );
-  }
-
+  const gap = suggestion?.moment === "gap" ? timing?.gap : undefined;
   return (
     <>
-      <button type="button" className="link" onClick={open} disabled={pending}>
-        Ask OpenAI for a suggestion
-      </button>
-      {skipped && (
-        <p role="status">
-          Idea dismissed. Keep your wording or correct it before asking again. Nothing else was
-          sent.
-        </p>
-      )}
-      {error && <p role="alert">{error}</p>}
-      {revision !== undefined && (
-        <Dialog title="Send this text to OpenAI?" onClose={close}>
-          <div className="openai-preview">
-            <p>
-              GPT-6 Luna will look for one phrase to practice. Lisani sends the task and answer
-              below with your API key and coaching instructions. Audio and other takes stay here.
-            </p>
-            <div>
-              <h3>Task</h3>
-              <p dir="auto">{task}</p>
-            </div>
-            <div>
-              <h3>Your words</h3>
-              <p className="quotation" dir="auto">
-                {text}
-              </p>
-            </div>
-            <p>
-              Estimated API charge of US${format.dollars(coachingEstimate(text, task))}. Actual cost
-              depends on tokens and current rates. Output is capped at 256 tokens.
-            </p>
-            <p className="hint">
-              Lisani requests no saved response. OpenAI may keep text in abuse monitoring logs for
-              up to 30 days by default.
-            </p>
-            <RequestActions kind="text" pending={pending} close={close} send={send} />
+      {suggestion ? (
+        <section className="openai-advice" aria-live="polite">
+          <h2>{focusLabel(suggestion)}</h2>
+          <blockquote dir="auto">“{suggestion.quote}”</blockquote>
+          <p>{suggestion.insight}</p>
+          {gap && (
+            <button type="button" className="link" onClick={() => play(gap)}>
+              <Play /> Replay pause at {format.duration(gap.startMs)}
+            </button>
+          )}
+          <h3>Try this next</h3>
+          <p>{suggestion.retry}</p>
+          <div className="bar">
+            <span className="hint">OpenAI can misread your meaning.</span>
+            <button type="button" className="quiet" onClick={() => suggest(undefined)}>
+              Dismiss
+            </button>
           </div>
+        </section>
+      ) : null}
+      <button
+        className={suggestion ? "link" : "primary"}
+        type="button"
+        aria-disabled={busy || pending}
+        onClick={preview}
+      >
+        <AudioLines />
+        {suggestion ? "Choose another focus" : "Analyze with AI"}
+      </button>
+      {error && <p role="alert">{error}</p>}
+      {open && (
+        <Dialog
+          title={connected ? "Send to OpenAI?" : "Connect OpenAI"}
+          locked={busy}
+          onClose={close}
+        >
+          {connected ? (
+            <CoachPreview
+              task={task}
+              text={text}
+              timing={timing}
+              pending={pending}
+              close={close}
+              send={send}
+            />
+          ) : (
+            <>
+              <p>
+                Use your own paid API key for feedback. You’ll review the text and cost before
+                sending anything.
+              </p>
+              <ConnectKey />
+            </>
+          )}
         </Dialog>
       )}
     </>

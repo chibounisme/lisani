@@ -35,6 +35,27 @@ export const actions = {
   retry: "Try again",
 };
 
+export function timingSummary({
+  durationMs,
+  speechMs,
+  gap,
+}: {
+  durationMs: number;
+  speechMs: number;
+  gap?: { startMs: number; endMs: number };
+}) {
+  const seconds = (ms: number) => format.secondsValue(ms / 1000);
+  const speech = `Speech ${seconds(speechMs)} s of ${seconds(durationMs)} s`;
+  return gap
+    ? `${speech} · Longest pause ${seconds(gap.startMs)} to ${seconds(gap.endMs)} s`
+    : speech;
+}
+
+export function breathPace(count: number) {
+  const seconds = format.count(count);
+  return `${seconds}s in · ${seconds}s out`;
+}
+
 export function takeLabel(index: number, answers: { followUp?: boolean }[]) {
   const part = answers[index]?.followUp ? "Follow-up" : "Answer";
   const openings = answers.filter((answer) => !answer.followUp);

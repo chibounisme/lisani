@@ -108,10 +108,10 @@ export function Dictation({
                 change={change}
                 exercise={{
                   review: "Does the recording match what you meant to type?",
-                  cue: "Listen for names, dates and words that change the meaning.",
                 }}
                 english
-                provider={false}
+                task="Dictate a clear message in your own words."
+                provider={settings.provider}
                 followUp={false}
                 showTranscript={false}
               />

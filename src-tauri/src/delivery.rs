@@ -15,8 +15,8 @@ pub enum Signal {
     Quiet,
 }
 
-#[derive(Serialize, Debug, PartialEq)]
-#[serde(rename_all = "camelCase")]
+#[derive(serde::Deserialize, Serialize, Debug, PartialEq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Span {
     start_ms: usize,
     end_ms: usize,
@@ -30,6 +30,17 @@ pub struct Delivery {
     gaps: Vec<Span>,
     pitch_hz: Option<[u16; 2]>,
     ending: Option<Ending>,
+}
+
+impl Delivery {
+    pub fn timing(&self) -> Option<(usize, Option<&Span>)> {
+        if self.signal != Signal::Usable {
+            return None;
+        }
+        // max_by_key returns the last match. Pick the first gap if two have the same length.
+        let gap = self.gaps.iter().rev().max_by_key(|s| s.end_ms - s.start_ms);
+        Some((self.speech_ms, gap))
+    }
 }
 
 #[derive(Serialize)]

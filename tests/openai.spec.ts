@@ -78,30 +78,31 @@ test("a suggestion requires a separate preview and expires with the quoted words
     "Start practice",
     "Start speaking",
     "Done speaking",
-    "Ask OpenAI for a suggestion",
+    "Analyze with AI",
   ])
     await press(page, label);
   await expect(page.getByRole("dialog")).toContainText("checkout is broken");
   await expect(page.getByRole("dialog")).toContainText("What do you recommend?");
   await press(page, "Cancel");
   expect(await page.evaluate(() => sessionStorage.getItem("request_coaching"))).toBeNull();
-  await press(page, "Ask OpenAI for a suggestion");
+  await press(page, "Analyze with AI");
   await press(page, "Send this text");
-  await expect(page.getByText("One idea from your wording")).toBeVisible();
+  await expect(page.getByText("Try this next")).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem("sends"))).toBeNull();
   await press(page, "Misheard me");
   await page.getByLabel("What you said").fill("We should call the customer first.");
   await press(page, "Use correction");
   await expect(page.getByText(/checkout is broken/)).toHaveCount(0);
-  await expect(page.getByText("One idea from your wording")).toHaveCount(0);
-  await press(page, "Ask OpenAI for a suggestion");
+  await expect(page.getByText("Try this next")).toHaveCount(0);
+  await press(page, "Analyze with AI");
   await press(page, "Send this text");
   await expect(page.getByRole("alert")).toContainText(/didn’t match/);
 });
 test("a failed forget keeps the active key controls available for retry", async ({ page }) => {
   await openDesktop(page, { mac: true });
   await press(page, "Settings");
-  const offer = page.getByRole("switch", { name: /Offer OpenAI/ });
+  await press(page, "Coaching");
+  const offer = page.getByRole("switch", { name: "Use OpenAI" });
   await offer.check();
   await press(page, "Use key until I quit");
   await expect(page.getByRole("button", { name: "Forget key" })).toBeVisible();

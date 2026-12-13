@@ -9,16 +9,21 @@ test("one answer shows what Lisani heard with replay, feedback and an optional n
     await press(page, label);
   await expect(page.getByRole("heading", { name: "Listen back" })).toBeVisible();
   await expect(page.getByText(/checkout is broken/)).toBeVisible();
+  await expect(page.getByText("Speech", { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/Try “because”/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Analyze with AI" })).toBeEnabled();
+  expect(await page.evaluate(() => sessionStorage.getItem("request_coaching"))).toBeNull();
+  await press(page, "See details");
   await expect(page.getByText("Speech", { exact: true })).toBeVisible();
-  await expect(page.getByText(/Try “because”/)).toBeVisible();
-  await press(page, "Replay this phrase");
+  await page.getByRole("button", { name: /Phrase 1/ }).click();
   await expect(page.getByRole("button", { name: "Pause playback" })).toBeVisible();
   await press(page, "Pause playback");
   await press(page, "Misheard me");
   await page.getByLabel("What you said").fill("I would wait because the checkout is broken.");
   await press(page, "Use correction");
   await expect(page.getByText(/Try “because”/)).toHaveCount(0);
-  await press(page, "Replay around 0:03");
+  await expect(page.getByRole("button", { name: /Phrase 1/ })).toHaveCount(0);
+  await page.getByRole("button", { name: /0:03 ·/ }).click();
   await expect(page.getByRole("slider")).toHaveValue("2900");
   await expect(page.getByRole("button", { name: "Ask a follow-up" })).toBeVisible();
   await press(page, "Finish");
@@ -55,10 +60,12 @@ test("skipping the follow-up keeps a second opening labeled correctly", async ({
     "true",
   );
   await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
+  await press(page, "See details");
   await expect(page.getByText("Take 1 · 13.2 s")).toBeVisible();
   await press(page, "Ask a follow-up");
   await press(page, "Start speaking");
   await press(page, "Done speaking");
+  await press(page, "See details");
   await expect(page.getByText("Take 1 · 13.2 s")).toHaveCount(0);
   await press(page, "Finish");
   await expect(page.getByLabel("Take to keep").locator("option:checked")).toHaveText(

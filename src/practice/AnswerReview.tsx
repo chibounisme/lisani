@@ -7,8 +7,7 @@ import { EnglishModel } from "../settings/EnglishModel";
 import { type Playback, Player } from "../ui/Player";
 import { type Comparison, DeliveryStats } from "./DeliveryStats";
 import type { Exercise } from "./exercises";
-import { hasNonLatinText, languageNotes, wordsPerMinute } from "./feedback";
-import { ListeningCue } from "./ListeningCue";
+import { hasNonLatinText, longestGap, wordsPerMinute } from "./feedback";
 import { Transcript } from "./Transcript";
 import type { Answer } from "./useAnswers";
 
@@ -17,7 +16,7 @@ type Props = {
   otherMark?: number;
   comparison?: Comparison;
   change: (patch: Partial<Answer>) => void;
-  exercise: Pick<Exercise, "review" | "cue">;
+  exercise: Pick<Exercise, "review">;
   task?: string;
   showTranscript?: boolean;
   english: boolean;
@@ -41,7 +40,15 @@ export function AnswerReview({
   const [expanded, toggle] = useState(false);
   const { delivery, take, text, bookmark } = answer;
   const wpm = delivery && take && english ? wordsPerMinute(text, take.durationMs) : null;
-  const notes = english ? languageNotes(text) : [];
+  const timing =
+    take && delivery
+      ? {
+          takeId: take.id,
+          durationMs: take.durationMs,
+          speechMs: delivery.speechMs,
+          gap: longestGap(delivery.gaps),
+        }
+      : undefined;
   const ending = delivery?.ending;
   const play = (span: Span) => player.current?.listen(span);
   const playMark = (at: number) => play({ startMs: at, endMs: at + 1200 });
@@ -78,9 +85,8 @@ export function AnswerReview({
       )}
       {answer.message && <p role="status">{answer.message}</p>}
       {answer.missingModelAt !== undefined && !answer.source && <EnglishModel compact />}
-      {delivery && <DeliveryStats delivery={delivery} pace={wpm} other={comparison} />}
       {showTranscript && (english || !take) && (
-        <section className="transcript">
+        <section className="transcript glass">
           <h3>
             {answer.source === "provider"
               ? "OpenAI transcript"
@@ -91,33 +97,40 @@ export function AnswerReview({
                   : "Your answer"}
           </h3>
           <Transcript answer={answer} change={change} provider={provider && english} />
-          {provider && english && text && !hasNonLatinText(text) && (
-            <Coach task={task ?? exercise.review} text={text} />
-          )}
         </section>
       )}
-      <ListeningCue
-        answer={answer}
-        exercise={exercise}
-        followUp={followUp}
-        note={notes[0]}
-        play={play}
-      />
-      {(delivery || answer.segments.length > 0 || (english && text && !hasNonLatinText(text))) && (
-        <button
-          type="button"
-          aria-expanded={expanded}
-          className="details-toggle"
-          onClick={() => toggle(!expanded)}
-        >
-          {expanded ? "Hide details" : "See details"} <ChevronDown />
-        </button>
-      )}
+      <div className="review-tools">
+        {task &&
+          english &&
+          !answer.pending &&
+          text.trim() &&
+          !hasNonLatinText(text) &&
+          (!take || delivery) && (
+            <Coach
+              key={JSON.stringify([take?.id, answer.source, task, text])}
+              text={text}
+              task={task}
+              play={play}
+              timing={timing}
+            />
+          )}
+        {(delivery || answer.segments.length > 0) && (
+          <button
+            type="button"
+            aria-expanded={expanded}
+            className="details-toggle"
+            onClick={() => toggle(!expanded)}
+          >
+            {expanded ? "Hide details" : "See details"} <ChevronDown />
+          </button>
+        )}
+      </div>
       {expanded && (
-        <section className="details">
+        <section className="details glass">
           {delivery && (
             <>
-              <h3>Delivery</h3>
+              {!followUp && <p>{exercise.review}</p>}
+              <DeliveryStats delivery={delivery} pace={wpm} other={comparison} />
               <p className="hint">
                 Estimated from this take. Gaps last at least 0.4 seconds between speech.{" "}
                 {wpm !== null && "Pace uses the transcript and includes thinking time. "}
@@ -155,45 +168,21 @@ export function AnswerReview({
               )}
             </>
           )}
-          {(english || !take) && (
-            <>
-              {answer.segments.length > 0 && (
-                <div className="chips">
-                  {answer.segments.map((s, i) => (
-                    <button
-                      className="link"
-                      type="button"
-                      key={s.startMs}
-                      onClick={() => play(s)}
-                      title={s.text}
-                    >
-                      <Play />
-                      Phrase {i + 1} · {format.duration(s.startMs)}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {english && text && !hasNonLatinText(text) && (
-                <>
-                  <h3>Wording and grammar</h3>
-                  {notes.length === 0 ? (
-                    <p>No specific edits to suggest. Which phrase would you keep?</p>
-                  ) : (
-                    notes.map((note) => (
-                      <div key={note.evidence} className="note">
-                        <strong>
-                          {note.focus} · “<bdi>{note.evidence}</bdi>”
-                        </strong>
-                        <p>{note.suggestion}</p>
-                      </div>
-                    ))
-                  )}
-                  <p className="hint">
-                    These are optional edits for spoken English. Check what the transcript heard.
-                  </p>
-                </>
-              )}
-            </>
+          {(english || !take) && answer.segments.length > 0 && (
+            <div className="chips">
+              {answer.segments.map((s, i) => (
+                <button
+                  className="link"
+                  type="button"
+                  key={s.startMs}
+                  onClick={() => play(s)}
+                  title={s.text}
+                >
+                  <Play />
+                  Phrase {i + 1} · {format.duration(s.startMs)}
+                </button>
+              ))}
+            </div>
           )}
         </section>
       )}

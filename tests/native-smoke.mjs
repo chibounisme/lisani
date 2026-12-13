@@ -178,7 +178,8 @@
     () =>
       window.testModel
         ? /Thursday/i.test(document.body.textContent) &&
-          document.body.textContent.includes("One thing to listen for")
+          button("Analyze with AI") &&
+          !document.querySelector(".openai-advice")
         : document.body.textContent.includes("enough clear speech"),
     "missing practice analysis",
   );

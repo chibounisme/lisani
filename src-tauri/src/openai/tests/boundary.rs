@@ -48,28 +48,40 @@ fn only_bounded_single_line_credentials_can_reach_the_http_client() {
     }
 }
 
+fn suggestion(focus: &str, quote: &str) -> Value {
+    answer(json!({
+        "focus": focus, "quote": quote, "moment": null,
+        "insight": "The request comes after the background.",
+        "retry": "Start with the request and explain the reason second."
+    }))
+}
+
 #[test]
 fn invalid_utf8_is_rejected_instead_of_replacing_a_character_in_a_quote() {
     let bad = tauri::http::Response::new(vec![b'"', 0xff, b'"']);
     assert!(block_on(network::read(Response::from(bad), false)).is_err());
     let text = "Ask for the café stop ☕.";
-    let malformed = answer(json!({"focus":"detail","quote":"Ask for the cafe\u{301} stop ☕."}));
-    assert!(coaching::parse(text, malformed).is_err());
-    let valid = answer(json!({"focus":"detail","quote":"Ask for the café stop ☕."}));
-    assert!(coaching::parse(text, valid).is_ok());
+    let malformed = suggestion("detail", "Ask for the cafe\u{301} stop ☕.");
+    assert!(Goal::Auto.parse(None, text, malformed).is_err());
+    let valid = suggestion("detail", "Ask for the café stop ☕.");
+    assert!(Goal::Auto.parse(None, text, valid).is_ok());
 }
 
 #[test]
 fn a_moved_opening_has_to_preserve_a_complete_later_statement_after_repairs() {
     let opening = |text: &str, quote: &str| {
-        coaching::parse(text, answer(json!({"focus":"opening","quote":quote}))).is_ok()
+        Goal::Auto
+            .parse(None, text, suggestion("opening", quote))
+            .is_ok()
     };
     for text in ["I can’t publish", "I can't publish", "I can not publish"] {
         for quote in ["I can", "publish"] {
             assert!(!opening(text, quote));
             assert!(!opening(&format!("Here is why. {text}"), quote));
             assert!(
-                coaching::parse(text, answer(json!({"focus":"detail","quote":quote}))).is_err()
+                Goal::Auto
+                    .parse(None, text, suggestion("detail", quote))
+                    .is_err()
             );
         }
     }
@@ -158,7 +170,7 @@ fn timeout_has_no_retry_or_provider_body_and_the_guard_is_released() {
 #[test]
 fn an_active_key_cannot_be_sent_in_a_prompt_or_echoed_as_a_transcript() {
     let state = credentials();
-    let body = coaching::body(key().as_str(), "Ask for a date.").unwrap();
+    let body = json!({"input": key().as_str()});
     assert!(block_on(state.send(1, true, Job::Coach(body))).is_err());
     assert!(state.mock.visits.lock().unwrap().is_empty());
     state.mock.respond(200, json!({"text": key().as_str()}));

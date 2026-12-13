@@ -35,7 +35,7 @@ export function Review({
   const canRetry = answers.filter((item) => !item.followUp).length < 2;
   return (
     <main className="review page">
-      <StepTitle>Listen back</StepTitle>
+      <StepTitle>{answer.take ? "Listen back" : "Review"}</StepTitle>
       {answers.length > 1 && (
         <fieldset className="tabs" aria-label="Compare your answers">
           {answers.map((item, i) => (

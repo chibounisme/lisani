@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useEffect } from "react";
 import { format } from "../i18n/format";
+import { breathPace } from "../i18n/messages";
 import { StepTitle } from "../ui/StepTitle";
 import { Cove } from "./Cove";
 import { counts, useGuide } from "./useGuide";
@@ -157,7 +158,7 @@ export function Breath({ onExit, start, standalone, error }: Props) {
                   >
                     {counts.map((count) => (
                       <option key={count} value={count}>
-                        {format.count(count)}s in · {format.count(count)}s out
+                        {breathPace(count)}
                       </option>
                     ))}
                   </select>

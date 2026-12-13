@@ -105,7 +105,7 @@ export function DrillReview({
           english={settings.english}
           provider={settings.provider && !turn.private}
           task={
-            turn.private
+            turn.private || unverified
               ? undefined
               : [turn.prompt, turn.partner?.words, turn.reference].filter(Boolean).join(" ")
           }
