@@ -64,6 +64,10 @@ fn local_audio_keeps_one_corrected_draft_and_never_replays_a_rex_prefix() {
         .iter()
         .filter(|s| !text.starts_with(s.as_str()))
         .count();
+    assert!(
+        first_rex.is_some() && received > 0,
+        "Rex should receive live words before Stop"
+    );
     let before = rex.clone();
     let result = prefix.finish(&text, |chunk| {
         rex.push_str(chunk);

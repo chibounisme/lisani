@@ -10,7 +10,6 @@ fn writer() -> Writer<&'static str> {
         latest: 0,
         live: Some(Session::default()),
         open: Session::default(),
-        done: false,
     }
 }
 
@@ -51,8 +50,8 @@ fn old_or_busy_previews_never_queue_and_stop_revokes_an_active_write() {
 }
 
 #[test]
-fn cancellation_only_releases_an_idle_unfinished_field_for_rollback() {
-    for state in ["ready", "no draft", "pending", "done", "rex"] {
+fn cancellation_reclaims_a_live_field_even_if_a_worker_is_finishing() {
+    for state in ["ready", "no draft", "pending", "rex"] {
         let mut writer = writer();
         let open = writer.open.clone();
         let live = writer.live.clone().unwrap();
@@ -60,9 +59,13 @@ fn cancellation_only_releases_an_idle_unfinished_field_for_rollback() {
             writer.accept(12, 30).unwrap();
         }
         writer.rex = state == "rex";
-        writer.done = state == "done";
         let worker = (state == "pending").then(|| writer.target.clone());
-        assert_eq!(writer.cancel().is_some(), state == "ready");
+        let rollback = writer.cancel();
+        assert_eq!(rollback.is_some(), matches!(state, "ready" | "pending"));
+        if let Some(ref worker) = worker {
+            *worker.lock().unwrap() = "confirmed draft";
+            assert_eq!(*rollback.unwrap().lock().unwrap(), "confirmed draft");
+        }
         assert!(open.check().is_err() && live.check().is_err());
         drop(worker);
     }

@@ -123,9 +123,23 @@ impl Draft {
         if text == self.written {
             return true;
         }
-        let suffix = text.strip_prefix(&self.written);
-        if suffix.is_none() {
-            if !field.select(owned) || !self.confirmed(field, owned, owned) {
+        let keep = if text.starts_with(&self.written) {
+            self.written.len()
+        } else {
+            self.written
+                .split_inclusive(' ')
+                .zip(text.split_inclusive(' '))
+                .take_while(|(old, new)| old == new)
+                .map(|(word, _)| word.len())
+                .sum()
+        };
+        let length = self.written[keep..].encode_utf16().count() as isize;
+        let changed = Span {
+            location: owned.caret().location - length,
+            length,
+        };
+        if length > 0 {
+            if !field.select(changed) || !self.confirmed(field, owned, changed) {
                 self.blocked = true;
                 return false;
             }
@@ -135,8 +149,8 @@ impl Draft {
                 return false;
             }
         }
-        if !field.insert(suffix.unwrap_or(text)) {
-            if suffix.is_none() && self.confirmed(field, owned, owned) {
+        if !field.insert(&text[keep..]) {
+            if length > 0 && self.confirmed(field, owned, changed) {
                 field.select(owned.caret());
             }
             self.blocked = true;

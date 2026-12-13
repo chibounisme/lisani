@@ -60,9 +60,10 @@ impl Editor for Field {
         let mut content = self.content.borrow_mut();
         let span = self.selected.get();
         if span.length > 0 {
-            assert_eq!(span.length as usize, content.encode_utf16().count());
-            assert_eq!(span.location, self.origin());
-            content.clear();
+            let start = (span.location - self.origin()) as usize;
+            let units: Vec<_> = content.encode_utf16().collect();
+            assert_eq!(start + span.length as usize, units.len());
+            *content = String::from_utf16(&units[..start]).unwrap();
         }
         content.push_str(text);
         self.writes.borrow_mut().push(text.to_owned());
@@ -86,9 +87,28 @@ fn revisions_count_utf16_units_and_only_append_an_exact_suffix() {
     assert!(draft.finish(&field, "Hi 👋 everyone!", || true).inserted);
     assert_eq!(
         *field.writes.borrow(),
-        ["Hi 👋", " friend", "Hi 👋 everyone", "!"]
+        ["Hi 👋", " friend", "everyone", "!"]
     );
     assert_eq!(field.content.borrow().as_str(), "Hi 👋 everyone!");
+}
+
+#[test]
+fn replacing_an_unsettled_word_leaves_completed_words_in_place() {
+    let field = Field::default();
+    let mut draft = Draft::default();
+    draft.preview(&field, "Café 👋 on Friday", || true);
+    draft.preview(&field, "Café 👋 on Thursday at noon", || true);
+    draft.preview(&field, "Café 👋 on Thursday", || true);
+    assert!(
+        draft
+            .finish(&field, "Café 👋 on Thursday.", || true)
+            .inserted
+    );
+    assert_eq!(
+        *field.writes.borrow(),
+        ["Café 👋 on Friday", "Thursday at noon", "Thursday", "."]
+    );
+    assert_eq!(field.content.borrow().as_str(), "Café 👋 on Thursday.");
 }
 
 #[test]

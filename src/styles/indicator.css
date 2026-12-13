@@ -3,7 +3,8 @@
   grid-template-rows: 32px minmax(0, 1fr);
   align-items: center;
   gap: 2px;
-  padding: 6px 10px 6px 15px;
+  padding-block: 6px;
+  padding-inline: 15px 10px;
   height: 100dvh;
   overflow: hidden;
   background: var(--pane);

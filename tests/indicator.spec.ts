@@ -145,7 +145,7 @@ test("the bar reflects the actual writing mode until Stop", async ({ page }) => 
     ["live", "Live"],
     ["final", "On stop"],
     ["off", "Preview"],
-  ]) {
+  ] as const) {
     await page.evaluate((writing) => {
       const frame = JSON.parse(sessionStorage.getItem("frame") ?? "{}");
       sessionStorage.setItem("frame", JSON.stringify({ ...frame, writing }));

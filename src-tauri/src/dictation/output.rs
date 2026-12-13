@@ -19,7 +19,6 @@ pub(super) struct Writer<T = Target> {
     latest: usize,
     live: Option<Session>,
     open: Session,
-    done: bool,
 }
 
 impl Writer {
@@ -44,7 +43,6 @@ impl Writer {
             latest: 0,
             live: (mode == Insertion::Live).then(Session::default),
             open: Session::default(),
-            done: false,
         })
     }
 }
@@ -70,14 +68,13 @@ impl<T> Writer<T> {
         }
     }
 
-    fn cancel(mut self) -> Option<T> {
+    fn cancel(mut self) -> Option<Arc<Mutex<T>>> {
         self.stop();
         self.open.cancel();
-        if self.done || self.rex || self.revision == 0 {
+        if self.rex || self.revision == 0 {
             return None;
         }
-        // A pending correction may still select or replace its range. Never queue an undo behind it.
-        Arc::try_unwrap(self.target).ok()?.into_inner().ok()
+        Some(self.target)
     }
 }
 
@@ -97,14 +94,17 @@ impl Gate {
     }
 
     pub(super) fn cancel_output(&mut self, run: Run) {
-        let Some(mut target) = run.target.and_then(Writer::cancel) else {
+        let Some(target) = run.target.and_then(Writer::cancel) else {
             return;
         };
         let permit = Session::default();
         self.rollback = Some(permit.clone());
         let deadline = Instant::now() + Duration::from_secs(2);
         tauri::async_runtime::spawn_blocking(move || {
-            target.cancel(|| Instant::now() < deadline && permit.check().is_ok())
+            // Recheck the exact range after a pending edit releases the field.
+            if let Ok(mut target) = target.lock() {
+                target.cancel(|| Instant::now() < deadline && permit.check().is_ok())
+            }
         });
     }
 }
@@ -159,7 +159,6 @@ pub(super) async fn finish(
         let Some(writer) = run.target.as_mut() else {
             return Ok(Outcome::default());
         };
-        writer.done = true;
         (
             writer.target.clone(),
             writer.open.clone(),
@@ -190,7 +189,15 @@ pub(super) async fn finish(
                 && session.check().is_ok()
                 && open.check().is_ok()
         };
-        Ok(target.finish(&text, active))
+        let outcome = target.finish(&text, active);
+        drop(target);
+        let controller = app.state::<Dictation>();
+        let mut gate = controller.0.lock().map_err(|_| CLOSED)?;
+        session.check()?;
+        open.check()?;
+        // Until completion, Cancel can still remove a draft from the verified original field.
+        gate.active.as_mut().ok_or(CLOSED)?.target = None;
+        Ok(outcome)
     })
     .await
     .map_err(|_| CLOSED)?
