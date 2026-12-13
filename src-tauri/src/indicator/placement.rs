@@ -10,6 +10,8 @@ pub(crate) struct Rect {
 pub(crate) struct Anchor {
     pub window: Option<Rect>,
     pub input: Option<Rect>,
+    #[cfg(target_os = "macos")]
+    pub(crate) tracked: Option<super::macos::Tracked>,
 }
 
 impl Rect {
@@ -83,7 +85,7 @@ mod tests {
         ];
         let anchor = Anchor {
             window: Rect::new(1800., 100., 1000., 800.),
-            input: None,
+            ..Default::default()
         };
         assert_eq!(
             position(anchor, &screens, 360., 110., 16.),
@@ -99,6 +101,8 @@ mod tests {
         let anchor = Anchor {
             window: Rect::new(-600., -95., 1450., 1500.),
             input: Rect::new(-500., 300., 460., 60.),
+            #[cfg(target_os = "macos")]
+            tracked: None,
         };
         assert_eq!(
             position(anchor, &screens, 360., 110., 16.),
@@ -110,7 +114,7 @@ mod tests {
         let area = Rect::new(-1920., -40., 1920., 1010.).unwrap();
         let small = Anchor {
             window: Rect::new(-1920., -40., 110., 48.),
-            input: None,
+            ..Default::default()
         };
         assert_eq!(
             position(small, &[area], 360., 110., 16.),
@@ -118,7 +122,7 @@ mod tests {
         );
         let gone = Anchor {
             window: Rect::new(1800., 90., 900., 700.),
-            input: None,
+            ..Default::default()
         };
         assert_eq!(
             position(gone, &[area], 360., 110., 16.),

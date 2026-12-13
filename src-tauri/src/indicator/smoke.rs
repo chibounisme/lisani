@@ -175,7 +175,7 @@ pub fn verify(window: &WebviewWindow) -> Result<(), String> {
     // An off-center foreground window catches a fallback to the main display.
     let anchor = super::Anchor {
         window: super::placement::Rect::new(120., 100., 580., 340.),
-        input: None,
+        ..Default::default()
     };
     show(app, Default::default(), anchor)
         .map_err(|e| format!("Could not open the dictation indicator ({e})."))?;

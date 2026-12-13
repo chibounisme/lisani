@@ -23,7 +23,30 @@ pub(super) fn build(app: &AppHandle) -> Result<WebviewWindow, &'static str> {
     .map_err(|_| UNAVAILABLE)
 }
 
-pub(super) fn reveal(view: WebviewWindow, id: u64, anchor: Anchor) -> Result<(), &'static str> {
+pub(super) fn update(
+    view: WebviewWindow,
+    id: u64,
+    anchor: Anchor,
+    reveal: bool,
+) -> Result<(), &'static str> {
+    #[cfg(not(target_os = "macos"))]
+    if !reveal {
+        return Ok(());
+    }
+    #[cfg(target_os = "macos")]
+    let anchor = if reveal {
+        anchor
+    } else {
+        let Some(moved) = view.state::<Display>().track(
+            id,
+            anchor,
+            std::time::Instant::now(),
+            super::macos::current,
+        ) else {
+            return Ok(());
+        };
+        moved
+    };
     let app = view.app_handle().clone();
     app.run_on_main_thread(move || {
         let display = view.state::<Display>();
@@ -31,10 +54,10 @@ pub(super) fn reveal(view: WebviewWindow, id: u64, anchor: Anchor) -> Result<(),
             return;
         }
         #[cfg(target_os = "macos")]
-        let shown = show_without_focus(&view, anchor);
+        let shown = place(&view, anchor, reveal);
         #[cfg(not(target_os = "macos"))]
         let shown = place(&view, anchor).and_then(|_| show_without_focus(&view));
-        if shown.is_err() {
+        if reveal && shown.is_err() {
             let _ = view.destroy();
         }
     })
@@ -42,14 +65,17 @@ pub(super) fn reveal(view: WebviewWindow, id: u64, anchor: Anchor) -> Result<(),
 }
 
 #[cfg(target_os = "macos")]
-fn show_without_focus(view: &WebviewWindow, anchor: Anchor) -> tauri::Result<()> {
+fn place(view: &WebviewWindow, anchor: Anchor, reveal: bool) -> tauri::Result<()> {
     let ptr = view.ns_window()?;
     // Tauri lends the live NSWindow on the main thread. Normal show requests key status.
     let window = unsafe { &*ptr.cast::<objc2_app_kit::NSWindow>() };
     if let Some(main) = objc2::MainThreadMarker::new() {
         super::macos::place(window, anchor, main);
     }
-    window.orderFrontRegardless();
+    if reveal {
+        super::macos::configure(window);
+        window.orderFrontRegardless();
+    }
     Ok(())
 }
 

@@ -95,6 +95,7 @@ impl Session {
     fn end(&mut self, id: u64) {
         if self.id == id {
             self.frame = None;
+            self.anchor = Anchor::default();
         }
     }
 
@@ -202,7 +203,8 @@ pub fn frame(
 
 pub fn hide(app: &AppHandle) {
     if let Ok(mut session) = app.state::<Display>().0.lock() {
-        session.frame = None;
+        let id = session.id;
+        session.end(id);
     }
     if let Some(window) = app.get_webview_window(LABEL) {
         let _ = window.hide();
@@ -224,8 +226,8 @@ pub fn indicator_state(
         session.shown = true;
         (session.id, reveal, session.frame.clone(), session.anchor)
     };
-    if reveal {
-        window::reveal(window, id, anchor)?;
+    if frame.is_some() {
+        window::update(window, id, anchor, reveal)?;
     }
     Ok(frame)
 }

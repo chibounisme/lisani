@@ -44,5 +44,6 @@ pub(crate) fn focused_bounds(pid: i32) -> Option<Anchor> {
     Some(Anchor {
         window: Some(window),
         input,
+        ..Default::default()
     })
 }
