@@ -44,6 +44,7 @@ test("setup and Settings share the OpenAI key while coaching stays optional", as
   expect(await stored(page, "micStarts")).toBeNull();
   await page.reload();
   await settings(page);
+  await expect(page.getByRole("button", { name: "Test voice" })).toBeEnabled();
   await expect(page.getByText("Key saved")).toBeVisible();
   expect(await stored(page, "openaiRestores")).toBe("1");
   await page.getByText("Voice and conversation", { exact: true }).click();

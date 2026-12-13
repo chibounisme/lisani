@@ -21,6 +21,7 @@ test("one native action saves a key without a request and turning coaching off k
   await expect(page.getByText("Key saved", { exact: true })).toBeVisible();
   await page.reload();
   await enableCoaching(page);
+  await expect(page.getByText("Check access")).toBeVisible();
   await expect(page.getByText("Key saved", { exact: true })).toBeVisible();
   expect(await stored(page, "openaiRestores")).toBe("1");
   expect(await stored(page, "check_openai_model")).toBeNull();
@@ -34,7 +35,37 @@ test("one native action saves a key without a request and turning coaching off k
   await press(page, "Coaching");
   await expect(toggle).not.toBeChecked();
   await toggle.check();
+  await expect(page.getByText("Check access")).toBeVisible();
   await expect(page.getByText("Key saved", { exact: true })).toBeVisible();
+  expect(await stored(page, "openaiRestores")).toBe("2");
+});
+
+test("opening Manage does not retry a locked key shared by coaching and conversation", async ({
+  page,
+}) => {
+  await openDesktop(page);
+  await enableCoaching(page);
+  await press(page, "Add key");
+  await press(page, "Conversation");
+  await page.getByLabel("Conversation partner").selectOption("openai");
+  const voice = page.getByRole("button", { name: "Test voice" });
+  await expect(voice).toBeEnabled();
+  await page.evaluate(() => sessionStorage.setItem("locked", "yes"));
+  await page.reload();
+  await enableCoaching(page);
+  await expect(page.getByRole("alert")).toContainText("Allow access");
+  await expect(page.getByText("Check access")).toHaveCount(0);
+  await press(page, "Manage");
+  await press(page, "Close");
+  await press(page, "Conversation");
+  await expect(page.getByRole("alert")).toContainText("Allow access");
+  await expect(voice).toHaveCount(0);
+  expect(await stored(page, "openaiRestores")).toBe("1");
+  await page.evaluate(() => sessionStorage.removeItem("locked"));
+  await press(page, "Try again");
+  await expect(voice).toBeEnabled();
+  await press(page, "Coaching");
+  await expect(page.getByText("Check access")).toBeVisible();
   expect(await stored(page, "openaiRestores")).toBe("2");
 });
 
