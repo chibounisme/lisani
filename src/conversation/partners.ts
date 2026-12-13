@@ -117,13 +117,13 @@ export function sharing(model: Model) {
       return "Speech and replies stay on this device. English only.";
     case "qwen3:4b-instruct":
     case "qwen2.5:1.5b":
-      return "Ollama receives your scene and the words you approve on this device. Audio stays here.";
+      return "Ollama uses your scene, approved words and recent dialogue on this device. Audio stays here.";
     case "gpt-6-luna":
-      return "OpenAI receives your scene and the words you approve. Audio stays on this device.";
+      return "OpenAI receives your scene, approved words and recent dialogue. Audio stays on this device.";
     case "openai/gpt-6-luna":
-      return "OpenRouter and OpenAI receive your scene and approved words. Audio stays on this device.";
+      return "OpenRouter and OpenAI receive your scene, approved words and recent dialogue. Audio stays on this device.";
     case "google/gemini-3.1-flash-lite":
-      return "OpenRouter and Google Vertex AI receive your scene and approved words. Audio stays on this device.";
+      return "OpenRouter and Google Vertex AI receive your scene, approved words and recent dialogue. Audio stays on this device.";
     case "gemini-4-live":
       return "Google receives your scene and each submitted recording or typed reply.";
     default:

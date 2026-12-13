@@ -152,9 +152,9 @@ function ProviderSettings({
         )}
         <PartnerOptions settings={settings} update={update} provider={provider} text={text} />
         {start && <p className="hint">{turnHint(p)} Each recording can be up to two minutes.</p>}
-        {ready && (
+        {(ready || provider !== "local") && (
           <div className="actions partner-actions">
-            {start && (
+            {ready && start && (
               <button
                 type="button"
                 className="primary"
@@ -167,7 +167,7 @@ function ProviderSettings({
                 Start conversation <ArrowRight />
               </button>
             )}
-            {!disabled && (
+            {ready && !disabled && (
               <TestVoice
                 key={JSON.stringify(setup)}
                 setup={setup}

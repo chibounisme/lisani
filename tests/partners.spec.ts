@@ -82,6 +82,9 @@ test("switching between Gemini and OpenRouter preserves their own keys and model
   await openDesktop(page, { mac: false });
   await settings(page);
   await choose(page, "gemini");
+  await press(page, "View usage");
+  expect(await stored(page, "providerPage")).toBe("geminiUsage");
+  expect(await stored(page, "conversationStarts")).toBeNull();
   await press(page, "Save securely");
   await expect(page.getByText("Saved in your system key store.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Test voice" })).toHaveCount(0);
@@ -91,6 +94,7 @@ test("switching between Gemini and OpenRouter preserves their own keys and model
   const model = page.getByLabel("Conversation model");
   await model.selectOption("google/gemini-3.1-flash-lite");
   await expect(page.getByText(/OpenRouter and Google Vertex AI/)).toBeVisible();
+  await expect(page.getByText(/approved words and recent dialogue/)).toBeVisible();
   await expect(page.getByText(/provider may bill you separately/)).toBeVisible();
   await press(page, "Use key until I quit");
   await expect(page.getByText(/Key in memory/)).toBeVisible();
