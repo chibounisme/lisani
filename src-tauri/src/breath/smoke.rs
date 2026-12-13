@@ -111,6 +111,20 @@ pub fn start_pacing(main: &WebviewWindow) -> Result<(), String> {
         "!!document.querySelector('.drills')",
         "The break replaced active practice.",
     )?;
+    panel(app)?;
+    main.eval(
+        r#"window.__TAURI_INTERNALS__.invoke("start_recording", {deviceId: "lisani-fixture"})
+            .then(() => window.captureStarted = true)"#,
+    )
+    .map_err(|e| e.to_string())?;
+    wait_for(
+        main,
+        "window.captureStarted === true",
+        "Recording could not start while Quick breath was open.",
+    )?;
+    closed(app).map_err(|_| "Quick breath stayed open over an active recording.")?;
+    tauri::async_runtime::block_on(studio::input::cancel_recording(shared.clone()))?;
+    session.check()?;
     let pending = studio::lock(&shared)?.prepare_capture()?;
     main.hide().map_err(|e| e.to_string())?;
     show(app).map_err(|e| e.to_string())?;

@@ -8,7 +8,7 @@ use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 pub const LABEL: &str = "breath";
 
-pub fn dismiss(app: &AppHandle) {
+pub fn dismiss<R: tauri::Runtime>(app: &AppHandle<R>) {
     if let Some(panel) = app.get_webview_window(LABEL) {
         let _ = panel.destroy();
     }

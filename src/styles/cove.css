@@ -1,0 +1,76 @@
+.breath-panel.glass {
+  --sky: #eaf5f2;
+  --glass-fill: #eaf5f2db;
+  --dawn: #a2cfc5;
+  --dusk: #f2dcac;
+  --lake: #70b8a8;
+  --shore: #61998d;
+  --sunrise: #ffe2a4;
+  --sunset: #ed9243;
+  --haze: #3c625c;
+  --outline: #16403840;
+  --wash: #1640380d;
+  --cloud: #153f37;
+}
+[data-theme="dark"] .breath-panel {
+  --sky: #113c36;
+  --glass-fill: #113c36e0;
+  --dawn: #44796f;
+  --dusk: #99bba0;
+  --lake: #689985;
+  --shore: #164b42;
+  --sunrise: #fff2cb;
+  --sunset: #ffb578;
+  --haze: #c1e1d6;
+  --outline: #ffffff4d;
+  --wash: #ffffff14;
+  --cloud: #ebf6f0;
+}
+.breath-cove {
+  display: block;
+  width: 100%;
+  height: clamp(144px, 31dvh, 244px);
+  mask-image: linear-gradient(transparent, black 19% 83%, transparent);
+}
+.breath-light {
+  transform-origin: 400px 101px;
+  transform: translateY(17px) scale(0.78);
+}
+.breath-beats {
+  display: flex;
+  gap: 9px;
+  padding-block: 5px;
+}
+.breath-beats span {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--haze);
+  border-radius: 50%;
+}
+.breath-beats [data-lit="true"] {
+  border-color: currentColor;
+  background: currentColor;
+}
+[data-theme="dark"] .breath-beats {
+  color: #ffda9f;
+}
+@media (max-height: 680px), (max-width: 800px) {
+  .breath-cove {
+    height: clamp(128px, 26dvh, 185px);
+  }
+}
+@media (max-width: 520px), (max-height: 524px) {
+  .breath-cove {
+    height: clamp(84px, 20dvh, 152px);
+  }
+}
+@media (prefers-contrast: more) {
+  :root .breath-panel {
+    --outline: var(--haze);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root .breath-panel.glass {
+    --glass-fill: var(--sky);
+  }
+}

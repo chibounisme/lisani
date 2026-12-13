@@ -188,6 +188,7 @@ fn virtual_microphone_preserves_speech_and_releases_the_input() {
     let state = app.state::<SharedStudio>();
     begin_session(state.clone()).unwrap();
     block_on(input::start_recording(
+        app.handle().clone(),
         state.clone(),
         Some(device.to_string()),
     ))

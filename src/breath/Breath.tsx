@@ -1,7 +1,19 @@
-import { AudioLines, MessageCircle, MicOff, Phone, VolumeX, Wind } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+  AudioLines,
+  ChevronDown,
+  MessageCircle,
+  Pause,
+  Phone,
+  Play,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
+import { useEffect } from "react";
+import { format } from "../i18n/format";
 import { StepTitle } from "../ui/StepTitle";
 import { Cove } from "./Cove";
+import { counts, useGuide } from "./useGuide";
+import { useSpokenCue } from "./useSpokenCue";
 import "../styles/breath.css";
 
 type Props = {
@@ -11,29 +23,17 @@ type Props = {
   error?: string;
 };
 
-export function Breath({ onExit, start, standalone, error }: Props) {
-  const [minutes, setMinutes] = useState<1 | 5>(1);
-  const [finished, finish] = useState(false);
-  const [rest, setRest] = useState(false);
-  const [guide, setGuide] = useState("still");
+const handoffs = [
+  ["free", MessageCircle, "Practice my first line", "First line"],
+  ["call", Phone, "Practice call", "Call"],
+  ["pacing", AudioLines, "Pace a sentence", "Pace"],
+] as const;
 
-  useEffect(() => {
-    if (finished) return;
-    const end = performance.now() + minutes * 60_000;
-    let timer: number;
-    const check = () => {
-      window.clearTimeout(timer);
-      const left = end - performance.now();
-      if (left <= 0) finish(true);
-      else timer = window.setTimeout(check, Math.ceil(left));
-    };
-    check();
-    document.addEventListener("visibilitychange", check);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener("visibilitychange", check);
-    };
-  }, [finished, minutes]);
+export function Breath({ onExit, start, standalone, error }: Props) {
+  const timer = useGuide();
+  const { minutes, phase, rest, pace } = timer;
+  const finished = phase === "finished";
+  const paused = phase === "paused";
 
   useEffect(() => {
     function closeOnEscape(event: KeyboardEvent) {
@@ -46,46 +46,72 @@ export function Breath({ onExit, start, standalone, error }: Props) {
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [onExit]);
 
-  const heading = finished
-    ? minutes === 1
-      ? "A minute has passed."
-      : "Five minutes have passed."
-    : rest
-      ? "Let your hands rest."
-      : "Let your shoulders settle.";
+  const [heading, instruction] = (
+    {
+      finished: [
+        minutes === 1 ? "A minute has passed." : "Five minutes have passed.",
+        "Try your opening line aloud.",
+      ],
+      ready: ["Let your shoulders settle.", "Follow the count if it feels easy."],
+      paused: ["Paused", "Breathe normally."],
+      rest: ["Let your hands rest.", "Notice a sound nearby."],
+      free: ["At your own pace", "Let your breathing return to normal."],
+      in: ["Breathe in", "Gently through your nose."],
+      out: ["Breathe out", "Softly through your mouth."],
+    } as const
+  )[phase];
+  const cue = rest || paused ? null : finished ? "At your own pace" : heading;
+  const voice = useSpokenCue(cue, timer.cueUntil);
 
   return (
     <div className="breath">
-      <header className="toolbar" data-tauri-drag-region={standalone ? undefined : ""}>
-        <span>
-          <Wind /> Quick breath
-        </span>
+      <header
+        className="toolbar breath-header"
+        data-tauri-drag-region={standalone ? undefined : ""}
+      >
+        <button
+          type="button"
+          className="quiet breath-voice"
+          title={voice.active ? "Mute breathing cues" : "Hear each breathing cue"}
+          aria-pressed={voice.active}
+          onClick={voice.toggle}
+        >
+          {voice.active ? <Volume2 /> : <VolumeX />}
+          Spoken cues
+        </button>
         <button type="button" className="secondary" onClick={onExit}>
           Done
         </button>
       </header>
       {error && <p role="alert">{error}</p>}
-      <main className="breath-content">
-        <div className="breath-panel">
+      {voice.warning && <p role="status">{voice.warning}</p>}
+      <main className="breath-content" aria-label="Quick breath">
+        <div className="breath-panel glass">
           <div className="breath-bar">
-            {standalone ? (
-              <span>
-                <VolumeX /> Silent break
-              </span>
-            ) : (
-              <span>
-                <MicOff /> No recording
-              </span>
+            {!finished && (
+              <div className="breath-clock">
+                <button
+                  type="button"
+                  onClick={timer.toggle}
+                  aria-label={paused ? "Resume" : "Pause"}
+                  title={paused ? "Resume" : "Pause"}
+                >
+                  {paused ? <Play /> : <Pause />}
+                </button>
+                <span role="timer" aria-label="Time remaining" dir="ltr">
+                  {format.duration(timer.remaining * 1000)}
+                </span>
+              </div>
             )}
-            <fieldset aria-label="Quiet time">
+            <fieldset className="breath-duration" aria-label="Quiet time">
               {([1, 5] as const).map((length) => (
                 <button
                   key={length}
                   type="button"
+                  dir="auto"
                   aria-pressed={!finished && length === minutes}
                   onClick={() => {
-                    setMinutes(length);
-                    finish(false);
+                    if (finished || length !== minutes) timer.start(length);
                   }}
                 >
                   {length === 1
@@ -99,65 +125,58 @@ export function Breath({ onExit, start, standalone, error }: Props) {
               ))}
             </fieldset>
           </div>
-          <Cove movement={rest || finished ? "still" : guide} />
+          <Cove started={timer.started} pace={pace} />
           <div className="breath-script">
             <StepTitle>{heading}</StepTitle>
+            <p>{instruction}</p>
+            {!finished && !rest && (
+              <div className="breath-beats" aria-hidden="true">
+                {[1, 2, 3, 4, 5].slice(0, pace).map((beat) => (
+                  <span key={beat} data-lit={beat <= timer.beat} />
+                ))}
+              </div>
+            )}
             {finished ? (
-              <>
-                <p>Stay here as long as you like, or try your first line aloud.</p>
-                <p className="breath-note">“I’m calling about Tuesday’s appointment.”</p>
-              </>
-            ) : rest ? (
-              <>
-                <p>
-                  Find a comfortable place for your hands. Let your shoulders soften if you like.
-                </p>
-                <p className="breath-note">Notice a sound or an object nearby.</p>
-              </>
+              <p className="breath-note">“I’m calling about Tuesday’s appointment.”</p>
             ) : (
-              <>
-                <p>Breathe in gently. Let the air out at your own pace.</p>
+              !rest && (
                 <p className="breath-note">
-                  If you feel dizzy, uncomfortable or more anxious, stop and return to normal
-                  breathing.
+                  If you feel dizzy or uneasy, stop and breathe normally.
                 </p>
-              </>
+              )
             )}
           </div>
           {!finished && (
             <div className="breath-options">
-              <button
-                type="button"
-                onClick={() => {
-                  setRest(!rest);
-                  setGuide("still");
-                }}
-              >
-                {rest ? "Try gentle breathing" : "Rest your hands instead"}
-              </button>
               {!rest && (
-                <label className="breath-guide">
-                  Visual guide
-                  <select value={guide} onChange={(event) => setGuide(event.target.value)}>
-                    <option value="still">Still</option>
-                    <option value="slow">Slow</option>
-                    <option value="slower">Slower</option>
+                <div className="breath-pace">
+                  <select
+                    aria-label="Breathing pace"
+                    value={pace}
+                    onChange={(event) => timer.choosePace(event.target.value)}
+                  >
+                    {counts.map((count) => (
+                      <option key={count} value={count}>
+                        {format.count(count)}s in · {format.count(count)}s out
+                      </option>
+                    ))}
                   </select>
-                </label>
+                  <ChevronDown aria-hidden="true" />
+                </div>
               )}
+              <button type="button" onClick={timer.switchRest}>
+                {rest ? "Try gentle breathing" : "Rest your hands"}
+              </button>
             </div>
           )}
         </div>
         <div className="breath-actions actions">
-          <button className="secondary" type="button" onClick={() => start("free")}>
-            <MessageCircle /> Practice my first line
-          </button>
-          <button className="secondary" type="button" onClick={() => start("call")}>
-            <Phone /> Practice call
-          </button>
-          <button className="secondary" type="button" onClick={() => start("pacing")}>
-            <AudioLines /> Pace a sentence
-          </button>
+          {handoffs.map(([action, Icon, title, compact]) => (
+            <button key={action} type="button" onClick={() => start(action)} aria-label={title}>
+              <Icon /> <span>{title}</span>
+              <span>{compact}</span>
+            </button>
+          ))}
         </div>
       </main>
     </div>

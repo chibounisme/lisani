@@ -25,11 +25,13 @@ pub async fn microphones() -> Result<Vec<capture::Input>, &'static str> {
 }
 
 #[tauri::command]
-pub async fn start_recording(
+pub async fn start_recording<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     state: State<'_, SharedStudio>,
     device_id: Option<String>,
 ) -> Result<String, &'static str> {
     let session = lock(&state)?.prepare_capture()?;
+    crate::breath::dismiss(&app);
     let prepared =
         tauri::async_runtime::spawn_blocking(move || Recording::prepare(device_id)).await;
     let (meter, name) = {

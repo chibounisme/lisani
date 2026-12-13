@@ -13,148 +13,164 @@
   flex-shrink: 0;
   background: var(--surface);
 }
-.breath > [role="alert"] {
+.breath > p {
   top: 58px;
   padding: 6px 18px;
   text-align: center;
 }
+.breath-header button {
+  height: 32px;
+  font-size: 0.86rem;
+  padding-inline: 12px;
+}
+.breath-voice {
+  margin-inline-start: auto;
+}
+.breath-voice[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--accent);
+}
 .breath-content {
   margin: auto;
-  width: min(91%, 796px);
+  width: min(91%, 780px);
   padding-block: 16px 44px;
 }
 .breath-panel {
-  --sky: #113c36;
-  --haze: #c1e1d6;
-  background: var(--sky);
+  background: var(--glass-fill);
+  color: var(--cloud);
   border-radius: 28px;
-  color: #fffef7;
   overflow: hidden;
-  padding-block: 20px 26px;
-  color-scheme: dark;
+  padding-block: 20px 24px;
   text-align: center;
 }
 .breath-panel :focus-visible {
   outline-color: var(--haze);
 }
 .breath-bar,
-.breath-bar span,
-.breath-guide,
+.breath-clock,
 .breath-options {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 9px;
 }
 .breath-bar {
   padding-inline: 28px;
   justify-content: space-between;
-  font-size: 0.89rem;
-  color: var(--haze);
 }
-.breath-bar fieldset {
-  border: 1px solid #ffffff4d;
+.breath-clock {
+  font-size: 0.96rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 530;
+}
+.breath-clock button {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--outline);
+}
+.breath-clock .lucide {
+  height: 15px;
+  width: 15px;
+  fill: currentColor;
+}
+.breath-duration {
+  border: 1px solid var(--outline);
   border-radius: 26px;
   display: flex;
   padding: 3px;
   gap: 3px;
 }
-.breath-bar button,
-.breath-options button,
-.breath-guide select {
-  font-size: 0.91rem;
-  border-radius: 22px;
-  min-height: 33px;
-  font-weight: 550;
-  padding: 5px 14px;
+.breath-duration:only-child {
+  margin-inline: auto;
 }
-.breath-cove {
-  display: block;
-  width: 100%;
-  height: clamp(142px, 31dvh, 244px);
-  mask-image: linear-gradient(transparent, black 21% 83%, transparent);
+.breath-duration button,
+.breath-options button,
+.breath-pace select {
+  font-size: 0.85rem;
+  border-radius: 22px;
+  min-height: 30px;
+  font-weight: 520;
+  padding: 3px 12px;
 }
 .breath-script {
   display: grid;
   justify-items: center;
   gap: 10px;
-  width: min(90%, 640px);
+  width: min(92%, 640px);
   margin: 0 auto;
 }
 .breath-script h1 {
-  font-family: "Iowan Old Style", Georgia, "Times New Roman", serif;
-  font-weight: 400;
-  font-size: clamp(1.9rem, 4vw, 2.65rem);
+  font-weight: 530;
+  font-size: clamp(1.8rem, 4vw, 2.55rem);
   text-wrap: balance;
-  letter-spacing: -0.028em;
 }
 .breath-script p {
-  font-size: 1.12rem;
+  font-size: 1.07rem;
   color: inherit;
   text-align: center;
   text-wrap: balance;
 }
 .breath-script .breath-note {
-  max-width: 31rem;
-  font-size: 0.93rem;
+  font-size: 0.88rem;
   color: var(--haze);
 }
 .breath-options,
 .breath-actions {
   justify-content: center;
-  margin-top: 24px;
-  gap: 16px;
+  margin-block-start: 20px;
+  gap: 12px;
 }
 .breath-options {
-  font-size: 0.91rem;
-  margin-inline: 12px;
+  margin-inline: 10px;
 }
 .breath-options button {
   text-decoration: underline;
   text-underline-offset: 4px;
-  text-decoration-color: #ffffff80;
+  text-decoration-color: var(--outline);
 }
-.breath-guide select {
+.breath-pace {
+  position: relative;
+}
+.breath-pace .lucide {
+  height: 15px;
+  position: absolute;
+  inset-inline-end: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.breath-pace select {
+  appearance: none;
   background: var(--sky);
-  border-color: #ffffff65;
+  border-color: var(--outline);
   width: auto;
+  padding-inline-end: 36px;
 }
 .breath-actions button {
-  padding-block: 7px;
+  color: var(--muted);
+  padding: 7px 12px;
+  font-size: 0.93rem;
+  font-weight: 500;
 }
 .breath-actions .lucide {
   color: var(--accent);
 }
+.breath-actions span:last-child {
+  display: none;
+}
+.breath-actions button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
 .breath-bar button:hover,
-.breath-options button:hover {
-  background: #ffffff14;
+.breath-options button:hover,
+.breath-pace select:hover {
+  background: var(--wash);
 }
 .breath-bar button[aria-pressed="true"] {
   color: var(--sky);
-  background: #ebf6f0;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .breath-cove:not([data-movement="still"]) .breath-light {
-    animation: light-at-sea 9s ease-in-out infinite;
-    transform-origin: 400px 101px;
-  }
-  .breath-cove[data-movement="slower"] .breath-light {
-    animation-duration: 13s;
-  }
-}
-@keyframes light-at-sea {
-  0%,
-  100% {
-    transform: translateY(7px) scale(0.93);
-  }
-  48% {
-    transform: translateY(-9px) scale(1.09);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .breath-guide {
-    display: none;
-  }
+  background: var(--cloud);
 }
 @media (max-height: 680px), (max-width: 800px) {
   .breath-content {
@@ -163,9 +179,6 @@
   }
   .breath-panel {
     padding-block: 14px;
-  }
-  .breath-cove {
-    height: clamp(130px, 26dvh, 185px);
   }
   .breath-script {
     gap: 7px;
@@ -176,37 +189,52 @@
     gap: 8px;
   }
   .breath-actions button {
-    padding-inline: 13px;
+    padding-inline: 8px;
+    font-size: 0.85rem;
   }
 }
-@media (max-width: 640px) {
-  .breath-cove {
-    height: clamp(94px, 20dvh, 140px);
+@media (max-width: 520px), (max-height: 524px) {
+  .breath-content {
+    width: min(93%, 412px);
+    padding-block: 4px;
   }
-}
-@media (max-width: 550px) {
+  .breath .toolbar {
+    height: 50px;
+    padding-inline: var(--window-inset, 14px) 14px;
+  }
+  .breath-panel {
+    border-radius: 20px;
+    padding-block: 8px;
+  }
   .breath-bar {
-    justify-content: center;
-    padding-inline: 6px;
+    padding-inline: 14px;
   }
-  .breath-options {
-    flex-direction: column;
-  }
-  .breath-bar button {
+  .breath-duration button,
+  .breath-options button {
     padding-inline: 9px;
   }
-}
-@media (max-width: 640px) and (max-height: 500px) {
-  .breath-cove {
-    height: 16dvh;
-  }
   .breath-script h1 {
-    font-size: 1.4rem;
+    font-size: 1.3rem;
+  }
+  .breath-script {
+    gap: 5px;
   }
   .breath-script p:not(.breath-note) {
-    font-size: 1.04rem;
+    font-size: 0.95rem;
   }
-  .breath-options {
+  .breath-options,
+  .breath-actions {
     margin-block-start: 6px;
+    gap: 4px;
+  }
+  .breath-actions button {
+    min-height: 36px;
+    padding: 5px;
+  }
+  .breath-actions span:first-of-type {
+    display: none;
+  }
+  .breath-actions span:last-child {
+    display: inline;
   }
 }
