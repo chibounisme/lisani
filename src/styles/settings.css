@@ -48,6 +48,10 @@
   font-size: 0.86rem;
   margin-top: 3px;
 }
+.voice-picker .sub:last-child {
+  /* Reserve the preview button's space while the system loads its voices. */
+  min-block-size: calc(1lh + 30px);
+}
 .setting .tabs button {
   padding: 4px 10px;
   min-height: 26px;
