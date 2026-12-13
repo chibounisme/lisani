@@ -80,7 +80,7 @@ impl Setup {
             "openai/gpt-6-luna" | "google/gemini-3.1-flash-lite" => {
                 Route::Text(Some(Provider::Openrouter))
             }
-            "qwen3:4b" | "qwen2.5:1.5b" => Route::Text(None),
+            "qwen3:4b-instruct" | "qwen2.5:1.5b" => Route::Text(None),
             _ => return Err(INVALID),
         };
         let voices: &[&str] = match route {

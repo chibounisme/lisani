@@ -25,7 +25,7 @@ Install [Ollama](https://ollama.com/download). [Disable Ollama cloud features](h
 
 | Model | Install |
 | --- | --- |
-| [Qwen3 4B](https://ollama.com/library/qwen3:4b) | `ollama pull qwen3:4b` |
+| [Qwen3 4B Instruct](https://ollama.com/library/qwen3:4b-instruct) | `ollama pull qwen3:4b-instruct` |
 | [Qwen2.5 1.5B](https://ollama.com/library/qwen2.5:1.5b) | `ollama pull qwen2.5:1.5b` |
 
 Choose the matching model under **On this device**. Before each turn, Lisani checks the server at `127.0.0.1:11434` for disabled cloud features and an installed local model. If the check fails, update or restart Ollama and try **Test voice**. A model download needs internet access. Practice can run offline once the files are present.

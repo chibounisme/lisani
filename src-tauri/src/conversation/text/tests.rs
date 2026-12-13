@@ -175,7 +175,7 @@ async fn openrouter_pins_the_disclosed_provider_and_uses_its_reported_charge() {
 
 #[tokio::test]
 async fn ollama_checks_the_server_and_model_before_sending_words_on_every_turn() {
-    for model in ["qwen3:4b", "qwen2.5:1.5b"] {
+    for model in ["qwen3:4b-instruct", "qwen2.5:1.5b"] {
         let mut dialogue = Dialogue::default();
         dialogue.queue(json!({"cloud":{"disabled":true}}));
         dialogue.queue(json!({"details":{"format":"gguf"},"capabilities":["completion"]}));
@@ -200,6 +200,7 @@ async fn ollama_checks_the_server_and_model_before_sending_words_on_every_turn()
         let chat = body(&requests[2]);
         assert_eq!(chat["stream"], false);
         assert_eq!(chat["model"], model);
+        assert_eq!(chat["options"]["temperature"], 0.25);
         assert!(chat["tools"].is_null());
         assert!(
             chat["messages"][0]["content"]
@@ -207,9 +208,7 @@ async fn ollama_checks_the_server_and_model_before_sending_words_on_every_turn()
                 .unwrap()
                 .contains(SCENE)
         );
-        if model == "qwen3:4b" {
-            assert_eq!(chat["think"], false);
-        }
+        assert!(chat["think"].is_null());
         dialogue.queue(json!({"cloud":{"disabled":false}}));
         assert!(
             dialogue

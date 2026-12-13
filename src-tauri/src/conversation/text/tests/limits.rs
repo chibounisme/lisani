@@ -8,7 +8,8 @@ async fn refuses_audio_untrusted_urls_foreign_keys_and_accidental_pastes_before_
     for (model, key) in [
         ("http://127.0.0.1:5000/api", None),
         ("qwen3:4b-cloud", None),
-        ("qwen3:4b", Some(a.as_str())),
+        ("qwen3:4b", None),
+        ("qwen3:4b-instruct", Some(a.as_str())),
         (LUNA, None),
         (LUNA, Some(&b)),
         ("openai/gpt-6-luna", Some(&a)),
@@ -47,14 +48,20 @@ async fn unavailable_or_remote_ollama_models_cannot_receive_a_scene() {
         dialogue.queue(info);
         assert!(
             dialogue
-                .respond("qwen3:4b", None, SCENE, Input::Opening, &mut Output::test())
+                .respond(
+                    "qwen3:4b-instruct",
+                    None,
+                    SCENE,
+                    Input::Opening,
+                    &mut Output::test()
+                )
                 .await
                 .is_err()
         );
         assert_eq!(dialogue.mock.requests.len(), 2);
         assert_eq!(
             body(&dialogue.mock.requests[1]),
-            json!({"model":"qwen3:4b"})
+            json!({"model":"qwen3:4b-instruct"})
         );
     }
 }
@@ -74,7 +81,7 @@ async fn old_history_expires_in_complete_turns_and_never_moves_to_a_different_pr
     assert!(
         dialogue
             .respond(
-                "qwen3:4b",
+                "qwen3:4b-instruct",
                 None,
                 SCENE,
                 Input::Text("Can we chat?"),
@@ -209,7 +216,13 @@ async fn an_unknown_ollama_cloud_setting_blocks_the_scene_before_model_lookup() 
             .replies
             .push_back((code, serde_json::to_vec(&status).unwrap()));
         let result = dialogue
-            .respond("qwen3:4b", None, SCENE, Input::Opening, &mut Output::test())
+            .respond(
+                "qwen3:4b-instruct",
+                None,
+                SCENE,
+                Input::Opening,
+                &mut Output::test(),
+            )
             .await;
         assert!(result.is_err());
         assert_eq!(dialogue.mock.requests.len(), 1);

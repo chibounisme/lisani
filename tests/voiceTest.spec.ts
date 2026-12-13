@@ -25,7 +25,7 @@ test("a local text model needs a local voice for a spoken sample", async ({ page
   await mockVoices(page, []);
   await openDesktop(page, { firstRun: true });
   await page.getByLabel("Conversation partner", { exact: true }).selectOption("local");
-  await page.getByLabel("Conversation model").selectOption("qwen3:4b");
+  await page.getByLabel("Conversation model").selectOption("qwen3:4b-instruct");
   await press(page, "Test voice");
   await press(page, "Play sample");
   await expect(page.getByRole("alert")).toContainText("No offline English voice");

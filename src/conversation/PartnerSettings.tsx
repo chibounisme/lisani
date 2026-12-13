@@ -116,16 +116,21 @@ function ProviderSettings({
           </>
         )}
         {provider === "local" && text && (
-          <div className="setting">
-            <p>
-              Run{" "}
+          <>
+            <p className="hint">
+              Turn off cloud features and restart Ollama. Then run{" "}
               <bdi>
                 <code>ollama pull {model}</code>
               </bdi>
-              . Turn off Ollama cloud features and restart Ollama.
+              {model === "qwen2.5:1.5b"
+                ? " (986 MB). This smaller model can miss corrections."
+                : " (2.5 GB)."}
             </p>
-            <ProviderLink page="ollama">Get Ollama</ProviderLink>
-          </div>
+            <div className="actions">
+              <ProviderLink page="ollama">Get Ollama</ProviderLink>
+              <ProviderLink page="ollamaPrivacy">How to turn off cloud features</ProviderLink>
+            </div>
+          </>
         )}
         {model === "lfm3-audio-2b" && <LocalVoice local={local} />}
         {provider !== "local" &&

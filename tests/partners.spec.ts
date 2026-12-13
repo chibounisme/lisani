@@ -163,10 +163,12 @@ test("local setup supports cancellation, installation, stopping a sample and rem
   await press(page, "Remove local voice");
   await press(page, "Remove download");
   await expect(page.getByRole("button", { name: "Download voice" })).toBeVisible();
-  await page.getByLabel("Conversation model").selectOption("qwen3:4b");
-  await expect(page.getByText("ollama pull qwen3:4b")).toBeVisible();
+  await page.getByLabel("Conversation model").selectOption("qwen3:4b-instruct");
+  await expect(page.getByText("ollama pull qwen3:4b-instruct")).toBeVisible();
   await press(page, "Get Ollama");
   expect(await stored(page, "providerPage")).toBe("ollama");
+  await press(page, "How to turn off cloud features");
+  expect(await stored(page, "providerPage")).toBe("ollamaPrivacy");
   for (const key of [
     "provider_status",
     "set_provider_key",
@@ -191,6 +193,7 @@ test("changing partners keeps the chosen model and never retries a failed paid c
   await expect(page.getByText(/Key in memory/)).toBeVisible();
   await choose(page, "local");
   await model.selectOption("qwen2.5:1.5b");
+  await expect(page.getByText(/This smaller model can miss corrections/)).toBeVisible();
   await expect(page.getByText(/Key in memory/)).toHaveCount(0);
   await choose(page, "openai");
   await expect(model).toHaveValue("gpt-realtime-2.1");

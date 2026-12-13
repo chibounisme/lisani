@@ -32,6 +32,7 @@ export function conversationBridge() {
     "localLicense",
     "geminiTerms",
     "ollama",
+    "ollamaPrivacy",
     "pocket",
     "kokoro",
   ]);

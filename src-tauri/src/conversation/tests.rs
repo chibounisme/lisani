@@ -4,7 +4,7 @@ use std::time::Instant;
 
 fn partner() -> Partner {
     let setup = serde_json::from_value(json!({
-        "model":"qwen3:4b", "voice":"system", "language":"English",
+        "model":"qwen3:4b-instruct", "voice":"system", "language":"English",
         "difficulty":"everyday", "speed":1
     }))
     .unwrap();

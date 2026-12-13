@@ -46,8 +46,8 @@ impl<'a> Endpoint<'a> {
                 };
                 Ok(Self::Openrouter { key, provider })
             }
-            "qwen3:4b" | "qwen2.5:1.5b" if key.is_none() => Ok(Self::Ollama),
-            "qwen3:4b" | "qwen2.5:1.5b" => Err(LOCAL),
+            "qwen3:4b-instruct" | "qwen2.5:1.5b" if key.is_none() => Ok(Self::Ollama),
+            "qwen3:4b-instruct" | "qwen2.5:1.5b" => Err(LOCAL),
             _ => Err(INVALID),
         }
     }
@@ -82,14 +82,10 @@ impl<'a> Endpoint<'a> {
                 "reasoning":{"effort":effort,"exclude":true},
             });
         }
-        let mut body = json!({
+        json!({
             "model":model,"messages":messages,"stream":false,
-            "options":{"num_predict":OUTPUT_TOKENS,"num_ctx":8192}
-        });
-        if model == "qwen3:4b" {
-            body["think"] = json!(false);
-        }
-        body
+            "options":{"num_predict":OUTPUT_TOKENS,"num_ctx":8192,"temperature":0.25}
+        })
     }
 }
 

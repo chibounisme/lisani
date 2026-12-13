@@ -14,7 +14,7 @@ export type Options = {
 };
 
 const openai = ["gpt-realtime-2.1-mini", "gpt-realtime-2.1", "gpt-6-luna"] as const;
-const local = ["lfm3-audio-2b", "qwen3:4b", "qwen2.5:1.5b"] as const;
+const local = ["lfm3-audio-2b", "qwen3:4b-instruct", "qwen2.5:1.5b"] as const;
 const openrouter = ["openai/gpt-6-luna", "google/gemini-3.1-flash-lite"] as const;
 export const models = { openai, local, gemini: ["gemini-4-live"], openrouter } as const;
 export type Model = (typeof models)[Provider][number];
@@ -24,7 +24,7 @@ export const names: Record<Model, string> = {
   "gpt-realtime-2.1": "GPT-Realtime 2.1",
   "gpt-6-luna": "GPT-6 Luna · Text",
   "lfm3-audio-2b": "LFM3 Audio 2B",
-  "qwen3:4b": "Qwen3 4B · Ollama",
+  "qwen3:4b-instruct": "Qwen3 4B Instruct · Ollama",
   "qwen2.5:1.5b": "Qwen2.5 1.5B · Ollama",
   "gemini-4-live": "Gemini 4 Live",
   "openai/gpt-6-luna": "GPT-6 Luna · OpenAI",
@@ -115,7 +115,7 @@ export function sharing(model: Model) {
   switch (model) {
     case "lfm3-audio-2b":
       return "Speech and replies stay on this device. English only.";
-    case "qwen3:4b":
+    case "qwen3:4b-instruct":
     case "qwen2.5:1.5b":
       return "Ollama receives your scene and the words you approve on this device. Audio stays here.";
     case "gpt-6-luna":
