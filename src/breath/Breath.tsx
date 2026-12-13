@@ -8,7 +8,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { format } from "../i18n/format";
 import { breathPace } from "../i18n/messages";
 import { StepTitle } from "../ui/StepTitle";
@@ -36,7 +36,7 @@ export function Breath({ onExit, start, standalone, error }: Props) {
   const finished = phase === "finished";
   const paused = phase === "paused";
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key !== "Escape" || event.isComposing || event.defaultPrevented || event.repeat)
         return;

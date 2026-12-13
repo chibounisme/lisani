@@ -1,5 +1,24 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
+import { command } from "./features";
+
+test("Escape closes Quick breath as soon as it opens from the menu", async ({ page }) => {
+  await openDesktop(page);
+  await page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector(".breath")) return;
+      observer.disconnect();
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+      );
+      sessionStorage.setItem("escaped", "yes");
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+  await command(page, "breath");
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("escaped"))).toBe("yes");
+  await expect(page.getByRole("button", { name: "Start practice" })).toBeVisible();
+});
 
 test("a silent minute can become a longer rest without microphone or network access", async ({
   page,
