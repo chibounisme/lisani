@@ -2,9 +2,29 @@
 mod smoke;
 #[cfg(feature = "smoke")]
 pub use smoke::{check_cleared, has_caption, verify, verify_caption};
+#[cfg(target_os = "macos")]
+mod macos;
+mod placement;
 #[cfg(test)]
 mod tests;
 mod window;
+pub(crate) use placement::Anchor;
+#[cfg(target_os = "macos")]
+pub(crate) use placement::Rect;
+
+impl Anchor {
+    pub fn capture() -> Self {
+        if cfg!(any(test, feature = "smoke")) {
+            return Self::default();
+        }
+        #[cfg(target_os = "macos")]
+        return macos::capture();
+        #[cfg(windows)]
+        return window::foreground();
+        #[cfg(not(any(target_os = "macos", windows)))]
+        Self::default()
+    }
+}
 
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
@@ -52,6 +72,7 @@ struct Session {
     id: u64,
     frame: Option<Frame>,
     shown: bool,
+    anchor: Anchor,
 }
 
 impl Session {
@@ -125,13 +146,14 @@ impl Display {
     }
 }
 
-pub fn show(app: &AppHandle, appearance: Appearance) -> Result<(), &'static str> {
+pub fn show(app: &AppHandle, appearance: Appearance, anchor: Anchor) -> Result<(), &'static str> {
     let display = app.state::<Display>();
-    let id = display
-        .0
-        .lock()
-        .map_err(|_| UNAVAILABLE)?
-        .begin(appearance)?;
+    let id = {
+        let mut session = display.0.lock().map_err(|_| UNAVAILABLE)?;
+        let id = session.begin(appearance)?;
+        session.anchor = anchor;
+        id
+    };
     let window = match window::build(app) {
         Ok(window) => window,
         Err(error) => {
@@ -178,14 +200,14 @@ pub fn indicator_state(
     if window.label() != LABEL {
         return Err(UNAVAILABLE);
     }
-    let (id, reveal, frame) = {
+    let (id, reveal, frame, anchor) = {
         let mut session = display.0.lock().map_err(|_| UNAVAILABLE)?;
         let reveal = !session.shown && session.frame.is_some();
         session.shown = true;
-        (session.id, reveal, session.frame.clone())
+        (session.id, reveal, session.frame.clone(), session.anchor)
     };
     if reveal {
-        window::reveal(window, id)?;
+        window::reveal(window, id, anchor)?;
     }
     Ok(frame)
 }

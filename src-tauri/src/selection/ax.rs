@@ -94,13 +94,17 @@ impl Element {
         (status == 0 && pid > 0).then_some(pid)
     }
 
-    pub(super) fn focused() -> Option<(i32, Self)> {
+    fn system() -> Option<Self> {
         // Create returns a retained reference to the system accessibility object.
         let raw = unsafe { AXUIElementCreateSystemWide() };
         if raw.is_null() {
             return None;
         }
-        let system = Self(unsafe { CFType::wrap_under_create_rule(raw) });
+        Some(Self(unsafe { CFType::wrap_under_create_rule(raw) }))
+    }
+
+    pub(super) fn focused() -> Option<(i32, Self)> {
+        let system = Self::system()?;
         let pid = system.element("AXFocusedApplication")?.pid()?;
         let allowed = objc2::rc::autoreleasepool(|_| {
             let app = NSRunningApplication::runningApplicationWithProcessIdentifier(pid)?;
@@ -175,6 +179,10 @@ impl Element {
         }
     }
 }
+
+#[path = "bounds.rs"]
+mod bounds;
+pub(crate) use bounds::focused_bounds;
 
 fn cursor(value: &CFType) -> Option<isize> {
     let mut range = CFRange {

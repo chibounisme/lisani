@@ -1,17 +1,10 @@
-use super::{Display, LABEL, UNAVAILABLE};
+use super::{Anchor, Display, LABEL, UNAVAILABLE};
 use tauri::{AppHandle, Manager, WebviewWindow};
 
-const WIDTH: f64 = 360.0;
-const HEIGHT: f64 = 110.0;
+const WIDTH: f64 = 354.0;
+const HEIGHT: f64 = 84.0;
 
 pub(super) fn build(app: &AppHandle) -> Result<WebviewWindow, &'static str> {
-    let screen = app
-        .primary_monitor()
-        .map_err(|_| UNAVAILABLE)?
-        .ok_or(UNAVAILABLE)?;
-    let area = screen.work_area();
-    let origin = area.position.to_logical::<f64>(screen.scale_factor());
-    let size = area.size.to_logical::<f64>(screen.scale_factor());
     crate::secondary::build(app, LABEL, |builder| {
         builder
             .title("Lisani dictation")
@@ -24,21 +17,24 @@ pub(super) fn build(app: &AppHandle) -> Result<WebviewWindow, &'static str> {
             .minimizable(false)
             .maximizable(false)
             .inner_size(WIDTH, HEIGHT)
-            .position(
-                origin.x + ((size.width - WIDTH) / 2.0).max(0.0),
-                origin.y + (size.height - HEIGHT - 16.0).max(0.0),
-            )
             .incognito(true)
             .content_protected(true)
     })
     .map_err(|_| UNAVAILABLE)
 }
 
-pub(super) fn reveal(view: WebviewWindow, id: u64) -> Result<(), &'static str> {
+pub(super) fn reveal(view: WebviewWindow, id: u64, anchor: Anchor) -> Result<(), &'static str> {
     let app = view.app_handle().clone();
     app.run_on_main_thread(move || {
         let display = view.state::<Display>();
-        if display.active(id) && show_without_focus(&view).is_err() {
+        if !display.active(id) {
+            return;
+        }
+        #[cfg(target_os = "macos")]
+        let shown = show_without_focus(&view, anchor);
+        #[cfg(not(target_os = "macos"))]
+        let shown = place(&view, anchor).and_then(|_| show_without_focus(&view));
+        if shown.is_err() {
             let _ = view.destroy();
         }
     })
@@ -46,10 +42,13 @@ pub(super) fn reveal(view: WebviewWindow, id: u64) -> Result<(), &'static str> {
 }
 
 #[cfg(target_os = "macos")]
-fn show_without_focus(view: &WebviewWindow) -> tauri::Result<()> {
+fn show_without_focus(view: &WebviewWindow, anchor: Anchor) -> tauri::Result<()> {
     let ptr = view.ns_window()?;
     // Tauri lends the live NSWindow on the main thread. Normal show requests key status.
     let window = unsafe { &*ptr.cast::<objc2_app_kit::NSWindow>() };
+    if let Some(main) = objc2::MainThreadMarker::new() {
+        super::macos::place(window, anchor, main);
+    }
     window.orderFrontRegardless();
     Ok(())
 }
@@ -70,4 +69,58 @@ fn show_without_focus(view: &WebviewWindow) -> tauri::Result<()> {
 #[cfg(not(any(windows, target_os = "macos")))]
 fn show_without_focus(view: &WebviewWindow) -> tauri::Result<()> {
     view.show()
+}
+
+#[cfg(windows)]
+pub(super) fn foreground() -> Anchor {
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn GetForegroundWindow() -> *mut std::ffi::c_void;
+        fn GetWindowRect(handle: *mut std::ffi::c_void, rect: *mut [i32; 4]) -> i32;
+    }
+    let mut bounds = [0; 4];
+    // The foreground HWND is borrowed. GetWindowRect writes the four LONGs of a RECT.
+    unsafe {
+        let handle = GetForegroundWindow();
+        if handle.is_null() || GetWindowRect(handle, &mut bounds) == 0 {
+            return Anchor::default();
+        }
+    }
+    let [l, t, r, b] = bounds.map(f64::from);
+    Anchor {
+        window: super::placement::Rect::new(l, t, r - l, b - t),
+        input: None,
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn place(view: &WebviewWindow, anchor: Anchor) -> tauri::Result<()> {
+    use super::placement::{Rect, position};
+    let center = anchor
+        .window
+        .map(|w| (w.x + w.width / 2., w.y + w.height / 2.))
+        .or_else(|| view.cursor_position().ok().map(|p| (p.x, p.y)));
+    let screen = center
+        .and_then(|(x, y)| view.monitor_from_point(x, y).ok().flatten())
+        .or(view.primary_monitor()?);
+    let Some(screen) = screen else {
+        return Ok(());
+    };
+    let area = screen.work_area();
+    let scale = screen.scale_factor();
+    let rect = Rect::new(
+        area.position.x.into(),
+        area.position.y.into(),
+        area.size.width.into(),
+        area.size.height.into(),
+    );
+    if let Some(area) = rect
+        && let Some((x, y)) = position(anchor, &[area], WIDTH * scale, HEIGHT * scale, 16. * scale)
+    {
+        view.set_position(tauri::PhysicalPosition::new(
+            x.round() as i32,
+            y.round() as i32,
+        ))?;
+    }
+    Ok(())
 }

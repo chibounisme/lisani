@@ -1,62 +1,61 @@
 .dictation-indicator {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: 32px minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
-  padding: 10px 15px;
+  gap: 2px;
+  padding: 6px 10px 6px 15px;
   height: 100dvh;
   overflow: hidden;
-  background: var(--surface);
   border: 1px solid var(--line);
+  background: var(--surface);
   user-select: none;
 }
+.dictation-indicator[data-rounded="true"] {
+  border-radius: 18px;
+}
 .dictation-indicator header {
-  display: grid;
+  display: flex;
   align-items: center;
-  grid-template-columns: 36px 1fr auto auto;
-  gap: 9px;
+  gap: 7px;
 }
 .indicator-mic {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  color: var(--accent);
-  background: var(--tint);
+  background: var(--faint);
 }
 .indicator-mic[data-active="true"] {
-  color: var(--red);
-  background: color-mix(in srgb, var(--red) 12%, var(--surface));
-}
-.large .dictation-indicator {
-  padding: 6px 11px;
-  gap: 4px;
+  background: var(--red);
 }
 .dictation-indicator small {
-  color: var(--muted);
-  font-size: 0.8rem;
+  color: var(--red);
+  margin-inline-end: auto;
+  font-size: 0.76rem;
   font-weight: 500;
 }
-.dictation-indicator small[data-clipping="true"] {
-  color: var(--red);
-}
 .dictation-indicator h1 {
-  font-size: 1.07rem;
-  letter-spacing: -0.02em;
+  font-size: 0.94rem;
+  letter-spacing: -0.01em;
+  font-weight: 600;
 }
 .dictation-indicator button {
-  height: 36px;
-  padding: 0 10px;
+  min-height: 0;
+  height: 30px;
+  border-radius: 16px;
   gap: 6px;
-  font-size: 0.93rem;
+  padding: 0;
+  font-size: 0.87rem;
 }
 .dictation-indicator .primary {
-  padding-inline: 15px;
+  padding-inline: 12px;
 }
-.dictation-indicator button .lucide {
-  width: 14px;
-  height: 14px;
+.dictation-indicator .primary .lucide {
+  width: 10px;
+  height: 10px;
+}
+.dictation-indicator .quiet {
+  width: 30px;
+  color: var(--muted);
 }
 .indicator-readout {
   display: flex;
@@ -67,10 +66,14 @@
 .indicator-readout p {
   flex: 1;
   min-width: 0;
-  max-height: 2.4rem;
+  max-height: 2.25rem;
   overflow: hidden;
-  font-size: 0.93rem;
-  line-height: 1.2rem;
+  font-size: 0.9rem;
+  line-height: 1.12rem;
+}
+.large .indicator-readout p {
+  max-height: 34px;
+  line-height: 17px;
 }
 .indicator-readout p[dir] {
   color: var(--ink);
@@ -78,13 +81,11 @@
   text-align: start;
 }
 .indicator-readout .signal {
-  width: 100%;
+  flex: 0 0 92px;
   min-width: 0;
-}
-.indicator-readout p + .signal {
-  flex: 0 0 96px;
+  margin-inline-end: 5px;
 }
 .indicator-readout .indicator-levels {
-  height: 33px;
+  height: 27px;
   color: var(--accent);
 }

@@ -47,7 +47,7 @@ block2 = "0.6"
 security-framework = "3.7"
 core-foundation = "0.10.1"
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString", "NSGeometry"] }
-objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSAlert", "NSButton", "NSView", "NSWindow", "NSResponder", "NSTextField", "NSControl", "NSSecureTextField", "NSApplication", "NSRunningApplication", "libc"] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSAlert", "NSButton", "NSView", "NSWindow", "NSResponder", "NSTextField", "NSControl", "NSSecureTextField", "NSApplication", "NSRunningApplication", "NSScreen", "NSWorkspace", "NSEvent", "NSColor", "objc2-quartz-core", "libc"] }
 
 [dev-dependencies]
 tauri = { version = "2.13", features = ["test"] }

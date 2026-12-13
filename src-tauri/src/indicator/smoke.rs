@@ -71,6 +71,19 @@ fn verify_display(main: &WebviewWindow) -> Result<(), String> {
         app.set_theme(None);
         result?;
     }
+    #[cfg(target_os = "macos")]
+    {
+        let scale = view.scale_factor().map_err(|e| e.to_string())?;
+        let point = view
+            .outer_position()
+            .map_err(|e| e.to_string())?
+            .to_logical::<f64>(scale);
+        if (point.x - 233.).abs() > 2. || (point.y - 340.).abs() > 2. {
+            return Err(format!(
+                "Indicator missed the simulated input window at {point:?}."
+            ));
+        }
+    }
     if view
         .is_focused()
         .map_err(|e| format!("Could not check indicator focus ({e})."))?
@@ -149,7 +162,12 @@ pub fn verify_caption(app: &tauri::AppHandle) -> Result<(), String> {
 
 pub fn verify(window: &WebviewWindow) -> Result<(), String> {
     let app = window.app_handle();
-    show(app, Default::default())
+    // An off-center foreground window catches a fallback to the main display.
+    let anchor = super::Anchor {
+        window: super::placement::Rect::new(120., 100., 580., 340.),
+        input: None,
+    };
+    show(app, Default::default(), anchor)
         .map_err(|e| format!("Could not open the dictation indicator ({e})."))?;
     let result = verify_display(window);
     hide(app);

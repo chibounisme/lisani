@@ -5,6 +5,8 @@ mod check;
 
 #[cfg(target_os = "macos")]
 pub use ax::access;
+#[cfg(target_os = "macos")]
+pub(crate) use ax::focused_bounds;
 
 #[cfg(target_os = "macos")]
 #[derive(PartialEq)]

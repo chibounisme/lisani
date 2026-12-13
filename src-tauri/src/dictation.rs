@@ -33,6 +33,7 @@ pub struct Dictation(Mutex<Gate>);
 struct Gesture<T> {
     expires_at: Instant,
     field: Option<T>,
+    anchor: indicator::Anchor,
 }
 
 impl<T> Gesture<T> {
@@ -40,10 +41,12 @@ impl<T> Gesture<T> {
         let now = Instant::now();
         // A second press during startup may mean stop. It must never redirect the first take.
         let unique = previous.is_none_or(|g| g.expires_at <= now);
+        let anchor = indicator::Anchor::capture();
         let field = if insert && unique { capture() } else { None };
         Self {
             expires_at: now + Duration::from_secs(4),
             field,
+            anchor,
         }
     }
 
@@ -83,7 +86,7 @@ pub async fn prepare_dictation(
     appearance: indicator::Appearance,
 ) -> Result<(), &'static str> {
     let controller = app.state::<Dictation>();
-    let session = {
+    let (session, anchor) = {
         let holder = app.state::<studio::SharedStudio>();
         let mut studio = studio::lock(&holder)?;
         if !studio.in_practice {
@@ -97,6 +100,7 @@ pub async fn prepare_dictation(
         session.check()?;
         let gesture = Gesture::take(&mut gate.pressed, external)?;
         studio.capture_before = gesture.as_ref().map(|g| g.expires_at);
+        let anchor = gesture.as_ref().map(|g| g.anchor).unwrap_or_default();
         let target = gesture
             .and_then(|g| g.field)
             .filter(|_| insert && shortcut::insertion(&app));
@@ -107,10 +111,10 @@ pub async fn prepare_dictation(
             finishing: false,
             external,
         });
-        session
+        (session, anchor)
     };
     if external {
-        if indicator::show(&app, appearance).is_err() {
+        if indicator::show(&app, appearance, anchor).is_err() {
             // If the indicator can't be shown, keep the stop button in the foreground.
             tray::reveal(&app);
         }

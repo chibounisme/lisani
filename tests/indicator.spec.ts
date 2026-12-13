@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 async function openIndicator(page: Page) {
-  await page.setViewportSize({ width: 360, height: 110 });
+  await page.setViewportSize({ width: 354, height: 84 });
   await page.addInitScript(() => {
     Object.defineProperty(window, "isTauri", { value: true });
     Object.defineProperty(window, "__LISANI_MAC__", { value: true });
@@ -131,9 +131,10 @@ test("a clipping warning leaves the recording controls and draft in view", async
     sessionStorage.setItem("frame", JSON.stringify(frame));
   });
   await expect(page.getByText("Input too loud")).toBeInViewport({ ratio: 1, timeout: 1800 });
-  for (const text of ["Recording", "Meet at the bookshop.", "Stop", "Cancel"]) {
+  for (const text of ["Recording", "Meet at the bookshop.", "Stop"]) {
     await expect(page.getByText(text, { exact: true })).toBeInViewport({ ratio: 1 });
   }
+  await expect(page.getByRole("button", { name: "Cancel" })).toBeInViewport({ ratio: 1 });
   await update(page, [1], "Meet at the bookshop.");
   await expect(page.getByText("Input too loud")).toHaveCount(0);
 });

@@ -8,6 +8,7 @@ fn external_capture_requires_one_fresh_native_gesture() {
     pending = Some(Gesture {
         expires_at: Instant::now(),
         field: Some("old"),
+        anchor: Default::default(),
     });
     assert!(Gesture::take(&mut pending, true).is_err());
     let mut focus = "draft";
