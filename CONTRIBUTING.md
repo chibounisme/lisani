@@ -71,6 +71,6 @@ A user-visible fix, a new practice capability or a security fix can justify a re
 
 Most speakers can [enter a key from Settings](docs/openai.md). To test transcription through a separate process, leave the in-app key unset and run `npm run provider` from a trusted checkout. The helper prompts for your own OpenAI API key with typing hidden, or reads `OPENAI_API_KEY` from its environment. Use a restricted project key. Avoid putting a key in a command, file, issue or screenshot.
 
-In **Settings**, turn on **Offer OpenAI transcription and coaching**. After a recording, **Compare with OpenAI** shows the audio and estimated charge. **Send this recording** sends just that take through the helper. Keep the original wording or use the second transcript. A failed request may still incur a charge. Check your account before retrying.
+Turn on **Settings → Coaching → Use OpenAI**. After a recording choose **Compare with OpenAI → Other options → Use local helper**. Check the audio and estimated charge. **Send this recording** sends just that take through the helper. Keep the original wording or use the second transcript. A failed request may still incur a charge. Check your account before retrying.
 
 Press Control-C to stop the helper. The app can still record and replay offline. [API key safety](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety) · [Data controls](https://developers.openai.com/api/docs/guides/your-data).

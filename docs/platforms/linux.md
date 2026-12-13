@@ -15,9 +15,9 @@ Each library should print a version. Follow the [shared build steps](../../CONTR
 
 ## Check the window
 
-In setup or **Settings → Test microphone**, use Ctrl Enter to record and the same keys to finish. Check the live level, play the sample and return to Settings. If no audio arrives, check the selected input in **Settings** and the input level in your desktop’s sound controls. Try [Orca](https://help.gnome.org/orca/introduction.html) for the keyboard journey. Check window scaling and the View menu on the display server you ship for.
+In setup or **Settings → General → Test microphone**, use Ctrl Enter to record and the same keys to finish. Check the live level, play the sample and return to Settings. If no audio arrives, check the selected input in **Settings** and the input level in your desktop’s sound controls. Try [Orca](https://help.gnome.org/orca/introduction.html) for the keyboard journey. Check window scaling and the View menu on the display server you ship for.
 
-The package uses Ayatana AppIndicator. Some desktops hide tray icons. Try **Quick breath** on Today or **Try dictation** in Settings when you cannot see the tray. Global dictation shortcuts are unavailable on Wayland. Use the preview to check and copy the text on either display server. Closing the main window quits the app when no practice needs confirmation.
+The package uses Ayatana AppIndicator. Some desktops hide tray icons. Try **Quick breath** on Today or **Dictation → Start dictation** when you cannot see the tray. Global dictation shortcuts are unavailable on Wayland. Use the preview to check and copy the text on either display server. Closing the main window quits the app when no practice needs confirmation.
 
 On a machine without a graphical session, use `xvfb-run -a dbus-run-session -- npm run ci` from a clean checkout. This exercises WebKitGTK on a virtual display. Test a physical microphone, headset changes, screen reading and the desktop launcher in a normal login session. The optional speech fixture uses eSpeak NG and SoX.
 

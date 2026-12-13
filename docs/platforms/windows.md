@@ -20,7 +20,7 @@ Follow the [shared build steps](../../CONTRIBUTING.md#start-the-app). Check that
 
 ## Check the window
 
-In setup or **Settings → Test microphone**, press Ctrl Enter to record, then press it again to finish. Listen to the sample before returning to Settings. If the input stays silent, check **Settings → Privacy & security → Microphone**. Windows has a [separate control for desktop apps](https://support.microsoft.com/en-us/windows/privacy/turn-on-app-permissions-for-your-microphone-in-windows).
+In setup or **Settings → General → Test microphone**, press Ctrl Enter to record, then press it again to finish. Listen to the sample before returning to Settings. If the input stays silent, check **Settings → Privacy & security → Microphone**. Windows has a [separate control for desktop apps](https://support.microsoft.com/en-us/windows/privacy/turn-on-app-permissions-for-your-microphone-in-windows).
 
 Try the keyboard journey with [Narrator](https://support.microsoft.com/en-us/accessibility/copilot/introduction-to-microsoft-narrator). Check the title bar, the File and View menus, and 150% display scaling. The [speech fixture](../../scripts/speech-fixture.ps1) uses a locally installed English voice available to Windows PowerShell. Without one, use `npm run test:window`.
 

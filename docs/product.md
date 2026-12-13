@@ -1,10 +1,9 @@
 # Your first practice
 
-1. Choose **English** for local captions or **Any language** for replay and speech timing. **Download English** fetches Whisper base.en (148 MB). You can continue while it downloads. **System** follows light and dark appearance changes, even while Lisani is open.
-2. Choose your microphone. Select **Start speaking** to try a sentence and allow access if prompted. The moving bars show the signal. **Speech detected** means the detector found speech-like sound. **Done speaking** gives you a replay and, with English installed, the words Lisani heard. Leaving this step discards the sample.
-3. Pick a local English voice if you want to hear prompts. Dictation shortcuts and [OpenAI](openai.md) are optional. Choose **Finish setup**.
+1. Choose **English** for local captions or **Any language** for replay and speech timing. **Download English** fetches Whisper base.en (148 MB). You can continue while it downloads. Open **OpenAI coaching** or **Dictation in other apps** if you want to set those up now.
+2. Choose **Continue**. Select your microphone, then **Start speaking**. Allow access if prompted. The bars show the signal. **Speech detected** means Lisani has picked up speech-like sound. Choose **Done speaking** to hear the recording and see what the English model heard. **Finish setup** discards this sample.
 
-You can **Skip setup**. To return, use **Settings → Run setup again** or **Test microphone**.
+**Skip setup** takes you straight to Today. Return with **Settings → Run setup again**. Under **General**, choose **Test microphone** to repeat just the sound check. **Theme → System** follows light and dark appearance changes.
 
 ## Take your time
 
@@ -21,7 +20,7 @@ Choose **Continue without recording** to speak without the microphone. Enter the
 | Tool | What to try |
 | --- | --- |
 | Speak freely | Record a thought. Find the sentence you most want someone to remember. |
-| Quick breath | Take one or five minutes. Breathe comfortably or rest your hands. The visual guide is optional. Leave whenever you like. No microphone is used. |
+| Quick breath | Follow the rising and falling guide for one or five minutes. Adjust **Breathing pace**, turn on **Spoken cues**, pause or choose **Rest your hands**. No microphone is used. |
 | Practice call | Ask for a different appointment or work through a client call. Compare the simulated reply with what you meant. Calls stay in Lisani. |
 | Present and take questions | Explain the chart, make a recommendation, then respond to a question and an objection. |
 | Give directions | Guide a listener to the marked door. See which door they pick on an unmarked map. |
@@ -35,11 +34,13 @@ For the eight exercises from **Practice call** through **Read a verse**, use **P
 
 ## Feedback and progress
 
-After a recording, **Listen back** shows the waveform first. Then look for speech time, gaps, pitch range and, with enough English text, overall pace. **See details** explains the [measurements and their limits](research.md#what-the-microphone-measures). A quiet ending or a long pause is a moment to listen to. Only you can say whether it worked.
+**Listen back** opens with your waveform. **See details** shows the available [measurements](research.md#what-the-microphone-measures), including speech time, gaps, pitch range and pace. Select a gap to hear the words around it. Only you can say whether that pause worked.
 
 Check the transcript. **Misheard me** lets you change the words. Edits clear suggestions and phrase timestamps tied to the old text. Audio and its timing stay the same. If English is missing, install it from the review. Lisani can transcribe the same take without replacing a correction you made.
 
-In a conversation, choose **Ask a follow-up**. Lisani can pick a written question from your answer. **Use a prepared question** skips the wait. Change the tone or turn off **Respond to my answer** in Settings.
+For an English answer, choose **Analyze with AI**. Connect your own [OpenAI key](openai.md) and check the displayed task, words and estimated cost. Choose **Clarity** or **Wording and grammar**. A take with a measured pause also offers **Pacing** when you select **Include timing**. **Send this text** asks for one suggestion. Audio stays on this device unless you separately send a recording for transcription.
+
+In a conversation, choose **Ask a follow-up**. Lisani can pick a written question from your answer. **Use a prepared question** skips the wait. Change the tone or turn off **Respond to my answer** in **Settings → Voice**.
 
 Choose **Try again** to change one thing. For the checkout question, start with the decision. Use **Mark this moment** on the first recording, then **Play at the other take’s mark** on the second. Which opening would make it easier for a teammate to act?
 
@@ -47,13 +48,29 @@ Choose **Try again** to change one thing. For the checkout question, start with 
 
 ## Dictate outside a practice
 
-Install English and choose **Settings → Try dictation**. Speak a sentence, stop and check the text. Turn on **Review my delivery** for replay and timing. Dictation stays out of Progress. The preview clears after two idle minutes. Anything you copy or insert can remain in the clipboard or destination app.
+Choose **Dictation** in the sidebar and download English. **Start dictation** records a message inside Lisani. Choose **Stop dictation**, edit the text and select **Copy text**. This test keeps the words inside Lisani until you copy them.
 
-- Use **Start Dictation** in the menu bar or tray. For a shortcut, choose **Global shortcut**, then press to start and stop or select **Hold to talk**. The indicator shows your signal and draft words. **Input too loud** means the microphone has picked up repeated peaks near its limit. Move back a little. You can stop or cancel from the indicator. If a dialog, setup or another exercise is open, the shortcut brings you back to it. Close it before dictating.
-- On macOS, **Insert into the focused text field** needs Accessibility access. Use it only in an ordinary editable field. Keep the same cursor in place. If Lisani can’t verify the destination, check the preview and copy the text yourself.
-- Windows and Linux use the preview. If your desktop has no tray or global shortcuts, use **Try dictation**.
+To dictate in another app, open **Settings → Dictation**. Set a **Global shortcut** or use **Start Dictation** in the menu bar or tray. Choose **Hold to talk** to stop on release. Close any open practice, setup screen or dictation preview before using the shortcut.
 
-**Quick Breath** also opens from the menu bar or tray. You can use it without setting up speech recognition.
+### Write as you speak on Mac
+
+1. Enable **Insert into the focused text field**. Choose **Request access** and allow Lisani under **System Settings → Privacy & Security → Accessibility**.
+2. Choose **Write text → As I speak**. If you enabled insertion in an earlier version, your setting stays on **When I stop** until you change it.
+3. Click in an ordinary editable field with no selection. Start with the shortcut or menu bar. Keep the field focused. The bar follows the original window as you move it. Use **Stop** to finish or **Cancel** to stop early.
+
+| Bar | Where your words go |
+| --- | --- |
+| Live | Lisani updates a draft in the field. Cancel removes it if the same text and caret can still be verified. |
+| On stop | Lisani waits for the final transcript before inserting it. |
+| Preview | Check the text in Lisani and copy it yourself. Windows and Linux use this mode. |
+
+**Codex in Rex** accepts settled phrases. Give Lisani permission to control Rex when macOS asks. Keep the same local prompt focused. The last few words can change in the bar. Pasted words stay in the prompt, even on Cancel. If earlier wording changes, compare the final preview with the prompt before copying. Lisani never presses Return. [Mac troubleshooting](platforms/macos.md#try-live-dictation).
+
+If the cursor moves or the draft changes, Lisani may leave some words in the first field. Check it before pasting. **Input too loud** means the signal repeatedly reached the microphone limit. Move back a little and try again.
+
+Turn on **Review my delivery** to keep the take for replay and optional coaching. The preview clears after two idle minutes. Dictation stays out of **Progress**. Copied or inserted text can remain in the clipboard or destination app.
+
+**Quick Breath** opens from the menu bar or tray, even without speech recognition.
 
 ## If something seems wrong
 
