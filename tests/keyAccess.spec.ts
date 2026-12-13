@@ -137,6 +137,7 @@ test("General finds previously disconnected keys without switching partners or l
   page,
 }) => {
   await openDesktop(page, { mac: false });
+  await expect(page.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
   await page.evaluate(() => {
     sessionStorage.setItem("openaiSaved", "yes");
     sessionStorage.setItem("geminiSaved", "yes");
