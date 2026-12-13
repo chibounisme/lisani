@@ -1,6 +1,6 @@
 # Working on Lisani
 
-Start with the setup for [macOS](docs/platforms/macos.md), [Windows](docs/platforms/windows.md) or [Ubuntu](docs/platforms/linux.md). Use the local [desktop job](docs/testing.md#run-the-desktop-job). Keep hosted jobs disabled for private repositories. Release files stay local until the maintainer requests publication.
+Start with the setup for [macOS](docs/platforms/macos.md), [Windows](docs/platforms/windows.md) or [Ubuntu](docs/platforms/linux.md). Use the local [desktop job](docs/testing.md#run-the-desktop-job). Release files stay local until the maintainer requests publication.
 
 ## Pick the change
 

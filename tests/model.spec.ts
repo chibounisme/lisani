@@ -26,10 +26,9 @@ test("microphone check and playback work before the English download finishes", 
   const position = await start.boundingBox();
   await press(page, "Test microphone");
   await expect(ready).toBeHidden();
-  await expect(page.getByRole("button", { name: "Stop test" })).toBeInViewport({ ratio: 1 });
-  expect((await page.getByRole("button", { name: "Stop test" }).boundingBox())?.y).toBe(
-    position?.y,
-  );
+  const stop = page.getByRole("button", { name: "Stop test" });
+  await expect(stop).toBeInViewport({ ratio: 1 });
+  expect(await stop.boundingBox()).toEqual(position);
   await press(page, "Stop test");
   await expect(page.getByText("Speech detected")).toBeVisible();
   await press(page, "Play answer");

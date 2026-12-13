@@ -35,7 +35,11 @@ test("the installed name reads right to left without changing the window directi
 });
 
 test("Reduce Transparency switches off the glass without a reload", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
   await openDesktop(page, { mac: true });
+  const reduced = await page.evaluate(
+    () => matchMedia("(prefers-reduced-transparency: reduce), (prefers-contrast: more)").matches,
+  );
   const opacity = () =>
     page.evaluate(() => {
       const root = document.documentElement;
@@ -46,17 +50,19 @@ test("Reduce Transparency switches off the glass without a reload", async ({ pag
       };
     });
   const normal = await opacity();
-  expect(normal.effect).toContain("blur");
+  if (reduced) expect(normal.effect).toBe("none");
+  else expect(normal.effect).toContain("blur");
   await page.locator("html").evaluate((root) => root.setAttribute("data-solid", ""));
   const solid = await opacity();
   expect(solid.effect).toBe("none");
   expect(solid.background).toMatch(/^rgb\(/);
-  expect(solid.background).not.toEqual(normal.background);
+  if (reduced) expect(solid.background).toBe(normal.background);
+  else expect(solid.background).not.toBe(normal.background);
   await page.emulateMedia({ colorScheme: "dark" });
   await expect.poll(opacity).not.toEqual(solid);
   expect((await opacity()).effect).toBe("none");
   await page.locator("html").evaluate((root) => root.removeAttribute("data-solid"));
-  await expect.poll(async () => (await opacity()).effect).toContain("blur");
+  await expect.poll(async () => (await opacity()).effect).toBe(normal.effect);
 });
 
 test("the View menu hides and restores navigation with the title bar clear", async ({ page }) => {

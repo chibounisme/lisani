@@ -14,7 +14,7 @@ npm run test:provider
 npm run test:update
 
 if [ "${1:-}" = --ci ] || [ "${1:-}" = --desktop ]; then
-  npm run e2e -- --workers=1
+  npm run e2e
   bash scripts/test-speech.sh --window
 fi
 
