@@ -43,7 +43,9 @@ The [workflow](../.github/workflows/ci.yml) runs on pushes to main, pull request
 
 For a private pull request, run the desktop job in a clean checkout of the proposed branch. A linked Git worktree works too. In **Verification**, record `git rev-parse HEAD`, the platform, the result and any checks you skipped. After a new push, rerun the job on the new commit and update the review.
 
-The workflow checks lint, types and unit tests once on Ubuntu. Workflow validation, secret scanning and dependency audits run separately from the desktop matrix. The matrix uses Apple silicon, Windows x64 with MSVC and Ubuntu x64. Browser tests cover WebKit and Chromium on each host. Native checks exercise the window and inspect the package. Ubuntu also tests the packaged app for [keyboard access, capture and replay](platforms/linux.md#check-capture-without-a-microphone). On machines without a display, use the [Ubuntu instructions](platforms/linux.md#check-the-window). CI has no signing keys, speech downloads, paid provider calls or artifact uploads.
+The workflow runs lint, type checks and selected unit tests once on Ubuntu. After they pass, the browser, native and security jobs can run in parallel. If a browser test fails, rerun the matching browser job without rebuilding its installer. The security job checks the workflow, shell scripts, secrets and dependency advisories.
+
+The browser and native jobs each cover Apple silicon, Windows x64 with MSVC and Ubuntu x64. Browser tests use WebKit and Chromium on each host. Native checks exercise the window and inspect the package. Ubuntu also tests the packaged app for [keyboard access, capture and replay](platforms/linux.md#check-capture-without-a-microphone). On machines without a display, use the [Ubuntu instructions](platforms/linux.md#check-the-window). CI has no signing keys, speech downloads, paid provider calls or artifact uploads.
 
 ### Check which tests a pull request runs
 
