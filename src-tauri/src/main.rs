@@ -163,6 +163,8 @@ fn main() {
                 }
             }
         });
+    #[cfg(target_os = "linux")]
+    let builder = builder.manage(secondary::Profiles::default());
     let context = tauri::generate_context!();
     #[cfg(target_os = "macos")]
     let context = {
@@ -195,6 +197,8 @@ fn main() {
                 tray::reveal(app);
             }
             if matches!(event, tauri::RunEvent::Exit) {
+                #[cfg(target_os = "linux")]
+                app.state::<secondary::Profiles>().clear();
                 #[cfg(target_os = "macos")]
                 drop(observer.take());
                 reset_practice(app);

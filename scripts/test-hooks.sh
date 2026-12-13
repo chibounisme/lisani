@@ -5,8 +5,61 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 root=$PWD
 (
-  cd "$tmp"
+  unset T3CODE_WORKTREE_PATH
   export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+  git init -qb main "$tmp/primary"
+  cd "$tmp/primary"
+  git config user.name Tester
+  git config user.email test@example.invalid
+  cp "$root/.gitignore" .
+  git add .gitignore
+  git commit -qm initial
+  tree="$tmp/task checkout"
+  git worktree add -qb work/task "$tree"
+  git worktree add -qb work/other "$tmp/other"
+  finish="$root/scripts/finish-worktree.mjs"
+  keep() {
+    node "$finish" "$tree"
+    test -d "$tree"
+    git show-ref --quiet --verify refs/heads/work/task
+  }
+  node "$finish" "$PWD"
+  git worktree add -qb t3/topic "$tmp/automatic"
+  node "$finish" "$tmp/automatic"
+  test ! -e "$tmp/automatic"
+  test -z "$(git branch --list t3/topic)"
+  git -C "$tree" branch -m personal
+  node "$finish" "$tree"
+  git -C "$tree" branch -m work/task
+  git worktree lock "$tree"
+  keep
+  git worktree unlock "$tree"
+  metadata=$(git -C "$tree" rev-parse --absolute-git-dir)
+  git rev-parse HEAD > "$metadata/MERGE_HEAD"
+  keep
+  rm "$metadata/MERGE_HEAD"
+  echo private > "$tree/.env"
+  keep
+  mv "$tree/.env" "$tree/draft"
+  keep
+  git -C "$tree" add draft
+  keep
+  git -C "$tree" commit -qm task
+  git init --bare -qb main "$tmp/remote"
+  git remote add origin "$tmp/remote"
+  git push -qu origin main work/task
+  keep
+  git push -q origin work/task:main
+  git update-ref -d refs/remotes/origin/work/task
+  mkdir -p "$tree/node_modules" "$tree/.local/bin"
+  touch "$tree/node_modules/build" "$tree/.local/bin/gitleaks"
+  node "$finish" "$tree"
+  test ! -e "$tree"
+  test -z "$(git branch --list work/task)"
+  git --git-dir="$tmp/remote" show-ref --quiet --verify refs/heads/work/task
+  test -d "$tmp/other"
+  git show-ref --quiet --verify refs/heads/work/other
+  cd "$tmp"
   git init -q
   cp -R "$root/.githooks" .
   printf '#!/bin/sh\nexit 0\n' > .git/hooks/post-merge

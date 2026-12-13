@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
+import { expectStableBox } from "./layout";
 import { mockVoices, us, voiceState } from "./voices";
 
 test("starting the mic cancels any queued prompt", async ({ page }) => {
@@ -159,8 +160,8 @@ test("switch inputs for the open practice without replacing the saved preference
     await press(page, "Start speaking");
     await expect(page.getByRole("combobox")).toHaveCount(0);
     if (turn === 0) {
-      expect(await prompt.boundingBox()).toEqual(before);
-      expect((await button.boundingBox())?.y).toEqual(buttonBefore?.y);
+      await expectStableBox(prompt, before);
+      await expectStableBox(button, buttonBefore);
       await expect(page.getByRole("alert")).toHaveCount(0);
     }
     await press(page, "Done speaking");
