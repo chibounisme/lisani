@@ -46,7 +46,7 @@ test("choose, cancel, install and remove the English model in Settings", async (
   await press(page, "Cancel download");
   await press(page, "Download English");
   await expect(page.getByText("Installed on this device")).toBeVisible();
-  await press(page, "Remove model");
+  await press(page, "Remove English");
   await press(page, "Remove download");
   await expect(page.getByRole("button", { name: "Download English" })).toBeVisible();
   await press(page, "Today");

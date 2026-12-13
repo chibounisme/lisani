@@ -99,6 +99,7 @@ for (const source of ["hold", "toggle", "manual"]) {
     await openDesktop(page);
     if (source === "manual") {
       await press(page, "Settings");
+      await press(page, "Dictation settings");
       await page.getByLabel("Global shortcut").selectOption("letter");
       await press(page, "Try dictation");
     }
@@ -166,6 +167,8 @@ test("a missing model offers the English download without opening the microphone
   await openDesktop(page, { model: "missing" });
   await command(page, "dictate");
   await expect(page.getByRole("button", { name: "Download English" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start dictation" })).toHaveCount(0);
+  await expect(page.getByText(/return to your text field/i)).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem("micStarts"))).toBeNull();
   await press(page, "Download English");
   await expect(page.getByText("Installed on this device")).toBeVisible();
@@ -179,6 +182,7 @@ for (const changed of [false, true]) {
   }) => {
     await openDesktop(page, { mac: true, changed });
     await press(page, "Settings");
+    await press(page, "Dictation settings");
     await page.getByRole("switch", { name: "Insert into the focused text field" }).check();
     await press(page, "Today");
     await command(page, "dictate");
@@ -210,6 +214,7 @@ test("a release while the model is missing does not stop the next manual recordi
 test("a shortcut conflict preserves the current choice and in-app test field", async ({ page }) => {
   await openDesktop(page, { conflict: true });
   await press(page, "Settings");
+  await press(page, "Dictation settings");
   const shortcut = page.getByLabel("Global shortcut");
   await shortcut.selectOption("letter");
   await page.getByLabel("Shortcut behavior").selectOption("hold");
@@ -223,6 +228,7 @@ test("a shortcut conflict preserves the current choice and in-app test field", a
   await press(page, "Done");
   await page.reload();
   await press(page, "Settings");
+  await press(page, "Dictation settings");
   await expect(shortcut).toHaveValue("letter");
   await expect(page.getByLabel("Shortcut behavior")).toHaveValue("hold");
 });

@@ -14,6 +14,7 @@ test("a repeated question and the caller’s final reply use the selected voice"
   await mockVoices(page, [us, uk]);
   await openDesktop(page);
   await press(page, "Settings");
+  await press(page, "Voice");
   await page.getByLabel("English voice", { exact: true }).selectOption(uk.voiceURI);
   await press(page, "Practice");
   await press(page, "Practice call");
@@ -45,6 +46,7 @@ test("a webview without speech synthesis keeps the microphone and text available
   );
   await openDesktop(page);
   await press(page, "Settings");
+  await press(page, "Voice");
   await expect(page.getByLabel("English voice", { exact: true })).toBeDisabled();
   await press(page, "Today");
   await press(page, "Start practice");
@@ -63,6 +65,7 @@ test("a refused voice list leaves Settings usable", async ({ page }) => {
     };
   });
   await press(page, "Settings");
+  await press(page, "Voice");
   await expect(page.getByLabel("English voice", { exact: true })).toBeDisabled();
   await expect(page.getByLabel("Reading speed")).toBeEnabled();
   expect(await voiceState(page, "utterances")).toBeNull();
@@ -77,6 +80,7 @@ test("a late voice list never plays by itself and a missing choice stays local",
   await openDesktop(page);
   await press(page, "Settings");
   await page.getByRole("switch", { name: "Larger text" }).check();
+  await press(page, "Voice");
   const select = page.getByLabel("English voice", { exact: true });
   await expect(select).toBeDisabled();
   await changeVoices(page, [online, other]);
@@ -164,6 +168,7 @@ test("an opted-in caller uses the chosen voice, never a remote namesake", async 
   await mockVoices(page, [us, uk, online]);
   await openDesktop(page);
   await press(page, "Settings");
+  await press(page, "Voice");
   await page.getByLabel("English voice", { exact: true }).selectOption(uk.voiceURI);
   await page.getByRole("switch", { name: "Read prompts aloud automatically" }).check();
   await page.clock.pauseAt(time + 10_000);
@@ -180,13 +185,12 @@ test("an opted-in caller uses the chosen voice, never a remote namesake", async 
   expect(await voiceState(page, "speaking")).toBeNull();
 });
 
-test("choose an offline voice in setup and preview it without enabling automatic prompts", async ({
+test("choose an offline voice after setup and preview it without enabling automatic prompts", async ({
   page,
 }) => {
   await mockVoices(page, [online, us, other, uk, unknown]);
   await openDesktop(page, { firstRun: true });
-  await press(page, "Continue");
-  await press(page, "Continue");
+  for (const choice of ["Continue", "Finish setup", "Settings", "Voice"]) await press(page, choice);
   const select = page.getByLabel("English voice", { exact: true });
   await expect(select).toBeEnabled();
   await expect(select.locator("option")).toHaveCount(3);
@@ -197,9 +201,9 @@ test("choose an offline voice in setup and preview it without enabling automatic
   await expect.poll(() => voiceState(page, "lastVoice")).toBe(uk.voiceURI);
   await press(page, "Stop reading");
   expect(await voiceState(page, "speaking")).toBeNull();
-  await press(page, "Finish setup");
   await page.reload();
   await press(page, "Settings");
+  await press(page, "Voice");
   await expect(select).toHaveValue(uk.voiceURI);
   await expect(
     page.getByRole("switch", { name: "Read prompts aloud automatically" }),
@@ -226,6 +230,7 @@ test("a private rehearsal is spoken only by request and stops before a typed ans
   await mockVoices(page, [us]);
   await openDesktop(page);
   await press(page, "Settings");
+  await press(page, "Voice");
   await page.getByRole("switch", { name: "Read prompts aloud automatically" }).check();
   await page.clock.pauseAt(time + 10_000);
   await press(page, "New rehearsal");

@@ -152,15 +152,33 @@ export function features(config: Options) {
           return { storage, revision };
         case "set_openai_key":
           if (args.key !== undefined) throw "Unexpected key entry.";
+          if (args.source === "keychain") {
+            sessionStorage.setItem(
+              "restores",
+              String(Number(sessionStorage.getItem("restores")) + 1),
+            );
+            if (sessionStorage.getItem("locked")) throw "The vault is locked.";
+          }
           storage = args.source === "session" ? "session" : "keychain";
           return { storage, revision: ++revision };
         case "forget_openai_key":
           if (sessionStorage.getItem("refuseForget")) throw "Key is still in memory. Try again.";
+          if (args.saved) sessionStorage.setItem("deletedKey", "yes");
           storage = "none";
           return { storage, revision: ++revision };
         case "request_transcript":
           if (args.id !== 1 || args.durationMs !== 17000 || !args.confirmed)
             throw "Missing consent.";
+          if (
+            args.via !== "helper" &&
+            (storage === "none" ||
+              !args.via ||
+              typeof args.via !== "object" ||
+              !("key" in args.via) ||
+              args.via.key !== revision)
+          )
+            throw "Choose a key or helper.";
+          sessionStorage.setItem("via", args.via === "helper" ? "helper" : "key");
           sessionStorage.setItem("sends", String(Number(sessionStorage.getItem("sends")) + 1));
           await waitForReply();
           return "We need to run the tests first.";

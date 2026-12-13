@@ -1,134 +1,125 @@
 .setup {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
   height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, max-content) auto;
+  align-content: start;
+}
+.setup .toolbar {
+  height: 46px;
 }
 .setup main {
   overflow: auto;
 }
 .setup-body,
 .setup-actions {
-  width: min(620px, 87%);
-  margin: 0 auto;
+  width: min(88%, 552px);
+  margin-inline: auto;
 }
 .setup-body {
-  padding: clamp(8px, 4vh, 42px) 0 24px;
-}
-.setup-body h1 {
-  margin-bottom: 12px;
-}
-.setup-body .setting {
-  padding-block: 20px;
-}
-.setup-body .model h2 {
-  font-size: 1rem;
-  letter-spacing: -0.015em;
-  margin-top: 20px;
-}
-.model .setting {
-  padding-top: 8px;
-  flex-wrap: wrap;
-  gap: 12px 22px;
-}
-.model-status {
-  min-inline-size: 0;
-  flex: 1 1 18rem;
-  overflow-wrap: anywhere;
-}
-.model progress {
-  display: block;
-  height: 10px;
-  margin: 6px 0 0;
-}
-.setup-actions {
-  border-block-start: 1px solid var(--line);
-  display: flex;
-  gap: 12px;
-  padding-block: 18px 26px;
-  align-items: center;
-}
-.setup-actions .primary {
-  margin-inline-start: auto;
+  display: grid;
+  padding-block: clamp(8px, 21vh - 106px, 118px) 8px;
+  gap: 14px;
 }
 .welcome-art {
   position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
-  isolation: isolate;
-  background: var(--art);
-  height: clamp(94px, 17vh, 150px);
-  border-radius: 23px;
+  gap: 14px;
+  padding-inline: 22px;
+  border-radius: 20px;
+  height: clamp(88px, 15vh, 122px);
   overflow: hidden;
-  margin-block-end: 24px;
+  background: linear-gradient(
+    120deg,
+    var(--art) 48%,
+    color-mix(in srgb, var(--art), var(--sun) 18%)
+  );
 }
 .welcome-art img {
-  height: 60%;
-  margin-inline-start: 30px;
-  filter: drop-shadow(0 4px 9px #1a5f4f18);
+  width: 48px;
+  height: 48px;
 }
 .welcome-art .landscape {
+  width: min(48%, 37vh);
   height: 100%;
-  width: 68%;
-  max-height: none;
-  mask-image: linear-gradient(to right, transparent, black 42%);
+  mask-image: linear-gradient(to right, transparent 6%, black 61%);
 }
-.setup-privacy {
+.setup-option > summary {
   display: flex;
-  gap: 9px;
-  margin-top: 24px;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 11px;
+  border-radius: 8px;
+  font-weight: 470;
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+.setup-option > summary::-webkit-details-marker {
+  display: none;
+}
+.setup-option > summary .lucide {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+.setup-option > summary:hover,
+.setup-option > summary:hover .lucide {
+  color: var(--accent);
+}
+.setup-option[open] > summary .lucide-chevron-right {
+  transform: rotate(90deg);
+}
+.setup-option > .hint {
+  margin-block: 3px 7px;
+}
+.setup-actions {
+  justify-content: flex-end;
+  padding-block: 8px 20px;
 }
 .mic-check {
   display: grid;
   gap: 12px;
+  border-radius: 18px;
+  padding: 16px 18px 8px;
+  min-width: 0;
 }
-.mic-check .hint {
-  margin-top: 8px;
+.mic-check > .hint {
+  order: 1;
+  text-align: center;
+  padding-block-end: 8px;
 }
 .mic-check [inert] > .hint {
   visibility: hidden;
 }
-.mic-check .input-space {
-  order: 1;
-  min-height: 0;
-}
-.mic-check .input-space:empty {
-  display: none;
-}
 .mic-check .sample {
-  margin-top: 20px;
+  margin-block-start: 5px;
   font-weight: 530;
   text-align: center;
   color: var(--ink);
 }
 .mic-check > .secondary {
-  justify-self: start;
+  justify-self: center;
 }
 .mic-check .quotation {
-  max-height: 10rem;
+  max-height: 9rem;
   overflow: auto;
 }
-.mic-check .setting {
-  padding-block: 12px;
+.mic-check .sample-result h2 {
+  font-size: 1.02rem;
+  margin-block-end: 5px;
+}
+.mic-check .model {
+  margin-block-start: 6px;
 }
 @media (max-height: 690px) {
-  .setup-body {
-    padding-top: 6px;
-  }
-  .setup-body .setting {
-    padding-block: 11px;
-  }
-  .setup-actions {
-    padding-block: 12px 16px;
+  .setup-body,
+  .mic-check {
+    gap: 9px;
   }
   .mic-check {
-    gap: 8px;
-  }
-  .mic-check .sample {
-    margin-top: 4px;
-  }
-  .welcome-art {
-    height: 74px;
-    margin-block-end: 15px;
+    padding-block: 8px;
   }
 }
 html[dir="rtl"] .lucide-arrow-left {

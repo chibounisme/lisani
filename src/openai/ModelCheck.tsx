@@ -14,9 +14,7 @@ export function ModelCheck({ revision }: { revision: number }) {
     fail("");
     try {
       await invoke("check_openai_model", { revision, purpose, confirmed: true });
-      report(
-        "OpenAI returned the model details. Billing and permission to use it are still untested.",
-      );
+      report("Model found. Billing and permission to send requests are untested.");
     } catch (err) {
       fail(failure(err));
     } finally {
@@ -25,11 +23,7 @@ export function ModelCheck({ revision }: { revision: number }) {
   }
   return (
     <div className="openai-check">
-      <h3>Optional model check</h3>
-      <p>
-        Send your key and the selected model name to OpenAI. This lookup uses no practice data or
-        paid generation. A restricted key can work even if the lookup fails.
-      </p>
+      <p>Check the selected model with OpenAI. This sends your key and no practice data.</p>
       <div className="actions">
         <select
           aria-label="Model to check"

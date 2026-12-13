@@ -77,8 +77,8 @@ export function MicCheck({
     }
   }
   return (
-    <div className="mic-check">
-      <p>The sample stays on this device and is discarded when you leave this step.</p>
+    <div className="mic-check glass">
+      <p className="hint">Lisani deletes this local sample when you leave.</p>
       {answer?.take ? (
         <>
           <div inert={active}>
@@ -92,7 +92,7 @@ export function MicCheck({
           )}
           {!active && !answer.delivery && answer.message && <p role="status">{answer.message}</p>}
           {!active && answer.delivery && (
-            <div className="listening">
+            <div className="sample-result">
               <h2>{answer.text ? "Does this match what you said?" : "Speech detected"}</h2>
               {answer.text ? (
                 <p dir="auto" className="quotation">
@@ -100,11 +100,10 @@ export function MicCheck({
                 </p>
               ) : ready && answer.message && answer.missingModelAt === undefined ? (
                 <p role="status">
-                  Lisani couldn’t transcribe this sample. Listen back or try recording a full
-                  English sentence.
+                  Lisani couldn’t transcribe this sample. Try a full English sentence.
                 </p>
               ) : (
-                <p>Play the sample and check that you can hear each word.</p>
+                <p>Play the sample to check the sound.</p>
               )}
             </div>
           )}
@@ -142,13 +141,11 @@ export function MicCheck({
       {error && <p role="alert">{error}</p>}
       {settings.english ? (
         <div>
-          {!active && !ready && model.status && model.phase !== "checking" && (
+          {!active && !ready && answer?.delivery && model.status && model.phase !== "checking" && (
             <p className="hint">
-              {answer?.delivery
-                ? model.phase === "downloading"
-                  ? "You can listen now. Stay on this step to see the transcript when English is ready."
-                  : "Download English to transcribe this sample or continue without it."
-                : "You can test your microphone without the English model."}
+              {model.phase === "downloading"
+                ? "Stay here to see the transcript when English is ready."
+                : "Download English to transcribe this sample."}
             </p>
           )}
           <EnglishModel compact />

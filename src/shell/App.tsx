@@ -1,30 +1,40 @@
-import { setTheme } from "@tauri-apps/api/app";
-import { invoke, isTauri } from "@tauri-apps/api/core";
+import { invoke } from "@tauri-apps/api/core";
 import { PanelLeft, SquarePen } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Breath } from "../breath/Breath";
 import { audio, explain } from "../desktop";
 import { Dictation } from "../dictation/Dictation";
-import { useShortcut } from "../dictation/DictationSettings";
+import { DictationPage } from "../dictation/DictationPage";
 import type { Request } from "../dictation/useDictation";
+import { useShortcut } from "../dictation/useShortcut";
 import { Drill } from "../drills/Drill";
 import { navigation } from "../i18n/messages";
+import { OpenAIAccess } from "../openai/Access";
 import { daily, type Topic } from "../practice/exercises";
 import { free } from "../practice/personal";
 import { Session } from "../practice/Session";
-import { type Preferences, preferences, savePreferences } from "../preferences";
 import { Progress } from "../progress/Progress";
-import { Settings } from "../settings/Settings";
+import { Settings, type SettingsSection } from "../settings/Settings";
 import { firstRun, Setup } from "../settings/Setup";
-import { useAppearance } from "../ui/useAppearance";
 import { Library, Today } from "./Library";
 import type { Practice } from "./PracticeTools";
 import { Rehearsal } from "./Rehearsal";
 import { Shortcuts } from "./Shortcuts";
 import { type Page, Sidebar } from "./Sidebar";
 import { useMenu } from "./useMenu";
+import { useSettings } from "./useSettings";
 
 export function App() {
+  const state = useSettings();
+  return (
+    <OpenAIAccess settings={state.settings} update={state.update}>
+      <Desktop {...state} />
+    </OpenAIAccess>
+  );
+}
+
+function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof useSettings>) {
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>("general");
   const [page, setPage] = useState<Page>("today");
   const [topic, setTopic] = useState<Topic | null>(null);
   const [collapsed, collapse] = useState(false);
@@ -34,37 +44,10 @@ export function App() {
     firstRun() ? "setup" : null,
   );
   const starting = useRef(false);
-  const [settings, setSettings] = useState(preferences);
-  const [warning, showWarning] = useState("");
-
-  useAppearance(settings);
-
-  useEffect(() => {
-    if (!isTauri()) return;
-    let current = true;
-    setTheme(settings.theme === "system" ? null : settings.theme).catch(() => {
-      if (current) showWarning("The window controls couldn’t switch themes.");
-    });
-    return () => {
-      current = false;
-    };
-  }, [settings.theme]);
-
-  const latest = useRef(settings);
-  function update(patch: Partial<Preferences>) {
-    const next = { ...latest.current, ...patch };
-    latest.current = next;
-    setSettings(next);
-    try {
-      savePreferences(next);
-      showWarning("");
-    } catch {
-      showWarning("Couldn’t save your preferences. Changes apply until you quit.");
-    }
-  }
   const shortcut = useShortcut(settings, update);
   function navigate(to: Page) {
     if (session || document.querySelector("dialog[open]")) return;
+    if (to !== "settings") setSettingsSection("general");
     setTopic(null);
     setPage(to);
   }
@@ -85,6 +68,9 @@ export function App() {
     } finally {
       starting.current = false;
     }
+  }
+  function dictate(source: "test" | "manual") {
+    if (!starting.current) setSession({ source });
   }
   useMenu((action) => {
     const modal = document.querySelector("dialog[open]");
@@ -174,14 +160,7 @@ export function App() {
     return <Session exercise={session} settings={settings} onExit={() => setSession(null)} />;
   return (
     <div className="shell">
-      {!collapsed && (
-        <Sidebar
-          page={page}
-          dictate={() => setSession({ source: "manual" })}
-          navigate={navigate}
-          toggle={() => collapse(true)}
-        />
-      )}
+      {!collapsed && <Sidebar page={page} navigate={navigate} toggle={() => collapse(true)} />}
       <div className="workspace">
         <header className="topbar" data-tauri-drag-region="">
           {collapsed && (
@@ -211,10 +190,23 @@ export function App() {
             {page === "today" && <Today start={start} browse={() => navigate("practice")} />}
             {page === "practice" && <Library topic={topic} start={start} filter={setTopic} />}
             {page === "progress" && <Progress browse={() => navigate("practice")} />}
+            {page === "dictation" && (
+              <DictationPage
+                settings={settings}
+                shortcut={shortcut}
+                start={() => dictate("manual")}
+                configure={() => {
+                  setSettingsSection("dictation");
+                  navigate("settings");
+                }}
+              />
+            )}
             {page === "settings" && (
               <Settings
+                section={settingsSection}
+                selectSection={setSettingsSection}
                 shortcut={shortcut}
-                dictate={() => setSession({ source: "manual" })}
+                dictate={() => dictate("test")}
                 settings={settings}
                 update={update}
                 setup={() => setSession("setup")}

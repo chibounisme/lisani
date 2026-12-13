@@ -136,9 +136,9 @@ export function Indicator() {
             {recording
               ? "Listening…"
               : pending === "cancel"
-                ? "Discarding…"
+                ? "Stopping…"
                 : status === "Finishing"
-                  ? "Writing your words…"
+                  ? "Transcribing…"
                   : "Opening microphone…"}
           </p>
         )}

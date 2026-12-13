@@ -9,15 +9,15 @@ export function Language({
     <label className="setting">
       <span>
         Speaking language
-        <span className="sub" id="language-hint">
-          {english
-            ? "The English model provides live captions and transcripts for follow-up questions."
-            : "Replay, speech timing and volume work in any language. Prompts stay in English."}
-        </span>
+        {!english && (
+          <span className="sub" id="language-hint">
+            Replay and timing work in any language. Prompts stay in English.
+          </span>
+        )}
       </span>
       <select
         aria-label="Speaking language"
-        aria-describedby="language-hint"
+        aria-describedby={english ? undefined : "language-hint"}
         value={english ? "en" : "any"}
         onChange={(event) => change(event.target.value === "en")}
       >

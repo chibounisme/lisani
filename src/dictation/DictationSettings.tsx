@@ -2,69 +2,11 @@ import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 import { explain } from "../desktop";
 import { mac } from "../platform";
-import type { Preferences } from "../preferences";
+import type { DictationOptions } from "./useShortcut";
 
-type Change = (patch: Partial<Preferences>) => void;
-type Shortcut = Preferences["shortcut"];
-
-export function useShortcut(settings: Preferences, update: Change) {
-  const [busy, wait] = useState(true);
-  const [available, setAvailable] = useState<boolean>();
-  const [error, report] = useState("");
-  const [startup] = useState(() => ({
-    key: settings.shortcut,
-    hold: settings.hold,
-    insert: mac && settings.insert,
-    live: mac && settings.insert && settings.liveInsertion,
-  }));
-  useEffect(() => {
-    let active = true;
-    wait(true);
-    invoke<boolean>("configure_shortcut", startup)
-      .then((supported) => {
-        if (active) setAvailable(supported);
-      })
-      .catch((e) => {
-        if (active) report(explain(e));
-      })
-      .finally(() => {
-        if (active) wait(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [startup]);
-  async function set(
-    key: Shortcut,
-    hold: boolean,
-    insert = settings.insert,
-    liveInsertion = settings.liveInsertion,
-  ) {
-    if (busy) return;
-    wait(true);
-    try {
-      const supported = await invoke<boolean>("configure_shortcut", {
-        key,
-        hold,
-        insert: mac && insert,
-        live: mac && insert && liveInsertion,
-      });
-      setAvailable(supported);
-      if (supported || key === "off") update({ shortcut: key, hold, insert, liveInsertion });
-      report("");
-    } catch (e) {
-      report(explain(e));
-    } finally {
-      wait(false);
-    }
-  }
-  return { busy, error, set, available };
-}
-
-export type DictationOptions = {
-  settings: Preferences;
-  update: Change;
-  shortcut: ReturnType<typeof useShortcut>;
+export const shortcutLabel = {
+  space: "Ctrl + Shift + Space",
+  letter: mac ? "Ctrl + Option + D" : "Ctrl + Alt + D",
 };
 
 function Insertion({ settings, shortcut }: Pick<DictationOptions, "settings" | "shortcut">) {
@@ -108,7 +50,7 @@ function Insertion({ settings, shortcut }: Pick<DictationOptions, "settings" | "
           aria-checked={enabled}
           checked={enabled}
           disabled={shortcut.busy}
-          onChange={(event) => shortcut.set(settings.shortcut, settings.hold, event.target.checked)}
+          onChange={(event) => shortcut.set(shortcut.key, settings.hold, event.target.checked)}
         />
       </label>
       {enabled && (
@@ -120,7 +62,7 @@ function Insertion({ settings, shortcut }: Pick<DictationOptions, "settings" | "
               value={liveInsertion ? "live" : "final"}
               disabled={shortcut.busy}
               onChange={(event) =>
-                shortcut.set(settings.shortcut, settings.hold, true, event.target.value === "live")
+                shortcut.set(shortcut.key, settings.hold, true, event.target.value === "live")
               }
             >
               <option value="live">As I speak</option>
@@ -134,7 +76,8 @@ function Insertion({ settings, shortcut }: Pick<DictationOptions, "settings" | "
           </p>
           {allowed ? (
             <p className="hint">
-              Allow Automation when Rex asks. Unsupported fields open a preview.
+              For Codex in Rex, allow Lisani to control Rex when macOS asks. Unsupported fields open
+              a preview.
             </p>
           ) : (
             <div className="permission">
@@ -164,7 +107,7 @@ export function DictationSettings({ settings, update, shortcut }: DictationOptio
         Global shortcut
         <select
           disabled={shortcut.busy}
-          value={settings.shortcut}
+          value={shortcut.key}
           onChange={(event) => {
             const key = event.target.value;
             if (key === "off" || key === "letter" || key === "space")
@@ -173,10 +116,10 @@ export function DictationSettings({ settings, update, shortcut }: DictationOptio
         >
           <option value="off">Off</option>
           <option value="space" disabled={shortcut.available === false}>
-            Ctrl + Shift + Space
+            {shortcutLabel.space}
           </option>
           <option value="letter" disabled={shortcut.available === false}>
-            Ctrl + {mac ? "Option" : "Alt"} + D
+            {shortcutLabel.letter}
           </option>
         </select>
       </label>
@@ -186,14 +129,14 @@ export function DictationSettings({ settings, update, shortcut }: DictationOptio
           tray if visible.
         </p>
       )}
-      {shortcut.available && settings.shortcut !== "off" && (
+      {shortcut.available && shortcut.key !== "off" && (
         <label className="setting">
           Shortcut behavior
           <select
             disabled={shortcut.busy}
             aria-label="Shortcut behavior"
             value={settings.hold ? "hold" : "toggle"}
-            onChange={(e) => shortcut.set(settings.shortcut, e.target.value === "hold")}
+            onChange={(e) => shortcut.set(shortcut.key, e.target.value === "hold")}
           >
             <option value="toggle">Press to start or stop</option>
             <option value="hold">Hold to talk</option>

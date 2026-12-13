@@ -10,6 +10,7 @@ export type Preferences = {
   english: boolean;
   captions: boolean;
   provider: boolean;
+  rememberKey: boolean;
   narration: boolean;
   voice: string | null;
   rate: number;
@@ -31,6 +32,7 @@ export const defaults: Preferences = {
   english: true,
   captions: true,
   provider: false,
+  rememberKey: false,
   narration: false,
   voice: null,
   rate: 1,
@@ -57,6 +59,7 @@ export function preferences(): Preferences {
       "english",
       "captions",
       "provider",
+      "rememberKey",
       "narration",
       "friendly",
       "challenge",

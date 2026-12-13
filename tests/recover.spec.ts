@@ -55,7 +55,7 @@ test("redoing a clipped call turn still offers an input change after discarding 
   await openDesktop(page, { delayed: "clipping" });
   for (const name of ["Practice", "Practice call", "Start speaking", "Done speaking"])
     await press(page, name);
-  await expect(page.getByText(/Checking the recording on this device/)).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("Checking your recording…");
   await page.evaluate(() => window.dispatchEvent(new Event("finish-analysis")));
   await expect(page.getByText(/microphone limit/)).toBeVisible();
   await press(page, "Redo this turn");
@@ -93,6 +93,7 @@ async function startDownloadAndFollowUp(page: Page) {
   await mockVoices(page, [us]);
   await openDesktop(page, { model: "missing", delayed: "words" });
   await press(page, "Settings");
+  await press(page, "Voice");
   await page.getByRole("switch", { name: "Read prompts aloud automatically" }).check();
   await press(page, "Today");
   await page.clock.pauseAt(now + 10_000);

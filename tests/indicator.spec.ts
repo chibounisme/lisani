@@ -155,6 +155,7 @@ test("the bar reflects the actual writing mode until Stop", async ({ page }) => 
   }
   await page.getByRole("button", { name: "Stop" }).click();
   await expect(page.getByRole("status")).toBeEmpty();
+  await expect(page.getByText("Transcribing…")).toBeVisible();
 });
 
 test("Stop removes the words and signal while Cancel remains available", async ({ page }) => {
@@ -166,5 +167,6 @@ test("Stop removes the words and signal while Cancel remains available", async (
   expect(await page.evaluate(() => sessionStorage.getItem("action"))).toBe("stop");
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("heading", { name: "Cancelling" })).toBeVisible();
+  await expect(page.getByText("Stopping…")).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem("action"))).toBe("cancel");
 });

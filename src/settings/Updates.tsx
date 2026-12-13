@@ -46,18 +46,15 @@ export function Updates() {
     }
   }
   return (
-    <section>
-      <h2 id="updates" tabIndex={-1}>
-        Updates
-      </h2>
+    <section className="settings-group glass" aria-label="Updates">
       {build && (
         <div className="setting">
           <div>
             <strong>Lisani {build.version}</strong>
             <p>
               {build.enabled
-                ? "Check GitHub for a signed release when you choose."
-                : "Local build. Replace the app with a newer local build to update it."}
+                ? "Checks GitHub only when you ask."
+                : "Local build. Install a newer build to update."}
             </p>
             {current && <p role="status">Lisani is up to date.</p>}
           </div>

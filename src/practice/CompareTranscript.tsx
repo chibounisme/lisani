@@ -2,7 +2,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
 import { audio, type Take } from "../desktop";
 import { format } from "../i18n/format";
-import { keyStatus, type Status } from "../openai/client";
+import { useAccess } from "../openai/Access";
+import { ConnectKey } from "../openai/OpenAISettings";
 import { RequestActions } from "../openai/RequestActions";
 import { useRequest } from "../openai/useRequest";
 import { Dialog } from "../ui/Dialog";
@@ -24,19 +25,20 @@ function Compare({ take, original, accept }: Props) {
   const [error, report] = useState("");
   const { pending, request, stopWaiting } = useRequest(report);
   const [alternative, setAlternative] = useState("");
-  const [status, setStatus] = useState<Status>();
-  const helper = status?.storage === "none";
+  const { status, busy } = useAccess();
+  const [helper, chooseHelper] = useState(false);
+  const active = status && status.storage !== "none";
   const cost = format.dollars((take.durationMs * 0.0045) / 60000);
   const tooLong = take.durationMs > Math.floor((25_000_000 - 44) / 32);
   function close() {
     stopWaiting();
     show(false);
     setAlternative("");
-    setStatus(undefined);
+    chooseHelper(false);
     report("");
   }
   function send() {
-    if (pending || tooLong || !status) return;
+    if (busy || pending || tooLong || (!helper && !active)) return;
     report("");
     void request(async (signal) => {
       await audio.stop();
@@ -45,7 +47,7 @@ function Compare({ take, original, accept }: Props) {
         id: take.id,
         durationMs: take.durationMs,
         confirmed: true,
-        ...(helper ? {} : { revision: status.revision }),
+        via: helper ? "helper" : { key: status?.revision },
       });
     }, setAlternative);
   }
@@ -54,19 +56,14 @@ function Compare({ take, original, accept }: Props) {
       <button
         type="button"
         className="link"
-        disabled={pending}
+        aria-disabled={busy || pending}
         onClick={() => {
+          if (busy || pending) return;
           stopSpeaking();
           report("");
           void request(
-            async () => {
-              await audio.stop();
-              return keyStatus();
-            },
-            (next) => {
-              setStatus(next);
-              show(true);
-            },
+            () => audio.stop(),
+            () => show(true),
           );
         }}
       >
@@ -75,10 +72,36 @@ function Compare({ take, original, accept }: Props) {
       {!open && error && <p role="alert">{error}</p>}
       {open && (
         <Dialog
-          title={alternative ? "Compare transcripts" : "Send this answer to OpenAI?"}
+          title={
+            alternative
+              ? "Compare transcripts"
+              : active || helper
+                ? "Send this answer to OpenAI?"
+                : "Connect OpenAI"
+          }
+          locked={busy}
           onClose={close}
         >
-          {alternative ? (
+          {!active && !helper ? (
+            <>
+              <p>
+                Use your own API key to compare transcripts. You can replay the recording before
+                sending it.
+              </p>
+              <ConnectKey />
+              <details>
+                <summary>Other options</summary>
+                <button
+                  className="link"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => chooseHelper(true)}
+                >
+                  Use local helper
+                </button>
+              </details>
+            </>
+          ) : alternative ? (
             <div className="saved">
               {original && (
                 <div>
@@ -121,11 +144,6 @@ function Compare({ take, original, accept }: Props) {
                 {helper ? " through your local transcription helper" : " using your active API key"}
                 . Your notes, prompts and other takes stay here.
               </p>
-              {helper && (
-                <p className="hint">
-                  Start the helper on this device or add your API key in Settings first.
-                </p>
-              )}
               <Player take={take} />
               {tooLong ? (
                 <p role="alert">Choose a recording under 25 MB.</p>

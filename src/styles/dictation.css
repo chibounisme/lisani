@@ -1,0 +1,78 @@
+.content[data-page="dictation"] > .page {
+  margin-block: auto;
+}
+.dictation-page,
+.dictation-active {
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, 510px);
+  margin-inline: auto;
+}
+.dictation-page {
+  padding-block: 24px 58px;
+  text-align: center;
+}
+.dictation-page > .primary {
+  margin-block-start: 6px;
+}
+.dictation-symbol {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 23px;
+  background: linear-gradient(135deg, var(--tint), var(--glass-fill));
+  color: var(--accent);
+}
+.dictation-symbol .lucide {
+  width: 42px;
+  height: 42px;
+}
+.dictation-shortcut {
+  width: 100%;
+  margin-block-start: clamp(14px, 6vh, 42px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  text-align: start;
+}
+.dictation-shortcut h2 {
+  font-size: 1rem;
+  letter-spacing: -0.015em;
+  font-weight: 590;
+  margin-block-end: 5px;
+}
+.dictation-shortcut p {
+  font-size: 0.9rem;
+}
+.dictation-shortcut kbd {
+  color: var(--ink);
+  font: inherit;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.dictation-page .model,
+.dictation .model {
+  width: min(100%, 414px);
+  text-align: start;
+}
+.dictation-active {
+  border-radius: 22px;
+  padding: 22px 16px;
+}
+.dictation .field {
+  margin: 0;
+}
+.dictation textarea {
+  font-size: 1.05rem;
+  line-height: 1.55;
+}
+.dictation .hint[dir] {
+  overflow-wrap: anywhere;
+}

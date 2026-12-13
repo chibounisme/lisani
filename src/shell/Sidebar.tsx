@@ -5,6 +5,7 @@ const destinations = {
   today: Sun,
   practice: Compass,
   progress: ChartNoAxesCombined,
+  dictation: Mic,
   settings: Settings,
 };
 
@@ -13,11 +14,10 @@ export type Page = keyof typeof destinations;
 type Props = {
   page: Page;
   navigate: (page: Page) => void;
-  dictate: () => void;
   toggle: () => void;
 };
 
-export function Sidebar({ page, navigate, dictate, toggle }: Props) {
+export function Sidebar({ page, navigate, toggle }: Props) {
   function item(name: Page) {
     const Icon = destinations[name];
     return (
@@ -48,10 +48,7 @@ export function Sidebar({ page, navigate, dictate, toggle }: Props) {
         {item("today")}
         {item("practice")}
         {item("progress")}
-        <button type="button" onClick={dictate}>
-          <Mic />
-          Dictation
-        </button>
+        {item("dictation")}
       </nav>
       <div className="sidebar-foot">{item("settings")}</div>
     </aside>

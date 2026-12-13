@@ -8,6 +8,7 @@ test("starting the mic cancels any queued prompt", async ({ page }) => {
   await mockVoices(page, [us]);
   await openDesktop(page);
   await press(page, "Settings");
+  await press(page, "Voice");
   await page.getByRole("switch", { name: "Read prompts aloud automatically" }).check();
   await press(page, "Today");
   await page.clock.pauseAt(time + 10_000);

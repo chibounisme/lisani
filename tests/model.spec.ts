@@ -62,7 +62,6 @@ test("one download follows the speaker through setup, Settings and dictation", a
   await press(page, "Back");
   await expect(page.getByRole("progressbar")).toHaveAttribute("value", "1280000");
   await press(page, "Continue");
-  await press(page, "Continue");
   await expect(page.getByRole("button", { name: "Cancel download" })).toBeEnabled();
   await press(page, "Finish setup");
   await press(page, "Settings");

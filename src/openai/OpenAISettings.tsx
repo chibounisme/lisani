@@ -1,199 +1,142 @@
-import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useState } from "react";
+import { KeyRound } from "lucide-react";
+import { useState } from "react";
 import { mac } from "../platform";
 import { Dialog } from "../ui/Dialog";
-import { enterKey, failure, keyStatus, type Status, switchAccess } from "./client";
+import { useAccess } from "./Access";
 import { ModelCheck } from "./ModelCheck";
 
-type Props = { enabled: boolean; english: boolean; onChange: (enabled: boolean) => void };
+const vault = mac ? "Keychain" : "your system key store";
 
-export function OpenAISettings({ enabled, english, onChange }: Props) {
-  const [busy, wait] = useState(false);
-  const [error, fail] = useState("");
-  async function toggle(next: boolean) {
-    fail("");
-    wait(true);
-    try {
-      await switchAccess(next, onChange);
-    } catch (err) {
-      fail(failure(err));
-    } finally {
-      wait(false);
-    }
-  }
+export function ConnectKey({
+  section = "review",
+}: {
+  section?: "review" | "settings" | "replace";
+}) {
+  const { change, busy, error } = useAccess();
+  return (
+    <fieldset className="openai-key" disabled={busy}>
+      <p>
+        Create a key at <bdi>platform.openai.com/api-keys</bdi>. Saving it connects this app on
+        future launches.
+      </p>
+      <div className="actions">
+        <button type="button" className="primary" onClick={() => change("save")}>
+          <KeyRound />
+          {mac ? "Save in Keychain" : "Save securely"}
+        </button>
+        <button type="button" className="secondary" onClick={() => change("session")}>
+          Use key until I quit
+        </button>
+        {section === "review" && (
+          <button type="button" className="link" onClick={() => change("restore")}>
+            Use saved key
+          </button>
+        )}
+      </div>
+      {section !== "replace" && error && <p role="alert">{error}</p>}
+    </fieldset>
+  );
+}
+
+export function OpenAISettings() {
+  const { enabled, english, status, busy, error, change } = useAccess();
+  const [remove, ask] = useState(false);
+  const active = status && status.storage !== "none";
+  const saved = status?.storage === "keychain";
+  const removeKey = (
+    <button type="button" className="quiet remove-key" disabled={busy} onClick={() => ask(true)}>
+      Remove saved key
+    </button>
+  );
   return (
     <div className="openai-settings">
       <label className="setting">
         <span>
-          Offer OpenAI transcription and coaching
+          Use OpenAI
           <span className="sub" id="openai-hint">
-            {!english && "Set Speaking language to English to use these tools in practice. "}
-            Use your own paid API access. Review each recording or text and the estimated charge
-            before sending. Practice works offline with this off.
+            {!english && "Set Speaking language to English to use coaching. "}
+            OpenAI bills your account. Review what you send and the estimated cost each time.
           </span>
         </span>
         <input
           type="checkbox"
           role="switch"
-          aria-label="Offer OpenAI transcription and coaching"
+          aria-label="Use OpenAI"
           aria-describedby="openai-hint"
           aria-checked={enabled}
           checked={enabled}
           disabled={busy}
-          onChange={(event) => toggle(event.target.checked)}
+          onChange={(e) => change(e.target.checked ? "enable" : "disable")}
         />
       </label>
-      {error && <p role="alert">{error}</p>}
-      {enabled && <KeySetup />}
-    </div>
-  );
-}
-
-function KeySetup() {
-  const [status, setStatus] = useState<Status>();
-  const [busy, wait] = useState(false);
-  const [error, fail] = useState("");
-  const [replace, setReplace] = useState(false);
-  const [remember, setRemember] = useState(false);
-  const [remove, setRemove] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    keyStatus().then(
-      (next) => active && setStatus(next),
-      (err) => active && fail(failure(err)),
-    );
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  async function update(request: Promise<Status>) {
-    fail("");
-    wait(true);
-    try {
-      setStatus(await request);
-      setReplace(false);
-      setRemember(false);
-    } catch (err) {
-      fail(failure(err));
-    } finally {
-      wait(false);
-      setRemove(false);
-    }
-  }
-
-  const active = status && status.storage !== "none";
-  return (
-    <fieldset className="openai-key" disabled={busy}>
-      {status && (
+      {enabled && (
         <>
-          {active && (
-            <p role="status">
-              {status.storage === "session"
-                ? "Key in memory until you quit or switch this off."
-                : "Using your Keychain entry. Choose Use saved key after restarting."}
-            </p>
+          {active ? (
+            <fieldset className="openai-key" disabled={busy}>
+              <div className="bar">
+                <p role="status">
+                  {saved ? `Saved in ${vault}.` : "Key in memory until you quit."}
+                </p>
+                <button type="button" className="quiet" onClick={() => change("forget")}>
+                  {saved ? "Stop using key" : "Forget key"}
+                </button>
+              </div>
+              <details>
+                <summary>Replace key</summary>
+                <ConnectKey section="replace" />
+              </details>
+              <details>
+                <summary>Check access</summary>
+                <ModelCheck key={status.revision} revision={status.revision} />
+              </details>
+              {error && <p role="alert">{error}</p>}
+            </fieldset>
+          ) : (
+            <ConnectKey section="settings" />
           )}
-          {!active || replace ? (
-            <>
-              <p>
-                Create a personal project key at <bdi>platform.openai.com/api-keys</bdi>. Enable
-                only the requests you need. Adding a key sends nothing to OpenAI.
-              </p>
-              {mac && (
-                <label className="openai-remember">
-                  <input
-                    type="checkbox"
-                    checked={remember}
-                    onChange={(event) => setRemember(event.target.checked)}
-                  />
-                  Remember in macOS Keychain
-                </label>
-              )}
+          {saved ? (
+            removeKey
+          ) : (
+            <details className="openai-key">
+              <summary>Saved key</summary>
               <div className="actions">
                 <button
                   type="button"
                   className="secondary"
-                  onClick={() => update(enterKey(remember))}
-                >
-                  {remember ? "Save in Keychain" : "Use key until I quit"}
-                </button>
-                {replace && (
-                  <button
-                    type="button"
-                    className="quiet"
-                    onClick={() => {
-                      setReplace(false);
-                      setRemember(false);
-                      fail("");
-                    }}
-                  >
-                    Cancel
-                  </button>
-                )}
-              </div>
-            </>
-          ) : (
-            <div className="actions">
-              <button type="button" className="secondary" onClick={() => setReplace(true)}>
-                Replace key
-              </button>
-              <button
-                type="button"
-                className="quiet"
-                onClick={() => update(invoke("forget_openai_key", { saved: false }))}
-              >
-                {status.storage === "keychain" ? "Stop using key" : "Forget key"}
-              </button>
-            </div>
-          )}
-          {mac && (
-            <div className="chips">
-              {status.storage !== "keychain" && (
-                <button
-                  type="button"
-                  className="link"
-                  onClick={() => update(invoke("set_openai_key", { source: "keychain" }))}
+                  disabled={busy}
+                  onClick={() => change("restore")}
                 >
                   Use saved key
                 </button>
-              )}
-              <button type="button" className="quiet" onClick={() => setRemove(true)}>
-                Remove saved key
-              </button>
-            </div>
-          )}
-          {active && !replace && <ModelCheck key={status.revision} revision={status.revision} />}
-          {!active && (
-            <p className="hint">
-              Already running the local transcription helper? Compare with OpenAI uses it when no
-              key is active here. Coaching needs a key here.
-            </p>
+                {removeKey}
+              </div>
+            </details>
           )}
         </>
       )}
-      {error && <p role="alert">{error}</p>}
       {remove && (
-        <Dialog title="Remove the saved key?" locked={busy} onClose={() => setRemove(false)}>
+        <Dialog title="Remove saved key?" locked={busy} onClose={() => ask(false)}>
           <p>
-            Remove Lisani’s OpenAI key from Keychain and clear the active key from memory. This
-            leaves the key valid at OpenAI.
+            Remove Lisani’s key from {vault} and clear the active key. It will still work at OpenAI.
           </p>
           <div className="actions">
-            <button type="button" className="secondary" onClick={() => setRemove(false)}>
+            <button type="button" className="secondary" disabled={busy} onClick={() => ask(false)}>
               Cancel
             </button>
             <button
               type="button"
               className="primary danger"
-              onClick={() => update(invoke("forget_openai_key", { saved: true }))}
+              disabled={busy}
+              onClick={async () => {
+                await change("delete");
+                ask(false);
+              }}
             >
               Remove key
             </button>
           </div>
         </Dialog>
       )}
-    </fieldset>
+    </div>
   );
 }

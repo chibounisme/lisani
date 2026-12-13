@@ -7,7 +7,7 @@ import type { Preferences } from "../preferences";
 import { stopSpeaking } from "../ui/ReadAloud";
 
 export type Request = {
-  source: "manual" | "toggle" | "hold";
+  source: "test" | "manual" | "toggle" | "hold";
   command?: "stop" | "cancel" | "quit";
 };
 
@@ -37,7 +37,7 @@ export function useDictation(request: Request, settings: Preferences, onExit: ()
   const guard = useRef({
     active: false,
     closed: false,
-    external: request.source !== "manual",
+    external: request.source === "toggle" || request.source === "hold",
     stopping: false,
     insert: false,
   });
@@ -165,10 +165,10 @@ export function useDictation(request: Request, settings: Preferences, onExit: ()
     }
   }
 
-  const begin = useEffectEvent(() => void start(true));
+  const begin = useEffectEvent(() => void start(run.external));
   const started = useRef(false);
   useEffect(() => {
-    if (request.source !== "manual" && !request.command && !started.current) {
+    if (request.source !== "test" && !request.command && !started.current) {
       started.current = true;
       begin();
     }

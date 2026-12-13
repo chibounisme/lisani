@@ -121,6 +121,7 @@
   );
   await press("Back to Settings");
   check((await invoke("history")).length === 0, "mic check added history");
+  await press("Dictation settings");
   await press("Try dictation");
   await waitFor(() => button("Start dictation"), "manual dictation was unavailable");
   window.lisaniCheck = "blocked dictation";
@@ -163,7 +164,7 @@
     check(!button("Stop dictation"), "started without a verified model");
     await press("Close dictation");
   }
-  await waitFor(() => button("Test microphone"), "dictation did not return to settings");
+  await waitFor(() => button("Try dictation"), "dictation did not return to settings");
   check((await invoke("history")).length === 0, "dictation added history");
   window.lisaniCheck = "recording review";
   await press("Today");

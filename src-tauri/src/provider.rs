@@ -103,13 +103,20 @@ async fn read_transcript(
         .ok_or(FAILED)
 }
 
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub enum Route {
+    Key(u32),
+    Helper,
+}
+
 #[tauri::command]
 pub async fn request_transcript(
     app: tauri::AppHandle,
     id: u32,
     duration_ms: usize,
     confirmed: bool,
-    revision: Option<u32>,
+    via: Route,
 ) -> Result<String, &'static str> {
     let clip = {
         let shared = app.state::<studio::SharedStudio>();
@@ -124,7 +131,7 @@ pub async fn request_transcript(
         tauri::async_runtime::spawn_blocking(move || prepare(&selected, duration_ms, confirmed))
             .await
             .map_err(|_| FAILED)??;
-    if let Some(revision) = revision {
+    if let Route::Key(revision) = via {
         let credentials = app.state::<openai::Credentials>();
         return openai::transcribe(&credentials, revision, confirmed, &clip, audio).await;
     }
@@ -168,6 +175,22 @@ mod tests {
             tauri::async_runtime::block_on(pending),
             Err("This recording was discarded.")
         );
+    }
+
+    #[test]
+    fn missing_key_revision_never_selects_the_helper() {
+        use serde_json::{from_value, json};
+        assert!(matches!(from_value(json!("helper")), Ok(Route::Helper)));
+        assert!(matches!(from_value(json!({"key": 3})), Ok(Route::Key(3))));
+        for invalid in [
+            json!(null),
+            json!({}),
+            json!({"key":null}),
+            json!({"key":5, "helper":true}),
+            json!("key"),
+        ] {
+            assert!(from_value::<Route>(invalid).is_err());
+        }
     }
 
     #[test]

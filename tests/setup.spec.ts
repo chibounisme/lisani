@@ -13,14 +13,13 @@ test("onboarding verifies a download and a private mic check without retaining i
   await expect(page.getByRole("heading", { name: "Test your microphone" })).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem("micStarts"))).toBeNull();
   await press(page, "Start speaking");
-  await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Finish setup", exact: true })).toBeDisabled();
   await expect(page.getByText("Speech detected")).toBeVisible();
   await press(page, "Done speaking");
   await expect(page.getByText(/checkout is broken/)).toBeVisible();
   await press(page, "Play answer");
   await press(page, "Try another recording");
-  await press(page, "Continue");
-  await expect(page.getByRole("switch", { name: /Offer OpenAI/ })).not.toBeChecked();
+  await expect(page.getByRole("button", { name: "Finish setup" })).toBeEnabled();
   await press(page, "Finish setup");
   await press(page, "Progress");
   await expect(page.getByText("No saved practices yet")).toBeVisible();
@@ -29,6 +28,36 @@ test("onboarding verifies a download and a private mic check without retaining i
   await press(page, "Settings");
   await press(page, "Run setup again");
   await expect(page.getByRole("heading", { name: "Welcome to Lisani" })).toBeVisible();
+});
+
+test("optional setup keeps external input and coaching off until requested", async ({ page }) => {
+  await page.setViewportSize({ width: 760, height: 580 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await openDesktop(page, { firstRun: true, mac: true, model: "missing" });
+  await page.locator("html").evaluate((root) => root.classList.add("large"));
+  await expect(page.getByRole("heading", { name: "Welcome to Lisani" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Continue" })).toBeInViewport({ ratio: 1 });
+  const coaching = page.getByRole("switch", { name: "Use OpenAI" });
+  const insert = page.getByRole("switch", { name: "Insert into the focused text field" });
+  await expect(coaching).toHaveCount(0);
+  await expect(insert).toHaveCount(0);
+  await page.getByText("OpenAI coaching", { exact: true }).press("Enter");
+  await expect(coaching).not.toBeChecked();
+  await page.getByText("Dictation in other apps", { exact: true }).press("Enter");
+  await expect(coaching).toHaveCount(0);
+  await expect(page.getByLabel("Global shortcut")).toHaveValue("off");
+  await expect(insert).not.toBeChecked();
+  await insert.check();
+  await expect(page.getByLabel("Write text")).toHaveValue("live");
+  await expect(page.getByRole("button", { name: "Continue" })).toBeInViewport({ ratio: 1 });
+  await press(page, "Continue");
+  await expect(page.getByRole("heading", { name: "Test your microphone" })).toBeFocused();
+  await press(page, "Finish setup");
+  await press(page, "Settings");
+  await press(page, "Dictation settings");
+  await expect(insert).toBeChecked();
+  for (const key of ["micStarts", "sends", "restores", "inserted"])
+    expect(await page.evaluate((name) => sessionStorage.getItem(name), key)).toBeNull();
 });
 
 test("a sample with speech but no words offers replay and a full sentence retry", async ({
@@ -69,6 +98,21 @@ test("a missing model offers the download without asking for another sample", as
   await expect(page.getByText(/checkout is broken/)).toBeVisible();
 });
 
+test("a late transcript stays out of a new microphone check", async ({ page }) => {
+  await openDesktop(page, { firstRun: true, delayed: "words" });
+  for (const label of ["Continue", "Start speaking", "Done speaking"]) await press(page, label);
+  await expect(page.getByText("Transcribing on this device…")).toBeVisible();
+  await press(page, "Back");
+  expect(await page.evaluate(() => sessionStorage.getItem("studio"))).toBe("idle");
+  await press(page, "Continue");
+  await page.evaluate(() => window.dispatchEvent(new Event("finish-analysis")));
+  await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
+  await expect(page.getByText(/checkout is broken/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Play answer" })).toHaveCount(0);
+  await press(page, "Finish setup");
+  expect(await page.evaluate(() => sessionStorage.getItem("studio"))).toBe("idle");
+});
+
 test("choosing a new microphone clears the previous input error without starting it", async ({
   page,
 }) => {
@@ -78,7 +122,8 @@ test("choosing a new microphone clears the previous input error without starting
   await expect(page.getByRole("alert")).toContainText("busy");
   await page.getByRole("combobox", { name: "Microphone" }).selectOption("usb");
   await expect(page.getByRole("alert")).toHaveCount(0);
-  await expect(page.getByText("Microphone off")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
+  expect(await page.evaluate(() => sessionStorage.getItem("micStarts"))).toBeNull();
   await press(page, "Start speaking");
   await expect(page.locator(".mic-status").getByText("USB microphone")).toBeVisible();
   await press(page, "Cancel recording");
@@ -96,7 +141,8 @@ test("restoring access clears the denial without opening the microphone", async 
   });
   await expect(page.getByText("Microphone access allowed.")).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
-  await expect(page.getByText("Microphone off")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
+  expect(await page.evaluate(() => sessionStorage.getItem("micStarts"))).toBeNull();
   await press(page, "Start speaking");
   await press(page, "Done speaking");
   await expect(page.getByText(/checkout is broken/)).toBeVisible();
@@ -123,6 +169,8 @@ test("any language keeps replay and timing while disabling English inference", a
   await press(page, "Skip setup");
   await page.reload();
   for (const label of ["Speak freely", "Start speaking", "Done speaking"]) await press(page, label);
+  await expect(page.getByText("Speech", { exact: true })).toHaveCount(0);
+  await press(page, "See details");
   await expect(page.getByText("Speech", { exact: true })).toBeVisible();
   await expect(page.getByText("English transcript")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
@@ -138,9 +186,10 @@ test("the native window and webview follow system changes unless explicitly over
   await expect(root).toHaveAttribute("data-theme", "dark");
   await page.emulateMedia({ colorScheme: "light" });
   await expect(root).toHaveAttribute("data-theme", "light");
+  await press(page, "Skip setup");
+  await press(page, "Settings");
   await press(page, "Dark");
   await expect(root).toHaveAttribute("data-theme", "dark");
-  await press(page, "Skip setup");
   await page.reload();
   await expect(root).toHaveAttribute("data-theme", "dark");
   await press(page, "Settings");

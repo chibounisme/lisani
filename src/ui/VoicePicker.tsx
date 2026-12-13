@@ -42,7 +42,7 @@ export function VoicePicker({
               Saved voice unavailable. Using <bdi>{label(current)}</bdi> for now.
             </>
           ) : (
-            "For callers and spoken prompts. Only voices on this device are listed."
+            "Uses voices installed on this device."
           )}
         </span>
         {current && (

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { AnswerReview } from "../practice/AnswerReview";
 import type { Preferences } from "../preferences";
 import { EnglishModel } from "../settings/EnglishModel";
+import { useEnglishDownload } from "../settings/englishDownload";
 import { LiveInput } from "../ui/LiveInput";
 import { StepTitle } from "../ui/StepTitle";
 import { type Request, useDictation } from "./useDictation";
@@ -21,6 +22,9 @@ export function Dictation({
     settings,
     onExit,
   );
+  const model = useEnglishDownload();
+  const missing = phase === "model" && (model.status !== "installed" || model.phase !== "idle");
+  const external = request.source === "toggle" || request.source === "hold";
   const [notice, notify] = useState("");
   const text = answer?.text ?? "";
   async function copy() {
@@ -44,13 +48,20 @@ export function Dictation({
           <X />
         </button>
       </header>
-      <main className="page review dictation">
+      <main className={answer ? "page review dictation" : "focus dictation"}>
         <StepTitle>{phase === "result" ? "Check your words" : "Dictation"}</StepTitle>
         {message && <p role={phase === "error" ? "alert" : "status"}>{message}</p>}
         {phase === "model" && <EnglishModel compact />}
-        {phase === "ready" && <p>Try a sentence here. Nothing goes into another app.</p>}
+        {external && (phase === "model" || phase === "error") && (
+          <p>
+            For other apps, close this window, return to your text field and start dictation again.
+          </p>
+        )}
+        {(phase === "ready" || (!missing && (phase === "model" || phase === "error"))) && (
+          <p>Try a sentence here. Nothing goes into another app.</p>
+        )}
         {active ? (
-          <div className="dictation-active">
+          <div className="dictation-active glass">
             {phase === "recording" && (
               <>
                 <LiveInput
@@ -116,14 +127,11 @@ export function Dictation({
               </button>
             </div>
           </>
-        ) : (
+        ) : missing ? null : (
           <div className="actions">
             <button type="button" className="primary" onClick={start}>
               <Mic />
               Start dictation
-            </button>
-            <button type="button" className="secondary" onClick={close}>
-              Done
             </button>
           </div>
         )}

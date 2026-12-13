@@ -1,31 +1,43 @@
-import { ArrowLeft, ArrowRight, Check, LockKeyhole } from "lucide-react";
-import { useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Check, ChevronRight } from "lucide-react";
+import { type ReactNode, useRef, useState } from "react";
 import logo from "../assets/lisani.png";
 import { audio, explain } from "../desktop";
-import { type DictationOptions, DictationSettings } from "../dictation/DictationSettings";
+import { DictationSettings } from "../dictation/DictationSettings";
+import type { DictationOptions } from "../dictation/useShortcut";
 import { OpenAISettings } from "../openai/OpenAISettings";
 import { useMenu } from "../shell/useMenu";
 import { Soundscape } from "../ui/Soundscape";
 import { StepTitle } from "../ui/StepTitle";
-import { VoicePicker } from "../ui/VoicePicker";
-import { Appearance } from "./Appearance";
 import { EnglishDownloadNotice, EnglishModel } from "./EnglishModel";
 import { Language } from "./Language";
 import { MicCheck } from "./MicCheck";
 
-type Step = "welcome" | "microphone" | "options";
-const steps = {
-  welcome: "Welcome to Lisani",
-  microphone: "Test your microphone",
-  options: "Practice options",
-};
+type Step = "welcome" | "microphone";
 const key = "lisani.setup.v1";
+
 export function firstRun() {
   try {
     return localStorage.getItem(key) !== "done";
   } catch {
     return true;
   }
+}
+
+function Option({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details
+      className="setup-option"
+      name="options"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary>
+        {label}
+        <ChevronRight />
+      </summary>
+      {open && children}
+    </details>
+  );
 }
 
 export function Setup({
@@ -45,7 +57,6 @@ export function Setup({
   const [error, report] = useState("");
   const lock = useRef(false);
   const welcome = step === "welcome";
-  const last = step === "options";
 
   async function go(to: Step | "done" | "quit") {
     if (busy || lock.current) return;
@@ -80,75 +91,50 @@ export function Setup({
       else void go("quit");
     }
   });
+
   return (
     <div className="setup">
       <header data-tauri-drag-region="" className="toolbar">
-        {micOnly ? (
-          <span>Settings · Microphone</span>
-        ) : (
-          <>
-            <span>Setup · {welcome ? 1 : last ? 3 : 2} of 3</span>
-            <button type="button" className="quiet" disabled={busy} onClick={() => go("done")}>
-              Skip setup
-            </button>
-          </>
+        {!micOnly && (
+          <button type="button" className="quiet" disabled={busy} onClick={() => go("done")}>
+            Skip setup
+          </button>
         )}
       </header>
       <main key={step}>
         <div className="setup-body">
-          {welcome && (
-            <div className="welcome-art">
-              <Soundscape />
-              <img src={logo} alt="" draggable={false} />
-            </div>
-          )}
-          <StepTitle>{steps[step]}</StepTitle>
-          {welcome && (
+          {welcome ? (
             <>
-              <p>
-                Practice a call, rehearse a talk or just think out loud. You decide when to stop and
-                what to keep.
-              </p>
-              <Language english={settings.english} change={(english) => update({ english })} />
-              {settings.english ? <EnglishModel /> : <EnglishDownloadNotice />}
-              <Appearance theme={settings.theme} change={(theme) => update({ theme })} />
+              <div className="welcome-art">
+                <Soundscape />
+                <img src={logo} alt="" draggable={false} />
+                <StepTitle>Welcome to Lisani</StepTitle>
+              </div>
+              <div className="settings-group glass">
+                <Language english={settings.english} change={(english) => update({ english })} />
+                {settings.english ? <EnglishModel compact /> : <EnglishDownloadNotice />}
+              </div>
+              <div className="settings-group glass">
+                <Option label="OpenAI coaching">
+                  <OpenAISettings />
+                </Option>
+                <Option label="Dictation in other apps">
+                  <DictationSettings settings={settings} update={update} shortcut={shortcut} />
+                </Option>
+              </div>
             </>
-          )}
-          {step === "microphone" && (
-            <MicCheck settings={settings} update={update} active={busy} onActive={wait} />
-          )}
-          {last && (
+          ) : (
             <>
-              <p>
-                Start with offline practice. You can change these choices in Settings at any time.
-              </p>
-              <EnglishDownloadNotice />
-              <VoicePicker settings={settings} update={update} />
-              <details className="setup-dictation">
-                <summary>Dictation in other apps</summary>
-                <DictationSettings settings={settings} update={update} shortcut={shortcut} />
-              </details>
-              <OpenAISettings
-                enabled={settings.provider}
-                english={settings.english}
-                onChange={(provider) => update({ provider })}
-              />
-              <p className="hint setup-privacy">
-                <LockKeyhole /> Lisani asks before sending each recording or answer to OpenAI.
-              </p>
+              <StepTitle>Test your microphone</StepTitle>
+              <MicCheck settings={settings} update={update} active={busy} onActive={wait} />
             </>
           )}
           {(error || warning) && <p role="alert">{error || warning}</p>}
         </div>
       </main>
-      <footer className="setup-actions">
+      <footer className="actions setup-actions">
         {!welcome && !micOnly && (
-          <button
-            type="button"
-            className="quiet"
-            disabled={busy}
-            onClick={() => go(last ? "microphone" : "welcome")}
-          >
+          <button type="button" className="secondary" disabled={busy} onClick={() => go("welcome")}>
             <ArrowLeft />
             Back
           </button>
@@ -157,19 +143,19 @@ export function Setup({
           type="button"
           className="primary"
           disabled={busy}
-          onClick={() => go(last || micOnly ? "done" : welcome ? "microphone" : "options")}
+          onClick={() => go(welcome ? "microphone" : "done")}
         >
           {micOnly ? (
             "Back to Settings"
-          ) : last ? (
-            <>
-              Finish setup
-              <Check />
-            </>
-          ) : (
+          ) : welcome ? (
             <>
               Continue
               <ArrowRight />
+            </>
+          ) : (
+            <>
+              Finish setup
+              <Check />
             </>
           )}
         </button>
