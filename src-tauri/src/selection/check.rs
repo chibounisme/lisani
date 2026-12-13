@@ -42,6 +42,13 @@ pub(super) fn plain_field(role: &str, subrole: Option<&str>) -> bool {
     matches!(role, "AXTextField" | "AXTextArea") && subrole.is_none()
 }
 
+pub(super) fn rex_pane(bundle: &str, role: &str, subrole: Option<&str>, window: &str) -> bool {
+    bundle == "com.superlogical.rex"
+        && role == "AXTextArea"
+        && subrole.is_none()
+        && window == "AXStandardWindow"
+}
+
 pub(super) fn cursor(location: isize, length: isize) -> Option<isize> {
     (location >= 0 && length == 0).then_some(location)
 }
@@ -53,7 +60,11 @@ pub(super) fn insert<T: PartialEq>(
     active: impl FnOnce() -> bool,
     write: impl FnOnce(T, &str) -> bool,
 ) -> bool {
-    if text.trim().is_empty() || text.chars().any(char::is_control) {
+    if text.trim().is_empty()
+        || text
+            .chars()
+            .any(|c| c.is_control() || matches!(c, '\u{2028}' | '\u{2029}'))
+    {
         return false;
     }
     let Some(current) = capture() else {
@@ -91,6 +102,25 @@ mod tests {
     }
 
     #[test]
+    fn rex_accepts_a_terminal_without_an_editable_selection_but_excludes_dialogs() {
+        let pane = |window, role, subrole| rex_pane("com.superlogical.rex", role, subrole, window);
+        assert!(pane("AXStandardWindow", "AXTextArea", None));
+        assert!(!pane("AXSystemDialog", "AXTextArea", None));
+        assert!(!pane("AXStandardWindow", "AXTextField", None));
+        assert!(!pane(
+            "AXStandardWindow",
+            "AXTextArea",
+            Some("AXSecureTextField")
+        ));
+        assert!(!rex_pane(
+            "com.apple.Terminal",
+            "AXTextArea",
+            None,
+            "AXStandardWindow"
+        ));
+    }
+
+    #[test]
     fn secure_and_unknown_fields_and_nonempty_selections_are_excluded() {
         assert!(plain_field("AXTextArea", None));
         assert!(plain_field("AXTextField", None));
@@ -120,7 +150,15 @@ mod tests {
                 |_, _| panic!()
             ));
         }
-        for text in ["  ", "text\0", "text\n"] {
+        for text in [
+            "  ",
+            "text\0",
+            "text\n",
+            "edit\r",
+            "go\u{2028}",
+            "tab\t",
+            "line\u{2029}",
+        ] {
             assert!(!insert(
                 original,
                 || panic!(),

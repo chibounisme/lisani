@@ -164,6 +164,7 @@ pub struct ResultText {
     delivery: delivery::Delivery,
     segments: Vec<speech::Segment>,
     inserted: bool,
+    rex: bool,
 }
 
 #[tauri::command]
@@ -182,6 +183,7 @@ pub async fn transcribe_dictation(app: AppHandle, id: u32) -> Result<ResultText,
     session.check()?;
     let delivery = delivery::delivery(app.state(), id).await?;
     let mut segments = vec![];
+    let rex = target.as_ref().is_some_and(selection::Target::in_rex);
     let mut inserted = false;
     if delivery.signal == delivery::Signal::Usable {
         segments = speech::transcribe(app.clone(), id).await?;
@@ -205,6 +207,7 @@ pub async fn transcribe_dictation(app: AppHandle, id: u32) -> Result<ResultText,
         delivery,
         segments,
         inserted,
+        rex,
     })
 }
 

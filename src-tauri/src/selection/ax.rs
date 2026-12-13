@@ -6,7 +6,7 @@ use core_foundation::{
     dictionary::{CFDictionary, CFDictionaryRef},
     string::{CFString, CFStringRef},
 };
-use objc2_app_kit::NSRunningApplication;
+
 use std::{ffi::c_void, ptr};
 
 const UNSUPPORTED: i32 = -25205;
@@ -103,20 +103,6 @@ impl Element {
         Some(Self(unsafe { CFType::wrap_under_create_rule(raw) }))
     }
 
-    pub(super) fn focused() -> Option<(i32, Self)> {
-        let system = Self::system()?;
-        let pid = system.element("AXFocusedApplication")?.pid()?;
-        let allowed = objc2::rc::autoreleasepool(|_| {
-            let app = NSRunningApplication::runningApplicationWithProcessIdentifier(pid)?;
-            Some(app.isActive() && check::application(pid, &app.bundleIdentifier()?.to_string()))
-        })?;
-        if !allowed {
-            return None;
-        }
-        let field = system.element("AXFocusedUIElement")?;
-        (field.pid()? == pid).then_some((pid, field))
-    }
-
     fn flag(&self, name: &'static str) -> Option<bool> {
         Some(
             self.attribute(name)
@@ -140,21 +126,8 @@ impl Element {
         status == 0 && writable != 0
     }
 
-    pub(super) fn editable_cursor(&self) -> Option<isize> {
-        let role = self
-            .attribute("AXRole")
-            .ok()?
-            .downcast_into::<CFString>()?
-            .to_string();
-        let subrole = match self.attribute("AXSubrole") {
-            Ok(value) => Some(value.downcast_into::<CFString>()?.to_string()),
-            Err(UNSUPPORTED | NO_VALUE) => None,
-            Err(_) => return None,
-        };
-        if !check::plain_field(&role, subrole.as_deref())
-            || !self.flag("AXEnabled")?
-            || !self.writable()
-        {
+    fn editable_cursor(&self) -> Option<isize> {
+        if !self.flag("AXEnabled")? || !self.writable() {
             return None;
         }
         let cursor = cursor(&self.attribute("AXSelectedTextRange").ok()?)?;
@@ -179,6 +152,9 @@ impl Element {
         }
     }
 }
+
+mod focus;
+pub(super) use focus::Focus;
 
 #[path = "bounds.rs"]
 mod bounds;

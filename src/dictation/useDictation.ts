@@ -10,7 +10,7 @@ export type Request = {
   command?: "stop" | "cancel" | "quit";
 };
 
-type Result = { delivery: Delivery; segments: Segment[]; inserted: boolean };
+type Result = { delivery: Delivery; segments: Segment[]; inserted: boolean; rex: boolean };
 type Phase = "ready" | "opening" | "recording" | "finishing" | "model" | "result" | "error";
 
 function display(phase: string, meter?: Meter, words = "") {
@@ -117,7 +117,7 @@ export function useDictation(request: Request, settings: Preferences, onExit: ()
     try {
       const take = await audio.finish();
       if (run.closed) return;
-      const { delivery, segments, inserted } = await invoke<Result>("transcribe_dictation", {
+      const { delivery, segments, inserted, rex } = await invoke<Result>("transcribe_dictation", {
         id: take.id,
       });
       if (run.closed) return;
@@ -142,9 +142,11 @@ export function useDictation(request: Request, settings: Preferences, onExit: ()
             ? "No words came through. Check your microphone or try again."
             : inserted
               ? "Inserted into the original field. Check the text before sending."
-              : run.insert
-                ? "Lisani couldn’t verify the original field. Check it before copying."
-                : "";
+              : rex
+                ? "Check Automation access for Rex and keep the same local Codex pane focused."
+                : run.insert
+                  ? "Lisani couldn’t verify the original field. Check it before copying."
+                  : "";
       await show("result", note);
     } catch (e) {
       await fail(e);

@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+  <key>NSAppleEventsUsageDescription</key>
+  <string>When you dictate in Rex, Lisani checks which session is active so your words go to the same local pane.</string>
   <key>NSMicrophoneUsageDescription</key>
   <string>Lisani records your answers for private replay and speech feedback when you choose Start speaking.</string>
 </dict>

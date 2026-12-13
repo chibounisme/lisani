@@ -9,28 +9,50 @@ pub use ax::access;
 pub(crate) use ax::focused_bounds;
 
 #[cfg(target_os = "macos")]
-#[derive(PartialEq)]
+mod rex;
+
+#[cfg(target_os = "macos")]
 pub struct Target {
-    pid: i32,
-    field: ax::Element,
-    cursor: isize,
+    focus: ax::Focus,
+    pane: Option<rex::Pending>,
 }
 
 #[cfg(target_os = "macos")]
 impl Target {
     pub fn capture() -> Option<Self> {
-        if !access(false) {
-            return None;
-        }
-        let (pid, field) = ax::Element::focused()?;
-        let cursor = field.editable_cursor()?;
-        Some(Self { pid, field, cursor })
+        let focus = ax::Focus::capture()?;
+        let pane = match focus {
+            ax::Focus::Rex { pid, .. } => Some(rex::Pending::start(pid)?),
+            ax::Focus::Field { .. } => None,
+        };
+        Some(Self { focus, pane })
+    }
+
+    pub fn in_rex(&self) -> bool {
+        self.pane.is_some()
     }
 
     pub fn insert(self, text: &str, active: impl FnOnce() -> bool) -> bool {
-        check::insert(self, Self::capture, text, active, |target, words| {
-            target.field.insert(words)
-        })
+        let pane = match self.pane {
+            Some(pending) => {
+                let Some(pane) = pending.verify() else {
+                    return false;
+                };
+                Some(pane)
+            }
+            None => None,
+        };
+        check::insert(
+            self.focus,
+            ax::Focus::capture,
+            text,
+            active,
+            |target, words| match (target, pane) {
+                (ax::Focus::Field { field, .. }, None) => field.insert(words),
+                (ax::Focus::Rex { .. }, Some(pane)) => pane.paste(words),
+                _ => false,
+            },
+        )
     }
 }
 
@@ -50,6 +72,10 @@ mod unsupported {
             None
         }
 
+        pub fn in_rex(&self) -> bool {
+            false
+        }
+
         pub fn insert(self, _text: &str, _active: impl FnOnce() -> bool) -> bool {
             false
         }
@@ -60,6 +86,7 @@ mod unsupported {
         assert!(!access(false));
         assert!(!access(true));
         assert!(Target::capture().is_none());
+        assert!(!Target.in_rex());
         assert!(!Target.insert("Thursday", || true));
     }
 }

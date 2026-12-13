@@ -91,8 +91,8 @@ function Insertion({ enabled, change }: { enabled: boolean; change: (value: bool
         <span>
           Insert into the focused text field
           <span className="sub">
-            Allow Lisani to type the local transcript directly into supported Mac fields. Keep the
-            same cursor in place. Check the text before you send it.
+            Works in text fields and local Codex panes in Rex. Allow Automation for Rex when asked.
+            Lisani never presses Return.
           </span>
         </span>
         <input
