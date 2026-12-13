@@ -18,6 +18,7 @@ if (deb) {
   for (const pkg of [
     "libasound2t64",
     "libssl3t64",
+    "libsecret-1-0",
     "libwebkit2gtk-4.1-0",
     "libgtk-3-0",
     "libayatana-appindicator3-1",

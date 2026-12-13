@@ -1,5 +1,7 @@
 mod coaching;
 mod credentials;
+use credentials::Edit;
+#[cfg(test)]
 use credentials::validate;
 #[cfg(target_os = "linux")]
 mod linux;
@@ -34,7 +36,6 @@ enum Storage {
     #[default]
     None,
     Session,
-    #[cfg(target_os = "macos")]
     Keychain,
 }
 
@@ -60,17 +61,20 @@ pub struct Credentials {
 }
 
 pub fn clear<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
+    let _ = unload(app);
+}
+
+fn unload<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Result<Status, &'static str> {
     let credentials = app.state::<Credentials>();
-    let _cleared = credentials.replace(Storage::None, None);
+    let status = credentials.replace(Storage::None, None)?;
     #[cfg(any(target_os = "macos", target_os = "linux"))]
-    if credentials.editing.load(Ordering::Acquire)
-        && let Ok(status) = _cleared
-    {
+    if credentials.editing.load(Ordering::Acquire) {
         #[cfg(target_os = "macos")]
         macos::cancel_prompt(app, status.revision.wrapping_sub(1));
         #[cfg(target_os = "linux")]
         linux::cancel_prompt(app, status.revision.wrapping_sub(1));
     }
+    Ok(status)
 }
 
 #[tauri::command]
@@ -82,34 +86,27 @@ pub fn openai_status(credentials: State<'_, Credentials>) -> Result<Status, &'st
 #[serde(rename_all = "camelCase")]
 pub enum Source {
     Session,
-    #[cfg(target_os = "macos")]
     Save,
-    #[cfg(target_os = "macos")]
     Keychain,
 }
 
-fn choose(
-    app: &tauri::AppHandle,
-    source: Source,
-    revision: u32,
-) -> Result<(Storage, Secret), &'static str> {
+fn prompt(app: &tauri::AppHandle, save: bool, revision: u32) -> Result<Secret, &'static str> {
     let credentials = app.state::<Credentials>();
     if credentials.lock()?.status.revision != revision {
         return Err(CHANGED);
     }
     #[cfg(target_os = "macos")]
     {
-        macos::choose(source, &credentials, revision)
+        macos::prompt(save, revision)
     }
     #[cfg(not(target_os = "macos"))]
     {
-        let Source::Session = source;
         let window = app.get_webview_window("main").ok_or(CLOSED)?;
         #[cfg(target_os = "linux")]
-        let secret = linux::prompt(&window, revision)?;
+        let secret = linux::prompt(&window, save, revision)?;
         #[cfg(windows)]
-        let secret = windows::prompt(&window)?;
-        Ok((Storage::Session, validate(secret)?))
+        let secret = windows::prompt(&window, save)?;
+        Ok(secret)
     }
 }
 
@@ -117,30 +114,38 @@ fn choose(
 pub async fn set_openai_key(app: tauri::AppHandle, source: Source) -> Result<Status, &'static str> {
     let credentials = app.state::<Credentials>();
     let (revision, _edit) = credentials.start_edit()?;
+    if matches!(source, Source::Keychain) {
+        return Edit::Restore.run(&app, revision).await;
+    }
+    let save = matches!(source, Source::Save);
     let (sender, mut receiver) = tauri::async_runtime::channel(1);
     let handle = app.clone();
     app.run_on_main_thread(move || {
         if !sender.is_closed() {
-            let _ = sender.try_send(choose(&handle, source, revision));
+            let _ = sender.try_send(prompt(&handle, save, revision));
         }
     })
     .map_err(|_| CLOSED)?;
-    let (storage, secret) = receiver.recv().await.ok_or(CLOSED)??;
-    credentials.finish_edit(revision, storage, secret)
+    let secret = receiver.recv().await.ok_or(CLOSED)??;
+    let change = if save {
+        Edit::Save(secret)
+    } else {
+        Edit::Session(secret)
+    };
+    change.run(&app, revision).await
 }
 
 #[tauri::command]
-pub fn forget_openai_key(
-    credentials: State<'_, Credentials>,
+pub async fn forget_openai_key<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
     saved: bool,
 ) -> Result<Status, &'static str> {
-    if saved {
-        #[cfg(target_os = "macos")]
-        macos::forget()?;
-        #[cfg(not(target_os = "macos"))]
-        return Err("Only the in-memory key is available on this device.");
+    if !saved {
+        return unload(&app);
     }
-    credentials.replace(Storage::None, None)
+    let credentials = app.state::<Credentials>();
+    let (revision, _edit) = credentials.start_edit()?;
+    Edit::Delete.run(&app, revision).await
 }
 
 #[derive(Clone, Copy, Deserialize)]

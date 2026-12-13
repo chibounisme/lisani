@@ -2,6 +2,16 @@ use super::*;
 use crate::openai::network::Job;
 
 #[test]
+fn a_pending_key_change_cannot_send_with_the_previous_key() {
+    let state = credentials();
+    let (revision, edit) = state.start_edit().unwrap();
+    assert!(state.approve(revision, true).is_err());
+    drop(edit);
+    assert!(state.approve(revision, true).is_ok());
+    assert!(state.mock.visits.lock().unwrap().is_empty());
+}
+
+#[test]
 fn a_late_prompt_cannot_activate_a_key_after_the_window_closes() {
     let app = mock_builder()
         .manage(credentials())

@@ -1,26 +1,37 @@
-use super::{CANCELLED, CLOSED, INVALID, Secret};
+use super::{
+    CANCELLED, CLOSED, INVALID, Secret,
+    credentials::{Store, SystemStore},
+};
 use std::ptr::{null, null_mut};
 use windows_sys::{
     Win32::{
-        Foundation::{ERROR_CANCELLED, ERROR_SUCCESS},
+        Foundation::{ERROR_CANCELLED, ERROR_NOT_FOUND, ERROR_SUCCESS, GetLastError},
         Security::Credentials::{
+            CRED_PERSIST_LOCAL_MACHINE, CRED_TYPE_GENERIC, CREDENTIALW,
             CREDUI_FLAGS_ALWAYS_SHOW_UI, CREDUI_FLAGS_DO_NOT_PERSIST,
             CREDUI_FLAGS_GENERIC_CREDENTIALS, CREDUI_FLAGS_KEEP_USERNAME, CREDUI_INFOW,
-            CREDUI_MAX_USERNAME_LENGTH, CredUIPromptForCredentialsW,
+            CREDUI_MAX_USERNAME_LENGTH, CredDeleteW, CredFree, CredReadW,
+            CredUIPromptForCredentialsW, CredWriteW,
         },
     },
     core::w,
 };
-use zeroize::Zeroizing;
+use zeroize::{Zeroize, Zeroizing};
 
-pub(super) fn prompt(window: &tauri::WebviewWindow) -> Result<Secret, &'static str> {
+const TARGET: *const u16 = w!("app.lisani.desktop.openai");
+
+pub(super) fn prompt(window: &tauri::WebviewWindow, save: bool) -> Result<Secret, &'static str> {
     let info = CREDUI_INFOW {
         cbSize: size_of::<CREDUI_INFOW>() as u32,
         hwndParent: window.hwnd().map_err(|_| CLOSED)?.0,
         pszCaptionText: w!("Lisani · OpenAI API key"),
-        pszMessageText: w!(
-            "Paste your OpenAI project key in Password. Lisani keeps it in memory until you quit."
-        ),
+        pszMessageText: if save {
+            w!(
+                "Paste your OpenAI key in Password. Lisani saves it in Windows Credential Manager on this PC."
+            )
+        } else {
+            w!("Paste your OpenAI key in Password. Lisani uses it until you quit.")
+        },
         hbmBanner: null_mut(),
     };
     let mut username = Zeroizing::new([0u16; CREDUI_MAX_USERNAME_LENGTH as usize + 1]);
@@ -36,7 +47,7 @@ pub(super) fn prompt(window: &tauri::WebviewWindow) -> Result<Secret, &'static s
     let status = unsafe {
         CredUIPromptForCredentialsW(
             &info,
-            w!("app.lisani.desktop.openai"),
+            w!("app.lisani.desktop.openai.entry"),
             null(),
             0,
             username.as_mut_ptr(),
@@ -56,5 +67,59 @@ pub(super) fn prompt(window: &tauri::WebviewWindow) -> Result<Secret, &'static s
         }
         ERROR_CANCELLED => Err(CANCELLED),
         _ => Err(CLOSED),
+    }
+}
+
+impl Store for SystemStore {
+    fn save(&self, key: &str) -> Result<(), &'static str> {
+        let entry = CREDENTIALW {
+            Type: CRED_TYPE_GENERIC,
+            TargetName: TARGET.cast_mut(),
+            UserName: w!("OpenAI").cast_mut(),
+            CredentialBlobSize: key.len() as u32,
+            CredentialBlob: key.as_ptr().cast_mut(),
+            Persist: CRED_PERSIST_LOCAL_MACHINE,
+            ..Default::default()
+        };
+        // CredWriteW only reads these buffers. A generic credential accepts raw, length-delimited bytes.
+        if unsafe { CredWriteW(&entry, 0) } == 0 {
+            return Err("Couldn’t save in Credential Manager. Try using the key until you quit.");
+        }
+        Ok(())
+    }
+
+    fn read(&self) -> Result<Zeroizing<Vec<u8>>, &'static str> {
+        let mut entry = null_mut();
+        // A successful CredReadW allocates the credential and its blob in one CredFree block.
+        unsafe {
+            if CredReadW(TARGET, CRED_TYPE_GENERIC, 0, &mut entry) == 0 {
+                return Err(if GetLastError() == ERROR_NOT_FOUND {
+                    "No OpenAI key saved by Lisani in Credential Manager."
+                } else {
+                    "Couldn’t read the key. Check Credential Manager access."
+                });
+            }
+            let (ptr, count) = ((*entry).CredentialBlob, (*entry).CredentialBlobSize);
+            let result = if ptr.is_null() || count == 0 {
+                Err(INVALID)
+            } else {
+                let bytes = std::slice::from_raw_parts_mut(ptr, count as usize);
+                let key = Zeroizing::new(bytes.to_vec());
+                bytes.zeroize();
+                Ok(key)
+            };
+            CredFree(entry.cast());
+            result
+        }
+    }
+
+    fn remove(&self) -> Result<(), &'static str> {
+        // TARGET is a static, NUL-terminated name scoped to Lisani’s generic credential.
+        unsafe {
+            if CredDeleteW(TARGET, CRED_TYPE_GENERIC, 0) == 0 && GetLastError() != ERROR_NOT_FOUND {
+                return Err("Couldn’t remove the key. Check Credential Manager access.");
+            }
+        }
+        Ok(())
     }
 }

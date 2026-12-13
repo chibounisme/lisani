@@ -3,6 +3,71 @@ use std::sync::{
     MutexGuard,
     atomic::{AtomicBool, Ordering},
 };
+use tauri::Manager;
+use zeroize::Zeroizing;
+
+#[cfg(test)]
+mod tests;
+
+pub(super) struct SystemStore;
+
+pub(super) trait Store {
+    fn save(&self, key: &str) -> Result<(), &'static str>;
+    fn read(&self) -> Result<Zeroizing<Vec<u8>>, &'static str>;
+    fn remove(&self) -> Result<(), &'static str>;
+}
+
+pub(super) enum Edit {
+    Session(Secret),
+    Save(Secret),
+    Restore,
+    Delete,
+}
+
+impl Edit {
+    pub(super) async fn run<R: tauri::Runtime>(
+        self,
+        app: &tauri::AppHandle<R>,
+        revision: u32,
+    ) -> Result<Status, &'static str> {
+        let handle = app.clone();
+        // The OS may wait for an unlock dialog. Keep the event loop and session lock free.
+        tauri::async_runtime::spawn_blocking(move || {
+            self.apply(&handle.state::<Credentials>(), revision, &SystemStore)
+        })
+        .await
+        .map_err(|_| "Couldn’t complete the key change. Check your saved key.")?
+    }
+
+    fn apply(
+        self,
+        state: &Credentials,
+        revision: u32,
+        store: &impl Store,
+    ) -> Result<Status, &'static str> {
+        if state.lock()?.status.revision != revision {
+            return Err(CHANGED);
+        }
+        let (storage, secret) = match self {
+            Self::Session(input) => (Storage::Session, validate(input)?),
+            Self::Save(input) => {
+                let key = validate(input)?;
+                store.save(&key)?;
+                (Storage::Keychain, key)
+            }
+            Self::Restore => {
+                let bytes = store.read()?;
+                let text = std::str::from_utf8(&bytes).map_err(|_| INVALID)?;
+                (Storage::Keychain, validate(Secret::new(text.to_owned()))?)
+            }
+            Self::Delete => {
+                store.remove()?;
+                return state.replace(Storage::None, None);
+            }
+        };
+        state.finish_edit(revision, storage, secret)
+    }
+}
 
 pub(super) struct Guard<'a>(&'a AtomicBool);
 
@@ -70,6 +135,9 @@ impl Credentials {
             return Err(CHANGED);
         }
         let secret = vault.key.as_ref().ok_or(MISSING)?;
+        if self.editing.load(Ordering::Acquire) {
+            return Err("Finish changing your OpenAI key first.");
+        }
         if self.busy.swap(true, Ordering::AcqRel) {
             return Err(BUSY);
         }

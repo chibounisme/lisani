@@ -1,4 +1,7 @@
-use super::{CANCELLED, CHANGED, Credentials, INVALID, Secret, Source, Storage, validate};
+use super::{
+    CANCELLED, Secret,
+    credentials::{Store, SystemStore},
+};
 use objc2::{MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{NSAlert, NSAlertFirstButtonReturn, NSApplication, NSSecureTextField};
 use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
@@ -26,14 +29,14 @@ pub(super) fn cancel_prompt<R: tauri::Runtime>(app: &tauri::AppHandle<R>, revisi
     });
 }
 
-fn prompt(save: bool, revision: u32) -> Result<Secret, &'static str> {
+pub(super) fn prompt(save: bool, revision: u32) -> Result<Secret, &'static str> {
     let main = MainThreadMarker::new().ok_or("Reopen Settings to enter your key.")?;
     let alert = NSAlert::new(main);
     alert.setMessageText(&NSString::from_str("Enter your OpenAI API key"));
     alert.setInformativeText(&NSString::from_str(if save {
-        "This replaces Lisani’s saved key in macOS Keychain. Nothing is sent to OpenAI yet."
+        "Save this key in Keychain for future sessions. It replaces any key saved by Lisani."
     } else {
-        "Lisani keeps this key in memory until you quit or forget it. Your saved key stays unchanged."
+        "Use this key until you quit. Your saved key stays unchanged."
     }));
     let field = NSSecureTextField::initWithFrame(
         NSSecureTextField::alloc(main),
@@ -53,44 +56,32 @@ fn prompt(save: bool, revision: u32) -> Result<Secret, &'static str> {
     PROMPT.set(None);
     let value = accepted.then(|| Secret::new(field.stringValue().to_string()));
     field.setStringValue(&NSString::from_str(""));
-    validate(value.ok_or(CANCELLED)?)
+    value.ok_or(CANCELLED)
 }
 
-pub(super) fn choose(
-    source: Source,
-    state: &Credentials,
-    revision: u32,
-) -> Result<(Storage, Secret), &'static str> {
-    match source {
-        Source::Session => Ok((Storage::Session, prompt(false, revision)?)),
-        Source::Save => {
-            let secret = prompt(true, revision)?;
-            if state.lock()?.status.revision != revision {
-                return Err(CHANGED);
-            }
-            set_generic_password(SERVICE, ACCOUNT, secret.as_bytes())
-                .map_err(|_| "Couldn’t save the key. Try using it just until you quit.")?;
-            Ok((Storage::Keychain, secret))
-        }
-        Source::Keychain => {
-            let bytes =
-                Zeroizing::new(get_generic_password(SERVICE, ACCOUNT).map_err(|error| {
-                    if error.code() == NOT_FOUND {
-                        "No OpenAI key saved by Lisani in Keychain."
-                    } else {
-                        "Lisani couldn’t read the key. Check Keychain access."
-                    }
-                })?);
-            let value = std::str::from_utf8(&bytes).map_err(|_| INVALID)?;
-            Ok((Storage::Keychain, validate(Secret::new(value.to_owned()))?))
-        }
+impl Store for SystemStore {
+    fn save(&self, key: &str) -> Result<(), &'static str> {
+        set_generic_password(SERVICE, ACCOUNT, key.as_bytes())
+            .map_err(|_| "Couldn’t save in Keychain. Try using the key until you quit.")
     }
-}
 
-pub(super) fn forget() -> Result<(), &'static str> {
-    match delete_generic_password(SERVICE, ACCOUNT) {
-        Ok(()) => Ok(()),
-        Err(error) if error.code() == NOT_FOUND => Ok(()),
-        Err(_) => Err("Couldn’t remove the Keychain entry. Check Keychain access."),
+    fn read(&self) -> Result<Zeroizing<Vec<u8>>, &'static str> {
+        get_generic_password(SERVICE, ACCOUNT)
+            .map(Zeroizing::new)
+            .map_err(|error| {
+                if error.code() == NOT_FOUND {
+                    "No OpenAI key saved by Lisani in Keychain."
+                } else {
+                    "Lisani couldn’t read the key. Check Keychain access."
+                }
+            })
+    }
+
+    fn remove(&self) -> Result<(), &'static str> {
+        match delete_generic_password(SERVICE, ACCOUNT) {
+            Ok(()) => Ok(()),
+            Err(error) if error.code() == NOT_FOUND => Ok(()),
+            Err(_) => Err("Couldn’t remove the Keychain entry. Check Keychain access."),
+        }
     }
 }

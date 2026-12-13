@@ -79,7 +79,7 @@ fn status_has_no_key_and_forgetting_invalidates_the_preview() {
     let (_secret, guard) = state.approve(1, true).unwrap();
     assert!(matches!(state.approve(1, true), Err(BUSY)));
     drop(guard);
-    let forgotten = forget_openai_key(app.state(), false).unwrap();
+    let forgotten = block_on(forget_openai_key(app.handle().clone(), false)).unwrap();
     assert_eq!(json!(forgotten), json!({"storage": "none", "revision": 2}));
     assert!(matches!(state.approve(2, true), Err(MISSING)));
     state.replace(Storage::Session, Some(key())).unwrap();
