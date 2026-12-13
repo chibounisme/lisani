@@ -50,7 +50,13 @@ pub(super) fn rex_pane(bundle: &str, role: &str, subrole: Option<&str>, window: 
 }
 
 pub(super) fn cursor(location: isize, length: isize, expected: isize) -> Option<isize> {
-    (location >= 0 && length == expected && length >= 0).then_some(location)
+    // NSNotFound is NSIntegerMax on macOS.
+    (location >= 0
+        && location != isize::MAX
+        && length == expected
+        && length >= 0
+        && location.checked_add(length).is_some())
+    .then_some(location)
 }
 
 pub(super) fn safe(text: &str) -> bool {
@@ -134,6 +140,8 @@ mod tests {
         assert_eq!(cursor(7, 0, 0), Some(7));
         assert_eq!(cursor(7, 1, 0), None);
         assert_eq!(cursor(-1, 0, 0), None);
+        assert_eq!(cursor(isize::MAX, 0, 0), None);
+        assert_eq!(cursor(isize::MAX - 1, 2, 2), None);
         assert_eq!(cursor(7, 1, 1), Some(7));
         assert_eq!(cursor(7, -1, -1), None);
     }
