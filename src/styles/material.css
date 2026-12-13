@@ -1,0 +1,69 @@
+body {
+  min-height: 100dvh;
+}
+:root[data-glass] body {
+  background: color-mix(in srgb, var(--subtle) 77%, transparent);
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse 65% 80% at 15% 9%, #5db6a02e, transparent 85%),
+    radial-gradient(ellipse 65% 77% at 92% 22%, #f9bb711c, transparent);
+}
+.glass {
+  background-color: var(--glass-fill);
+  border: 1px solid var(--line);
+  box-shadow:
+    inset 0 1px var(--rim),
+    var(--shadow);
+}
+.toolbar,
+.topbar,
+.glass {
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+}
+:root[data-solid] {
+  --pane: var(--surface);
+  --glass-fill: var(--surface);
+  --frost: none;
+}
+:root[data-solid] body {
+  background: var(--subtle);
+}
+:root[data-solid] body::before {
+  display: none;
+}
+:root[data-solid] .breath-panel {
+  --glass-fill: var(--sky);
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root,
+  :root[data-theme] {
+    --pane: var(--surface);
+    --glass-fill: var(--surface);
+    --frost: none;
+  }
+  :root[data-glass] body {
+    background: var(--subtle);
+  }
+  body::before {
+    display: none;
+  }
+}
+@media (prefers-contrast: more) {
+  :root[data-theme] {
+    --line: var(--muted);
+    --edge: var(--ink);
+    --muted: var(--ink);
+  }
+  .secondary,
+  .hero,
+  .tabs button[aria-pressed="true"] {
+    outline: 1px solid var(--muted);
+  }
+}

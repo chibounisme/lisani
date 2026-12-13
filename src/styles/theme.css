@@ -1,46 +1,59 @@
 :root {
-  font-family: system-ui, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   color-scheme: light;
-  font-size: 15px;
-  --surface: #fff;
-  --subtle: #f5f6f6;
-  --ink: #1d2425;
-  --muted: #5c686b;
-  --faint: #6c7778;
-  --line: #e2e7e7;
-  --hover: #e8eded;
-  --accent: #106659;
-  --strong: #104d46;
-  --tint: #e2f2ed;
-  --wave: #94b6ad;
-  --red: #b92e3c;
-  --art: #e6f3ec;
-  --sun: #f6b572;
-  --light: #ffe2ac;
+  font-size: 14px;
+  --surface: #fdfefd;
+  --subtle: #f0f4f3;
+  --ink: #162827;
+  --muted: #516563;
+  --faint: #5d6e6c;
+  --line: #173d361b;
+  --edge: #748683;
+  --hover: #1639340e;
+  --accent: #08685a;
+  --strong: #0b6857;
+  --tint: #dff2eb;
+  --wave: #709890;
+  --red: #b72538;
+  --art: #e1f2eb;
+  --sun: #ffd187;
+  --light: #ed9661;
   --coast: #268c79;
-  --tide: #167569;
+  --tide: #177a71;
+  --pane: #fafcfbe3;
+  --glass-fill: #ffffffa6;
+  --rim: #ffffffbd;
+  --shadow: 0 2px 6px #1539380b, 0 10px 32px #15393808;
+  --frost: blur(24px) saturate(145%);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --surface: #1c1d20;
-  --subtle: #242528;
-  --ink: #f3f6f6;
-  --muted: #b0b9bc;
-  --faint: #a6b3b4;
-  --line: #393c40;
-  --hover: #34383b;
-  --accent: #80dbbe;
-  --strong: #075849;
-  --tint: #1a4138;
-  --red: #ff98a2;
-  --art: #163632;
-  --coast: #5ecbb4;
-  --tide: #66c8bd;
-  --light: #d68664;
+  --surface: #1d2527;
+  --subtle: #171e20;
+  --ink: #f1f8f6;
+  --muted: #b4c3c1;
+  --faint: #a3b6b3;
+  --line: #ccfff01e;
+  --edge: #809490;
+  --hover: #e3f6f210;
+  --accent: #87e5c8;
+  --strong: #126956;
+  --tint: #21443e;
+  --wave: #789b96;
+  --red: #ff9da5;
+  --art: #193733;
+  --coast: #67d6bd;
+  --tide: #6cbbb6;
+  --light: #ef9169;
+  --pane: #151d1fe8;
+  --glass-fill: #34424083;
+  --rim: #ffffff13;
+  --shadow: 0 2px 6px #020e0d22, 0 12px 32px #020e0d10;
 }
+
 :root.large {
-  font-size: 17.5px;
+  font-size: 17px;
 }
 
 * {
@@ -49,7 +62,7 @@
 body {
   margin: 0;
   color: var(--ink);
-  background: var(--surface);
+  background: var(--subtle);
   -webkit-font-smoothing: antialiased;
 }
 body,
@@ -72,7 +85,7 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   background: none;
   border: 0;
   border-radius: 10px;
@@ -93,6 +106,14 @@ button:disabled {
 }
 button:active:not(:disabled) {
   opacity: 0.8;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 h1[tabindex="-1"]:focus {
   outline: none;
@@ -116,10 +137,10 @@ h3 {
   font-weight: 650;
 }
 h1 {
-  font-size: 2rem;
+  font-size: 1.74rem;
 }
 h2 {
-  font-size: 1.22rem;
+  font-size: 1.14rem;
 }
 p {
   color: var(--muted);
@@ -129,8 +150,8 @@ p[role="alert"] {
 }
 .lucide {
   flex-shrink: 0;
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
   stroke-width: 1.8;
 }
 

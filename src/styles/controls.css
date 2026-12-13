@@ -1,6 +1,7 @@
 .icon {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
+  flex: none;
   border-radius: 50%;
   color: var(--muted);
 }
@@ -11,20 +12,16 @@
 .primary,
 .secondary,
 .play {
-  height: 40px;
-  border-radius: 23px;
-  font-size: 0.96rem;
-  white-space: nowrap;
+  min-height: 32px;
+  border-radius: 30px;
+  font-size: 0.93rem;
+  line-height: 1.3;
+  text-align: center;
   font-weight: 560;
-  padding: 0 18px;
+  padding: 6px 14px;
 }
 .actions {
   flex-wrap: wrap;
-}
-.actions button {
-  min-height: 40px;
-  height: auto;
-  white-space: normal;
 }
 .primary,
 .play {
@@ -36,18 +33,21 @@
 }
 .primary:hover,
 .play:hover {
-  background: #186459;
+  background: #095246;
 }
 .primary.danger,
 .primary.recording {
   background: #b02d3c;
 }
 .secondary {
-  background: var(--surface);
+  background: var(--glass-fill);
   border: 1px solid var(--line);
+  box-shadow:
+    inset 0 1px var(--rim),
+    0 1px 3px #001e1909;
 }
 .secondary:hover {
-  background: var(--subtle);
+  background: var(--tint);
 }
 dialog {
   border: 1px solid var(--line);
@@ -119,8 +119,8 @@ input[type="text"],
 input[type="password"],
 select {
   background: var(--surface);
-  border: 1px solid var(--line);
-  padding: 9px 12px;
+  border: 1px solid var(--edge);
+  padding: 7px 10px;
   border-radius: 10px;
   width: 100%;
   min-width: 0;
@@ -132,10 +132,47 @@ select {
   cursor: pointer;
 }
 input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 17px;
   accent-color: var(--accent);
   flex-shrink: 0;
+}
+input[role="switch"] {
+  appearance: none;
+  width: 34px;
+  height: 21px;
+  margin: 0;
+  padding: 2px;
+  background: var(--edge);
+  border-radius: 22px;
+  cursor: pointer;
+}
+input[role="switch"]::after {
+  content: "";
+  display: block;
+  background: #fff;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  box-shadow: 0 1px 2px #142e342f;
+}
+input[role="switch"]:checked {
+  background: var(--strong);
+}
+input[role="switch"]:checked::after {
+  margin-inline-start: auto;
+}
+input[role="switch"]:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+@media (forced-colors: active) {
+  input[role="switch"] {
+    appearance: auto;
+  }
+  input[role="switch"]::after {
+    display: none;
+  }
 }
 .error {
   max-width: 540px;

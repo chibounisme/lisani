@@ -30,7 +30,7 @@ use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager, State, WebviewWindow};
 
-const LABEL: &str = "indicator";
+pub(crate) const LABEL: &str = "indicator";
 const UNAVAILABLE: &str = "Use the dictation controls in the tray.";
 
 #[derive(Clone, Copy, Default, PartialEq, PartialOrd, Eq, Ord, Serialize)]

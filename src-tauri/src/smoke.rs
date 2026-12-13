@@ -2,6 +2,8 @@
 compile_error!("Desktop smoke tests are restricted to debug builds.");
 
 mod dictation;
+#[cfg(target_os = "macos")]
+pub(crate) mod material;
 
 use crate::{
     audio::{Clip, RATE},
@@ -81,6 +83,8 @@ pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
                             .map_err(|_| "second webview did not load")?;
                         check_access(&untrusted).map_err(|e| format!("Untrusted webview · {e}"))?;
                         untrusted.destroy().map_err(|e| e.to_string())?;
+                        #[cfg(target_os = "macos")]
+                        material::verify(&window)?;
                         crate::indicator::verify(&window)
                             .map_err(|e| format!("Dictation indicator · {e}"))?;
                         crate::breath::smoke::verify(&window)

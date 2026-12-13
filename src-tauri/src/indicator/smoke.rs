@@ -22,6 +22,7 @@ fn wait_for_first_request(view: &WebviewWindow) -> Result<(), String> {
 
 #[cfg(target_os = "macos")]
 fn verify_appearance(view: &WebviewWindow) -> Result<(), String> {
+    crate::smoke::material::verify(view)?;
     let app = view.app_handle();
     app.set_theme(Some(tauri::Theme::Dark));
     wait_for(

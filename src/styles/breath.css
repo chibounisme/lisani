@@ -11,7 +11,7 @@
   z-index: 1;
   top: 0;
   flex-shrink: 0;
-  background: var(--surface);
+  background: var(--pane);
 }
 .breath > p {
   top: 58px;

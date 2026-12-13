@@ -9,6 +9,7 @@ import "./styles.css";
 import { mac } from "./platform";
 
 const label = isTauri() ? getCurrentWebview().label : "main";
+document.documentElement.toggleAttribute("data-glass", mac);
 document.documentElement.toggleAttribute("data-mac", mac && label === "main");
 
 const root = document.getElementById("root");

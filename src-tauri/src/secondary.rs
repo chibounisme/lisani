@@ -15,6 +15,11 @@ pub fn build<'a>(
         .ok_or(tauri::Error::WindowNotFound)?
         .url()?;
     let builder = WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html".into()));
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .transparent(true)
+        .hidden_title(true)
+        .effects(crate::material::effects(label == crate::indicator::LABEL));
     let view = configure(builder)
         .visible(false)
         .focused(false)

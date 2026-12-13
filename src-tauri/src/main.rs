@@ -7,6 +7,8 @@ mod delivery;
 mod dictation;
 mod history;
 mod indicator;
+#[cfg(target_os = "macos")]
+mod material;
 mod menu;
 mod model;
 mod openai;
@@ -92,6 +94,10 @@ fn main() {
             provider::request_transcript,
         ])
         .on_page_load(|view, payload| {
+            #[cfg(target_os = "macos")]
+            if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
+                let _ = view.eval(material::appearance());
+            }
             if view.label() == "main"
                 && matches!(payload.event(), tauri::webview::PageLoadEvent::Started)
             {
@@ -135,13 +141,27 @@ fn main() {
             }
         });
     let context = tauri::generate_context!();
+    #[cfg(target_os = "macos")]
+    let context = {
+        let mut desktop = context;
+        let main = &mut desktop.config_mut().app.windows[0];
+        main.transparent = true;
+        main.window_effects = Some(material::effects(false));
+        desktop
+    };
+    #[cfg(target_os = "macos")]
+    let mut observer = None;
     #[cfg(feature = "smoke")]
     let (builder, context) = smoke::prepare(builder, context);
     builder
         .build(context)
         .expect("Lisani could not open its main window")
-        .run(|app, event| {
+        .run(move |app, event| {
             if matches!(event, tauri::RunEvent::Ready) {
+                #[cfg(target_os = "macos")]
+                {
+                    observer = Some(material::observe(app.clone()));
+                }
                 shortcut::install(app);
                 if tray::install(app).is_err() {
                     eprintln!("Menu bar controls unavailable. Use the main window instead.");
@@ -152,6 +172,8 @@ fn main() {
                 tray::reveal(app);
             }
             if matches!(event, tauri::RunEvent::Exit) {
+                #[cfg(target_os = "macos")]
+                drop(observer.take());
                 openai::clear(app);
             }
             if let tauri::RunEvent::ExitRequested {
