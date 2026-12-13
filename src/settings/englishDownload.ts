@@ -77,8 +77,11 @@ export async function downloadEnglish() {
     // Only the native result confirms the hash check and installation.
     await invoke("download_model", { progress });
     verified("installed");
+    return "installed";
   } catch (e) {
+    const cancelled = englishModel().phase === "cancelling";
     update({ phase: "idle", error: explain(e) });
+    if (!cancelled) return "failed";
   }
 }
 
@@ -100,6 +103,7 @@ export async function removeEnglish() {
   try {
     await invoke("remove_model");
     update({ phase: "idle", status: "missing" });
+    return true;
   } catch (e) {
     update({ phase: "idle", error: explain(e) });
   }

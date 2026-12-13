@@ -7,6 +7,7 @@ import { useAppearance } from "../ui/useAppearance";
 export function useSettings() {
   const [settings, setSettings] = useState(preferences);
   const [warning, showWarning] = useState("");
+  const [unsaved, setUnsaved] = useState(false);
 
   useAppearance(settings);
 
@@ -22,16 +23,24 @@ export function useSettings() {
   }, [settings.theme]);
 
   const latest = useRef(settings);
-  function update(patch: Partial<Preferences>) {
-    const next = { ...latest.current, ...patch };
-    latest.current = next;
-    setSettings(next);
+  function save() {
     try {
-      savePreferences(next);
-      showWarning("");
+      savePreferences(latest.current);
+      setUnsaved(false);
     } catch {
-      showWarning("Couldn’t save your preferences. Changes apply until you quit.");
+      setUnsaved(true);
     }
   }
-  return { settings, update, warning, showWarning };
+  function update(patch: Partial<Preferences>) {
+    latest.current = { ...latest.current, ...patch };
+    setSettings(latest.current);
+    save();
+  }
+  return {
+    settings,
+    update,
+    warning: unsaved ? "Couldn’t save your preferences. Changes apply until you quit." : warning,
+    showWarning,
+    retrySave: unsaved ? save : undefined,
+  };
 }

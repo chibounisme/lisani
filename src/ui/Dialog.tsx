@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
 import { actions } from "../i18n/messages";
+import { usePauseNotices } from "./Notices";
 
 export function Dialog({
   title,
@@ -14,6 +15,7 @@ export function Dialog({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  usePauseNotices();
   const titleId = useId();
   useLayoutEffect(() => {
     const dialog = ref.current;

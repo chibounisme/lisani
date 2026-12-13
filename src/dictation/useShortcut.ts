@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { explain } from "../desktop";
 import { mac } from "../platform";
 import type { Preferences } from "../preferences";
+import { useNotice } from "../ui/Notices";
 
 type Change = (patch: Partial<Preferences>) => void;
 type Options = Pick<Preferences, "dictation" | "write" | "reviewDictation" | "shortcut" | "hold">;
@@ -23,6 +24,7 @@ function configure(options: Options) {
 }
 
 export function useShortcut(settings: Preferences, update: Change) {
+  const notify = useNotice();
   const [key, register] = useState<Options["shortcut"]>("off");
   const [busy, wait] = useState(true);
   const [available, setAvailable] = useState<boolean>();
@@ -32,14 +34,25 @@ export function useShortcut(settings: Preferences, update: Change) {
 
   useEffect(() => {
     let active = true;
+    function unavailable() {
+      if (startup.dictation && startup.shortcut !== "off")
+        notify({
+          id: "shortcut",
+          message: "Dictation shortcut unavailable.",
+          error: true,
+          action: "dictation",
+        });
+    }
     async function restore() {
       try {
         const supported = await configure(startup);
         if (!active) return;
         setAvailable(supported);
         if (startup.dictation && supported) register(startup.shortcut);
+        if (!supported) unavailable();
       } catch (e) {
         if (!active) return;
+        unavailable();
         report(explain(e));
         if (!startup.dictation || startup.shortcut === "off") return;
         try {
@@ -56,7 +69,7 @@ export function useShortcut(settings: Preferences, update: Change) {
     return () => {
       active = false;
     };
-  }, [startup]);
+  }, [startup, notify]);
 
   async function set(patch: Partial<Options>) {
     if (busy || changing.current) return;

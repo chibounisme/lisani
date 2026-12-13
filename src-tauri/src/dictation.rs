@@ -121,7 +121,7 @@ pub(crate) fn indicator_lost(app: &AppHandle, owner: &studio::Session, notify: b
     }
     tray::status(app, tray::Status::Idle);
     if notify {
-        let _ = app.emit_to("main", "menu-command", "dictation-cancel");
+        let _ = app.emit_to("main", "menu-command", "dictation-interrupted");
     }
 }
 

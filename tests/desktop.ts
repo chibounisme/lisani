@@ -119,8 +119,6 @@ export async function openDesktop(page: Page, options: Options = {}) {
               }
               return model;
             case "download_model":
-              if (sessionStorage.getItem("modelOffline"))
-                throw "Couldn’t download the model from Hugging Face. Check your connection and retry.";
               await new Promise<void>((resolve, reject) => {
                 const timeout = setTimeout(resolve, 650);
                 cancel = () => {
@@ -129,6 +127,8 @@ export async function openDesktop(page: Page, options: Options = {}) {
                 };
                 (args.progress as { onmessage: (value: number) => void }).onmessage(1280000);
               });
+              if (sessionStorage.getItem("modelOffline"))
+                throw "Couldn’t download the model from Hugging Face. Check your connection and retry.";
               model = "installed";
               return;
             case "cancel_download":

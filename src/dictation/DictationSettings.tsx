@@ -5,6 +5,7 @@ import { explain } from "../desktop";
 import { mac } from "../platform";
 import { EnglishModel } from "../settings/EnglishModel";
 import { useEnglishDownload } from "../settings/englishDownload";
+import { useInlineNotice } from "../ui/Notices";
 import type { DictationOptions } from "./useShortcut";
 
 function Access() {
@@ -62,6 +63,7 @@ export function DictationSettings({ settings, shortcut, review, forget }: Props)
   const { busy, key, available, error, set } = shortcut;
   const { dictation, write, reviewDictation } = settings;
   const model = useEnglishDownload();
+  useInlineNotice("shortcut");
   return (
     <>
       <label className="setting">

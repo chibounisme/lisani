@@ -2,6 +2,7 @@ import { Check, Download } from "lucide-react";
 import { useEffect, useState } from "react";
 import { format } from "../i18n/format";
 import { Dialog } from "../ui/Dialog";
+import { useInlineNotice, useNotice } from "../ui/Notices";
 import {
   cancelEnglish,
   downloadEnglish,
@@ -54,10 +55,26 @@ export function EnglishDownloadNotice() {
 
 export function EnglishModel({ compact = false }: { compact?: boolean }) {
   const model = useEnglishDownload();
+  const notify = useNotice();
+  useInlineNotice("english");
   const [confirm, ask] = useState(false);
   useEffect(() => {
     void refreshEnglishModel();
   }, []);
+
+  async function download() {
+    notify({ id: "english-removal", message: "" });
+    const result = await downloadEnglish();
+    if (!result) return;
+    if (result === "installed") notify({ id: "english", message: "English is ready to use." });
+    else
+      notify({
+        id: "english",
+        error: true,
+        message: "English download failed.",
+        action: { label: "Retry", run: download },
+      });
+  }
 
   const checking = model.phase === "checking" || model.status === null;
   const installed = !checking && model.status === "installed";
@@ -101,7 +118,7 @@ export function EnglishModel({ compact = false }: { compact?: boolean }) {
               </button>
             )
           ) : (
-            <button type="button" className="secondary" onClick={downloadEnglish}>
+            <button type="button" className="secondary" onClick={download}>
               <Download />
               Download English
             </button>
@@ -121,9 +138,10 @@ export function EnglishModel({ compact = false }: { compact?: boolean }) {
             <button
               type="button"
               className="primary danger"
-              onClick={() => {
+              onClick={async () => {
                 ask(false);
-                void removeEnglish();
+                if (await removeEnglish())
+                  notify({ id: "english-removal", message: "English model removed." });
               }}
             >
               Remove download

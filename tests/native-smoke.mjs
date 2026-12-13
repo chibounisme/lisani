@@ -145,6 +145,15 @@
     check(!idle() && !document.querySelector(".live-words"), "dictation exposed a draft");
     window.lisaniCheck = "cancel dictation";
     await waitFor(idle, "cancel did not release dictation");
+    check(!document.querySelector(".notice"), "cancel was reported as an interruption");
+    await started("retry dictation");
+    window.lisaniCheck = "interrupt dictation";
+    await waitFor(
+      () =>
+        document.querySelector(".notice [role=alert]")?.textContent.includes("Dictation stopped"),
+      "no explanation after losing the dictation bar",
+    );
+    await press("Dismiss notification");
     await started("retry dictation");
     window.lisaniCheck = "stop dictation";
     await waitFor(
