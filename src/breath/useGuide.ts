@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 
 export const counts = [3, 4, 5] as const;
 type Pace = (typeof counts)[number];
@@ -33,7 +33,8 @@ export function useGuide() {
   const offset = (elapsed - firstBreath) % pace;
   const phaseEnd = moving ? elapsed + pace - offset : firstBreath;
 
-  useEffect(() => {
+  // Arm the next tick before the new cue becomes visible.
+  useLayoutEffect(() => {
     if (!remaining || paused) return;
     const tick = () => {
       const instant = performance.now();
