@@ -4,6 +4,22 @@ import { openDesktop, press } from "./desktop";
 import { stored } from "./features";
 import { changeVoices, mockVoices, online, other, us } from "./voices";
 
+test("a late voice list keeps the follow-up switch under the pointer", async ({ page }) => {
+  await page.setViewportSize({ width: 760, height: 580 });
+  await mockVoices(page, []);
+  await openDesktop(page);
+  await press(page, "Settings");
+  await page.getByRole("switch", { name: "Larger text" }).check();
+  await press(page, "Voice");
+  const difficulty = page.getByRole("switch", { name: "Ask a harder follow-up" });
+  await difficulty.hover();
+  await changeVoices(page, [{ ...us, name: "Avery (English, United States, Enhanced)" }]);
+  await expect(page.getByRole("button", { name: "Preview voice" })).toBeVisible();
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(difficulty).toBeChecked();
+});
+
 test("a paid text conversation needs consent when only online voices are available", async ({
   page,
 }) => {
