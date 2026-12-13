@@ -83,6 +83,7 @@ test("releasing hold-to-talk during microphone startup discards the pending reco
   await command(page, "dictate-hold");
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem("micStarts"))).toBe("1");
   await command(page, "dictation-release");
+  await expect(page.locator(".shell")).not.toHaveAttribute("inert", "");
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("allow-opening")));
   await press(page, "Start practice");
