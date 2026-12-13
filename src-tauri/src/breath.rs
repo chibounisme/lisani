@@ -33,7 +33,6 @@ fn show(app: &AppHandle) -> tauri::Result<()> {
                 .inner_size(580.0, 560.0)
                 .min_inner_size(360.0, 420.0)
                 .center()
-                .incognito(cfg!(feature = "smoke"))
         })?,
     };
     if app.get_webview_window("main").is_none() || capturing(app) {
