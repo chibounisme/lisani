@@ -7,6 +7,7 @@ import { ReadAloud, stopSpeaking } from "../ui/ReadAloud";
 import { prepareVoice } from "../ui/voices";
 import { ConversationClient, type Reply, type Setup } from "./api";
 import { names, type Provider, providers } from "./partners";
+import { checkLocalVoice } from "./useLocalVoice";
 
 type Result =
   | { phase: "confirm" }
@@ -37,6 +38,7 @@ export function TestVoice({
     existing?.controller.abort();
     stopSpeaking();
     set(undefined);
+    if (state?.phase === "failed" && setup.model === "lfm3-audio-2b") checkLocalVoice();
     if (existing?.client)
       void existing.client.close().catch((error) => {
         if (!current.current) set({ phase: "failed", message: explain(error) });

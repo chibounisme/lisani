@@ -188,6 +188,10 @@ export function conversationBridge() {
         cancel = undefined;
         return;
       case "remove_local_voice":
+        if (storage.getItem("failVoiceRemoval")) {
+          storage.setItem("localVoice", "damaged");
+          throw "Couldn’t remove all local voice files.";
+        }
         storage.setItem("localVoice", "missing");
         return;
       case "begin_conversation":

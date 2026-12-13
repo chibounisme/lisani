@@ -68,13 +68,21 @@ fn status_and_repair_check_content_and_preserve_unrelated_files() {
     }
     fs::write(&path, "abc").unwrap();
     assert_eq!(status(folder, &[FIXTURE]), Ok(Status::Installed));
+    let absent = Asset {
+        name: "absent",
+        ..FIXTURE
+    };
+    for files in [[absent, FIXTURE], [FIXTURE, absent]] {
+        assert_eq!(status(folder, &files), Ok(Status::Damaged));
+    }
     let mut progress = Vec::new();
     block_on(download::install(folder, &[FIXTURE], |n| progress.push(n))).unwrap();
     assert_eq!(progress, [3]);
     let other = folder.join("other-model");
     fs::write(&other, "keep").unwrap();
-    remove(folder, &[FIXTURE]).unwrap();
+    remove(folder, &[absent, FIXTURE]).unwrap();
     assert!(!path.exists());
+    assert_eq!(status(folder, &[absent, FIXTURE]), Ok(Status::Missing));
     assert_eq!(fs::read(other).unwrap(), b"keep");
 }
 

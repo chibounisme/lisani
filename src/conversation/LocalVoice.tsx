@@ -13,6 +13,11 @@ export function LocalVoice({ local }: { local: ReturnType<typeof useLocalVoice> 
   const downloading = phase === "downloading" || phase === "cancelling";
   const installed = info?.status === "installed";
   const size = info ? format.decimal(info.bytes / 1e9) : "";
+  const removeButton = (
+    <button type="button" className="quiet" onClick={() => ask(true)}>
+      Remove local voice
+    </button>
+  );
   return (
     <div className="model">
       <div className="setting">
@@ -31,7 +36,12 @@ export function LocalVoice({ local }: { local: ReturnType<typeof useLocalVoice> 
                 <p>{size} GB from Hugging Face and GitHub. English only.</p>
                 <ProviderLink page="localLicense">LFM Open License</ProviderLink>
                 {info.status === "damaged" && (
-                  <p role="alert">Verification failed. Download again.</p>
+                  <>
+                    <p role="alert">
+                      Some voice files are missing or damaged. Download again to repair.
+                    </p>
+                    {removeButton}
+                  </>
                 )}
               </>
             ))}
@@ -66,9 +76,7 @@ export function LocalVoice({ local }: { local: ReturnType<typeof useLocalVoice> 
           phase === "idle" &&
           info?.status !== "unsupported" &&
           (installed ? (
-            <button type="button" className="quiet" onClick={() => ask(true)}>
-              Remove local voice
-            </button>
+            removeButton
           ) : info ? (
             <button type="button" className="secondary" onClick={local.install}>
               <Download /> Download voice

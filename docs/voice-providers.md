@@ -15,7 +15,9 @@ OpenAI conversation and [coaching](openai.md) share one key. Each feature has it
 
 ## Practise offline
 
-Choose **On this device → LFM3 Audio 2B → Download voice**. Lisani shows the size, about 1.4 GB, and verifies the files from Hugging Face and GitHub. **Cancel download** discards the unfinished download. After installation, disconnect the network and choose **Test voice → Play sample**. The first reply includes time to load the model. **Remove local voice** removes these files and leaves your recordings and English model intact.
+Choose **On this device → LFM3 Audio 2B → Download voice**. Lisani shows the size, about 1.4 GB, and verifies the files from Hugging Face and GitHub. **Cancel download** discards the unfinished download. After installation, disconnect the network and choose **Test voice → Play sample**. The first reply includes time to load the model.
+
+If files go missing or fail verification, choose **Download voice** to replace just those files. **Remove local voice** also works offline for a partial installation. It leaves your recordings and English model intact.
 
 [Liquid AI’s open-weight model](https://huggingface.co/LiquidAI/LFM3-Audio-2B-GGUF) handles English voice chat without a key or separate transcription download. Review its [LFM Open License](https://huggingface.co/LiquidAI/LFM3-Audio-2B-GGUF/blob/16545e15b5d3a32fb419bc7a35a5874eff7ff830/LICENSE), including the conditions on commercial use and redistribution. Lisani runs [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/b12977/tools/server/README.md#realtime-conversation) on this computer for the session. If the model sends only text, Lisani asks that same model to speak it. If it still returns no audio, **Read aloud** lets you use an installed English voice.
 

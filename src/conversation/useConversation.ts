@@ -4,6 +4,7 @@ import { type Answer, quality } from "../practice/useAnswers";
 import { stopSpeaking } from "../ui/ReadAloud";
 import { ConversationClient, replyIssue, type Scene, type Setup, type Turn } from "./api";
 import { usesText } from "./partners";
+import { checkLocalVoice } from "./useLocalVoice";
 
 type Prompt = {
   kind: "ready";
@@ -110,7 +111,9 @@ export function useConversation(scene: Scene) {
         waiting: !heard && !reply.text && client.setup.model === "gemini-4-live",
       });
     } catch (error) {
-      if (current.current === client) show({ kind: "failed", error: explain(error) });
+      if (current.current !== client) return;
+      show({ kind: "failed", error: explain(error) });
+      if (turn.kind === "opening" && client.setup.model === "lfm3-audio-2b") checkLocalVoice();
     } finally {
       if (current.current === client) pending.current = false;
     }

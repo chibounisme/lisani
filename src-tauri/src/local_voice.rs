@@ -119,11 +119,24 @@ fn path(app: &AppHandle) -> Result<PathBuf, &'static str> {
 }
 
 fn status(dir: &Path, files: &[Asset]) -> Result<Status, &'static str> {
+    let mut present = 0;
+    for asset in files {
+        match dir.join(asset.name).symlink_metadata() {
+            Ok(_) => present += 1,
+            Err(e) if e.kind() == ErrorKind::NotFound => (),
+            Err(_) => return Err(STORAGE),
+        }
+    }
+    if present == 0 {
+        return Ok(Status::Missing);
+    }
+    if present < files.len() {
+        return Ok(Status::Damaged);
+    }
     for asset in files {
         match asset.check(dir, io::sink()) {
             Ok(()) => (),
-            Err(MISSING) => return Ok(Status::Missing),
-            Err(DAMAGED) => return Ok(Status::Damaged),
+            Err(MISSING | DAMAGED) => return Ok(Status::Damaged),
             Err(e) => return Err(e),
         }
     }
