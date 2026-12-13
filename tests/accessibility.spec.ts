@@ -92,3 +92,53 @@ test("Escape from Finish restores focus and the scrolled review", async ({ page 
   expect(await scroll()).toBe(position);
   await expect(title).not.toBeInViewport();
 });
+
+test("the partner, voice sample and mixed-script conversation fit the small window", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 760, height: 580 });
+  await page.emulateMedia({ colorScheme: "dark", contrast: "more" });
+  await openDesktop(page, { firstRun: true, mac: true });
+  await page.evaluate(() => {
+    document.documentElement.classList.add("large");
+    document.documentElement.dir = "rtl";
+  });
+  const provider = page.getByRole("combobox", { name: "Conversation partner" });
+  await provider.selectOption("local");
+  await checkScreen(page, "Local download");
+  await provider.selectOption("openrouter");
+  await page.getByLabel("Conversation model").selectOption("google/gemini-3.1-flash-lite");
+  await checkScreen(page, "Long model name");
+  await provider.selectOption("openai");
+  await press(page, "Use key until I quit");
+  await page.getByText("Voice and conversation", { exact: true }).click();
+  await page.getByLabel("Partner language").selectOption("Arabic");
+  await checkScreen(page, "OpenAI key and voice controls");
+  await page.getByRole("button", { name: "Test voice" }).focus();
+  await page.keyboard.press("Enter");
+  await checkScreen(page, "Confirm sample");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Test voice" })).toBeFocused();
+  await press(page, "Finish setup");
+  await press(page, "Partner · OpenAI");
+  await checkScreen(page, "Change partner");
+  await page.keyboard.press("Escape");
+  await press(page, "Start practice");
+  await checkScreen(page, "Start conversation");
+  await page.evaluate(() =>
+    sessionStorage.setItem("conversationText", "هل يناسبك يوم الخميس الساعة 3 PM؟"),
+  );
+  await press(page, "Start conversation");
+  const line = page.getByRole("heading", { name: /الخميس/ });
+  await expect(line).toBeVisible();
+  await checkScreen(page, "Arabic partner with English controls");
+  await press(page, "Type a reply");
+  const reply = page.getByLabel("Your reply");
+  await expect(reply).toBeFocused();
+  await reply.fill("نعم، Thursday بعد الظهر.");
+  await checkScreen(page, "Edit reply");
+  await press(page, "Send reply");
+  await press(page, "End conversation");
+  await expect(page.getByText("نعم، Thursday بعد الظهر.")).toBeVisible();
+  await checkScreen(page, "Conversation review");
+});

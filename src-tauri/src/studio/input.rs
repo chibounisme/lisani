@@ -178,7 +178,11 @@ pub async fn finish_recording(state: State<'_, SharedStudio>) -> Result<Take, &'
     let mut studio = lock(&state)?;
     session.check()?;
     studio.pending = false;
-    studio.insert(finished.map_err(|_| "Can’t finish recording.")??)
+    let take = studio.insert(finished.map_err(|_| "Can’t finish recording.")??)?;
+    if let Some(conversation) = studio.conversation.as_mut() {
+        conversation.recording = Some(take.id);
+    }
+    Ok(take)
 }
 
 #[test]

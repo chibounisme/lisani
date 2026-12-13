@@ -61,7 +61,9 @@ impl Mock {
 }
 
 fn key() -> Secret {
-    validate(Secret::new(format!("sk-{}", "fiction".repeat(3)))).unwrap()
+    let key = Secret::new(format!("sk-{}", "fiction".repeat(3)));
+    Provider::Openai.validate(&key).unwrap();
+    key
 }
 
 fn credentials() -> Credentials {
@@ -90,10 +92,7 @@ fn status_has_no_key_and_forgetting_invalidates_the_preview() {
     assert!(matches!(state.approve(1, true), Err(CHANGED)));
     assert!(state.mock.visits.lock().unwrap().is_empty());
     for invalid in ["", "sk-admin-fiction", "sk-\nfictional", "not a key"] {
-        assert!(matches!(
-            validate(Secret::new(invalid.into())),
-            Err(INVALID)
-        ));
+        assert!(matches!(Provider::Openai.validate(invalid), Err(INVALID)));
     }
 }
 

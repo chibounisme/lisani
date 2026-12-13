@@ -7,7 +7,8 @@ test("coaching stays in settings and explains when it needs English", async ({ p
   const offer = page.getByRole("switch", { name: "Use OpenAI" });
   const hint = /Set Speaking language to English/;
   await language.selectOption("any");
-  await expect(page.getByText(/OpenAI/)).toHaveCount(0);
+  await expect(page.getByLabel("Conversation partner")).toHaveValue("off");
+  await expect(page.getByRole("button", { name: "Use key until I quit" })).toHaveCount(0);
   await press(page, "Finish setup");
   await press(page, "Settings");
   await press(page, "Coaching");

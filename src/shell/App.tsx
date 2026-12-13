@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 import { Breath } from "../breath/Breath";
+import { Conversation } from "../conversation/Conversation";
+import { conversationFor } from "../conversation/scenes";
 import { audio, explain } from "../desktop";
 import { Dictation } from "../dictation/Dictation";
 import { useDictationMenu } from "../dictation/useDictationMenu";
@@ -81,7 +83,8 @@ function Desktop({
     try {
       await audio.begin();
       dictation.forget?.();
-      setSession(exercise);
+      const partner = settings.partner.provider !== "off";
+      setSession(partner ? (conversationFor(exercise) ?? exercise) : exercise);
     } catch (e) {
       setSession(null);
       showWarning(explain(e));
@@ -138,6 +141,15 @@ function Desktop({
     );
   if (typeof session === "string")
     return <Drill mode={session} settings={settings} onExit={() => setSession(null)} />;
+  if (session && "scene" in session)
+    return (
+      <Conversation
+        scenario={session}
+        settings={settings}
+        update={update}
+        onExit={() => setSession(null)}
+      />
+    );
   if (session)
     return <Session exercise={session} settings={settings} onExit={() => setSession(null)} />;
   return (
@@ -168,8 +180,23 @@ function Desktop({
                   </button>
                 </div>
               )}
-            {page === "today" && <Today start={start} />}
-            {page === "practice" && <Library view={library} start={start} update={setLibrary} />}
+            {page === "today" && (
+              <Today
+                start={start}
+                settings={settings}
+                update={update}
+                rehearse={() => show("rehearsal")}
+              />
+            )}
+            {page === "practice" && (
+              <Library
+                view={library}
+                start={start}
+                update={setLibrary}
+                partner={{ settings, update }}
+                rehearse={() => show("rehearsal")}
+              />
+            )}
             {page === "progress" && <Progress browse={() => navigate("practice")} />}
             {page === "settings" && (
               <Settings
@@ -191,7 +218,13 @@ function Desktop({
         )}
         {dialog === "about" && <About close={() => show(null)} />}
         {dialog === "shortcuts" && <Shortcuts close={() => show(null)} />}
-        {dialog === "rehearsal" && <Rehearsal start={start} close={() => show(null)} />}
+        {dialog === "rehearsal" && (
+          <Rehearsal
+            withPartner={settings.partner.provider !== "off"}
+            start={start}
+            close={() => show(null)}
+          />
+        )}
       </div>
       {dictation.request && (
         <Dictation

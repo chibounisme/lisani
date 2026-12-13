@@ -1,5 +1,5 @@
 use super::{
-    CANCELLED, CLOSED, Secret,
+    CANCELLED, CLOSED, Provider, Secret,
     credentials::{Store, SystemStore},
 };
 use gtk::{
@@ -11,13 +11,18 @@ use std::{cell::RefCell, collections::HashMap};
 use zeroize::Zeroizing;
 
 thread_local! {
-    static PROMPT: RefCell<Option<(u32, Dialog)>> = const { RefCell::new(None) };
+    static PROMPT: RefCell<Option<(Provider, u32, Dialog)>> = const { RefCell::new(None) };
 }
 
-pub(super) fn cancel_prompt<R: tauri::Runtime>(app: &tauri::AppHandle<R>, revision: u32) {
+pub(super) fn cancel_prompt<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    provider: Provider,
+    revision: u32,
+) {
     let _ = app.run_on_main_thread(move || {
         PROMPT.with_borrow(|prompt| {
-            if let Some((opened, dialog)) = prompt
+            if let Some((owner, opened, dialog)) = prompt
+                && *owner == provider
                 && *opened == revision
             {
                 dialog.response(ResponseType::Cancel);
@@ -28,12 +33,13 @@ pub(super) fn cancel_prompt<R: tauri::Runtime>(app: &tauri::AppHandle<R>, revisi
 
 pub(super) fn prompt(
     window: &tauri::WebviewWindow,
+    provider: Provider,
     save: bool,
     revision: u32,
 ) -> Result<Secret, &'static str> {
     let parent = window.gtk_window().map_err(|_| CLOSED)?;
     let dialog = Dialog::with_buttons(
-        Some("Enter your OpenAI API key"),
+        Some(&format!("Enter your {} API key", provider.name())),
         Some(&parent),
         DialogFlags::MODAL,
         &[
@@ -53,9 +59,9 @@ pub(super) fn prompt(
         .width_chars(38)
         .build();
     let label = Label::new(Some(if save {
-        "Save your OpenAI key in the desktop keyring."
+        "Save this key in the desktop keyring."
     } else {
-        "Use your OpenAI key until you quit."
+        "Use this key until you quit."
     }));
     label.set_mnemonic_widget(Some(&entry));
     let body = dialog.content_area();
@@ -66,7 +72,7 @@ pub(super) fn prompt(
     dialog.set_default_response(ResponseType::Accept);
     dialog.show_all();
     entry.grab_focus();
-    PROMPT.set(Some((revision, dialog.clone())));
+    PROMPT.set(Some((provider, revision, dialog.clone())));
     let accepted = dialog.run() == ResponseType::Accept;
     PROMPT.set(None);
     let result = accepted.then(|| Secret::new(entry.text().to_string()));
@@ -75,25 +81,27 @@ pub(super) fn prompt(
     result.ok_or(CANCELLED)
 }
 
-fn schema() -> Schema {
-    Schema::new(
-        "app.lisani.desktop.openai",
-        SchemaFlags::NONE,
-        HashMap::from([("account", SchemaAttributeType::String)]),
-    )
-}
+impl SystemStore {
+    fn schema(&self) -> Schema {
+        Schema::new(
+            self.provider.service(),
+            SchemaFlags::NONE,
+            HashMap::from([("account", SchemaAttributeType::String)]),
+        )
+    }
 
-fn attributes() -> HashMap<&'static str, &'static str> {
-    HashMap::from([("account", "OpenAI project key")])
+    fn attributes(&self) -> HashMap<&'static str, &'static str> {
+        HashMap::from([("account", self.provider.account())])
+    }
 }
 
 impl Store for SystemStore {
     fn save(&self, key: &str) -> Result<(), &'static str> {
         libsecret::password_store_binary_sync(
-            Some(&schema()),
-            attributes(),
+            Some(&self.schema()),
+            self.attributes(),
             None,
-            "Lisani · OpenAI",
+            &format!("Lisani · {}", self.provider.name()),
             &Value::new(key, "text/plain"),
             Cancellable::NONE,
         )
@@ -105,21 +113,25 @@ impl Store for SystemStore {
     }
 
     fn read(&self) -> Result<Zeroizing<Vec<u8>>, &'static str> {
-        libsecret::password_lookup_binary_sync(Some(&schema()), attributes(), Cancellable::NONE)
-            .map_err(|_| "Couldn’t read the key. Check your desktop keyring.")?
-            .map(|value| Zeroizing::new(value.get()))
-            .ok_or("No OpenAI key saved by Lisani in your desktop keyring.")
+        libsecret::password_lookup_binary_sync(
+            Some(&self.schema()),
+            self.attributes(),
+            Cancellable::NONE,
+        )
+        .map_err(|_| "Couldn’t read the key. Check your desktop keyring.")?
+        .map(|value| Zeroizing::new(value.get()))
+        .ok_or("Lisani has no key for this provider in the desktop keyring.")
     }
 
     fn remove(&self) -> Result<(), &'static str> {
         const FAILED: &str = "Couldn’t confirm removal. Unlock the desktop keyring and try again.";
-        let schema = schema();
-        libsecret::password_clear_sync(Some(&schema), attributes(), Cancellable::NONE)
+        let schema = self.schema();
+        libsecret::password_clear_sync(Some(&schema), self.attributes(), Cancellable::NONE)
             .map_err(|_| FAILED)?;
         // A successful clear skips locked items. Check metadata without requesting the secret.
         let remaining = libsecret::password_search_sync(
             Some(&schema),
-            attributes(),
+            self.attributes(),
             SearchFlags::ALL,
             Cancellable::NONE,
         )

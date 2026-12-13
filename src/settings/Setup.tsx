@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import logo from "../assets/lisani.png";
+import { PartnerSettings } from "../conversation/PartnerSettings";
 import { StepTitle } from "../ui/StepTitle";
 import { EnglishDownloadNotice, EnglishModel } from "./EnglishModel";
 import { Language } from "./Language";
@@ -48,6 +49,12 @@ export function Setup({
               </bdi>
             </div>
           </div>
+          <PartnerSettings
+            settings={settings}
+            update={update}
+            disabled={micTest.state.phase !== "ready"}
+            welcome
+          />
           <div className="settings-group">
             <MicCheck settings={settings} update={update} micTest={micTest} />
             <Language english={settings.english} change={(english) => update({ english })} />

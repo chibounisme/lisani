@@ -63,6 +63,7 @@ pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
             let with_model = std::env::var_os("LISANI_TEST_WAV").is_some();
             let destination = model::path(app.handle())?;
             assert!(destination.starts_with(dir.path()));
+            crate::local_voice::stage_trial(app.handle(), dir.path())?;
             if with_model {
                 fs::create_dir_all(destination.parent().unwrap())?;
                 fs::copy(model::fixture_path(), destination)?;
@@ -166,18 +167,33 @@ pub(crate) fn wait_for(view: &WebviewWindow, check: &str, error: &str) -> Result
 
 pub(crate) fn check_access(view: &WebviewWindow) -> Result<(), String> {
     view.eval(
-        r#"window.__TAURI_INTERNALS__.invoke("start_recording", {deviceId:"unavailable"})
-        .then(() => window.outcome="allowed", e => window.outcome=String(e))"#,
+        r#"window.outcome = "";
+        Promise.all([
+            "start_recording", "openai_status", "provider_status",
+            "set_openai_key", "forget_openai_key", "check_openai_model",
+            "request_coaching", "request_transcript",
+            "set_provider_key", "forget_provider_key", "open_provider_page",
+            "local_voice_status", "download_local_voice", "cancel_local_voice", "remove_local_voice",
+            "begin_conversation", "conversation_reply", "end_conversation"
+        ].map(async command => {
+            const args = command === "start_recording" ? {deviceId:"unavailable"} : {};
+            try {
+                await window.__TAURI_INTERNALS__.invoke(command, args);
+            } catch (error) {
+                if (String(error).includes("not allowed")) return null;
+            }
+            return command;
+        })).then(results => window.outcome = results.find(Boolean) || "denied")"#,
     )
     .map_err(|e| e.to_string())?;
     for _ in 0..60 {
         thread::sleep(Duration::from_millis(50));
         let outcome = evaluate(view, "window.outcome || ''")?;
-        if outcome.contains("not allowed") {
+        if outcome == "denied" {
             return Ok(());
         }
         if !outcome.is_empty() {
-            return Err(format!("expected denied input capability: {outcome}"));
+            return Err(format!("expected permission denial for {outcome}"));
         }
     }
     Err("no response from secondary webview".to_string())
@@ -190,7 +206,8 @@ fn run(window: &WebviewWindow, duration: usize, with_model: bool) -> Result<(), 
     } else {
         Duration::ZERO
     };
-    let deadline = Instant::now() + Duration::from_secs(60) + dwell;
+    let voice = std::env::var_os("LISANI_VOICE_TRIAL_DIR").is_some();
+    let deadline = Instant::now() + Duration::from_secs(if voice { 420 } else { 60 }) + dwell;
     while Instant::now() < deadline {
         thread::sleep(Duration::from_millis(100));
         let status = evaluate(
@@ -205,8 +222,9 @@ fn run(window: &WebviewWindow, duration: usize, with_model: bool) -> Result<(), 
             "ready" => {
                 window
                     .eval(format!(
-                        "window.sampleDuration = {duration}; window.testModel = {with_model};\n{}\n{}",
+                        "window.sampleDuration = {duration}; window.testModel = {with_model}; window.testVoice = {voice};\n{}\n{}\n{}",
                         include_str!("../../tests/native-reading.mjs"),
+                        include_str!("../../tests/native-voice.mjs"),
                         include_str!("../../tests/native-smoke.mjs")
                     ))
                     .map_err(|e| e.to_string())?;

@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { scenarios } from "../conversation/scenes";
 import type { Take } from "../desktop";
 import { drillTitle } from "../drills/modes";
 import { exercises } from "../practice/exercises";
@@ -77,7 +78,10 @@ export function title(entry: HistoryItem) {
   const { exercise } = entry.summary;
   if (exercise === "free") return "Voice recording";
   return (
-    drillTitle(exercise) ?? exercises.find((e) => e.id === exercise)?.title ?? "Your rehearsal"
+    drillTitle(exercise) ??
+    exercises.find((e) => e.id === exercise)?.title ??
+    scenarios.find((s) => s.id === exercise)?.title ??
+    "Your rehearsal"
   );
 }
 

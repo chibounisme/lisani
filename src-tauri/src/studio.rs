@@ -43,6 +43,8 @@ pub struct Studio {
     pub in_practice: bool,
     pub installing: bool,
     next_id: u32,
+    pub(crate) next_conversation: u32,
+    pub(crate) conversation: Option<Box<crate::conversation::Session>>,
     recording_id: u32,
     pub session: Session,
     pub capture_before: Option<Instant>,
@@ -55,12 +57,19 @@ pub struct Studio {
 }
 
 impl Studio {
+    pub(crate) fn partner_speaking(&self) -> bool {
+        self.conversation
+            .as_ref()
+            .is_some_and(|session| session.busy())
+    }
+
     pub fn capturing(&self) -> bool {
         self.pending || self.recording.is_some()
     }
 
     pub fn idle(&self) -> bool {
         !self.in_practice
+            && self.conversation.is_none()
             && !self.installing
             && !self.capturing()
             && self.clips.is_empty()
@@ -75,7 +84,8 @@ impl Studio {
         if self.installing {
             return Err(INSTALLING);
         }
-        if self.clips.len() >= 6 {
+        // A conversation may have one unsent draft alongside six retained answers.
+        if self.clips.len() >= 6 + usize::from(self.conversation.is_some()) {
             return Err("Finish this practice before starting another take.");
         }
         self.next_id = self
@@ -91,7 +101,7 @@ impl Studio {
         if self.installing {
             return Err(INSTALLING);
         }
-        if self.in_practice || self.capturing() {
+        if self.in_practice || self.capturing() || self.conversation.is_some() {
             return Err(BUSY);
         }
         self.clear();
@@ -117,6 +127,12 @@ impl Studio {
         self.check_capture_time()?;
         if self.capturing() {
             return Err(BUSY);
+        }
+        if let Some(conversation) = self.conversation.as_mut() {
+            if !conversation.can_record() {
+                return Err("Wait for the partner to finish or stop the conversation.");
+            }
+            conversation.recording = None;
         }
         self.recording_id = self
             .recording_id
@@ -152,6 +168,7 @@ impl Studio {
 
     pub fn clear(&mut self) {
         self.clear_review();
+        self.conversation = None;
         self.in_practice = false;
         self.session.cancel();
         self.session = Session::default();

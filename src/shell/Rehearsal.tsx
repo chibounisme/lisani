@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { containsKey } from "../conversation/api";
 import { actions, navigation } from "../i18n/messages";
 import type { Exercise } from "../practice/exercises";
 import { rehearsal } from "../practice/personal";
@@ -7,17 +8,25 @@ import { Dialog } from "../ui/Dialog";
 export function Rehearsal({
   start,
   close,
+  withPartner,
 }: {
+  withPartner: boolean;
   start: (exercise: Exercise) => void;
   close: () => void;
 }) {
   const [situation, setSituation] = useState("");
   const [listener, setListener] = useState("");
   const [goal, setGoal] = useState("");
-  const ready = situation.trim() && listener.trim() && goal.trim();
+  const key = withPartner && [situation, listener, goal].some(containsKey);
+  const ready = !key && situation.trim() && listener.trim() && goal.trim();
   return (
     <Dialog title={navigation.newRehearsal} onClose={close}>
-      <p>Practise a conversation you have coming up. These details stay in this session.</p>
+      <p>
+        Practise a conversation you have coming up.{" "}
+        {withPartner
+          ? "Review these details before sharing them with your partner."
+          : "These details stay in this session."}
+      </p>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -57,6 +66,7 @@ export function Rehearsal({
             onChange={(e) => setGoal(e.target.value)}
           />
         </label>
+        {key && <p role="alert">Remove API keys from the scene before starting.</p>}
         <div className="actions">
           <button type="button" className="secondary" onClick={close}>
             {actions.cancel}

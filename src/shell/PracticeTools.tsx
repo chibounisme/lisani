@@ -11,10 +11,11 @@ import {
   Waves,
   Wind,
 } from "lucide-react";
+import type { Scenario } from "../conversation/scenes";
 import { type DrillMode, titles } from "../drills/modes";
 import type { Exercise, Topic } from "../practice/exercises";
 
-export type Practice = DrillMode | Exercise | "breath";
+export type Practice = DrillMode | Exercise | Scenario | "breath";
 const tools = [
   ["breath", Wind, "expression", "Quick breath", "Take a minute to settle in"],
   ["call", Phone, "everyday", titles.call, "Move a visit and confirm the time"],

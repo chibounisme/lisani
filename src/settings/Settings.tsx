@@ -1,4 +1,5 @@
 import { ChevronRight } from "lucide-react";
+import { PartnerSettings } from "../conversation/PartnerSettings";
 import { DictationSettings } from "../dictation/DictationSettings";
 import type { DictationOptions } from "../dictation/useShortcut";
 import { pages } from "../i18n/messages";
@@ -11,6 +12,7 @@ import { MicCheck, type MicOptions } from "./MicCheck";
 
 const sections = [
   ["general", "General"],
+  ["conversation", "Conversation"],
   ["voice", "Voice"],
   ["dictation", "Dictation"],
   ["coaching", "Coaching"],
@@ -113,6 +115,13 @@ export function Settings({
               About Lisani <ChevronRight />
             </button>
           </>
+        )}
+        {section === "conversation" && (
+          <PartnerSettings
+            settings={settings}
+            update={update}
+            disabled={micTest.state.phase !== "ready"}
+          />
         )}
         {section === "voice" && (
           <>

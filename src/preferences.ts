@@ -1,3 +1,5 @@
+import { type Partner, readPartner } from "./conversation/partners";
+
 export type Preferences = {
   shortcut: "off" | "space" | "letter";
   hold: boolean;
@@ -11,6 +13,9 @@ export type Preferences = {
   captions: boolean;
   provider: boolean;
   rememberKey: boolean;
+  rememberGemini: boolean;
+  rememberOpenrouter: boolean;
+  partner: Partner;
   narration: boolean;
   voice: string | null;
   rate: number;
@@ -33,6 +38,9 @@ export const defaults: Preferences = {
   captions: true,
   provider: false,
   rememberKey: false,
+  rememberGemini: false,
+  rememberOpenrouter: false,
+  partner: readPartner(null),
   narration: false,
   voice: null,
   rate: 1,
@@ -69,6 +77,8 @@ export function preferences(): Preferences {
       "captions",
       "provider",
       "rememberKey",
+      "rememberGemini",
+      "rememberOpenrouter",
       "narration",
       "friendly",
       "challenge",
@@ -77,6 +87,7 @@ export function preferences(): Preferences {
     ] as const) {
       if (typeof settings[name] === "boolean") value[name] = settings[name];
     }
+    value.partner = readPartner(settings.partner);
     if (bound) value.shortcut = settings.shortcut;
     if (settings.theme === "light" || settings.theme === "dark") value.theme = settings.theme;
     if (typeof settings.device === "string") value.device = settings.device;

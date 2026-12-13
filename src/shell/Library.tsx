@@ -4,10 +4,15 @@ import {
   BriefcaseBusiness,
   ListFilter,
   MessagesSquare,
+  Phone,
   Shuffle,
   Zap,
 } from "lucide-react";
 import { useLayoutEffect } from "react";
+import { PartnerButton } from "../conversation/PartnerButton";
+import type { Options } from "../conversation/partners";
+import { scenarios } from "../conversation/scenes";
+import { titles } from "../drills/modes";
 import { navigation, pages, skills } from "../i18n/messages";
 import { daily, exercises, type Topic, topics } from "../practice/exercises";
 import { ExerciseRow, type Practice, PracticeTools } from "./PracticeTools";
@@ -21,7 +26,11 @@ const icons = {
   expression: AudioLines,
 };
 
-export function Today({ start }: { start: Start }) {
+export function Today({
+  start,
+  rehearse,
+  ...partner
+}: Options & { start: Start; rehearse: () => void }) {
   return (
     <div className="today">
       <section className="hero">
@@ -37,9 +46,29 @@ export function Today({ start }: { start: Start }) {
           <button type="button" className="primary" onClick={() => start(daily)}>
             {navigation.start} <ArrowRight />
           </button>
+          <PartnerButton {...partner} />
         </div>
       </section>
-      <PracticeTools start={start} quick />
+      {partner.settings.partner.provider === "off" ? (
+        <PracticeTools start={start} quick />
+      ) : (
+        <div className="quick">
+          <ExerciseRow
+            id="rehearse"
+            icon={MessagesSquare}
+            title={navigation.newRehearsal}
+            description="Use your own situation"
+            choose={rehearse}
+          />
+          <ExerciseRow
+            id="call"
+            icon={Phone}
+            title={titles.call}
+            description="Move an appointment"
+            choose={() => start("call")}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -54,13 +83,19 @@ export function Library({
   start,
   view,
   update,
+  partner,
+  rehearse,
 }: {
   start: Start;
   view: LibraryView;
+  partner: Options;
+  rehearse: () => void;
   update: (view: LibraryView) => void;
 }) {
-  const { topic, conversations = false, origin } = view;
-  const choices = exercises.filter((e) => !topic || e.skill === topic);
+  const enabled = partner.settings.partner.provider !== "off";
+  const { topic, conversations = enabled, origin } = view;
+  const library = enabled ? [...scenarios, ...exercises] : exercises;
+  const choices = library.filter((e) => !topic || e.skill === topic);
 
   useLayoutEffect(() => {
     if (!origin) return;
@@ -104,7 +139,11 @@ export function Library({
       </header>
       <div className="library-sections">
         <fieldset className="tabs" aria-label="Practice type">
-          <button type="button" aria-pressed={!conversations} onClick={() => update({ topic })}>
+          <button
+            type="button"
+            aria-pressed={!conversations}
+            onClick={() => update({ topic, conversations: false })}
+          >
             {navigation.guided}
           </button>
           <button
@@ -129,6 +168,16 @@ export function Library({
           </button>
         )}
       </div>
+      {conversations && (
+        <div className="actions library-partner">
+          <PartnerButton {...partner} />
+          {enabled && (
+            <button type="button" className="link" onClick={rehearse}>
+              {navigation.newRehearsal}
+            </button>
+          )}
+        </div>
+      )}
       <section aria-label={conversations ? navigation.conversations : navigation.guided}>
         {conversations ? (
           choices.map((e) => (

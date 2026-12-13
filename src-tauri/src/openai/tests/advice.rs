@@ -106,6 +106,9 @@ fn a_credential_in_a_task_or_answer_is_rejected_before_sending() {
     for unsafe_text in [
         key(),
         Secret::new(format!("Bearer {}", "fiction".repeat(2))),
+        Secret::new(format!("AQ.{}", "fiction".repeat(2))),
+        Secret::new(format!("AIza{}", "fiction".repeat(2))),
+        Secret::new(format!("sk-or-v1-{}", "fiction".repeat(2))),
     ] {
         for (text, task) in [(unsafe_text.as_str(), WORDS), (WORDS, unsafe_text.as_str())] {
             assert!(Goal::Auto.body(None, text, task).is_err());

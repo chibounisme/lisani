@@ -22,13 +22,17 @@ fn a_late_prompt_cannot_activate_a_key_after_the_window_closes() {
     assert!(state.start_edit().is_err());
     clear(app.handle());
     assert!(matches!(
-        state.finish_edit(revision, Storage::Session, key()),
+        state.finish_edit(revision, Storage::Session, Some(key())),
         Err(CHANGED)
     ));
     drop(edit);
     let (next, _second_edit) = state.start_edit().unwrap();
     assert!(matches!(state.approve(next, true), Err(MISSING)));
-    assert!(state.finish_edit(next, Storage::Session, key()).is_ok());
+    assert!(
+        state
+            .finish_edit(next, Storage::Session, Some(key()))
+            .is_ok()
+    );
     assert!(state.mock.visits.lock().unwrap().is_empty());
 }
 
@@ -36,15 +40,25 @@ fn a_late_prompt_cannot_activate_a_key_after_the_window_closes() {
 fn only_bounded_single_line_credentials_can_reach_the_http_client() {
     for size in [0, 1, 8, 510, 1024] {
         let malformed = Secret::new(format!("sk-{}", "x".repeat(size)));
-        assert!(matches!(validate(malformed), Err(INVALID)));
+        assert!(matches!(
+            Provider::Openai.validate(&malformed),
+            Err(INVALID)
+        ));
     }
     for suffix in [" ", "\n", "\r", "\0", "💬", ":", ",", "."] {
         let mut malformed = key();
         malformed.push_str(suffix);
-        assert!(matches!(validate(malformed), Err(INVALID)));
+        assert!(matches!(
+            Provider::Openai.validate(&malformed),
+            Err(INVALID)
+        ));
     }
     for size in [9, 509] {
-        assert!(validate(Secret::new(format!("sk-{}", "x".repeat(size)))).is_ok());
+        assert!(
+            Provider::Openai
+                .validate(&format!("sk-{}", "x".repeat(size)))
+                .is_ok()
+        );
     }
 }
 
