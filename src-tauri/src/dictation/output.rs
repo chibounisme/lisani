@@ -23,17 +23,20 @@ pub(super) struct Writer<T = Target> {
 
 impl Writer {
     pub(super) fn mode(&self) -> Insertion {
-        if self.live.is_none() {
-            return Insertion::Final;
-        }
+        let limit = if self.live.is_some() {
+            Insertion::Live
+        } else {
+            Insertion::Final
+        };
         match self.target.try_lock() {
-            Ok(target) => target.mode(),
-            Err(std::sync::TryLockError::WouldBlock) => Insertion::Live,
+            Ok(target) => target.mode().min(limit),
+            Err(std::sync::TryLockError::WouldBlock) => limit,
             Err(_) => Insertion::Off,
         }
     }
 
     pub(super) fn new(target: Target, mode: Insertion, ids: (u32, u32)) -> Option<Self> {
+        let mode = mode.min(target.mode());
         (mode != Insertion::Off).then(|| Self {
             rex: target.in_rex(),
             target: Arc::new(Mutex::new(target)),

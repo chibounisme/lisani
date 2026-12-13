@@ -6,7 +6,7 @@ use objc2_app_kit::NSRunningApplication;
 pub(in crate::selection) struct TextField {
     pub(super) pid: i32,
     pub(super) field: Element,
-    pub(super) kind: check::FieldKind,
+    pub(in crate::selection) kind: check::FieldKind,
     pub(super) cursor: isize,
 }
 

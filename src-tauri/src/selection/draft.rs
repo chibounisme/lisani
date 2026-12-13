@@ -1,4 +1,4 @@
-use super::{Outcome, check};
+use super::{Insertion, Outcome, check};
 
 const MAX_UNITS: usize = 8192;
 
@@ -36,11 +36,29 @@ pub(super) trait Editor {
 #[derive(Default)]
 pub(super) struct Draft {
     written: String,
-    pub(super) final_only: bool,
-    pub(super) blocked: bool,
+    final_only: bool,
+    blocked: bool,
 }
 
 impl Draft {
+    pub fn new(kind: &check::FieldKind) -> Self {
+        // Search fields can send a query with each edit.
+        Self {
+            final_only: *kind == check::FieldKind::Search,
+            ..Self::default()
+        }
+    }
+
+    pub fn mode(&self) -> Insertion {
+        if self.blocked {
+            Insertion::Off
+        } else if self.final_only {
+            Insertion::Final
+        } else {
+            Insertion::Live
+        }
+    }
+
     pub fn preview(&mut self, field: &impl Editor, text: &str, active: impl Fn() -> bool) {
         if self.blocked
             || self.final_only

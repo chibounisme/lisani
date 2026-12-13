@@ -42,17 +42,18 @@ impl Target {
             ax::Focus::Rex { pid, .. } => {
                 Destination::Rex(focus, rex::Pending::start(pid)?, prefix::Prefix::default())
             }
-            ax::Focus::Field(field) => Destination::Field(field, draft::Draft::default()),
+            ax::Focus::Field(field) => {
+                let draft = draft::Draft::new(&field.kind);
+                Destination::Field(field, draft)
+            }
         };
         Some(Self(destination))
     }
 
     pub fn mode(&self) -> Insertion {
         match &self.0 {
-            Destination::Field(_, d) if d.blocked => Insertion::Off,
-            Destination::Field(_, d) if d.final_only => Insertion::Final,
-            Destination::Rex(_, _, p) if !p.live() => Insertion::Off,
-            _ => Insertion::Live,
+            Destination::Field(_, draft) => draft.mode(),
+            Destination::Rex(_, _, prefix) => prefix.mode(),
         }
     }
 

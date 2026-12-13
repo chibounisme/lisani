@@ -133,6 +133,18 @@ fn replacing_an_unsettled_word_leaves_completed_words_in_place() {
 }
 
 #[test]
+fn search_fields_advertise_final_insertion_before_the_first_preview() {
+    let field = Field::default();
+    let mut draft = Draft::new(&check::FieldKind::Search);
+    assert_eq!(draft.mode(), Insertion::Final);
+    draft.preview(&field, "Draft", || true);
+    assert!(field.writes.borrow().is_empty());
+    assert!(draft.finish(&field, "Final", || true).inserted);
+    assert_eq!(*field.writes.borrow(), ["Final"]);
+    assert_eq!(Draft::new(&check::FieldKind::Text).mode(), Insertion::Live);
+}
+
+#[test]
 fn unsupported_fields_get_only_a_final_insert_and_empty_finals_never_delete() {
     let field = Field {
         supports: false,

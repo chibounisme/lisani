@@ -137,14 +137,27 @@ fn a_temporary_decoder_change_can_recover_without_replaying_sent_words() {
     let mut output = Prefix::default();
     output.preview(&caption("Ask Sam", "Ask"), |_| Some(true));
     output.preview(&caption("Tell Sam", ""), |_| panic!());
-    assert!(!output.live());
+    assert_eq!(output.mode(), Insertion::Live);
     output.preview(&caption("Ask Sam again", "Ask Sam"), |words| {
         Some(words == " Sam")
     });
-    assert!(output.live());
+    assert_eq!(output.mode(), Insertion::Live);
     assert!(
         output
             .finish("Ask Sam again.", |words| Some(words == " again."))
+            .inserted
+    );
+}
+
+#[test]
+fn a_conflicting_draft_can_still_insert_on_stop() {
+    let mut output = Prefix::default();
+    output.preview(&caption("Ask Sam", "Ask"), |_| Some(true));
+    output.preview(&caption("Tell Sam", ""), |_| panic!());
+    assert_eq!(output.mode(), Insertion::Live);
+    assert!(
+        output
+            .finish("Ask Sam.", |suffix| Some(suffix == " Sam."))
             .inserted
     );
 }
@@ -154,6 +167,7 @@ fn a_changed_target_stays_blocked_when_the_original_returns() {
     let mut output = Prefix::default();
     output.preview(&caption("Ask Sam", "Ask"), |_| Some(true));
     output.preview(&caption("Ask Sam today", "Ask Sam"), |_| Some(false));
+    assert_eq!(output.mode(), Insertion::Off);
     output.preview(&caption("Ask Sam again", "Ask Sam"), |_| panic!());
     assert!(output.finish("Ask Sam", |_| panic!()).partial);
 }

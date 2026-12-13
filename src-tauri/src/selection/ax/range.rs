@@ -2,10 +2,7 @@ use super::{
     AXUIElementSetAttributeValue, AXValueCreate, CFRange, CFString, CFStringRef, CFType, CFTypeRef,
     Focus, RANGE, SELECTION, TCFType, TextField, ptr,
 };
-use crate::selection::{
-    check::FieldKind,
-    draft::{Editor, Span},
-};
+use crate::selection::draft::{Editor, Span};
 
 #[link(name = "ApplicationServices", kind = "framework")]
 unsafe extern "C" {
@@ -43,8 +40,7 @@ impl Editor for TextField {
             location: self.cursor,
             length: 0,
         };
-        // Search fields can send a query with each edit.
-        self.kind != FieldKind::Search && self.field.writable(SELECTION) && self.contains(caret, "")
+        self.field.writable(SELECTION) && self.contains(caret, "")
     }
 
     fn contains(&self, span: Span, expected: &str) -> bool {
