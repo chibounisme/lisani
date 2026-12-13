@@ -126,7 +126,7 @@ export function Player({
     })
     .join("");
   return (
-    <div className="player glass" dir="ltr">
+    <div className="player" dir="ltr">
       <button
         type="button"
         className="play"

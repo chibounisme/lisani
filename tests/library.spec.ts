@@ -10,21 +10,46 @@ test("browse twelve prompts alongside guided practice or narrow the library to o
   await expect(page.getByRole("heading", { name: /Ship or wait/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Pace a sentence" })).toBeVisible();
   await expect(page.getByRole("button", { name: "New rehearsal" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Practice call" })).toHaveCount(0);
   await press(page, "Practice");
-  await expect(page.getByRole("button", { name: "Speak freely" })).toHaveCount(0);
   const items = page.getByRole("main").locator(".exercise-row");
+  await expect(items).toHaveCount(9);
   await expect(page.getByRole("button", { name: "Practice call", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Surprise me" })).toHaveCount(0);
+  await press(page, "Conversation starters");
   await expect(items).toHaveCount(12);
-  await press(page, "Everyday life");
+  await page.getByLabel("Skill", { exact: true }).selectOption("everyday");
   await expect(items).toHaveCount(3);
-  await items.first().click();
+  const first = page.getByRole("button", { name: "Move an appointment" });
+  await first.click();
   await expect(page.getByRole("main", { name: "Move an appointment" })).toBeVisible();
   await press(page, "End practice");
+  await expect(first).toBeFocused();
   await expect(items).toHaveCount(3);
-  await press(page, "Hide sidebar");
-  await expect(page.getByRole("navigation")).toHaveCount(0);
-  await press(page, "Show sidebar");
-  await expect(page.getByRole("navigation")).toBeVisible();
+  await press(page, "Guided practice");
+  await expect(items).toHaveCount(2);
+  await press(page, "Conversation starters");
+  await press(page, "Surprise me");
+  await expect(
+    page.getByRole("main", {
+      name: /Move an appointment|Say what works for you|A useful voice note/,
+    }),
+  ).toBeVisible();
+});
+
+test("leaving an exercise restores the scrolled library", async ({ page }) => {
+  await page.setViewportSize({ width: 760, height: 580 });
+  await openDesktop(page);
+  await press(page, "Practice");
+  const last = page.getByRole("button", { name: "Read a verse" });
+  const scroll = () => page.getByRole("main").evaluate((el) => el.scrollTop);
+  await last.scrollIntoViewIfNeeded();
+  const offset = await scroll();
+  expect(offset).toBeGreaterThan(0);
+  await last.click();
+  await press(page, "End practice");
+  await expect(last).toBeFocused();
+  expect(await scroll()).toBe(offset);
 });
 
 test("a saved recording remains playable after its exercise leaves the library", async ({
@@ -69,6 +94,12 @@ test("a rehearsal uses the listener and goal without saving either", async ({ pa
   await begin.click();
   await expect(page.getByRole("heading", { name: /a librarian/ })).toBeVisible();
   await press(page, "Give me a cue");
+  await expect(page.getByText(/Agree on another time/)).toBeVisible();
+  await press(page, "Start speaking");
+  await press(page, "Done speaking");
+  await expect(page.getByRole("button", { name: "Timing and delivery" })).toBeVisible();
+  await expect(page.getByText(/Agree on another time/)).toHaveCount(0);
+  await press(page, "Timing and delivery");
   await expect(page.getByText(/Agree on another time/)).toBeVisible();
   await page.reload();
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("librarian");

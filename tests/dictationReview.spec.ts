@@ -15,6 +15,10 @@ async function insert(page: Page, id = 1) {
 
 test("review waits for a request and the speaker can ask for pacing feedback", async ({ page }) => {
   await enable(page, { mac: true }, true);
+  await press(page, "Settings");
+  await press(page, "Coaching");
+  await page.getByRole("switch", { name: "Use OpenAI" }).check();
+  await press(page, "Today");
   await insert(page);
   expect(await stored(page, "reveal")).toBe("false");
   expect(await stored(page, "studio")).toBe("idle");
@@ -23,10 +27,11 @@ test("review waits for a request and the speaker can ask for pacing feedback", a
   await command(page, "review-last");
   const review = page.getByRole("dialog", { name: "Review dictation" });
   await expect(review).toContainText("Meet me on Thursday.");
+  await expect(review).toContainText("two minutes of inactivity");
   await press(page, "Play answer");
   await expect(page.getByRole("button", { name: "Pause playback" })).toBeVisible();
   await press(page, "Pause playback");
-  await press(page, "Analyze with AI");
+  await press(page, "Ask OpenAI…");
   await press(page, "Use key until I quit");
   await page.getByRole("checkbox", { name: "Include timing" }).check();
   await page.getByRole("combobox", { name: "Focus" }).selectOption("pacing");

@@ -34,7 +34,7 @@ test("dictation leaves the focused workspace in place and sends no words to the 
 }) => {
   await enable(page);
   await press(page, "Practice");
-  await press(page, "Hide sidebar");
+  await command(page, "sidebar");
   const main = page.locator('[data-page="practice"]');
   await main.evaluate((el) => (el.scrollTop = el.scrollHeight));
   const offset = await main.evaluate((el) => el.scrollTop);
@@ -44,7 +44,7 @@ test("dictation leaves the focused workspace in place and sends no words to the 
   await expect(main).toHaveCount(1);
   await expect(page.locator(".shell")).not.toContainText("I would wait until Thursday");
   await command(page, "dictation-stop");
-  await expect(page.getByRole("button", { name: "Show sidebar" })).toBeVisible();
+  await expect(page.getByRole("navigation")).toHaveCount(0);
   expect(await main.evaluate((el) => el.scrollTop)).toBe(offset);
   expect(await stored(page, "barHasWords")).toBeNull();
   expect(await stored(page, "reveal")).not.toBe("true");

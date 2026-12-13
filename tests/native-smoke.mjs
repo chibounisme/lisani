@@ -35,6 +35,7 @@
   check((await invoke("history")).length === 0, "test history must be empty");
   const build = await invoke("update_info");
   check(build.enabled === false, "expected local build");
+  await press("Settings");
   await press("About Lisani");
   await waitFor(
     () => document.querySelector("dialog[open] .about")?.textContent.includes(build.version),
@@ -42,6 +43,7 @@
   );
   check(!button("Check for updates"), "local build offered online updates");
   await press("Close");
+  await press("Today");
   check(
     (await invoke("model_status")) === (window.testModel ? "installed" : "missing"),
     "unexpected model status",
@@ -177,7 +179,7 @@
     () =>
       window.testModel
         ? /Thursday/i.test(document.body.textContent) &&
-          button("Analyze with AI") &&
+          !button("Ask OpenAI…") &&
           !document.querySelector(".openai-advice")
         : document.body.textContent.includes("enough clear speech"),
     "missing practice analysis",
@@ -194,7 +196,7 @@
   await press("Continue without recording");
   await press("Continue");
   await press("Ask a follow-up");
-  await waitFor(() => button("Redo answer"), "typed answer was not accepted");
+  await waitFor(() => button("Discard and redo"), "typed answer was not accepted");
   window.lisaniCheck = "close";
   await waitFor(() => button("Discard and quit"), "window closed without confirming");
   await press("Continue");

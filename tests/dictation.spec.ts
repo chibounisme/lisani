@@ -186,7 +186,7 @@ for (const changed of [false, true]) {
     if (changed) {
       await expect(page.getByRole("textbox", { name: "Dictated text" })).toHaveValue(/Thursday/);
       await expect(page.getByText(/couldn’t verify/)).toBeVisible();
-      await expect(page.getByRole("button", { name: "Analyze with AI" })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Ask OpenAI…" })).toHaveCount(0);
       await press(page, "Close");
     }
     await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();

@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import { DictationSettings } from "../dictation/DictationSettings";
 import type { DictationOptions } from "../dictation/useShortcut";
 import { pages } from "../i18n/messages";
@@ -21,6 +22,7 @@ type Props = DictationOptions &
     review?: () => void;
     forget?: () => void;
     section: SettingsSection;
+    about: () => void;
     selectSection: (section: SettingsSection) => void;
   };
 type SwitchName =
@@ -34,6 +36,7 @@ export function Settings({
   micTest,
   shortcut,
   section,
+  about,
   selectSection,
 }: Props) {
   function toggle(name: SwitchName, label: string, detail?: string) {
@@ -83,11 +86,11 @@ export function Settings({
       <section id="settings-panel" aria-labelledby={`settings-${section}`}>
         {section === "general" && (
           <>
-            <div className="settings-group glass">
+            <div className="settings-group">
               <Appearance theme={settings.theme} change={(theme) => update({ theme })} />
               {toggle("largeText", "Larger text")}
             </div>
-            <div className="settings-group glass">
+            <div className="settings-group">
               <MicCheck settings={settings} update={update} micTest={micTest} />
               <Language english={settings.english} change={(english) => update({ english })} />
               {settings.english ? (
@@ -100,11 +103,20 @@ export function Settings({
               )}
               {toggle("history", "Offer to save a summary")}
             </div>
+            <button
+              type="button"
+              className="setting about-button"
+              aria-haspopup="dialog"
+              disabled={micTest.state.phase !== "ready"}
+              onClick={about}
+            >
+              About Lisani <ChevronRight />
+            </button>
           </>
         )}
         {section === "voice" && (
           <>
-            <div className="settings-group glass">
+            <div className="settings-group">
               <VoicePicker settings={settings} update={update} />
               <label className="setting">
                 Reading speed
@@ -119,7 +131,7 @@ export function Settings({
               </label>
               {toggle("narration", "Read prompts aloud automatically")}
             </div>
-            <div className="settings-group glass">
+            <div className="settings-group">
               {settings.english &&
                 toggle(
                   "adaptive",
@@ -132,7 +144,7 @@ export function Settings({
           </>
         )}
         {section === "dictation" && (
-          <div className="settings-group glass">
+          <div className="settings-group">
             <DictationSettings
               settings={settings}
               update={update}
@@ -143,7 +155,7 @@ export function Settings({
           </div>
         )}
         {section === "coaching" && (
-          <div className="settings-group glass">
+          <div className="settings-group">
             <OpenAISettings />
           </div>
         )}

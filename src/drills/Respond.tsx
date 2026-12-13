@@ -55,7 +55,7 @@ export function Respond({
   return (
     <>
       {material && (
-        <div className="drill-sheet glass">
+        <div className="drill-sheet">
           {turn.context && <p>{turn.context}</p>}
           {turn.seats && (
             <div>
@@ -112,7 +112,7 @@ export function Respond({
           </button>
         )}
         {!test && !learning && (
-          <button className="link" type="button" aria-expanded={cue} onClick={() => help(!cue)}>
+          <button className="quiet" type="button" aria-expanded={cue} onClick={() => help(!cue)}>
             <Lightbulb />
             {cue ? "Hide cue" : "Give me a cue"}
           </button>

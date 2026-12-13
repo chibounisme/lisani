@@ -41,7 +41,7 @@ function TestHandoff({ entry, answer, settings, advance, change, stop }: Props) 
         </div>
       )}
       {repeat && (
-        <div className="drill-sheet glass">
+        <div className="drill-sheet">
           <p>{prompt}</p>
           <ReadAloud
             text={prompt}

@@ -70,10 +70,6 @@
 }
 .mic-sample .player {
   flex: 1;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  backdrop-filter: none;
   padding: 0;
   gap: 10px;
 }

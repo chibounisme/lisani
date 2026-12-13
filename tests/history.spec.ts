@@ -91,7 +91,8 @@ test("three matching openings show the measures they share without a transcript"
   }
   await press(page, "Progress");
   await expect(page.getByRole("table")).toHaveCount(0);
-  await page.getByText("Ship or wait? · Last three answers").click();
+  await press(page, "Compare answers");
+  await expect(page.getByText("Ship or wait? · Last three answers")).toBeVisible();
   const comparison = page.getByRole("table");
   await expect(comparison.getByText("Internal gaps")).toBeVisible();
   await expect(comparison.getByText("Words per minute")).toHaveCount(0);

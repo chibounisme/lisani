@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import { explain } from "../desktop";
 import { actions } from "../i18n/messages";
@@ -8,11 +8,12 @@ import { stopSpeaking } from "../ui/ReadAloud";
 
 type Props = {
   busy: boolean;
+  back?: () => void;
   hasAnswers: boolean;
   close: (quit: boolean) => Promise<void>;
 };
 
-export function PracticeBar({ busy, hasAnswers, close }: Props) {
+export function PracticeBar({ busy, hasAnswers, back, close }: Props) {
   const [confirm, ask] = useState<"quit" | "end" | null>(null);
   const [error, report] = useState("");
 
@@ -61,6 +62,11 @@ export function PracticeBar({ busy, hasAnswers, close }: Props) {
   return (
     <>
       <header className="toolbar" data-tauri-drag-region="">
+        {back && !busy && (
+          <button type="button" className="quiet back" onClick={back}>
+            <ArrowLeft /> Back to review
+          </button>
+        )}
         <button
           type="button"
           className="icon"

@@ -157,7 +157,7 @@ export function ReadingResult({
   const text = recognized(answer);
   if (!line || !text || hasNonLatinText(line) || !passageWords(line).length) return null;
   return (
-    <div className="reading-card reading-result glass">
+    <div className="reading-card reading-result">
       <ReadAlong
         line={entry.marks?.shown ? entry.marks.line : passageText(line)}
         transcript={text}

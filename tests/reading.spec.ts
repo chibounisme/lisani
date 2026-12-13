@@ -72,7 +72,7 @@ test("the final transcript replaces the draft and a correction retires its word 
   await expect(page.getByRole("heading", { name: "Listen back" })).toBeVisible();
   await page.getByText("Check transcript", { exact: true }).click();
   await expect(count).toHaveAttribute("aria-valuenow", "12");
-  await press(page, "Misheard me");
+  await press(page, "Edit transcript");
   await page.getByRole("dialog").getByRole("textbox").fill("I meant Tuesday.");
   await press(page, "Use correction");
   await expect(count).toHaveCount(0);

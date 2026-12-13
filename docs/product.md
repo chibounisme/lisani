@@ -4,7 +4,7 @@
 2. Choose **English** for local captions or **Any language** for replay and speech timing. **Download English** adds Whisper base.en (148 MB). You can practise while it downloads. With English installed, you can also check the words in your sample.
 3. Choose **Finish setup**. This discards the sample. You can finish without testing the microphone, downloading a model or connecting an account.
 
-**Settings → General** has the same microphone and language controls. **Theme → System** follows light and dark appearance changes. The installed version is in **About Lisani** below Settings in the sidebar.
+**Settings → General** has the same microphone and language controls. **Theme → System** follows light and dark appearance changes. Choose **About Lisani** in General to check the installed version. Use **View → Toggle Sidebar** to hide or show navigation.
 
 ## Take your time
 
@@ -16,7 +16,7 @@ Choose **Continue without recording** to speak without the microphone. Enter the
 
 ## Pick an exercise
 
-**Practice** has twelve conversation prompts and the tools below. Filter by skill or choose **Surprise me** for a conversation. Choose **File → New Rehearsal** to describe a situation, your listener and the outcome you want.
+**Today** has shortcuts to **Quick breath** and **Pace a sentence**. In **Practice**, choose **Guided practice** for the tools below or **Conversation starters** for twelve prompts. Filter either list by skill. **Surprise me** picks a conversation from the filtered list. Choose **File → New Rehearsal** to describe a situation, your listener and the outcome you want.
 
 | Tool | What to try |
 | --- | --- |
@@ -40,17 +40,19 @@ After **Done speaking**, a dotted underline marks a word the final transcript di
 
 ## Feedback and progress
 
-**Listen back** opens with your waveform. **See details** shows the available [measurements](research.md#what-the-microphone-measures), including speech time, gaps, pitch range and pace. Select a gap to hear the words around it. Only you can say whether that pause worked.
+**Listen back** opens with your waveform. **Timing and delivery** shows the available [measurements](research.md#what-the-microphone-measures), including speech time, gaps, pitch range and pace. Select a gap to hear the words around it. Only you can say whether that pause worked.
 
-Check the transcript. **Misheard me** lets you change the words. Edits clear suggestions and phrase timestamps tied to the old text. Audio and its timing stay the same. If English is missing, install it from the review. Lisani can transcribe the same take without replacing a correction you made.
+Choose **Edit transcript** to change the words. Edits clear suggestions and phrase timestamps tied to the old text. Audio and its timing stay the same. If English is missing, install it from the review. Lisani can transcribe the same take without replacing a correction you made.
 
-For an English answer, choose **Analyze with AI**. Connect your own [OpenAI key](openai.md) and check the displayed task, words and estimated cost. Choose **Clarity** or **Wording and grammar**. A take with a measured pause also offers **Pacing** when you select **Include timing**. **Send this text** asks for one suggestion. Audio stays on this device unless you separately send a recording for transcription.
+For optional English coaching, enable **Settings → Coaching → Use OpenAI** and connect your own [OpenAI key](openai.md). After an answer, choose **Ask OpenAI…** to check the task, words and estimated cost. Choose **Clarity** or **Wording and grammar**. A take with a measured pause also offers **Pacing** when you select **Include timing**. **Send this text** asks for one suggestion. Audio stays on this device unless you separately send a recording for transcription.
 
 In a conversation, choose **Ask a follow-up**. Lisani can pick a written question from your answer. **Use a prepared question** skips the wait. Change the tone or turn off **Respond to my answer** in **Settings → Voice**.
 
-Choose **Try again** to change one thing. For the checkout question, start with the decision. Use **Mark this moment** on the first recording, then **Play at the other take’s mark** on the second. Which opening would make it easier for a teammate to act?
+Choose **Try another take** to keep your first answer and record a second. Before you start recording, **Back to review** returns to your answer. On a follow-up, **Discard and redo** removes the latest answer so you can replace it.
 
-**Finish** lets you choose a take. Keep a summary, add the recording, text or a private note, or uncheck **Save a summary on this device**. The other takes are discarded. In **Progress**, compare three answers to the same opening when they share a measure. Follow-ups and personal rehearsals stay out of the comparison. Delete one practice or use **Clear history**.
+Change one thing at a time. For the checkout question, start with the decision. Use **Mark this moment** on the first recording, then **Play at the other take’s mark** on the second. Which opening would make it easier for a teammate to act?
+
+**Finish** lets you choose a take. Keep a summary, add the recording, text or a private note, or uncheck **Save a summary on this device**. The other takes are discarded. In **Progress**, **Compare answers** appears when three answers to the same opening share a measure. Follow-ups and personal rehearsals stay out of the comparison. Delete one practice or use **Clear history**.
 
 ## Dictate outside a practice
 
@@ -72,7 +74,7 @@ Search fields and some editors only accept the final text. Choose **When I stop*
 
 Turn on **Review my delivery** before you start. After insertion, choose **Review Last Dictation** from the menu bar or **Review last dictation** in Settings within two minutes. The recording stays in memory until you open it, discard it, start another session or the two minutes pass. In copy mode you can listen back as soon as you stop.
 
-Choose **Analyze with AI** to review a suggestion request before sending it. Closing the review or leaving it idle for two minutes clears it. Playback counts as activity. Dictation stays out of **Progress**. Copied or inserted words can remain on the clipboard or in the other app.
+If you enabled OpenAI coaching, choose **Ask OpenAI…** to review a suggestion request before sending it. Closing the review or leaving it idle for two minutes clears it. Playback counts as activity. Dictation stays out of **Progress**. Copied or inserted words can remain on the clipboard or in the other app.
 
 ## If something seems wrong
 

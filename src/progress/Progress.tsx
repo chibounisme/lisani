@@ -1,4 +1,4 @@
-import { ChevronRight, FileText, History, Trash2, Volume2 } from "lucide-react";
+import { ChevronDown, ChevronRight, FileText, History, Trash2, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { explain } from "../desktop";
 import { format } from "../i18n/format";
@@ -16,7 +16,7 @@ import {
 } from "./history";
 import { SavedPractice } from "./SavedPractice";
 
-function Compare({ items }: { items: Entry[] }) {
+function compare(items: Entry[]) {
   const latest = items.at(-1);
   if (!latest) return null;
   const rows = areas.filter((area) => items.every((e) => e.summary[area]));
@@ -24,8 +24,8 @@ function Compare({ items }: { items: Entry[] }) {
   const hasGaps = items.every((e) => e.summary.gaps != null);
   if (!hasPace && !hasGaps && !rows.length) return null;
   return (
-    <details className="comparison glass">
-      <summary>{title(latest)} · Last three answers</summary>
+    <section className="comparison" key={latest.summary.exercise}>
+      <h2>{title(latest)} · Last three answers</h2>
       <table>
         <caption>Same opening question, oldest first</caption>
         <thead>
@@ -65,7 +65,7 @@ function Compare({ items }: { items: Entry[] }) {
           ))}
         </tbody>
       </table>
-    </details>
+    </section>
   );
 }
 
@@ -73,6 +73,12 @@ export function Progress({ browse }: { browse: () => void }) {
   const [entries, setEntries] = useState<HistoryItem[] | null>(null);
   const [selected, select] = useState<HistoryItem | "clear" | null>(null);
   const [error, report] = useState("");
+  const [expanded, expand] = useState(false);
+  const tables = comparisons(
+    (entries ?? []).filter((entry): entry is Entry => entry.summary !== null),
+  )
+    .map(compare)
+    .filter(Boolean);
   useEffect(() => {
     let current = true;
     history
@@ -91,9 +97,14 @@ export function Progress({ browse }: { browse: () => void }) {
     <div className="history">
       <header className="page-title">
         <h1>{pages.progress}</h1>
-        {(!!entries?.length || error) && (
-          <button type="button" className="quiet" onClick={() => select("clear")}>
-            <Trash2 /> Clear history
+        {tables.length > 0 && (
+          <button
+            type="button"
+            className="details-toggle"
+            aria-expanded={expanded}
+            onClick={() => expand(!expanded)}
+          >
+            <ChevronDown /> Compare answers
           </button>
         )}
       </header>
@@ -110,12 +121,8 @@ export function Progress({ browse }: { browse: () => void }) {
       )}
       {!!entries?.length && (
         <>
-          {comparisons(entries.filter((entry): entry is Entry => entry.summary !== null)).map(
-            (group) => (
-              <Compare key={group[0]?.summary.exercise} items={group} />
-            ),
-          )}
-          <div className="history-list glass">
+          {expanded && tables}
+          <div className="history-list">
             {entries.map((entry) => (
               <button
                 type="button"
@@ -137,6 +144,11 @@ export function Progress({ browse }: { browse: () => void }) {
             ))}
           </div>
         </>
+      )}
+      {(!!entries?.length || error) && (
+        <button type="button" className="quiet" onClick={() => select("clear")}>
+          <Trash2 /> Clear history
+        </button>
       )}
       {selected === "clear" ? (
         <DeleteHistory

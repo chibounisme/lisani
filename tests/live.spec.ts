@@ -152,7 +152,7 @@ test("missing English and clipped audio leave separate messages and a working st
   await expect(page.getByText(/Download English in Settings/)).toBeVisible();
   await press(page, "Done speaking");
   await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
-  await press(page, "See details");
+  await press(page, "Timing and delivery");
   await expect(page.getByText("Speech", { exact: true })).toBeVisible();
 });
 

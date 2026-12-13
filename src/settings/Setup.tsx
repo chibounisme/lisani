@@ -1,7 +1,5 @@
-import { Check, ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { Check } from "lucide-react";
 import logo from "../assets/lisani.png";
-import { OpenAISettings } from "../openai/OpenAISettings";
 import { StepTitle } from "../ui/StepTitle";
 import { EnglishDownloadNotice, EnglishModel } from "./EnglishModel";
 import { Language } from "./Language";
@@ -27,8 +25,6 @@ export function Setup({
   close: (error?: string) => void;
   warning: string;
 }) {
-  const [coaching, setCoaching] = useState(false);
-
   function finish() {
     try {
       localStorage.setItem(key, "done");
@@ -52,22 +48,10 @@ export function Setup({
               </bdi>
             </div>
           </div>
-          <div className="settings-group glass">
+          <div className="settings-group">
             <MicCheck settings={settings} update={update} micTest={micTest} />
             <Language english={settings.english} change={(english) => update({ english })} />
             {settings.english ? <EnglishModel compact /> : <EnglishDownloadNotice />}
-          </div>
-          <div className="settings-group glass">
-            <details
-              className="setup-option"
-              onToggle={(event) => setCoaching(event.currentTarget.open)}
-            >
-              <summary>
-                OpenAI coaching
-                <ChevronRight />
-              </summary>
-              {coaching && <OpenAISettings />}
-            </details>
           </div>
           {warning && <p role="alert">{warning}</p>}
         </div>

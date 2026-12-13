@@ -104,7 +104,7 @@ export function DrillReview({
       )}
       {entry.incomplete && <p role="status">Test incomplete.</p>}
       {reply && (
-        <section className="caller-message drill-sheet glass">
+        <section className="caller-message drill-sheet">
           <h2>
             {turn.partner?.name}
             <span>Simulated reply</span>
@@ -178,17 +178,17 @@ export function DrillReview({
       </div>
       <div className="actions review-actions" inert={preparing}>
         {resume && (
-          <button type="button" className="secondary" onClick={resume.run}>
+          <button type="button" className="quiet" onClick={resume.run}>
             {resume.label}
           </button>
         )}
         {retry && (
-          <button type="button" className="secondary" onClick={retry}>
+          <button type="button" className="quiet" onClick={retry}>
             {entry.test ? "Practise this turn" : "Retry this turn"}
           </button>
         )}
         {startTest && (
-          <button type="button" className="secondary" onClick={startTest}>
+          <button type="button" className="quiet" onClick={startTest}>
             Try a test
           </button>
         )}

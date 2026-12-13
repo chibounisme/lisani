@@ -19,10 +19,10 @@ Select **Start speaking**. Watch the sound level and, if you’ve downloaded Eng
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/replay-dark.png">
-  <img src="docs/assets/replay.png" width="800" alt="A six-second answer with a waveform, editable transcript and controls to analyze, retry or take a follow-up.">
+  <img src="docs/assets/replay.png" width="800" alt="A sample answer with its waveform, a question for the speaker and an editable transcript.">
 </picture>
 
-Choose **Try again** and lead with your decision. Can a teammate tell what you want to do from the first sentence? Compare your two openings or choose **Ask a follow-up**.
+Choose **Try another take** and lead with your decision. Can a teammate tell what you want to do from the first sentence? Compare your two openings or choose **Ask a follow-up**.
 
 ## What to practise
 

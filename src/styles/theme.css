@@ -2,6 +2,7 @@
   font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   color-scheme: light;
   font-size: 14px;
+  --serif: ui-serif, "New York", Georgia, serif;
   --indigo: #172553;
   --honey: #fad389;
   --surface: #fffefa;
@@ -27,7 +28,7 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --surface: #192339;
+  --surface: #131c2f;
   --subtle: #101729;
   --ink: #f9f6ed;
   --muted: #bcc6df;
@@ -83,13 +84,13 @@ button {
   gap: 6px;
   background: none;
   border: 0;
-  border-radius: 10px;
+  border-radius: 8px;
   padding: 0;
   user-select: none;
   cursor: pointer;
 }
 @media (prefers-reduced-motion: no-preference) {
-  button {
+  button:not(.primary) {
     transition:
       background 0.15s,
       box-shadow 0.15s;
@@ -144,7 +145,7 @@ h3 {
   font-weight: 650;
 }
 h1 {
-  font-size: 1.74rem;
+  font-size: 1.55rem;
 }
 h2 {
   font-size: 1.14rem;

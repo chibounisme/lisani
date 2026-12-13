@@ -80,7 +80,7 @@ test("the follow-up shows its source beside the choice of question", async ({ pa
     "Prepared follow-up",
   );
   await press(page, "Use my answer");
-  await press(page, "Misheard me");
+  await press(page, "Edit transcript");
   await page.getByLabel("What you said").fill("We should check whether the tests pass.");
   await press(page, "Use correction");
   await expect(prepared).toHaveAccessibleDescription(/From your answer.*test/);

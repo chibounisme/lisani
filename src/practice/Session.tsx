@@ -1,6 +1,7 @@
 import { Lightbulb, Pencil } from "lucide-react";
 import { useId, useState } from "react";
 import { audio, explain, type Take } from "../desktop";
+import { skills } from "../i18n/messages";
 import type { Preferences } from "../preferences";
 import { Finish } from "../progress/Finish";
 import { Player } from "../ui/Player";
@@ -60,6 +61,7 @@ export function Session({ exercise, onExit, settings }: SessionProps) {
     setBusy(true);
     try {
       await undo();
+      select(Math.max(0, answers.length - 2));
       setStep("answer");
     } catch (error) {
       setError(explain(error));
@@ -69,7 +71,19 @@ export function Session({ exercise, onExit, settings }: SessionProps) {
   }
   const session = (
     <div className="session" key={screen}>
-      <PracticeBar busy={active} hasAnswers={answers.length > 0} close={close} />
+      <PracticeBar
+        busy={active}
+        hasAnswers={answers.length > 0}
+        close={close}
+        back={
+          previous && screen !== "review"
+            ? () => {
+                showTip(false);
+                setStep("review");
+              }
+            : undefined
+        }
+      />
       {error && (
         <p role="alert" className="error">
           {error}
@@ -77,6 +91,7 @@ export function Session({ exercise, onExit, settings }: SessionProps) {
       )}
       {(first || step === "follow") && (
         <main className="focus" aria-label={exercise.title}>
+          {exercise.id !== "personal" && <p className="subject">{skills[exercise.skill]}</p>}
           <StepTitle listener={first ? exercise.listener : undefined}>
             {waiting ? "Preparing a follow-up…" : question.text}
           </StepTitle>
@@ -150,7 +165,7 @@ export function Session({ exercise, onExit, settings }: SessionProps) {
                   />
                 )}
                 <button type="button" className="quiet" onClick={redo}>
-                  Redo answer
+                  Discard and redo
                 </button>
               </div>
               {previous.message && <p role="status">{previous.message}</p>}

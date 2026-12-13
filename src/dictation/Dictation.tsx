@@ -70,6 +70,9 @@ export function Dictation(props: Props) {
       onClose={close}
     >
       <div className="dictation-result">
+        <p className="hint">
+          This window closes after two minutes of inactivity. Playback keeps it open.
+        </p>
         {message && <p role={failed ? "alert" : "status"}>{message}</p>}
         {answer && (
           <>

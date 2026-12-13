@@ -33,7 +33,7 @@ test("the microphone shortcut cannot start a recording while an answer is being 
     "Start speaking",
     "Done speaking",
     "Ask a follow-up",
-    "Redo answer",
+    "Discard and redo",
   ])
     await press(page, name);
   await page.keyboard.press("ControlOrMeta+Enter");
@@ -89,7 +89,7 @@ test("unmounting the first player cannot stop a newer replay", async ({ page }) 
     await press(page, name);
   await expect(page.getByRole("button", { name: "Pause playback" })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("finish-stop")));
-  await press(page, "See details");
+  await press(page, "Timing and delivery");
   await expect(page.getByRole("slider")).toHaveValue("1200");
   await expect(page.getByRole("button", { name: "Pause playback" })).toBeVisible();
 });
@@ -112,14 +112,14 @@ test("compare the same time on two takes without copying the mark", async ({ pag
   await press(page, "Follow-up");
   await slider.press("End");
   await press(page, "Mark this moment");
-  await press(page, "Try again");
+  await press(page, "Try another take");
   await record();
   await press(page, "Ask a follow-up");
   await record();
   await press(page, "Take 2 · Answer");
   await expect(slider).toHaveValue("0");
-  await page.getByRole("button", { name: "See details" }).scrollIntoViewIfNeeded();
-  const details = await page.getByRole("button", { name: "See details" }).boundingBox();
+  await page.getByRole("button", { name: "Timing and delivery" }).scrollIntoViewIfNeeded();
+  const details = await page.getByRole("button", { name: "Timing and delivery" }).boundingBox();
   const finish = await page.getByRole("button", { name: "Finish" }).boundingBox();
   if (!details || !finish) throw new Error("Missing review controls");
   expect(details.y + details.height).toBeLessThan(finish.y);
