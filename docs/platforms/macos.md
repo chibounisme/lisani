@@ -16,19 +16,19 @@ Expect `arm64` and a path to Clang. If the architecture is `x86_64`, open a nati
 
 ## Check the window
 
-In setup or **Settings → General → Test microphone**, press ⌘ Return, grant microphone access, say a sentence and press ⌘ Return again. Play it back. With English installed, compare the final words with the live draft. If you declined access, open **System Settings → Privacy & Security → Microphone**. Check the app or terminal that requested permission. Retry or choose **Continue without recording**.
+In setup or **Settings → General**, choose **Test microphone**, grant access and say a sentence. Choose **Stop test** to play it back. With English installed, compare the words with the recording. The focused test button also accepts ⌘ Return. If you declined access, open **System Settings → Privacy & Security → Microphone**. Check the app or terminal that requested permission. Retry or choose **Continue without recording**.
 
-Use ⌘ , for Settings. Collapse the sidebar, resize to the smallest window and check that the title bar buttons stay clear of the app controls. Try [VoiceOver](https://support.apple.com/guide/voiceover/welcome/mac) through replay and deletion.
+Use ⌘ , for Settings. Check that **About Lisani** shows the same installed version from the sidebar and the application menu. Collapse the sidebar, resize to the smallest window and check that the title bar buttons stay clear of the app controls. Try [VoiceOver](https://support.apple.com/guide/voiceover/welcome/mac) through replay and deletion.
 
 With **Theme → System**, switch the Mac between light and dark appearance. Check **Quick Breath** in the menu bar. It should open without asking for the microphone.
 
 ## Try live dictation
 
-Follow the [dictation setup](../product.md#write-as-you-speak-on-mac). In TextEdit, type “Before  after” and put the cursor between the spaces. Start dictation with the shortcut, then speak a sentence. While **Live** is showing, watch the draft change. Cancel and check both surrounding words. Repeat, move the caret to a second field and stop. No words should appear at the new caret.
+Follow the [dictation setup](../product.md#write-as-you-speak-on-mac). In TextEdit, type “Before  after” and put the cursor between the spaces. Start dictation with the shortcut, then speak a sentence. Watch the draft change in TextEdit. Check that the floating bar shows the signal without the words. Cancel and check both surrounding words. Repeat, move the caret to a second field and stop. No words should appear at the new caret.
 
-For a local Codex prompt in Rex, check **System Settings → Privacy & Security → Automation → Lisani → Rex** after the first request. If the prompt interrupted the first attempt, close the preview, refocus the original pane and start again. Lisani requires a verifiable Rex installation and a signed Codex process ready for pasted text. A different pane, shell or remote session can leave you in preview. Choose **When I stop** if you want to cancel without leaving partial text in the terminal.
+For a local Codex prompt in Rex, check **System Settings → Privacy & Security → Automation → Lisani → Rex** after the first request. If the prompt interrupted the first attempt, close the result, refocus the original pane and start again. Lisani requires a verifiable Rex installation and a signed Codex process ready for pasted text. A different pane, shell or remote session can leave you with a result to copy. Choose **When I stop** if you want to cancel without leaving partial text in the terminal.
 
-With a second display, move and resize the original window. The bar should stay near its lower edge without taking focus. If the shortcut and menu bar are active, closing an idle main window keeps them available. **Quit Lisani** removes the menu bar item.
+With a second display, move and resize the original window. The bar should stay near its lower edge without taking focus. With dictation enabled and the menu bar item available, closing an idle main window keeps them available. **Quit Lisani** removes the menu bar item.
 
 ## Test a package
 

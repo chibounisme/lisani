@@ -31,16 +31,17 @@ Choose **Try again** and lead with your decision. Can a teammate tell what you w
 | A call to make | **Practice call**. Ask to move a visit, respond to the alternatives and check the final time. |
 | A presentation | **Present and take questions**. Explain a chart and answer an objection. |
 | A message to get across | **Switch audiences**. Explain the same change to two people who need different information. |
-| A minute before a meeting | Open **Quick breath** from the menu bar or tray. Rest your hands, then practise your first line. |
-| Your own situation | **New rehearsal**. Describe your listener and what you want them to do. |
+| A minute before a meeting | Open **Quick Breath** from the menu bar or tray and follow the breathing guide. |
+| A line that feels rushed | **Pace a sentence**. Follow the marker as you read, then try another rhythm. |
+| Your own situation | **File → New Rehearsal**. Describe your listener and what you want them to do. |
 
 Open **Practice** for the full [exercise list](docs/product.md#pick-an-exercise), including reading aloud, pacing, directions and impromptu questions.
 
 ## Dictate a message
 
-Choose **Dictation** to download English, speak and copy the result. Set a shortcut in **Dictation settings** to start from another app.
+Turn on **Settings → Dictation** and download English. Place the cursor in another app and start from the menu bar, tray or shortcut. The small bar shows your microphone level and the controls to stop or cancel.
 
-On Mac, turn on **Insert into the focused text field** and choose **As I speak**. Lisani revises the draft in supported fields. In a local Codex prompt in Rex, settled words stay in place, even after Cancel. [Check permissions and try it](docs/product.md#dictate-outside-a-practice).
+On Mac, **As I speak** updates the draft in supported fields. In a local Codex prompt in Rex, inserted phrases stay in place even if you cancel. Windows and Linux offer **Copy text** when you stop. For replay and optional feedback, enable **Review my delivery**. [Try dictation](docs/product.md#dictate-outside-a-practice).
 
 ## Your voice and your data
 

@@ -9,7 +9,7 @@ npm ci --ignore-scripts
 npm run tauri dev
 ```
 
-The first build fetches native dependencies. Choose **Skip setup → Start practice → Continue without recording** for a typed answer. No model or key is required. For a voice check, use [the setup steps](docs/product.md). Running `npm run dev` alone starts the browser preview without the native bridge.
+The first build fetches native dependencies. Choose **Finish setup → Start practice → Continue without recording** for a typed answer. No model or key is required. For a voice check, use [the setup steps](docs/product.md). Running `npm run dev` alone starts the browser preview without the native bridge.
 
 ## Set up the checks
 
