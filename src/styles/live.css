@@ -27,7 +27,8 @@
   position: sticky;
   bottom: 12px;
 }
-.recorder .primary {
+.record-controls .primary {
+  grid-column: 2;
   min-height: 34px;
   min-width: 10.6rem;
 }
@@ -136,15 +137,13 @@
   border-radius: 50%;
 }
 .record-controls {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  justify-self: stretch;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  position: relative;
+  gap: 9px;
 }
 .record-controls .icon {
-  position: absolute;
-  inset-inline-start: calc(100% + 9px);
   background: var(--subtle);
 }
 .record-controls .icon:hover {

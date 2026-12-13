@@ -24,6 +24,8 @@ test("keyboard cancellation returns to Start speaking while the old take is disc
   await start(page, { delayDiscard: true });
   await page.keyboard.press("Meta+Enter");
   const cancel = page.getByRole("button", { name: "Cancel recording" });
+  const row = page.locator(".record-controls");
+  expect(await row.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await cancel.focus();
   await page.keyboard.press("Space");
   const record = page.getByRole("button", { name: "Start speaking" });
@@ -151,6 +153,11 @@ test("opening, showing and hiding captions keep the same controls in a small RTL
   const done = page.getByRole("button", { name: "Done speaking" });
   const transcript = page.getByRole("log", { name: "Live transcript" });
   await expect(transcript).toBeInViewport({ ratio: 1 });
+  const cancel = page.getByRole("button", { name: "Cancel recording" });
+  await expect(cancel).toBeInViewport({ ratio: 1 });
+  const box = await cancel.boundingBox();
+  if (!original || !box) throw new Error("Missing recording controls");
+  expect(box.x + box.width).toBeLessThan(original.x);
   expect(await done.boundingBox()).toEqual(original);
   await press(page, "Hide live transcript");
   await expect(transcript).toHaveCount(0);
