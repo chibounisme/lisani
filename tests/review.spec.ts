@@ -29,7 +29,7 @@ test("one answer shows what Lisani heard with replay, feedback and an optional n
   await press(page, "Finish");
   await press(page, "Save and finish");
   await press(page, "Progress");
-  await expect(page.getByRole("button", { name: /Make the call/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Ship or wait\?/ })).toBeVisible();
 });
 test("a delayed local transcript finishes before the first summary can be saved", async ({
   page,

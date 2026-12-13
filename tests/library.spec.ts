@@ -7,6 +7,7 @@ test("browse twelve prompts alongside guided practice or narrow the library to o
 }) => {
   await openDesktop(page);
   await expect(page.getByRole("button", { name: "Speak freely" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /Ship or wait/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Pace a sentence" })).toBeVisible();
   await expect(page.getByRole("button", { name: "New rehearsal" })).toHaveCount(0);
   await press(page, "Practice");

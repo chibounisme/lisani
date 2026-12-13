@@ -32,7 +32,7 @@ test("the speaker can discard a session or save only a summary", async ({ page }
   await press(page, "Progress");
   await expect(page.getByText(/In your next meeting|Detected speech/)).toHaveCount(0);
   await expect(page.getByText(/Last three answers/)).toHaveCount(0);
-  await page.getByRole("button", { name: /Make the call/ }).click();
+  await page.getByRole("button", { name: /Ship or wait\?/ }).click();
   await expect(page.getByText("Only the summary was saved.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Play answer" })).toHaveCount(0);
   await expect(page.getByText("Your ratings")).toHaveCount(0);
@@ -67,7 +67,7 @@ test("a delayed clipping result survives a summary without keeping the recording
   await press(page, "Save and finish");
   await press(page, "Progress");
   await expect(page.getByText(/Try lowering the input level/)).toHaveCount(0);
-  await page.getByRole("button", { name: /Make the call/ }).click();
+  await page.getByRole("button", { name: /Ship or wait\?/ }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText(/reached the microphone limit/)).toBeVisible();
   await expect(dialog.getByText("Speech", { exact: true })).toHaveCount(0);
@@ -91,7 +91,7 @@ test("three matching openings show the measures they share without a transcript"
   }
   await press(page, "Progress");
   await expect(page.getByRole("table")).toHaveCount(0);
-  await page.getByText("Make the call · Last three answers").click();
+  await page.getByText("Ship or wait? · Last three answers").click();
   const comparison = page.getByRole("table");
   await expect(comparison.getByText("Internal gaps")).toBeVisible();
   await expect(comparison.getByText("Words per minute")).toHaveCount(0);
@@ -107,7 +107,7 @@ test("saving a recording and a note requires explicit choices", async ({ page })
   await page.getByLabel(/Save a private note/).fill("Try leading with Thursday.");
   await press(page, "Save and finish");
   await press(page, "Progress");
-  await page.getByRole("button", { name: /Make the call/ }).click();
+  await page.getByRole("button", { name: /Ship or wait\?/ }).click();
   const modal = page.getByRole("dialog");
   await expect(modal.getByText("Try leading with Thursday.")).toBeVisible();
   await expect(modal.getByText(/checkout is broken/)).toBeVisible();
@@ -160,7 +160,7 @@ test("changing the selected take keeps recordings, ratings and notes private to 
   );
   await press(page, "Save and finish");
   await press(page, "Progress");
-  await page.getByRole("button", { name: /Make the call · Follow-up/ }).click();
+  await page.getByRole("button", { name: /Ship or wait\? · Follow-up/ }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("ملاحظة عن الموعد")).toHaveCSS("direction", "rtl");
   await expect(dialog.getByText("Partly")).toBeVisible();
@@ -204,7 +204,7 @@ test("one unreadable summary can be removed without clearing history", async ({ 
   await expect(page.getByText("This summary could not be read.")).toBeVisible();
   await press(page, "Delete");
   await press(page, "Delete practice");
-  await expect(page.getByRole("button", { name: /Make the call/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Ship or wait\?/ })).toBeVisible();
   await expect(page.getByText("Unreadable summary")).toHaveCount(0);
 });
 
@@ -216,7 +216,7 @@ test("a saved recording keeps its interruption warning", async ({ page }) => {
   await page.getByLabel(/Keep this recording/).check();
   await press(page, "Save and finish");
   await press(page, "Progress");
-  await page.getByRole("button", { name: /Make the call/ }).click();
+  await page.getByRole("button", { name: /Ship or wait\?/ }).click();
   await expect(page.getByRole("dialog").getByText(/recording was interrupted/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
 });

@@ -16,8 +16,8 @@ export type Exercise = Partner & {
 export const daily: Exercise = {
   id: "release",
   skill: "work",
-  title: "Make the call",
-  intro: "Tell your team whether to ship today or wait. Explain why.",
+  title: "Ship or wait?",
+  intro: "Two customers can’t check out. What do you tell your team?",
   prompt:
     "Your team can ship today, but two customers still can’t check out. What do you recommend?",
   cue: "Name your decision first. Then give one reason your teammate can check.",
