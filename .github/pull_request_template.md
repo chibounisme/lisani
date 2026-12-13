@@ -8,7 +8,7 @@
 
 ## Verification
 
-<!-- For private repositories, run npm run ci locally. Report the tested commit, OS, architecture and result. Distinguish simulated input from hardware. A skipped job gives no result. -->
+<!-- Report local results separately from GitHub Actions. Distinguish simulated input from hardware. A skipped job gives no result. -->
 
 - Tested commit and platform
 - Commands and results

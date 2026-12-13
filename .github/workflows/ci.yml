@@ -16,8 +16,6 @@ concurrency:
 
 jobs:
   desktop:
-    # Keep all hosted jobs off for private and internal repositories.
-    if: github.event.repository.visibility == 'public'
     name: ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
