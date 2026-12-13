@@ -30,6 +30,8 @@ use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager, State, WebviewWindow};
 
+use crate::shortcut::Insertion;
+
 pub(crate) const LABEL: &str = "indicator";
 const UNAVAILABLE: &str = "Use the dictation controls in the tray.";
 
@@ -65,6 +67,7 @@ pub struct Frame {
     levels: Vec<f32>,
     words: String,
     clipping: bool,
+    writing: Insertion,
 }
 
 #[derive(Default)]
@@ -95,7 +98,14 @@ impl Session {
         }
     }
 
-    fn update(&mut self, phase: &str, levels: &[f32], words: &str, clipping: bool) {
+    fn update(
+        &mut self,
+        phase: &str,
+        levels: &[f32],
+        words: &str,
+        clipping: bool,
+        writing: Insertion,
+    ) {
         let Some(current) = &mut self.frame else {
             return;
         };
@@ -115,6 +125,7 @@ impl Session {
         };
         if phase == Phase::Recording {
             current.clipping = clipping;
+            current.writing = writing;
             current.levels = levels[levels.len().saturating_sub(48)..]
                 .iter()
                 .filter(|n| n.is_finite())
@@ -176,9 +187,16 @@ pub fn show(app: &AppHandle, appearance: Appearance, anchor: Anchor) -> Result<(
     Ok(())
 }
 
-pub fn frame(app: &AppHandle, phase: &str, levels: &[f32], words: &str, clipping: bool) {
+pub fn frame(
+    app: &AppHandle,
+    phase: &str,
+    levels: &[f32],
+    words: &str,
+    clipping: bool,
+    writing: Insertion,
+) {
     if let Ok(mut session) = app.state::<Display>().0.lock() {
-        session.update(phase, levels, words, clipping);
+        session.update(phase, levels, words, clipping, writing);
     }
 }
 

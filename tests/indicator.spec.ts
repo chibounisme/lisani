@@ -139,6 +139,24 @@ test("a clipping warning leaves the recording controls and draft in view", async
   await expect(page.getByText("Input too loud")).toHaveCount(0);
 });
 
+test("the bar reflects the actual writing mode until Stop", async ({ page }) => {
+  await openIndicator(page);
+  for (const [writing, label] of [
+    ["live", "Live"],
+    ["final", "On stop"],
+    ["off", "Preview"],
+  ]) {
+    await page.evaluate((writing) => {
+      const frame = JSON.parse(sessionStorage.getItem("frame") ?? "{}");
+      sessionStorage.setItem("frame", JSON.stringify({ ...frame, writing }));
+    }, writing);
+    await expect(page.getByRole("status")).toHaveText(label, { timeout: 1250 });
+    await expect(page.getByRole("status")).toBeInViewport({ ratio: 1 });
+  }
+  await page.getByRole("button", { name: "Stop" }).click();
+  await expect(page.getByRole("status")).toBeEmpty();
+});
+
 test("Stop removes the words and signal while Cancel remains available", async ({ page }) => {
   await openIndicator(page);
   await page.getByRole("button", { name: "Stop" }).click();

@@ -23,6 +23,17 @@ pub(super) struct Writer<T = Target> {
 }
 
 impl Writer {
+    pub(super) fn mode(&self) -> Insertion {
+        if self.live.is_none() {
+            return Insertion::Final;
+        }
+        match self.target.try_lock() {
+            Ok(target) => target.mode(),
+            Err(std::sync::TryLockError::WouldBlock) => Insertion::Live,
+            Err(_) => Insertion::Off,
+        }
+    }
+
     pub(super) fn new(target: Target, mode: Insertion, ids: (u32, u32)) -> Option<Self> {
         (mode != Insertion::Off).then(|| Self {
             rex: target.in_rex(),

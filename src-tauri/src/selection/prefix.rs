@@ -4,7 +4,7 @@ use crate::speech::Caption;
 #[derive(Default)]
 pub(super) struct Prefix {
     sent: String,
-    blocked: bool,
+    pub(super) blocked: bool,
 }
 
 fn suffix<'a>(sent: &str, next: &'a str) -> Option<&'a str> {

@@ -117,7 +117,7 @@ pub fn trigger(app: &AppHandle, event: &str) -> tauri::Result<()> {
             if !studio.lock().is_ok_and(|mut s| s.stop_input(&session)) {
                 return Ok(());
             }
-            indicator::frame(app, "finishing", &[], "", false);
+            indicator::frame(app, "finishing", &[], "", false, Insertion::Off);
             tray::status(app, tray::Status::Finishing);
             "dictation-stop"
         }

@@ -1,4 +1,4 @@
-use crate::speech::Caption;
+use crate::{shortcut::Insertion, speech::Caption};
 
 #[cfg(target_os = "macos")]
 mod ax;
@@ -45,6 +45,15 @@ impl Target {
         Some(Self(destination))
     }
 
+    pub fn mode(&self) -> Insertion {
+        match &self.0 {
+            Destination::Field(_, d) if d.blocked => Insertion::Off,
+            Destination::Field(_, d) if d.final_only => Insertion::Final,
+            Destination::Rex(_, _, p) if p.blocked => Insertion::Off,
+            _ => Insertion::Live,
+        }
+    }
+
     pub fn in_rex(&self) -> bool {
         matches!(self.0, Destination::Rex(..))
     }
@@ -80,7 +89,7 @@ pub use unsupported::{Target, access};
 
 #[cfg(any(test, not(target_os = "macos")))]
 mod unsupported {
-    use super::{Caption, Outcome};
+    use super::{Caption, Insertion, Outcome};
 
     pub fn access(_prompt: bool) -> bool {
         false
@@ -91,6 +100,10 @@ mod unsupported {
     impl Target {
         pub fn capture() -> Option<Self> {
             None
+        }
+
+        pub fn mode(&self) -> Insertion {
+            Insertion::Off
         }
 
         pub fn in_rex(&self) -> bool {
@@ -112,6 +125,7 @@ mod unsupported {
         assert!(!access(true));
         assert!(Target::capture().is_none());
         assert!(!Target.in_rex());
+        assert_eq!(Target.mode(), Insertion::Off);
         Target.preview(&Caption::default(), || panic!());
         assert!(!Target.finish("Thursday", || true).inserted);
         Target.cancel(|| panic!());

@@ -129,7 +129,11 @@ pub fn dictation_frame(
     if phase == "finishing" {
         run.stop_preview();
     }
-    indicator::frame(&app, &phase, &levels, &words, clipping);
+    let writing = run
+        .target
+        .as_ref()
+        .map_or(Insertion::Off, output::Writer::mode);
+    indicator::frame(&app, &phase, &levels, &words, clipping, writing);
     drop(gate);
     if started {
         tray::status(&app, tray::Status::Recording);

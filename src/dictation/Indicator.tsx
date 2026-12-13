@@ -7,7 +7,9 @@ import { useAppearance } from "../ui/useAppearance";
 import "../styles/indicator.css";
 
 const phases = { opening: "Starting", recording: "Recording", finishing: "Finishing" };
+const writing = { live: "Live", final: "On stop", off: "Preview" };
 type Frame = {
+  writing: keyof typeof writing;
   phase: keyof typeof phases;
   levels: number[];
   clipping: boolean;
@@ -99,7 +101,9 @@ export function Indicator() {
       <header>
         <span className="indicator-mic" data-active={recording} />
         <h1 aria-live="polite">{status}</h1>
-        <small role="status">{clipping ? "Input too loud" : ""}</small>
+        <small role="status" data-clipping={clipping}>
+          {clipping ? "Input too loud" : recording ? writing[frame.writing] : ""}
+        </small>
         <button
           type="button"
           className="primary recording"

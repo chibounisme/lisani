@@ -36,8 +36,8 @@ pub(super) trait Editor {
 #[derive(Default)]
 pub(super) struct Draft {
     written: String,
-    final_only: bool,
-    blocked: bool,
+    pub(super) final_only: bool,
+    pub(super) blocked: bool,
 }
 
 impl Draft {

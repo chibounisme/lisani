@@ -28,8 +28,11 @@
 .indicator-mic[data-active="true"] {
   background: var(--red);
 }
-.dictation-indicator small {
+.dictation-indicator small[data-clipping="true"] {
   color: var(--red);
+}
+.dictation-indicator small {
+  color: var(--muted);
   margin-inline-end: auto;
   font-size: 0.76rem;
   font-weight: 500;

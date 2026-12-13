@@ -49,18 +49,27 @@ fn verify_display(main: &WebviewWindow) -> Result<(), String> {
         &[0.25; 48],
         "Meet at the bookshop.",
         false,
+        super::Insertion::Live,
     );
     wait_for_first_request(&view)?;
     wait_for(
         &view,
         r#"document.querySelector('.indicator-readout p')?.textContent === 'Meet at the bookshop.'
+          && document.querySelector('small')?.textContent === 'Live'
           && document.querySelector('.indicator-readout meter')?.value === 0.25
           && (matchMedia('(prefers-reduced-motion: reduce)').matches
             ? document.querySelector('.indicator-readout meter').offsetWidth > 1
             : document.querySelector('.indicator-levels')?.getBoundingClientRect().width > 1)"#,
         "The indicator did not render the current caption and microphone signal together.",
     )?;
-    frame(app, "recording", &[0.75; 48], "Meet at the bookshop.", true);
+    frame(
+        app,
+        "recording",
+        &[0.75; 48],
+        "Meet at the bookshop.",
+        true,
+        super::Insertion::Live,
+    );
     wait_for(
         &view,
         "document.querySelector('.indicator-readout meter')?.value === 0.75 && document.querySelector('small')?.textContent === 'Input too loud'",
@@ -104,7 +113,7 @@ fn verify_display(main: &WebviewWindow) -> Result<(), String> {
         "window.deniedDisplay === true",
         "The main view was not refused display access.",
     )?;
-    frame(app, "finishing", &[], "", false);
+    frame(app, "finishing", &[], "", false, super::Insertion::Off);
     wait_for(
         &view,
         r#"document.querySelector('.dictation-indicator h1')?.textContent === 'Finishing'
