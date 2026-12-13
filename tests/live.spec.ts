@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
 import { command } from "./features";
+import { expectStableBox } from "./layout";
 
 for (const task of ["briefing notes", "a long rehearsal"]) {
   test(`the transcript and recording controls stay together with ${task}`, async ({ page }) => {
@@ -100,7 +101,7 @@ test("the signal and draft words survive a long pause until the speaker stops", 
   await expect(page.getByText("Listening", { exact: true })).toBeVisible();
   await expect(draft).toContainText("Thursday");
   const done = page.getByRole("button", { name: "Done speaking" });
-  expect((await done.boundingBox())?.y).toEqual(start?.y);
+  await expectStableBox(done, start);
   await press(page, "Hide live transcript");
   await expect(draft).toHaveCount(0);
   await done.click();
