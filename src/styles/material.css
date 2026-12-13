@@ -2,7 +2,7 @@ body {
   min-height: 100dvh;
 }
 :root[data-glass] body {
-  background: color-mix(in srgb, var(--subtle) 77%, transparent);
+  background: color-mix(in srgb, var(--subtle) 63%, transparent);
 }
 body::before {
   content: "";
