@@ -1,28 +1,38 @@
 .shell {
+  --title-height: 42px;
   height: 100dvh;
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: var(--title-height) minmax(0, 1fr);
   padding: 8px;
 }
-.sidebar {
-  width: clamp(168px, 17vw, 205px);
+.topbar {
+  grid-area: 1 / 1 / 2 / -1;
+  z-index: 1;
   display: flex;
-  flex: none;
-  flex-direction: column;
-  padding-block: 0 6px;
-  padding-inline: 3px 11px;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 12px;
   user-select: none;
 }
-.sidebar-top,
-.topbar {
-  display: flex;
-  flex: none;
-  align-items: center;
-  height: 42px;
-  padding-inline: var(--window-inset, 12px) 5px;
+.topbar .icon {
+  min-width: 32px;
+  min-height: 32px;
+  width: auto;
+  height: auto;
+  padding: 5px;
+  border-radius: 22px;
+  color: var(--ink);
 }
-.sidebar-top {
-  justify-content: flex-end;
-  margin-bottom: 13px;
+.sidebar:not([hidden]) {
+  grid-area: 2 / 1;
+  width: clamp(168px, 17vw, 205px);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-block: 13px 6px;
+  padding-inline: 3px 11px;
+  user-select: none;
 }
 .sidebar nav {
   overflow-y: auto;
@@ -60,7 +70,8 @@
   padding-block-start: 12px;
 }
 .workspace {
-  flex: 1;
+  grid-area: 1 / 2 / -1 / -1;
+  padding-block-start: var(--title-height);
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -69,20 +80,6 @@
   background: var(--pane);
   border: 1px solid var(--rim);
   box-shadow: 0 1px 8px #0a302810;
-}
-.topbar {
-  padding-inline-end: 12px;
-  user-select: none;
-}
-.topbar .new {
-  margin-inline-start: auto;
-  color: var(--ink);
-  min-width: 31px;
-  min-height: 31px;
-  height: auto;
-  width: auto;
-  padding: 5px;
-  border-radius: 24px;
 }
 .content {
   flex: 1;
@@ -104,7 +101,7 @@
   gap: 10px;
 }
 @media (max-width: 900px) {
-  .sidebar {
+  .sidebar:not([hidden]) {
     padding-inline-end: 8px;
   }
   .sidebar-foot button,
@@ -120,7 +117,13 @@
 html[data-mac] {
   --window-inset: 96px;
 }
-html[data-mac][dir="rtl"] :is(.topbar, .toolbar) {
+html[data-mac] .topbar {
+  padding-inline: 88px 12px;
+}
+html[data-mac][dir="rtl"] .topbar {
+  padding-inline: 12px 88px;
+}
+html[data-mac][dir="rtl"] .toolbar {
   padding-inline-end: 96px;
 }
 html[dir="rtl"]

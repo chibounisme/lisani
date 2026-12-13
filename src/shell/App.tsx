@@ -72,6 +72,9 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
   function dictate(source: "test" | "manual") {
     if (!starting.current) setSession({ source });
   }
+  function toggleSidebar() {
+    collapse((current) => !current);
+  }
   useMenu((action) => {
     const modal = document.querySelector("dialog[open]");
     if (
@@ -121,7 +124,7 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
         void start(daily);
         break;
       case "sidebar":
-        collapse(!collapsed);
+        toggleSidebar();
         break;
       case "rehearsal":
         custom(true);
@@ -158,32 +161,33 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
     return <Drill mode={session} settings={settings} onExit={() => setSession(null)} />;
   if (session)
     return <Session exercise={session} settings={settings} onExit={() => setSession(null)} />;
+  const sidebarLabel = collapsed ? navigation.showSidebar : navigation.hideSidebar;
   return (
     <div className="shell">
-      {!collapsed && <Sidebar page={page} navigate={navigate} toggle={() => collapse(true)} />}
+      <header className="topbar" data-tauri-drag-region="">
+        <button
+          type="button"
+          aria-label={sidebarLabel}
+          title={sidebarLabel}
+          aria-expanded={!collapsed}
+          aria-controls="sidebar"
+          className="icon glass"
+          onClick={toggleSidebar}
+        >
+          <PanelLeft />
+        </button>
+        <button
+          className="icon glass"
+          type="button"
+          title={navigation.newRehearsal}
+          aria-label={navigation.newRehearsal}
+          onClick={() => custom(true)}
+        >
+          <SquarePen />
+        </button>
+      </header>
+      <Sidebar page={page} navigate={navigate} collapsed={collapsed} />
       <div className="workspace">
-        <header className="topbar" data-tauri-drag-region="">
-          {collapsed && (
-            <button
-              type="button"
-              aria-label={navigation.showSidebar}
-              title={navigation.showSidebar}
-              className="icon"
-              onClick={() => collapse(false)}
-            >
-              <PanelLeft />
-            </button>
-          )}
-          <button
-            className="icon new glass"
-            type="button"
-            title={navigation.newRehearsal}
-            aria-label={navigation.newRehearsal}
-            onClick={() => custom(true)}
-          >
-            <SquarePen />
-          </button>
-        </header>
         <main className="content" key={page} data-page={page}>
           <div className="page">
             {warning && <p role="alert">{warning}</p>}

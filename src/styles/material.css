@@ -22,7 +22,6 @@ body::before {
     var(--shadow);
 }
 .toolbar,
-.topbar,
 .glass {
   -webkit-backdrop-filter: var(--frost);
   backdrop-filter: var(--frost);

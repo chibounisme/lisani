@@ -26,6 +26,29 @@ test("Reduce Transparency switches off the glass without a reload", async ({ pag
   await expect.poll(async () => (await opacity()).effect).toContain("blur");
 });
 
+test("the sidebar toggle stays under the pointer and keeps keyboard focus", async ({ page }) => {
+  await openDesktop(page, { mac: true });
+  const hide = page.getByRole("button", { name: "Hide sidebar" });
+  const show = page.getByRole("button", { name: "Show sidebar" });
+  for (const width of [1136, 760]) {
+    await page.setViewportSize({ width, height: 580 });
+    for (const dir of ["ltr", "rtl"]) {
+      await page.locator("html").evaluate((root, value) => root.setAttribute("dir", value), dir);
+      const start = await hide.boundingBox();
+      await hide.press("Space");
+      await expect(show).toBeVisible();
+      expect(await show.boundingBox()).toEqual(start);
+      await expect(show).toBeFocused();
+      await expect(show).toHaveAttribute("aria-expanded", "false");
+      await expect(page.getByRole("navigation")).toHaveCount(0);
+      await show.press("Enter");
+      await expect(hide).toBeFocused();
+      await expect(hide).toHaveAttribute("aria-expanded", "true");
+      await expect(page.getByRole("navigation")).toBeVisible();
+    }
+  }
+});
+
 test("the new rehearsal control clears the native title buttons with either sidebar state", async ({
   page,
 }) => {
