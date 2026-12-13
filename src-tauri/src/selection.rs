@@ -49,7 +49,7 @@ impl Target {
         match &self.0 {
             Destination::Field(_, d) if d.blocked => Insertion::Off,
             Destination::Field(_, d) if d.final_only => Insertion::Final,
-            Destination::Rex(_, _, p) if p.blocked => Insertion::Off,
+            Destination::Rex(_, _, p) if !p.live() => Insertion::Off,
             _ => Insertion::Live,
         }
     }
