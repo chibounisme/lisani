@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { openDesktop } from "./desktop";
+import { expectStableBox } from "./layout";
 
 test("the speaker can pause in silence, finish, replay, and discard", async ({ page }) => {
   await openDesktop(page);
@@ -54,7 +55,7 @@ test("the prompt stays still while recording and the keyboard controls the mic",
   const before = await question.boundingBox();
   await page.keyboard.press("ControlOrMeta+Enter");
   await expect(page.getByRole("button", { name: "Done speaking" })).toBeVisible();
-  expect(await question.boundingBox()).toEqual(before);
+  await expectStableBox(question, before);
   await page.keyboard.press("ControlOrMeta+Enter");
   await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
 });

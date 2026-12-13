@@ -43,12 +43,14 @@ export function dictationBridge(config: Options) {
         if (!enabled || "external" in args) throw "Invalid trigger";
         if (sessionStorage.getItem("barFailed")) throw "Couldn’t open the dictation bar.";
         forget();
+        sessionStorage.setItem("frame", "opening");
         mayInsert = !!(args.insert && config.mac && !sessionStorage.getItem("blockAccess"));
         sessionStorage.setItem("stream", String(configuredLive && mayInsert && !!args.live));
         return;
       case "dictation_frame":
-        sessionStorage.setItem("frame", String(args.phase));
         if ("words" in args) sessionStorage.setItem("barHasWords", "yes");
+        if (sessionStorage.getItem("frame") === "finishing") return;
+        sessionStorage.setItem("frame", String(args.phase));
         sessionStorage.setItem("indicatorClipping", String(args.clipping));
         return;
       case "decline_dictation":
