@@ -8,6 +8,8 @@ mod check;
 mod draft;
 #[cfg(any(target_os = "macos", test))]
 mod prefix;
+#[cfg(all(feature = "smoke", target_os = "macos"))]
+pub(crate) mod smoke;
 
 #[derive(Default)]
 pub struct Outcome {

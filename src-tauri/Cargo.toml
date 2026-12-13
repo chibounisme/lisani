@@ -6,7 +6,12 @@ rust-version = "1.100"
 publish = false
 
 [features]
-smoke = ["tauri/custom-protocol"]
+smoke = [
+    "tauri/custom-protocol",
+    "objc2-app-kit/NSAccessibilityProtocols",
+    "objc2-app-kit/NSText",
+    "objc2-app-kit/NSTextView",
+]
 
 [build-dependencies]
 tauri-build = { version = "2.8", features = [] }

@@ -47,6 +47,8 @@ pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
                 .build(),
         )
         .setup(move |app| {
+            #[cfg(target_os = "macos")]
+            crate::selection::smoke::verify();
             let with_model = std::env::var_os("LISANI_TEST_WAV").is_some();
             let destination = model::path(app.handle())?;
             assert!(destination.starts_with(dir.path()));
