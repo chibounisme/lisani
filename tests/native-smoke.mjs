@@ -16,7 +16,10 @@
     throw new Error(message);
   }
   async function press(name) {
-    await waitFor(() => button(name)?.disabled === false, `missing or disabled ${name}`);
+    await waitFor(
+      () => button(name)?.matches(':enabled:not([aria-disabled="true"])'),
+      `missing or disabled ${name}`,
+    );
     button(name).click();
     await delay();
   }
@@ -179,11 +182,12 @@
   await press("Start speaking");
   await press("Cancel recording");
   await press("Start speaking");
+  await waitFor(() => button("Done speaking"), "recording did not restart after cancellation");
   if (window.testModel)
-    await waitFor(
-      () => /Thursday/i.test(document.querySelector(".live-words")?.textContent),
-      "no live words in free response",
-    );
+    await waitFor(() => {
+      check(!document.querySelector(".captions [role=status]"), "live transcription failed");
+      return /Thursday/i.test(document.querySelector(".live-words")?.textContent);
+    }, "no live words in free response");
   await press("Done speaking");
   await waitFor(() => button("Finish"), "missing review actions");
   await waitFor(
