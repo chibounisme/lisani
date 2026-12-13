@@ -76,11 +76,8 @@ export function features(config: Options) {
           return {
             recordingId,
             level: silent ? 0 : 0.5,
-            levels: Array.from({ length: 100 }, (_, i) =>
-              silent ? 0 : Math.abs(Math.sin(i / 8) * Math.sin(i * 3)) * 0.5,
-            ),
-            energy: Array.from({ length: 100 }, (_, i) =>
-              silent ? 0 : Math.abs(Math.sin(i / 8)) * 0.16,
+            levels: Array.from({ length: 25 }, (_, i) =>
+              silent ? 0 : (0.28 + 0.54 * Math.abs(Math.cos(i * 1.22))) * (1 - i / 27),
             ),
             speech: !silent,
             clipping: signal === "clip",

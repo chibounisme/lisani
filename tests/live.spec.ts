@@ -46,7 +46,38 @@ for (const task of ["briefing notes", "a long rehearsal"]) {
   });
 }
 
-test("a moving signal and draft words survive a long pause until the speaker stops", async ({
+test("live bars move vertically in place and settle when the microphone goes quiet", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await openDesktop(page);
+  await press(page, "Start practice");
+  await press(page, "Start speaking");
+  const bars = page.locator(".signal-bars span");
+  await expect(bars).toHaveCount(49);
+  const position = () =>
+    bars.evaluateAll((row) =>
+      row.map((bar) => {
+        const { x, y, height } = bar.getBoundingClientRect();
+        return { x, center: Math.round(y + height / 2), height };
+      }),
+    );
+  const active = await position();
+  const center = active[24];
+  if (!center) throw new Error("No center bar");
+  expect(center.height).toBeGreaterThan(12);
+  expect(active[0]?.height).toBeLessThan(center.height);
+  expect(active[21]?.height).toEqual(active[27]?.height);
+  await page.evaluate(() => sessionStorage.setItem("signal", "silent"));
+  await expect(bars.nth(24)).toHaveCSS("height", "3px");
+  expect(await position()).toEqual(active.map((bar) => ({ ...bar, height: 3 })));
+  await page.evaluate(() => sessionStorage.removeItem("signal"));
+  await expect.poll(position).toEqual(active);
+  await press(page, "Done speaking");
+  await expect(bars).toHaveCount(0);
+});
+
+test("the signal and draft words survive a long pause until the speaker stops", async ({
   page,
 }) => {
   await page.clock.install();
@@ -56,9 +87,7 @@ test("a moving signal and draft words survive a long pause until the speaker sto
   await press(page, "Start speaking");
   const signal = page.getByRole("meter", { name: "Microphone level" });
   await expect(signal).toHaveAttribute("value", "50");
-  const graph = page.locator(".signal path");
-  await expect(graph).toHaveCount(2);
-  expect(await graph.first().getAttribute("d")).not.toBe(await graph.last().getAttribute("d"));
+  await expect(signal).toBeInViewport();
   await expect(page.getByText("Speech detected")).toBeVisible();
   const draft = page.getByRole("log", { name: "Live transcript" });
   await expect(page.getByText("Built-in microphone")).toBeVisible();

@@ -1,10 +1,12 @@
 mod devices;
 mod monitor;
 mod recording;
+mod spectrum;
 pub use devices::{Input, inputs};
 pub use monitor::Status;
 pub(crate) use monitor::Window;
 pub use recording::Recording;
+pub(crate) use spectrum::BANDS;
 
 use crate::speech::{Caption, Preview, Recognizer};
 use cpal::{FromSample, SizedSample};

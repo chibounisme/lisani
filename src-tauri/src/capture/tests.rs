@@ -60,24 +60,38 @@ use crate::{
 use monitor::Monitor;
 
 #[test]
-fn the_trace_contains_only_the_last_two_seconds_in_recording_order() {
+fn live_levels_respond_in_one_frame_and_stay_on_the_same_frequency() {
     let mut live = Monitor::new(RATE).unwrap();
     let meter = Meter::default();
-    let mut samples = vec![0.5; 2 * RATE];
+    let tone = |bin: usize| {
+        (0..FRAME)
+            .map(move |i| 0.14 * (std::f32::consts::TAU * (bin * i) as f32 / FRAME as f32).sin())
+    };
+    let mut samples: Vec<_> = tone(4).collect();
     live.update(&samples, &meter).unwrap();
-    for level in [0.25, 0.75, 0.0] {
-        samples.extend([level; FRAME]);
-        live.update(&samples, &meter).unwrap();
-    }
     let status = meter.status(42).unwrap();
-    assert_eq!(status.recording_id, 42);
-    assert_eq!(status.levels.len(), 100);
-    assert_eq!(status.energy.len(), 100);
-    assert!((status.energy[98] - 0.75).abs() < 0.0001);
-    assert_eq!(status.energy[99], 0.0);
-    assert!(status.levels[..97].iter().all(|&level| level == 0.5));
-    assert_eq!(status.levels[97..], [0.25, 0.75, 0.0]);
     assert_eq!(serde_json::to_value(&status).unwrap()["recordingId"], 42);
+    assert_eq!(status.levels.len(), 25);
+    assert!(status.levels[3] > 0.65);
+    for _ in 0..15 {
+        samples.extend(tone(4));
+        live.update(&samples, &meter).unwrap();
+        assert_eq!(meter.status(42).unwrap().levels, status.levels);
+    }
+    samples.extend(tone(40));
+    live.update(&samples, &meter).unwrap();
+    let next = meter.status(42).unwrap();
+    assert!(next.levels[17] > next.levels[3] && next.levels[3] > 0.);
+    samples.extend([0.; 10 * FRAME]);
+    live.update(&samples, &meter).unwrap();
+    assert!(
+        meter
+            .status(42)
+            .unwrap()
+            .levels
+            .iter()
+            .all(|level| *level == 0.)
+    );
 }
 
 #[test]
@@ -139,7 +153,7 @@ fn preview_resampling_leaves_the_full_input_available_for_review() {
     );
     let state = meter.status(2).unwrap();
     assert!(!state.interrupted);
-    assert_eq!(state.levels.len(), 100);
+    assert!(state.levels.iter().any(|level| *level > 0.));
     let clip = Clip::from_input(samples, rate, false).unwrap();
     assert_eq!(clip.duration_ms(), 2000);
 }

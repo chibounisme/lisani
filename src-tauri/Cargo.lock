@@ -2162,6 +2162,7 @@ dependencies = [
  "objc2-app-kit",
  "objc2-av-foundation",
  "objc2-foundation",
+ "realfft",
  "regex",
  "reqwest",
  "rodio",

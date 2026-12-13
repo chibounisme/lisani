@@ -59,12 +59,7 @@
   gap: 2px;
 }
 .signal .trace {
-  width: min(86%, 340px);
-}
-.signal svg {
-  display: block;
-  height: var(--trace-height, 30px);
-  width: 100%;
+  width: min(94%, 260px);
 }
 .signal meter {
   position: absolute;
@@ -158,9 +153,6 @@
 @media (prefers-reduced-motion: reduce) {
   .recorder {
     --trace-height: 0.86rem;
-  }
-  .signal svg {
-    display: none;
   }
   .signal meter {
     position: static;

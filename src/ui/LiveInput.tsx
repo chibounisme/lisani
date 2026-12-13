@@ -3,6 +3,8 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { audio, type Caption, explain, type Meter } from "../desktop";
 import { useEnglishInstallation } from "../settings/englishDownload";
 import { keyboardScroll } from "./keyboardScroll";
+import { SignalBars } from "./SignalBars";
+import { useMeter } from "./useMeter";
 
 function LiveWords({
   recordingId,
@@ -93,22 +95,10 @@ function LiveWords({
 
 function Signal({ meter }: { meter: Meter }) {
   const level = Math.round(Math.min(1, Math.max(0, meter.level)) * 100);
-  const path = (samples: number[]) =>
-    samples
-      .map((amplitude, i) => {
-        const height = Math.round(Math.sqrt(amplitude) * 19);
-        return `M${(100 - samples.length + i) * 4 + 2},${21 - height}v${height * 2}`;
-      })
-      .join("");
   return (
     <div className="signal" data-speaking={meter.speech} data-clipping={meter.clipping}>
       <div className="trace">
-        <svg viewBox="0 0 400 42" aria-hidden="true" preserveAspectRatio="none">
-          <g stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
-            <path d={path(meter.levels)} opacity="0.4" />
-            <path d={path(meter.energy)} />
-          </g>
-        </svg>
+        <SignalBars levels={meter.levels} />
         <meter aria-label="Microphone level" min={0} max={100} value={level} />
       </div>
       <span>
@@ -134,37 +124,11 @@ export function LiveInput({
   frame?: (meter: Meter, words: string) => void;
 }) {
   const installation = useEnglishInstallation();
-  const [meter, setMeter] = useState<Meter>();
   const [visible, show] = useState(true);
-  const interrupt = useEffectEvent(onInterrupted);
   const draft = useRef("");
-  const share = useEffectEvent((state: Meter) =>
+  const meter = useMeter(onInterrupted, (state) =>
     frame?.(state, english && visible ? draft.current : ""),
   );
-  useEffect(() => {
-    let active = true;
-    let timer: ReturnType<typeof setTimeout>;
-    async function poll() {
-      try {
-        const state = await audio.meter();
-        if (!active) return;
-        if (state.interrupted) {
-          interrupt();
-          return;
-        }
-        setMeter(state);
-        share(state);
-        timer = setTimeout(poll, 70);
-      } catch {
-        if (active) interrupt();
-      }
-    }
-    void poll();
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, []);
   return (
     <div className="live-input">
       {meter && <Signal meter={meter} />}

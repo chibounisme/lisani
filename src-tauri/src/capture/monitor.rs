@@ -1,4 +1,4 @@
-use super::{Meter, NO_DEVICE};
+use super::{BANDS, Meter, NO_DEVICE, spectrum::Spectrum};
 use crate::{
     audio::{
         CLIP_LEVEL, Detector, FRAME, FRAME_MS, Frame, RATE, VOICE_WINDOW, clipping,
@@ -10,7 +10,6 @@ use rubato::{Fft, FixedSync, Resampler, audioadapter_buffers::direct::Interleave
 use serde::Serialize;
 use std::collections::VecDeque;
 
-const TRACE: usize = 2000 / FRAME_MS;
 const BUFFER: usize = 12000 / FRAME_MS;
 const UNAVAILABLE: &str = "Live speech detection is unavailable. Finish to review the recording.";
 
@@ -19,8 +18,7 @@ const UNAVAILABLE: &str = "Live speech detection is unavailable. Finish to revie
 pub struct Status {
     pub(super) recording_id: u32,
     pub(super) level: f32,
-    pub(super) levels: Vec<f32>,
-    pub(super) energy: Vec<f32>,
+    pub(super) levels: [f32; BANDS],
     pub(super) speech: bool,
     pub(super) clipping: bool,
     pub(super) interrupted: bool,
@@ -28,6 +26,7 @@ pub struct Status {
 
 pub(super) struct Monitor {
     detector: Detector,
+    spectrum: Spectrum,
     resampler: Option<Fft<f32>>,
     rate: usize,
     cursor: usize,
@@ -42,6 +41,7 @@ impl Monitor {
         };
         Ok(Self {
             detector: Detector::new(),
+            spectrum: Spectrum::new(),
             resampler,
             rate,
             cursor: 0,
@@ -69,14 +69,15 @@ impl Monitor {
             } else {
                 raw
             };
-            let frame = self
-                .detector
-                .measure(mono.try_into().map_err(|_| UNAVAILABLE)?)?;
+            let mono = mono.try_into().map_err(|_| UNAVAILABLE)?;
+            let frame = self.detector.measure(mono)?;
+            let levels = self.spectrum.measure(mono);
             // Measure the microphone before resampling can hide clipped peaks.
             let offset = |index: usize| index * self.rate / (1000 / FRAME_MS);
             let mut recent = meter.recent.lock().map_err(|_| UNAVAILABLE)?;
             let range = offset(recent.count)..offset(recent.count + 1);
             recent.push(frame, input.get(range).ok_or(UNAVAILABLE)?, mono);
+            recent.levels = levels;
         }
     }
 }
@@ -84,7 +85,8 @@ impl Monitor {
 #[derive(Default)]
 pub(super) struct Recent {
     frames: VecDeque<Frame>,
-    trace: VecDeque<(f32, bool)>,
+    levels: [f32; BANDS],
+    clipped: u16,
     samples: VecDeque<f32>,
     count: usize,
     pub(super) failed: bool,
@@ -99,17 +101,14 @@ pub(crate) struct Window {
 
 impl Recent {
     fn push(&mut self, frame: Frame, raw: &[f32], mono: &[f32]) {
-        if self.trace.len() == TRACE {
-            self.trace.pop_front();
-        }
         if self.frames.len() == BUFFER {
             self.frames.pop_front();
             self.samples.drain(..FRAME);
         }
-        let peak = raw.iter().map(|s| s.abs()).fold(0.0, f32::max).min(1.0);
         let peaks = raw.iter().filter(|s| s.abs() >= CLIP_LEVEL).count();
         self.frames.push_back(frame);
-        self.trace.push_back((peak, clipping(peaks, raw.len())));
+        self.clipped = ((self.clipped << 1) | u16::from(clipping(peaks, raw.len())))
+            & ((1 << VOICE_WINDOW) - 1);
         self.samples.extend(mono);
         self.count += 1;
     }
@@ -122,17 +121,11 @@ impl Recent {
                 .take(VOICE_WINDOW)
                 .map(|f| f.voiced),
         ) > 0;
-        let clipping = self.trace.iter().rev().take(10).filter(|f| f.1).count() >= 3;
+        let clipping = self.clipped.count_ones() >= 3;
         Status {
             recording_id,
             level,
-            levels: self.trace.iter().map(|f| f.0).collect(),
-            energy: self
-                .frames
-                .iter()
-                .skip(self.frames.len().saturating_sub(TRACE))
-                .map(|f| f.rms.min(1.0))
-                .collect(),
+            levels: self.levels,
             interrupted,
             clipping: !self.failed && !interrupted && clipping,
             speech: !self.failed && !interrupted && speech,

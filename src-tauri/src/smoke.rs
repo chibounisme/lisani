@@ -6,7 +6,7 @@ mod dictation;
 pub(crate) mod material;
 
 use crate::{
-    audio::{Clip, RATE},
+    audio::{Clip, FRAME, RATE},
     model, studio, wav,
 };
 use std::{
@@ -23,7 +23,18 @@ type Desktop = (Builder<Wry>, Context<Wry>);
 
 pub(crate) fn sample() -> Result<Clip, &'static str> {
     match std::env::var_os("LISANI_TEST_WAV") {
-        Some(file) => wav::from_wav(&fs::read(file).map_err(|_| "Could not load speech fixture.")?),
+        Some(file) => {
+            let mut clip =
+                wav::from_wav(&fs::read(file).map_err(|_| "Could not load speech fixture.")?)?;
+            // Synthetic capture feeds the whole file at once. End on sound so the live meter can be checked.
+            let last = clip
+                .samples
+                .chunks_exact(FRAME)
+                .rposition(|frame| frame.iter().any(|x| x.abs() > 0.01))
+                .ok_or("The speech fixture was silent.")?;
+            clip.samples.truncate((last + 1) * FRAME);
+            Ok(clip)
+        }
         None => Clip::from_input(vec![0.; RATE], RATE, false),
     }
 }

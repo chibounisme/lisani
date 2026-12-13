@@ -29,6 +29,7 @@ whisper-rs = "0.16"
 webrtc-vad = "0.4"
 hound = "3.5"
 rubato = "5.1"
+realfft = "3.5"
 rodio = { version = "0.23", default-features = false, features = ["playback"] }
 sha2 = "0.11"
 hex = "0.4"

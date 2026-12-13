@@ -1,0 +1,23 @@
+.signal-bars {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  height: 30px;
+}
+.signal-bars span {
+  width: 3px;
+  border-radius: 3px;
+  background: currentColor;
+  transition: height 42ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .signal-bars {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .signal-bars span {
+    background: CanvasText;
+  }
+}
