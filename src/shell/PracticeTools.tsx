@@ -51,21 +51,22 @@ export function PracticeTools({
       {tools
         .filter(([, , skill], index) => (quick ? index < 4 : !topic || skill === topic))
         .map(([mode, Icon, skill, title, description]) => (
-          <div className="tool" key={mode}>
+          <button
+            type="button"
+            className="tool glass"
+            key={mode}
+            aria-label={title}
+            aria-describedby={quick ? undefined : mode}
+            onClick={() => start(mode === "free" ? free : mode)}
+          >
             <span className="skill-symbol" data-topic={skill}>
               <Icon />
             </span>
-            <div>
-              <button
-                type="button"
-                aria-describedby={quick ? undefined : mode}
-                onClick={() => start(mode === "free" ? free : mode)}
-              >
-                {title}
-              </button>
+            <span>
+              {title}
               {!quick && <small id={mode}>{description}</small>}
-            </div>
-          </div>
+            </span>
+          </button>
         ))}
     </section>
   );

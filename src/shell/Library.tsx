@@ -1,12 +1,25 @@
-import { ArrowRight, AudioLines, ChevronRight, Clock3, Shuffle } from "lucide-react";
-import { format } from "../i18n/format";
+import {
+  ArrowRight,
+  AudioLines,
+  BriefcaseBusiness,
+  ChevronRight,
+  MessagesSquare,
+  Shuffle,
+  Zap,
+} from "lucide-react";
 import { navigation, pages, skills } from "../i18n/messages";
 import { daily, type Exercise, exercises, type Topic, topics } from "../practice/exercises";
 import { Soundscape } from "../ui/Soundscape";
 import { type Practice, PracticeTools } from "./PracticeTools";
-import { icons } from "./Sidebar";
 
 type Start = (exercise: Practice) => void;
+
+const icons = {
+  impromptu: Zap,
+  work: BriefcaseBusiness,
+  everyday: MessagesSquare,
+  expression: AudioLines,
+};
 
 function Row({ exercise, start }: { exercise: Exercise; start: Start }) {
   const Icon = icons[exercise.skill];
@@ -27,52 +40,41 @@ function Row({ exercise, start }: { exercise: Exercise; start: Start }) {
 }
 
 export function Today({ start, browse }: { start: Start; browse: () => void }) {
-  const others = topics
-    .filter((t) => t !== daily.skill)
-    .flatMap((t) => exercises.filter((e) => e.skill === t).slice(0, 1));
   return (
-    <>
-      <header className="page-title">
-        <h1>{pages.today}</h1>
-        <time>{format.today(new Date())}</time>
-      </header>
+    <div className="today">
       <section className="hero">
         <Soundscape />
         <div className="hero-copy">
-          <p className="kicker">{navigation.featured}</p>
-          <h2>{daily.title}</h2>
+          <h1>
+            <span className="visually-hidden">{pages.today}. </span>
+            {daily.title}
+          </h1>
           <p>
             <bdi>{daily.intro}</bdi>
           </p>
-          <div className="actions">
-            <button type="button" className="primary" onClick={() => start(daily)}>
-              <AudioLines />
-              {navigation.start}
-            </button>
-            <span className="duration">
-              <Clock3 />
-              <bdi>{navigation.duration}</bdi>
-            </span>
-          </div>
+          <button type="button" className="primary" onClick={() => start(daily)}>
+            <AudioLines />
+            {navigation.start}
+          </button>
         </div>
       </section>
       <PracticeTools start={start} quick />
-      <section className="exercise-list">
-        <div className="bar">
-          <h2>{navigation.explore}</h2>
-          <button className="link" type="button" onClick={browse}>
-            {navigation.all} <ArrowRight />
-          </button>
-        </div>
-        {others.map((exercise) => (
-          <Row exercise={exercise} key={exercise.id} start={start} />
-        ))}
-      </section>
-    </>
+      <button className="link" type="button" onClick={browse}>
+        {navigation.all} <ArrowRight />
+      </button>
+    </div>
   );
 }
 
-export function Library({ start, topic }: { start: Start; topic: Topic | null }) {
+export function Library({
+  start,
+  topic,
+  filter,
+}: {
+  start: Start;
+  topic: Topic | null;
+  filter: (choice: Topic | null) => void;
+}) {
   const choices = exercises.filter((e) => !topic || e.skill === topic);
   function choose() {
     const exercise = choices[Math.floor(Math.random() * choices.length)];
@@ -81,23 +83,36 @@ export function Library({ start, topic }: { start: Start; topic: Topic | null })
   return (
     <>
       <header className="page-title">
-        <h1>{topic ? skills[topic] : pages.practice}</h1>
+        <h1>{pages.practice}</h1>
         <button type="button" className="secondary" onClick={choose}>
           <Shuffle />
           {navigation.surprise}
         </button>
       </header>
+      <fieldset className="tabs filters" aria-label="Skill">
+        <button type="button" aria-pressed={topic === null} onClick={() => filter(null)}>
+          All
+        </button>
+        {topics.map((skill) => (
+          <button
+            type="button"
+            key={skill}
+            aria-pressed={topic === skill}
+            onClick={() => filter(skill)}
+          >
+            {skills[skill]}
+          </button>
+        ))}
+      </fieldset>
       <PracticeTools start={start} topic={topic} />
-      {(topic ? [topic] : topics).map((skill) => (
-        <section key={skill} className="exercise-list">
-          {!topic && <h2>{skills[skill]}</h2>}
-          {choices
-            .filter((e) => e.skill === skill)
-            .map((e) => (
-              <Row key={e.id} exercise={e} start={start} />
-            ))}
-        </section>
-      ))}
+      <section className="exercise-list">
+        <h2>Conversation starters</h2>
+        <div className="glass exercise-rows">
+          {choices.map((e) => (
+            <Row key={e.id} exercise={e} start={start} />
+          ))}
+        </div>
+      </section>
     </>
   );
 }

@@ -17,14 +17,10 @@ export const skills = {
 
 export const navigation = {
   main: "Main",
-  skills: "Skills",
   newRehearsal: "New rehearsal",
   showSidebar: "Show sidebar",
   hideSidebar: "Hide sidebar",
-  featured: "Featured practice",
   start: "Start practice",
-  duration: "5–10 min",
-  explore: "Explore another skill",
   all: "All exercises",
   surprise: "Surprise me",
 };

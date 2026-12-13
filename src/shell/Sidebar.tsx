@@ -1,47 +1,29 @@
-import {
-  AudioLines,
-  BriefcaseBusiness,
-  CalendarDays,
-  ChartNoAxesCombined,
-  Compass,
-  MessagesSquare,
-  PanelLeft,
-  Settings,
-  Zap,
-} from "lucide-react";
-import logo from "../assets/lisani.png";
-import { navigation, pages, skills } from "../i18n/messages";
-import { type Topic, topics } from "../practice/exercises";
+import { ChartNoAxesCombined, Compass, Mic, PanelLeft, Settings, Sun } from "lucide-react";
+import { navigation, pages } from "../i18n/messages";
 
 const destinations = {
-  today: CalendarDays,
+  today: Sun,
   practice: Compass,
   progress: ChartNoAxesCombined,
   settings: Settings,
 };
+
 export type Page = keyof typeof destinations;
-export const icons = {
-  impromptu: Zap,
-  work: BriefcaseBusiness,
-  everyday: MessagesSquare,
-  expression: AudioLines,
-};
 
 type Props = {
   page: Page;
-  topic: Topic | null;
-  navigate: (page: Page, topic?: Topic) => void;
+  navigate: (page: Page) => void;
+  dictate: () => void;
   toggle: () => void;
 };
 
-export function Sidebar({ page, topic, navigate, toggle }: Props) {
+export function Sidebar({ page, navigate, dictate, toggle }: Props) {
   function item(name: Page) {
     const Icon = destinations[name];
     return (
       <button
-        key={name}
         type="button"
-        aria-current={name === page && !topic ? "page" : undefined}
+        aria-current={name === page ? "page" : undefined}
         onClick={() => navigate(name)}
       >
         <Icon />
@@ -50,7 +32,7 @@ export function Sidebar({ page, topic, navigate, toggle }: Props) {
     );
   }
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" data-tauri-drag-region="">
       <div className="sidebar-top" data-tauri-drag-region="">
         <button
           type="button"
@@ -62,29 +44,14 @@ export function Sidebar({ page, topic, navigate, toggle }: Props) {
           <PanelLeft />
         </button>
       </div>
-      <div className="brand" data-tauri-drag-region="">
-        <img src={logo} alt="" draggable={false} />
-        Lisani
-      </div>
       <nav aria-label={navigation.main}>
         {item("today")}
         {item("practice")}
         {item("progress")}
-        <h2>{navigation.skills}</h2>
-        {topics.map((name) => {
-          const Icon = icons[name];
-          return (
-            <button
-              key={name}
-              type="button"
-              aria-current={name === topic ? "page" : undefined}
-              onClick={() => navigate("practice", name)}
-            >
-              <Icon />
-              {skills[name]}
-            </button>
-          );
-        })}
+        <button type="button" onClick={dictate}>
+          <Mic />
+          Dictation
+        </button>
       </nav>
       <div className="sidebar-foot">{item("settings")}</div>
     </aside>

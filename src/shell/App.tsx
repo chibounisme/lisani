@@ -63,9 +63,9 @@ export function App() {
     }
   }
   const shortcut = useShortcut(settings, update);
-  function navigate(to: Page, skill?: Topic) {
+  function navigate(to: Page) {
     if (session || document.querySelector("dialog[open]")) return;
-    setTopic(skill ?? null);
+    setTopic(null);
     setPage(to);
   }
   async function start(exercise: Practice | "microphone") {
@@ -175,7 +175,12 @@ export function App() {
   return (
     <div className="shell">
       {!collapsed && (
-        <Sidebar page={page} topic={topic} navigate={navigate} toggle={() => collapse(true)} />
+        <Sidebar
+          page={page}
+          dictate={() => setSession({ source: "manual" })}
+          navigate={navigate}
+          toggle={() => collapse(true)}
+        />
       )}
       <div className="workspace">
         <header className="topbar" data-tauri-drag-region="">
@@ -190,16 +195,21 @@ export function App() {
               <PanelLeft />
             </button>
           )}
-          <button className="quiet new" type="button" onClick={() => custom(true)}>
+          <button
+            className="icon new glass"
+            type="button"
+            title={navigation.newRehearsal}
+            aria-label={navigation.newRehearsal}
+            onClick={() => custom(true)}
+          >
             <SquarePen />
-            {navigation.newRehearsal}
           </button>
         </header>
-        <main className="content" key={topic ?? page}>
+        <main className="content" key={page} data-page={page}>
           <div className="page">
             {warning && <p role="alert">{warning}</p>}
             {page === "today" && <Today start={start} browse={() => navigate("practice")} />}
-            {page === "practice" && <Library topic={topic} start={start} />}
+            {page === "practice" && <Library topic={topic} start={start} filter={setTopic} />}
             {page === "progress" && <Progress browse={() => navigate("practice")} />}
             {page === "settings" && (
               <Settings
