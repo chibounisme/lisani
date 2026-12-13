@@ -111,8 +111,9 @@ fn command(folder: &Path, models: &Path, key: &str) -> Command {
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::piped());
+    // The loader would split a literal folder name containing ':' or ';'.
     #[cfg(target_os = "linux")]
-    cmd.env("LD_LIBRARY_PATH", folder);
+    cmd.env("LD_LIBRARY_PATH", "$ORIGIN");
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;

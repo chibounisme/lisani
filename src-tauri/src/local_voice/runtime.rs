@@ -179,4 +179,25 @@ mod tests {
         }
         assert_eq!(tmp.path().read_dir().unwrap().count(), 3);
     }
+
+    #[cfg(windows)]
+    #[test]
+    fn only_the_server_libraries_and_openmp_license_are_unpacked() {
+        use std::io::Write;
+        use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
+        let mut archive = ZipWriter::new(io::Cursor::new(Vec::new()));
+        let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+        let expected = [SERVER, "ggml.dll", "LICENSE-LLVM-OpenMP"];
+        for filename in expected.into_iter().chain(["llama-cli.exe", "README.md"]) {
+            archive.start_file(filename, options).unwrap();
+            archive.write_all(b"abc").unwrap();
+        }
+        let bytes = archive.finish().unwrap().into_inner();
+        let tmp = tempfile::tempdir().unwrap();
+        unpack(&bytes, tmp.path()).unwrap();
+        for filename in expected {
+            assert_eq!(fs::read(tmp.path().join(filename)).unwrap(), b"abc");
+        }
+        assert_eq!(tmp.path().read_dir().unwrap().count(), expected.len());
+    }
 }

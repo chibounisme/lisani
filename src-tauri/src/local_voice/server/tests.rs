@@ -21,6 +21,16 @@ fn the_child_receives_a_private_key_and_a_loopback_only_listener() {
 }
 
 #[test]
+#[cfg(target_os = "linux")]
+fn library_search_stays_beside_the_server_for_paths_with_separators() {
+    let folder = Path::new("/data/voice:models;local/runtime");
+    let cmd = command(folder, folder, "fictional");
+    assert!(cmd.get_envs().any(|(name, value)| {
+        name == "LD_LIBRARY_PATH" && value.is_some_and(|path| path == "$ORIGIN")
+    }));
+}
+
+#[test]
 fn bind_notice_must_be_a_loopback_port() {
     assert_eq!(
         port("I srv: listening on http://127.0.0.1:47893\n"),
@@ -48,21 +58,22 @@ fn resetting_before_verification_finishes_prevents_a_late_launch() {
     assert!(spawn(&lease, cmd, folder).is_err());
 }
 
-#[cfg(unix)]
 #[test]
 fn reset_or_drop_reaps_the_child_but_cancelling_a_download_does_not() {
-    use std::os::{fd::OwnedFd, unix::net::UnixStream};
+    use std::io::Write;
     for reset in [false, true] {
         let state = LocalVoice::default();
-        let (mut reader, input) = UnixStream::pair().unwrap();
-        reader
-            .set_read_timeout(Some(Duration::from_secs(2)))
-            .unwrap();
+        let (input, mut writer) = io::pipe().unwrap();
         let folder = tempfile::tempdir().unwrap();
         let path = folder.path().to_owned();
         let lease = state.lease(Operation::Starting).unwrap();
+        #[cfg(unix)]
         let mut cmd = Command::new("/bin/cat");
-        cmd.stdin(OwnedFd::from(input))
+        #[cfg(windows)]
+        let mut cmd = Command::new("cmd.exe");
+        #[cfg(windows)]
+        cmd.args(["/D", "/Q"]);
+        cmd.stdin(input)
             .stdout(Stdio::null())
             .stderr(Stdio::piped());
         let _pipe = spawn(&lease, cmd, folder).unwrap();
@@ -74,12 +85,13 @@ fn reset_or_drop_reaps_the_child_but_cancelling_a_download_does_not() {
         assert!(state.lease(Operation::Removing).is_err());
         state.cancel(false).unwrap();
         assert!(path.exists());
+        writer.write_all(b"\r\n").unwrap();
         if reset {
             state.cancel(true).unwrap();
             assert!(!path.exists());
         }
         drop(server);
-        assert_eq!(reader.read(&mut [0]).unwrap(), 0);
+        assert!(writer.write_all(b"\r\n").is_err());
         assert!(!path.exists());
         assert!(state.lease(Operation::Removing).is_ok());
     }
