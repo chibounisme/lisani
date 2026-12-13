@@ -26,10 +26,10 @@ pub(crate) fn sample() -> Result<Clip, &'static str> {
         Some(file) => {
             let mut clip =
                 wav::from_wav(&fs::read(file).map_err(|_| "Could not load speech fixture.")?)?;
-            // Synthetic capture feeds the whole file at once. End on sound so the live meter can be checked.
-            let last = clip
-                .samples
-                .chunks_exact(FRAME)
+            // Synthetic capture feeds the whole file at once. The meter sees only the last frame.
+            let (frames, _) = clip.samples.as_chunks::<FRAME>();
+            let last = frames
+                .iter()
                 .rposition(|frame| frame.iter().any(|x| x.abs() > 0.01))
                 .ok_or("The speech fixture was silent.")?;
             clip.samples.truncate((last + 1) * FRAME);
