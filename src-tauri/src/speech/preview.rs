@@ -18,6 +18,17 @@ pub struct Caption {
     pub(crate) end: usize,
 }
 
+impl Caption {
+    pub(crate) fn settled(&self) -> Option<&str> {
+        // A decoder pause can mark an unfinished last token stable. Wait for a following word.
+        match self.text.strip_prefix(&self.stable)? {
+            "" => self.stable.rsplit_once(' ').map(|(words, _)| words),
+            rest if rest.starts_with(' ') => Some(self.stable.as_str()),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct Preview {
     pub cancelled: AtomicBool,
@@ -71,6 +82,17 @@ impl Preview {
             progress.apply(&window, &segments);
         }
         Ok(progress.shown.clone())
+    }
+
+    pub(crate) fn retains(&self, proposed: &str) -> bool {
+        self.progress.lock().is_ok_and(|progress| {
+            self.check().is_ok()
+                && progress
+                    .shown
+                    .text
+                    .strip_prefix(proposed)
+                    .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '))
+        })
     }
 
     fn check(&self) -> Result<(), &'static str> {

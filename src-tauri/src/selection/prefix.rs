@@ -15,24 +15,32 @@ pub(super) struct Prefix {
     state: State,
 }
 
+const PUNCTUATION: [char; 6] = ['.', ',', '!', '?', ':', ';'];
+
 fn suffix<'a>(sent: &str, next: &'a str) -> Option<&'a str> {
     let rest = next.strip_prefix(sent)?;
     if sent.is_empty() || rest.is_empty() {
         return Some(rest);
     }
-    let mut chars = rest.chars();
-    let first = chars.next()?;
-    if first == ' ' {
-        return (!rest
-            .trim_start()
-            .starts_with(['.', ',', '!', '?', ':', ';']))
-        .then_some(rest);
+    let tail = if sent.ends_with(char::is_alphanumeric) {
+        rest.strip_prefix(PUNCTUATION).unwrap_or(rest)
+    } else {
+        rest
+    };
+    (tail.is_empty() || (tail.starts_with(' ') && !tail.trim_start().starts_with(PUNCTUATION)))
+        .then_some(rest)
+}
+
+fn defer_punctuation(words: &str) -> &str {
+    let Some(phrase) = words.strip_suffix(PUNCTUATION) else {
+        return words;
+    };
+    let word = phrase.rsplit(' ').next().unwrap_or("");
+    if word.ends_with(char::is_alphanumeric) && !word.contains('.') {
+        phrase
+    } else {
+        words
     }
-    // A final period can close a word, but never extend a token or double its punctuation.
-    (sent.ends_with(char::is_alphanumeric)
-        && matches!(first, '.' | ',' | '!' | '?' | ':' | ';')
-        && chars.next().is_none_or(|c| c == ' '))
-    .then_some(rest)
 }
 
 impl Prefix {
@@ -50,14 +58,7 @@ impl Prefix {
             return;
         }
         self.state = State::Live;
-        let stable = &caption.stable;
-        // A decoder pause can mark the unfinished last token stable. Require a following word.
-        let candidate = match caption.text.strip_prefix(stable) {
-            Some("") => stable.rsplit_once(' ').map(|(words, _)| words),
-            Some(rest) if rest.starts_with(' ') => Some(stable.as_str()),
-            _ => None,
-        };
-        if let Some(words) = candidate
+        if let Some(words) = caption.settled().map(defer_punctuation)
             && words.len() > self.sent.len()
             && words.chars().any(char::is_alphanumeric)
         {

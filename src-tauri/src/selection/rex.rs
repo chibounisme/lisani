@@ -8,7 +8,7 @@ use serde_json::Value;
 use session::Session;
 use std::{
     cell::Cell,
-    sync::mpsc::{Receiver, sync_channel},
+    sync::mpsc::{Receiver, RecvTimeoutError, sync_channel},
     time::{Duration, Instant},
 };
 
@@ -120,21 +120,28 @@ impl Pending {
         })
     }
 
+    fn resolve(&mut self) -> Result<&Pane, RecvTimeoutError> {
+        if self.original.is_none() {
+            self.original = self.initial.recv_timeout(Duration::from_millis(200))?;
+        }
+        self.original.as_ref().ok_or(RecvTimeoutError::Disconnected)
+    }
+
     pub(super) fn paste(
         &mut self,
         focus: &super::ax::Focus,
         text: &str,
         active: impl Fn() -> bool,
     ) -> Option<bool> {
-        if self.original.is_none() {
-            self.original = self.initial.recv_timeout(Duration::from_millis(200)).ok()?;
-        }
-        let Some(original) = &self.original else {
-            return Some(false);
+        let pid = self.pid;
+        let original = match self.resolve() {
+            Ok(pane) => pane,
+            Err(RecvTimeoutError::Timeout) => return None,
+            Err(RecvTimeoutError::Disconnected) => return Some(false),
         };
         original.paste(
             || {
-                let pane = Pane::current(self.pid)?;
+                let pane = Pane::current(pid)?;
                 (super::ax::Focus::capture().as_ref() == Some(focus)).then_some(pane)
             },
             text,

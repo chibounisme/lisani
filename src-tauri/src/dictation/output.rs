@@ -127,13 +127,17 @@ pub(crate) fn preview(app: &AppHandle, id: u32, caption: &Caption) {
     let Some(live) = writer.accept(id, caption.end) else {
         return;
     };
+    let rex = writer.rex;
     let target = writer.target.clone();
     let session = run.session.clone();
     let caption = caption.clone();
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
+        // A newer caption may revise the phrase while Rex verifies the pane.
+        let proposed = if rex { caption.settled() } else { None };
         let active = || {
-            studio::input::current(&app.state::<studio::SharedStudio>(), id).is_ok()
+            studio::input::current(&app.state::<studio::SharedStudio>(), id)
+                .is_ok_and(|meter| meter.can_write(proposed))
                 && session.check().is_ok()
                 && live.check().is_ok()
         };

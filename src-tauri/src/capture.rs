@@ -64,6 +64,10 @@ impl Meter {
         Ok(caption)
     }
 
+    pub(crate) fn can_write(&self, proposed: Option<&str>) -> bool {
+        self.check_input().is_ok() && proposed.is_none_or(|words| self.preview.retains(words))
+    }
+
     fn check_input(&self) -> Result<(), &'static str> {
         if self.interrupted.load(Ordering::Acquire) {
             return Err("Recording interrupted. Review the audio that was captured.");

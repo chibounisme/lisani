@@ -1,6 +1,21 @@
 use super::*;
 use serde_json::json;
 
+#[test]
+fn a_disconnected_lookup_stops_live_paste() {
+    let (sender, initial) = sync_channel(1);
+    drop(sender);
+    let mut pending = Pending {
+        pid: 1,
+        initial,
+        original: None,
+    };
+    assert!(matches!(
+        pending.resolve(),
+        Err(RecvTimeoutError::Disconnected)
+    ));
+}
+
 const BLOCK: &str = "block:12345678-1234-1234-1234-123456789abc";
 
 #[test]
@@ -66,31 +81,33 @@ fn isolated_rex_paste() {
     );
     let paste = |words: &str| target.paste(capture, words, || true);
     let mut prefix = crate::selection::prefix::Prefix::default();
-    let caption = crate::speech::Caption {
-        text: "Move Thursday’s appointment to Monday".into(),
-        stable: "Move Thursday’s appointment".into(),
-        ..Default::default()
-    };
-    prefix.preview(&caption, paste);
-    let deadline = Instant::now() + Duration::from_secs(4);
-    loop {
-        assert!(client.server.is_some());
-        let screen = client
-            .command()
-            .args(["capture", "-b", &target.block, "--trim"])
-            .output()
-            .unwrap();
-        let line = String::from_utf8_lossy(&screen.stdout);
-        if line.contains("› Move Thursday’s appointment") && !line.contains("Monday") {
-            break;
+    for live in ["Move Thursday’s", "Move Thursday’s appointment"] {
+        let caption = crate::speech::Caption {
+            text: format!("{live} to Monday"),
+            stable: live.into(),
+            ..Default::default()
+        };
+        prefix.preview(&caption, paste);
+        let deadline = Instant::now() + Duration::from_secs(4);
+        loop {
+            assert!(client.server.is_some());
+            let screen = client
+                .command()
+                .args(["capture", "-b", &target.block, "--trim"])
+                .output()
+                .unwrap();
+            let line = String::from_utf8_lossy(&screen.stdout);
+            if line.contains(&format!("› {live}")) && !line.contains("Monday") {
+                break;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "Expected a partial draft before Stop"
+            );
+            std::thread::sleep(Duration::from_millis(75));
         }
-        assert!(
-            Instant::now() < deadline,
-            "Expected a partial draft before Stop"
-        );
-        std::thread::sleep(Duration::from_millis(75));
+        prefix.preview(&caption, |_| panic!("repeated preview sent twice"));
     }
-    prefix.preview(&caption, |_| panic!("repeated preview sent twice"));
     assert!(
         prefix
             .finish("Move Thursday’s appointment to Friday.", paste)

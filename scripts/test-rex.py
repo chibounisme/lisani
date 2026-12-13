@@ -65,7 +65,14 @@ def check(directory):
     }
     # A matching process name must fail when the signature is wrong.
     fixture = base / "codex"
-    reader = '#include <stdio.h>\nint main(void){return getchar();}'
+    reader = r"""
+    #include <stdio.h>
+    int main(void) {
+        printf("\033[?2004h\033[?25h");
+        fflush(stdout);
+        return getchar();
+    }
+    """
     subprocess.run(
         ["/usr/bin/clang", "-x", "c", "-", "-o", fixture],
         text=True, input=reader, check=True,
@@ -108,6 +115,14 @@ def check(directory):
             time.sleep(0.1)
         else:
             raise RuntimeError("The isolated Codex prompt did not become ready.")
+        for _ in range(35):
+            modes = json.loads(rex("block", "call", "-s", other, "-b", untouched, "modes"))
+            enabled = {item["name"] for item in modes["modes"] if item["set"]}
+            if {"bracketed_paste", "cursor_visible"} <= enabled and "disable_keyboard" not in enabled:
+                break
+            time.sleep(0.1)
+        else:
+            raise RuntimeError("The imitation did not reach paste-ready mode.")
         subprocess.run(
             [
                 "cargo", "test", "--manifest-path", "src-tauri/Cargo.toml", "--locked",

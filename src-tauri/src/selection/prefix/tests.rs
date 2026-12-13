@@ -28,6 +28,26 @@ fn only_settled_complete_words_move_once_and_the_final_is_a_suffix() {
 }
 
 #[test]
+fn a_tentative_sentence_boundary_can_move_before_the_next_word() {
+    for middle in [" ", ". "] {
+        let mut output = Prefix::default();
+        let mut words = String::new();
+        let mut send = |part: &str| {
+            words.push_str(part);
+            Some(true)
+        };
+        output.preview(
+            &caption("Meet Thursday. Morning", "Meet Thursday."),
+            &mut send,
+        );
+        assert_eq!(output.sent, "Meet Thursday");
+        let final_text = format!("Meet Thursday{middle}morning.");
+        assert!(output.finish(&final_text, &mut send).inserted);
+        assert_eq!(words, final_text);
+    }
+}
+
+#[test]
 fn changed_prefixes_space_and_punctuation_never_guess_or_repeat() {
     for correction in [
         "Move it",
