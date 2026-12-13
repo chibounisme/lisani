@@ -213,7 +213,9 @@ test("a late shortcut response keeps the theme selected while registration was p
   await press(page, "Settings");
   await press(page, "Dictation settings");
   await page.evaluate(() => sessionStorage.setItem("delayShortcut", "1"));
-  await page.getByLabel("Global shortcut").selectOption("letter");
+  const master = page.getByRole("switch", { name: "Enable dictation" });
+  await master.click();
+  await expect(master).toBeDisabled();
   await press(page, "General");
   await press(page, "Dark");
   await page.evaluate(() => window.dispatchEvent(new Event("allow-shortcut")));
@@ -232,9 +234,8 @@ test("an unsupported global shortcut never claims to be active", async ({ page }
   await press(page, "Dictation settings");
   await expect(page.getByText(/Global shortcuts aren’t available/)).toBeVisible();
   await expect(page.getByLabel("Shortcut behavior")).toHaveCount(0);
-  await press(page, "Try dictation");
-  await expect(page.getByRole("button", { name: "Start dictation" })).toBeEnabled();
-  await press(page, "Close dictation");
+  await expect(page.getByRole("switch", { name: "Enable dictation" })).toBeChecked();
+  await expect(page.getByRole("button", { name: "Try dictation" })).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Dictation settings", pressed: true }),
   ).toBeVisible();

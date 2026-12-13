@@ -40,6 +40,13 @@ test("first use leaves dictation in Settings and coaching off", async ({ page })
   await expect(coaching).not.toBeChecked();
   await expect(dictate).toHaveCount(0);
   await press(page, "Finish setup");
+  await press(page, "Settings");
+  await press(page, "Dictation settings");
+  await expect(dictate).not.toBeChecked();
+  await expect(page.getByLabel("Global shortcut")).toHaveCount(0);
+  await dictate.check();
+  await expect(page.getByLabel("Global shortcut")).toHaveValue("letter");
+  await expect(page.getByLabel("Write text")).toHaveValue("live");
   for (const key of ["micStarts", "sends", "restores", "inserted"])
     expect(await stored(page, key)).toBeNull();
 });

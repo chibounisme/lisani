@@ -1,3 +1,4 @@
+pub mod dictation_review;
 pub mod input;
 pub mod playback;
 #[cfg(test)]
@@ -49,6 +50,8 @@ pub struct Studio {
     recording: Option<Recording>,
     clips: HashMap<u32, Arc<Clip>>,
     playback: Option<Playback>,
+    reviewable: Option<u32>,
+    review: Option<dictation_review::Review>,
 }
 
 impl Studio {
@@ -119,6 +122,7 @@ impl Studio {
             .recording_id
             .checked_add(1)
             .ok_or("Restart Lisani to make more recordings.")?;
+        self.reviewable = None;
         self.playback = None;
         self.pending = true;
         Ok(self.session.clone())
@@ -147,6 +151,7 @@ impl Studio {
     }
 
     pub fn clear(&mut self) {
+        self.clear_review();
         self.in_practice = false;
         self.session.cancel();
         self.session = Session::default();

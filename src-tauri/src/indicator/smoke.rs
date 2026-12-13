@@ -1,24 +1,10 @@
-use super::{Display, LABEL, frame, hide, show};
+use super::{Display, Insertion, LABEL, Phase, frame, hide, show};
 use crate::smoke::{check_access, wait_for};
-use std::{thread, time::Duration};
+use std::{
+    thread,
+    time::{Duration, Instant},
+};
 use tauri::{Manager, WebviewWindow};
-
-fn wait_for_first_request(view: &WebviewWindow) -> Result<(), String> {
-    let state = view.state::<Display>();
-    for _ in 0..160 {
-        {
-            let session = state.0.lock().map_err(|_| "Indicator state unavailable.")?;
-            if session.frame.is_none() {
-                return Err("The indicator closed before requesting its first frame.".into());
-            }
-            if session.shown {
-                return Ok(());
-            }
-        }
-        thread::sleep(Duration::from_millis(50));
-    }
-    Err("The indicator did not request a first frame within eight seconds.".into())
-}
 
 #[cfg(target_os = "macos")]
 fn verify_appearance(view: &WebviewWindow) -> Result<(), String> {
@@ -46,34 +32,32 @@ fn verify_display(main: &WebviewWindow) -> Result<(), String> {
     frame(
         app,
         "recording",
-        &[0.25; 48],
-        "Meet at the bookshop.",
+        &[0.25; crate::capture::BANDS],
         false,
-        super::Insertion::Live,
+        Insertion::Live,
     );
-    wait_for_first_request(&view)?;
     wait_for(
         &view,
-        r#"document.querySelector('.indicator-readout p')?.textContent === 'Meet at the bookshop.'
-          && document.querySelector('small')?.textContent === 'Live'
-          && document.querySelector('.indicator-readout meter')?.value === 0.25
+        r#"document.querySelector('main')?.textContent === 'Recording. Live insertion'
+          && document.querySelector('meter')?.value === 0.25
+          && document.querySelector('.indicator-stop')?.disabled === false
           && (matchMedia('(prefers-reduced-motion: reduce)').matches
-            ? document.querySelector('.indicator-readout meter').offsetWidth > 1
-            : document.querySelector('.indicator-levels')?.getBoundingClientRect().width > 1)"#,
-        "The indicator did not render the current caption and microphone signal together.",
+            ? document.querySelector('meter').offsetWidth > 1
+            : document.querySelector('.signal-bars')?.getBoundingClientRect().width > 1)"#,
+        "The indicator did not show the microphone signal and Stop control.",
     )?;
     frame(
         app,
         "recording",
-        &[0.75; 48],
-        "Meet at the bookshop.",
+        &[0.75; crate::capture::BANDS],
         true,
-        super::Insertion::Live,
+        Insertion::Off,
     );
     wait_for(
         &view,
-        "document.querySelector('.indicator-readout meter')?.value === 0.75 && document.querySelector('small')?.textContent === 'Input too loud'",
-        "The signal did not respond while the caption stayed still.",
+        r#"document.querySelector('meter')?.value === 0.75
+            && document.querySelector('[role=status]')?.textContent === 'Recording. No insertion. Input too loud'"#,
+        "The indicator lost the clipping warning or insertion status.",
     )?;
     #[cfg(target_os = "macos")]
     {
@@ -88,7 +72,14 @@ fn verify_display(main: &WebviewWindow) -> Result<(), String> {
             .outer_position()
             .map_err(|e| e.to_string())?
             .to_logical::<f64>(scale);
-        if (point.x - 233.).abs() > 2. || (point.y - 340.).abs() > 2. {
+        let size = view
+            .inner_size()
+            .map_err(|e| e.to_string())?
+            .to_logical::<f64>(scale);
+        if size.width != 160. || size.height != 36. {
+            return Err(format!("Unexpected dictation bar size {size:?}."));
+        }
+        if (point.x - 330.).abs() > 2. || (point.y - 388.).abs() > 2. {
             return Err(format!(
                 "Indicator missed the simulated input window at {point:?}."
             ));
@@ -113,22 +104,22 @@ fn verify_display(main: &WebviewWindow) -> Result<(), String> {
         "window.deniedDisplay === true",
         "The main view was not refused display access.",
     )?;
-    frame(app, "finishing", &[], "", false, super::Insertion::Off);
+    frame(app, "finishing", &[], false, Insertion::Off);
     wait_for(
         &view,
-        r#"document.querySelector('.dictation-indicator h1')?.textContent === 'Finishing'
-          && !document.body.textContent.includes('bookshop')
-          && !document.querySelector('.indicator-readout meter')
-          && document.querySelector('.dictation-indicator .quiet')?.disabled === false"#,
-        "Finishing must clear the caption and keep Cancel available.",
+        r#"document.querySelector('[role=status]')?.textContent === 'Finishing'
+          && !document.querySelector('meter')
+          && document.querySelector('.indicator-cancel')?.disabled === false
+          && document.querySelector('.indicator-stop')?.disabled === true"#,
+        "Finishing must clear the signal and keep Cancel available.",
     )
 }
 
-pub fn has_caption(app: &tauri::AppHandle) -> bool {
+pub fn has_signal(app: &tauri::AppHandle) -> bool {
     app.state::<Display>().0.lock().is_ok_and(|session| {
         session.shown
             && session.frame.as_ref().is_some_and(|frame| {
-                !frame.levels.is_empty() && frame.words.to_ascii_lowercase().contains("thursday")
+                frame.phase == Phase::Recording && frame.levels.iter().any(|&peak| peak > 0.)
             })
     })
 }
@@ -143,26 +134,26 @@ pub fn check_cleared(app: &tauri::AppHandle, cancelled: bool) -> Result<(), Stri
         None => Ok(()),
         Some(frame)
             if !cancelled
-                && frame.phase == super::Phase::Finishing
+                && frame.phase == Phase::Finishing
                 && frame.levels.is_empty()
-                && frame.words.is_empty() =>
+                && !frame.clipping
+                && frame.writing == Insertion::Off =>
         {
             Ok(())
         }
-        _ => Err("The indicator kept a draft after the native microphone stopped.".into()),
+        _ => Err("The indicator kept a signal after the native microphone stopped.".into()),
     }
 }
 
-pub fn verify_caption(app: &tauri::AppHandle) -> Result<(), String> {
+pub fn verify_signal(app: &tauri::AppHandle) -> Result<(), String> {
     let view = app
         .get_webview_window(LABEL)
         .ok_or("Missing dictation indicator")?;
     wait_for(
         &view,
-        r#"/Thursday/i.test(document.querySelector('.indicator-readout p')?.textContent)
-          && document.querySelector('.indicator-readout meter')?.value > 0
-          && document.querySelector('.dictation-indicator h1')?.textContent === 'Recording'"#,
-        "The indicator did not display the live transcript and signal.",
+        r#"document.querySelector('meter')?.value > 0
+          && document.querySelector('[role=status]')?.textContent.startsWith('Recording.')"#,
+        "The indicator did not display the microphone signal.",
     )?;
     if !view.is_visible().map_err(|e| e.to_string())? {
         return Err("The dictation indicator was hidden.".into());
@@ -177,8 +168,14 @@ pub fn verify(window: &WebviewWindow) -> Result<(), String> {
         window: super::placement::Rect::new(120., 100., 580., 340.),
         ..Default::default()
     };
-    show(app, Default::default(), anchor)
-        .map_err(|e| format!("Could not open the dictation indicator ({e})."))?;
+    tauri::async_runtime::block_on(show(
+        app,
+        Default::default(),
+        anchor,
+        &Default::default(),
+        Instant::now() + Duration::from_secs(8),
+    ))
+    .map_err(|e| format!("Could not open the dictation indicator ({e})."))?;
     let result = verify_display(window);
     hide(app);
     result?;

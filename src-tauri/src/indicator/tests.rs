@@ -1,4 +1,4 @@
-use super::{Insertion, Session};
+use super::{Insertion, Session, Signal};
 
 #[test]
 fn appearance_lasts_for_one_dictation_and_accepts_only_display_preferences() {
@@ -6,11 +6,11 @@ fn appearance_lasts_for_one_dictation_and_accepts_only_display_preferences() {
     use serde_json::json;
     let mut session = Session::default();
     let dark = json!({"theme":"dark","largeText":true});
-    let id = session
+    let (id, _) = session
         .begin(serde_json::from_value(dark.clone()).unwrap())
         .unwrap();
     for phase in ["opening", "recording", "finishing"] {
-        session.update(phase, &[], "", false, Insertion::Live);
+        session.update(phase, &[], false, Insertion::Live);
         assert_eq!(
             serde_json::to_value(&session.frame).unwrap()["appearance"],
             dark
@@ -35,46 +35,22 @@ fn only_an_active_recording_can_stop_and_finishing_can_still_be_cancelled() {
     let mut session = Session::default();
     assert!(session.action(false).is_err());
     assert!(session.action(true).is_err());
-    let id = session.begin(Default::default()).unwrap();
+    let (id, _) = session.begin(Default::default()).unwrap();
     assert!(session.begin(Default::default()).is_err());
     assert!(session.action(false).is_err());
     assert_eq!(session.action(true), Ok("dictation-cancel"));
-    session.update(
-        "recording",
-        &[0.75],
-        "Fictional example",
-        true,
-        Insertion::Live,
-    );
+    session.update("recording", &[0.75], true, Insertion::Live);
     assert!(session.frame.as_ref().unwrap().clipping);
     assert_eq!(session.action(false), Ok("dictation-stop"));
-    session.update(
-        "finishing",
-        &[0.75],
-        "Ignore these words",
-        true,
-        Insertion::Live,
-    );
-    session.update(
-        "recording",
-        &[0.75],
-        "Delayed caption",
-        false,
-        Insertion::Live,
-    );
+    session.update("finishing", &[0.75], true, Insertion::Live);
+    session.update("recording", &[0.75], false, Insertion::Live);
     assert!(session.action(false).is_err());
     assert_eq!(session.action(true), Ok("dictation-cancel"));
     let frame = session.frame.as_ref().unwrap();
     assert_eq!(frame.writing, Insertion::Off);
-    assert!(frame.words.is_empty() && frame.levels.is_empty() && !frame.clipping);
+    assert!(frame.levels.is_empty() && !frame.clipping);
     session.end(id);
-    session.update(
-        "recording",
-        &[1.0],
-        "Another delayed caption",
-        false,
-        Insertion::Live,
-    );
+    session.update("recording", &[1.0], false, Insertion::Live);
     assert!(session.frame.is_none());
     assert!(session.action(true).is_err());
 }
@@ -82,30 +58,52 @@ fn only_an_active_recording_can_stop_and_finishing_can_still_be_cancelled() {
 #[test]
 fn closing_the_old_window_does_not_end_a_later_dictation() {
     let mut session = Session::default();
-    let first = session.begin(Default::default()).unwrap();
-    session.update("recording", &[], "First sentence", false, Insertion::Live);
-    session.end(first);
-    session.begin(Default::default()).unwrap();
-    session.end(first);
+    let (first, _) = session.begin(Default::default()).unwrap();
+    session.presented(first, true);
+    session.update("recording", &[1.], false, Insertion::Live);
+    assert!(session.end(first));
+    let (second, mut ready) = session.begin(Default::default()).unwrap();
+    session.presented(first, true);
+    session.presented(first, false);
+    assert!(!ready.has_changed().unwrap());
+    session.presented(second, true);
+    ready.borrow_and_update();
+    assert!(!session.end(first));
+    session.signal(Signal::Frame);
+    assert!(ready.has_changed().unwrap());
     assert_eq!(session.action(true), Ok("dictation-cancel"));
-    assert!(session.frame.unwrap().words.is_empty());
+    assert!(session.frame.unwrap().levels.is_empty());
 }
 
 #[test]
-fn the_display_only_keeps_recent_levels_and_the_end_of_the_caption() {
+fn the_indicator_receives_only_appearance_status_and_signal() {
     let mut session = Session::default();
     session.begin(Default::default()).unwrap();
-    let mut samples = vec![0.25; 100];
-    samples.extend([f32::NAN, -0.2, 1.1]);
-    let text = format!("{} مثال", "x".repeat(200));
-    session.update("recording", &samples, &text, false, Insertion::Live);
+    session.update("recording", &[0.5], false, Insertion::Live);
+    assert_eq!(
+        serde_json::to_value(&session.frame).unwrap(),
+        serde_json::json!({
+            "appearance": {"theme": "system", "largeText": false},
+            "phase": "recording",
+            "levels": [0.5],
+            "clipping": false,
+            "writing": "live"
+        })
+    );
+}
+
+#[test]
+fn the_display_bounds_the_signal_without_moving_a_band() {
+    let mut session = Session::default();
+    session.begin(Default::default()).unwrap();
+    let mut samples = vec![f32::NAN, -0.2, 1.1];
+    samples.extend([0.25; 100]);
+    session.update("recording", &samples, false, Insertion::Live);
     let frame = session.frame.as_ref().unwrap();
-    assert_eq!(frame.levels.len(), 47);
-    assert!(frame.levels.ends_with(&[0.0, 1.0]));
-    assert_eq!(frame.words.chars().count(), 96);
-    assert!(frame.words.ends_with("مثال"));
-    session.update("recording", &[], "", false, Insertion::Live);
-    assert!(session.frame.unwrap().words.is_empty());
+    assert_eq!(frame.levels.len(), crate::capture::BANDS);
+    assert!(frame.levels.starts_with(&[0.0, 0.0, 1.0, 0.25]));
+    session.update("recording", &[], false, Insertion::Live);
+    assert!(session.frame.unwrap().levels.is_empty());
 }
 
 #[cfg(target_os = "macos")]
@@ -114,6 +112,7 @@ mod tracking {
         Anchor, Display, Rect,
         macos::{WindowId, attach},
         placement,
+        window::{HEIGHT, WIDTH},
     };
     use std::time::{Duration, Instant};
 
@@ -123,7 +122,7 @@ mod tracking {
     fn start() -> (Display, u64, Anchor) {
         let display = Display::default();
         let mut session = display.0.lock().unwrap();
-        let id = session.begin(Default::default()).unwrap();
+        let (id, _) = session.begin(Default::default()).unwrap();
         let window = Rect::new(100., 100., 1000., 800.).unwrap();
         let focused = Anchor {
             window: Some(window),
@@ -172,8 +171,8 @@ mod tracking {
             Rect::new(-1920., 25., 1920., 1010.).unwrap(),
         ];
         assert_eq!(
-            placement::position(next, &screens, 354., 84., 16.),
-            Some((-477., 600.))
+            placement::position(next, &screens, WIDTH, HEIGHT, 16.),
+            Some((-380., 648.))
         );
     }
 

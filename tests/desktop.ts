@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { dictationBridge } from "./dictationBridge";
 import { features } from "./features";
 
 export function press(page: Page, name: string) {
@@ -36,6 +37,7 @@ export type Options = {
 export async function openDesktop(page: Page, options: Options = {}) {
   const settings = { mac: process.platform === "darwin", ...options };
   await page.addInitScript(features, settings);
+  await page.addInitScript(dictationBridge, settings);
   await page.addInitScript((config) => {
     if (!config.firstRun) localStorage.setItem("lisani.setup.v1", "done");
     if (config.mac) Object.defineProperty(window, "__LISANI_MAC__", { value: true });

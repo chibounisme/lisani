@@ -50,6 +50,21 @@ fn old_or_busy_previews_never_queue_and_stop_revokes_an_active_write() {
 }
 
 #[test]
+fn preview_failure_stops_only_its_own_live_writes_and_keeps_the_draft_for_stop() {
+    let mut writer = writer();
+    let live = writer.accept(12, 30).unwrap();
+    writer.preview_failed(11);
+    assert!(live.check().is_ok());
+    assert!(writer.accept(12, 50).is_some());
+    *writer.target.lock().unwrap() = "verified draft";
+    writer.preview_failed(12);
+    assert!(live.check().is_err());
+    assert!(writer.accept(12, 70).is_none());
+    assert!(writer.open.check().is_ok());
+    assert_eq!(*writer.target.lock().unwrap(), "verified draft");
+}
+
+#[test]
 fn cancellation_reclaims_a_live_field_even_if_a_worker_is_finishing() {
     for state in ["ready", "no draft", "pending", "rex"] {
         let mut writer = writer();

@@ -1,8 +1,8 @@
 use super::{Anchor, Display, LABEL, UNAVAILABLE};
 use tauri::{AppHandle, Manager, WebviewWindow};
 
-const WIDTH: f64 = 354.0;
-const HEIGHT: f64 = 84.0;
+pub(super) const WIDTH: f64 = 160.0;
+pub(super) const HEIGHT: f64 = 36.0;
 
 pub(super) fn build(app: &AppHandle) -> Result<WebviewWindow, &'static str> {
     crate::secondary::build(app, LABEL, |builder| {
@@ -57,8 +57,11 @@ pub(super) fn update(
         let shown = place(&view, anchor, reveal);
         #[cfg(not(target_os = "macos"))]
         let shown = place(&view, anchor).and_then(|_| show_without_focus(&view));
-        if reveal && shown.is_err() {
-            let _ = view.destroy();
+        if reveal {
+            let visible = shown.is_ok() && view.is_visible().unwrap_or(false);
+            if let Ok(mut session) = display.0.lock() {
+                session.presented(id, visible);
+            }
         }
     })
     .map_err(|_| UNAVAILABLE)
@@ -69,9 +72,8 @@ fn place(view: &WebviewWindow, anchor: Anchor, reveal: bool) -> tauri::Result<()
     let ptr = view.ns_window()?;
     // Tauri lends the live NSWindow on the main thread. Normal show requests key status.
     let window = unsafe { &*ptr.cast::<objc2_app_kit::NSWindow>() };
-    if let Some(main) = objc2::MainThreadMarker::new() {
-        super::macos::place(window, anchor, main);
-    }
+    let main = objc2::MainThreadMarker::new().ok_or(tauri::Error::WindowNotFound)?;
+    super::macos::place(window, anchor, main).ok_or(tauri::Error::WindowNotFound)?;
     if reveal {
         super::macos::configure(window);
         window.orderFrontRegardless();
@@ -129,9 +131,7 @@ fn place(view: &WebviewWindow, anchor: Anchor) -> tauri::Result<()> {
     let screen = center
         .and_then(|(x, y)| view.monitor_from_point(x, y).ok().flatten())
         .or(view.primary_monitor()?);
-    let Some(screen) = screen else {
-        return Ok(());
-    };
+    let screen = screen.ok_or(tauri::Error::WindowNotFound)?;
     let area = screen.work_area();
     let scale = screen.scale_factor();
     let rect = Rect::new(
@@ -140,13 +140,11 @@ fn place(view: &WebviewWindow, anchor: Anchor) -> tauri::Result<()> {
         area.size.width.into(),
         area.size.height.into(),
     );
-    if let Some(area) = rect
-        && let Some((x, y)) = position(anchor, &[area], WIDTH * scale, HEIGHT * scale, 16. * scale)
-    {
-        view.set_position(tauri::PhysicalPosition::new(
-            x.round() as i32,
-            y.round() as i32,
-        ))?;
-    }
-    Ok(())
+    let area = rect.ok_or(tauri::Error::WindowNotFound)?;
+    let (x, y) = position(anchor, &[area], WIDTH * scale, HEIGHT * scale, 16. * scale)
+        .ok_or(tauri::Error::WindowNotFound)?;
+    view.set_position(tauri::PhysicalPosition::new(
+        x.round() as i32,
+        y.round() as i32,
+    ))
 }

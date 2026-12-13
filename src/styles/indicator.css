@@ -1,96 +1,111 @@
-.dictation-indicator {
+:root[data-glass] body:has(.dictation-indicator) {
+  background: transparent;
+}
+body:has(.dictation-indicator)::before {
+  display: none;
+}
+.dictation-indicator.glass {
   display: grid;
-  grid-template-rows: 32px minmax(0, 1fr);
+  grid-template-columns: 28px minmax(0, 1fr) 28px;
   align-items: center;
-  gap: 2px;
-  padding-block: 6px;
-  padding-inline: 15px 10px;
+  gap: 6px;
   height: 100dvh;
-  overflow: hidden;
+  padding: 3px;
+  border-radius: 100vh;
   background: var(--pane);
-  border: 1px solid var(--rim);
-  box-shadow: inset 0 1px var(--rim);
+  box-shadow:
+    inset 0 1px 1px var(--rim),
+    inset 0 -1px 2px var(--hover);
+  overflow: hidden;
   user-select: none;
 }
-.dictation-indicator[data-rounded="true"] {
-  border-radius: 18px;
-}
-.dictation-indicator header {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.indicator-mic {
-  width: 8px;
-  height: 8px;
+.dictation-indicator button {
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  background: var(--faint);
+  outline-offset: 1px;
+  outline-width: 2px;
 }
-.indicator-mic[data-active="true"] {
-  background: var(--red);
+.indicator-cancel {
+  background: var(--hover);
+  color: var(--ink);
 }
-.dictation-indicator small[data-clipping="true"] {
+.indicator-cancel:enabled:hover {
+  background: var(--line);
+}
+.indicator-cancel .lucide {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.4;
+}
+.indicator-stop {
+  background-color: #c52f42;
+  color: white;
+  box-shadow:
+    inset 0 1px 1px #ffffff40,
+    0 1px 2px #37071026;
+}
+.indicator-stop:disabled {
+  background: var(--hover);
+  color: var(--muted);
+  box-shadow: none;
+}
+.indicator-stop:enabled:hover {
+  background-color: #ad2436;
+}
+.indicator-stop .lucide {
+  width: 12px;
+  height: 12px;
+}
+.indicator-center {
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+  font-size: min(0.82rem, 12.5px);
+  font-weight: 550;
+  white-space: nowrap;
+  text-align: center;
+}
+.indicator-center [role="alert"],
+.indicator-signal[data-clipping="true"] {
   color: var(--red);
 }
-.dictation-indicator small {
-  color: var(--muted);
-  margin-inline-end: auto;
-  font-size: 0.76rem;
-  font-weight: 500;
-}
-.dictation-indicator h1 {
-  font-size: 0.94rem;
-  letter-spacing: -0.01em;
-  font-weight: 600;
-}
-.dictation-indicator button {
-  min-height: 0;
-  height: 30px;
-  border-radius: 16px;
-  gap: 6px;
-  padding: 0;
-  font-size: 0.87rem;
-}
-.dictation-indicator .primary {
-  padding-inline: 12px;
-}
-.dictation-indicator .primary .lucide {
-  width: 10px;
-  height: 10px;
-}
-.dictation-indicator .quiet {
-  width: 30px;
-  color: var(--muted);
-}
-.indicator-readout {
+.indicator-signal {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 5px;
   min-width: 0;
-}
-.indicator-readout p {
-  flex: 1;
-  min-width: 0;
-  max-height: 2.25rem;
-  overflow: hidden;
-  font-size: 0.9rem;
-  line-height: 1.12rem;
-}
-.large .indicator-readout p {
-  max-height: 34px;
-  line-height: 17px;
-}
-.indicator-readout p[dir] {
-  color: var(--ink);
-  text-wrap: wrap;
-  text-align: start;
-}
-.indicator-readout .signal {
-  flex: 0 0 92px;
-  min-width: 0;
-  margin-inline-end: 5px;
-}
-.indicator-readout .indicator-levels {
-  height: 27px;
   color: var(--accent);
+}
+.indicator-signal .lucide {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2;
+}
+.indicator-signal .signal-bars {
+  height: 24px;
+}
+.indicator-signal .signal-bars span {
+  width: min(3px, 3.7%);
+}
+.indicator-signal meter {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .indicator-signal meter {
+    position: static;
+    clip-path: none;
+    width: 100%;
+    min-width: 0;
+    height: 12px;
+  }
+}
+@media (forced-colors: active) {
+  .dictation-indicator button {
+    border: 1px solid ButtonText;
+  }
 }

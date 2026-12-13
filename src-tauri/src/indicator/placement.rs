@@ -58,6 +58,7 @@ pub(super) fn position(
             };
             areas
                 .iter()
+                .rev()
                 .filter_map(|&screen| Some((screen, screen.overlap(window)?)))
                 .max_by(|(_, a), (_, b)| {
                     overlap(*a)
@@ -67,7 +68,7 @@ pub(super) fn position(
         })
         .or_else(|| areas.first().map(|&r| (r, r)))?;
     let x = visible.x + (visible.width - width) / 2.0;
-    let y = visible.y + visible.height - height - margin;
+    let y = visible.y + (visible.height - height - margin).max(0.);
     Some((
         x.clamp(screen.x, screen.x + (screen.width - width).max(0.)),
         y.clamp(screen.y, screen.y + (screen.height - height).max(0.)),
@@ -77,6 +78,7 @@ pub(super) fn position(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::indicator::window::{HEIGHT, WIDTH};
     #[test]
     fn the_bar_sits_at_the_bottom_of_rex_even_when_its_display_is_secondary() {
         let screens = [
@@ -88,8 +90,8 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            position(anchor, &screens, 360., 110., 16.),
-            Some((2120., 774.))
+            position(anchor, &screens, WIDTH, HEIGHT, 16.),
+            Some((2220., 848.))
         );
     }
     #[test]
@@ -105,8 +107,8 @@ mod tests {
             tracked: None,
         };
         assert_eq!(
-            position(anchor, &screens, 360., 110., 16.),
-            Some((-480., 844.))
+            position(anchor, &screens, WIDTH, HEIGHT, 16.),
+            Some((-380., 918.))
         );
     }
     #[test]
@@ -117,7 +119,7 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            position(small, &[area], 360., 110., 16.),
+            position(small, &[area], WIDTH, HEIGHT, 16.),
             Some((-1920., -40.))
         );
         let gone = Anchor {
@@ -125,10 +127,43 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            position(gone, &[area], 360., 110., 16.),
-            Some((-1140., 844.))
+            position(gone, &[area], WIDTH, HEIGHT, 16.),
+            Some((-1040., 918.))
         );
-        assert_eq!(position(gone, &[], 360., 110., 16.), None);
+        assert_eq!(position(gone, &[], WIDTH, HEIGHT, 16.), None);
         assert!(Rect::new(0., 10., f64::NAN, 400.).is_none());
+    }
+
+    #[test]
+    fn missing_and_evenly_split_windows_prefer_the_pointer_display() {
+        let areas = [
+            Rect::new(1440., 20., 1920., 1060.).unwrap(),
+            Rect::new(0., 20., 1440., 880.).unwrap(),
+        ];
+        assert_eq!(
+            position(Anchor::default(), &areas, WIDTH, HEIGHT, 16.),
+            Some((2320., 1028.))
+        );
+        let split = Anchor {
+            window: Rect::new(1200., 240., 480., 500.),
+            ..Default::default()
+        };
+        assert_eq!(
+            position(split, &areas, WIDTH, HEIGHT, 16.),
+            Some((1480., 688.))
+        );
+    }
+
+    #[test]
+    fn a_short_window_drops_the_margin_before_placing_controls_outside_it() {
+        let screen = Rect::new(0., 20., 1440., 880.).unwrap();
+        let short = Anchor {
+            window: Rect::new(80., 240., 360., 40.),
+            ..Default::default()
+        };
+        assert_eq!(
+            position(short, &[screen], WIDTH, HEIGHT, 16.),
+            Some((180., 240.))
+        );
     }
 }

@@ -137,14 +137,20 @@ pub async fn live_transcript(
     let studio = app.state::<SharedStudio>();
     let meter = current(&studio, recording_id)?;
     let engine = app.state::<Recognizer>().inner().clone();
-    let path = model::path(&app)?;
-    let result = tauri::async_runtime::spawn_blocking(move || meter.caption(&engine, &path))
-        .await
-        .map_err(|_| "Live words unavailable. Finish to review this recording.")?;
+    let result = match model::path(&app) {
+        Ok(path) => tauri::async_runtime::spawn_blocking(move || meter.caption(&engine, &path))
+            .await
+            .unwrap_or(Err(
+                "Live words unavailable. Finish to review this recording.",
+            )),
+        Err(error) => Err(error),
+    };
     current(&studio, recording_id)?;
-    let caption = result?;
-    crate::dictation::preview(&app, recording_id, &caption);
-    Ok(caption)
+    match &result {
+        Ok(caption) => crate::dictation::preview(&app, recording_id, caption),
+        Err(_) => crate::dictation::preview_failed(&app, recording_id),
+    }
+    result
 }
 
 #[tauri::command]

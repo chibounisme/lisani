@@ -1,8 +1,8 @@
 export type Preferences = {
   shortcut: "off" | "space" | "letter";
   hold: boolean;
-  insert: boolean;
-  liveInsertion: boolean;
+  dictation: boolean;
+  write: "live" | "final" | "copy";
   reviewDictation: boolean;
   theme: "system" | "light" | "dark";
   device: string | null;
@@ -21,10 +21,10 @@ export type Preferences = {
 };
 
 export const defaults: Preferences = {
-  shortcut: "off",
+  shortcut: "letter",
   hold: false,
-  insert: false,
-  liveInsertion: true,
+  dictation: false,
+  write: "live",
   reviewDictation: false,
   theme: "system",
   device: null,
@@ -48,12 +48,21 @@ export function preferences(): Preferences {
   try {
     const settings = JSON.parse(localStorage.getItem(key) ?? "{}");
     const value = { ...defaults };
-    // Existing permission only covered writing after Stop.
-    if (settings.insert === true) value.liveInsertion = false;
+    const bound = settings.shortcut === "space" || settings.shortcut === "letter";
+    if (typeof settings.dictation === "boolean") {
+      value.dictation = settings.dictation;
+      if (settings.write === "final" || settings.write === "copy" || settings.write === "live")
+        value.write = settings.write;
+      if (settings.shortcut === "off") value.shortcut = "off";
+    } else if (settings.insert === true || bound) {
+      // Older installs may have approved just a shortcut or insertion on Stop.
+      value.dictation = true;
+      if (!bound) value.shortcut = "off";
+      value.write =
+        settings.insert === true ? (settings.liveInsertion === true ? "live" : "final") : "copy";
+    }
     for (const name of [
       "hold",
-      "insert",
-      "liveInsertion",
       "reviewDictation",
       "adaptive",
       "english",
@@ -68,8 +77,7 @@ export function preferences(): Preferences {
     ] as const) {
       if (typeof settings[name] === "boolean") value[name] = settings[name];
     }
-    if (settings.shortcut === "space" || settings.shortcut === "letter")
-      value.shortcut = settings.shortcut;
+    if (bound) value.shortcut = settings.shortcut;
     if (settings.theme === "light" || settings.theme === "dark") value.theme = settings.theme;
     if (typeof settings.device === "string") value.device = settings.device;
     if (typeof settings.voice === "string" && settings.voice) value.voice = settings.voice;

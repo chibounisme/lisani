@@ -1,4 +1,3 @@
-import { Mic } from "lucide-react";
 import { DictationSettings } from "../dictation/DictationSettings";
 import type { DictationOptions } from "../dictation/useShortcut";
 import { pages } from "../i18n/messages";
@@ -19,7 +18,8 @@ const sections = [
 export type SettingsSection = (typeof sections)[number][0];
 type Props = DictationOptions &
   Pick<MicOptions, "micTest"> & {
-    dictate: () => void;
+    review?: () => void;
+    forget?: () => void;
     section: SettingsSection;
     selectSection: (section: SettingsSection) => void;
   };
@@ -29,7 +29,8 @@ type SwitchName =
 export function Settings({
   settings,
   update,
-  dictate,
+  review,
+  forget,
   micTest,
   shortcut,
   section,
@@ -132,10 +133,13 @@ export function Settings({
         )}
         {section === "dictation" && (
           <div className="settings-group glass">
-            <DictationSettings settings={settings} update={update} shortcut={shortcut} />
-            <button type="button" className="secondary" onClick={dictate}>
-              <Mic /> Try dictation
-            </button>
+            <DictationSettings
+              settings={settings}
+              update={update}
+              shortcut={shortcut}
+              review={review}
+              forget={forget}
+            />
           </div>
         )}
         {section === "coaching" && (

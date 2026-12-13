@@ -31,8 +31,6 @@ export function features(config: Options) {
   let next = 0;
   let revision = 0;
   let storage = "none";
-  let mayInsert = false;
-  let configuredLive = false;
   async function waitForReply() {
     if (config.delayed !== "openai") return;
     await new Promise<void>((resolve) =>
@@ -51,6 +49,12 @@ export function features(config: Options) {
   window.addEventListener("test-command", (e) => {
     for (const [id, event] of listeners) {
       if (event === "menu-command")
+        callbacks.get(id)?.({ event, id, payload: (e as CustomEvent).detail });
+    }
+  });
+  window.addEventListener("expire-review", (e) => {
+    for (const [id, event] of listeners) {
+      if (event === "dictation-expired")
         callbacks.get(id)?.({ event, id, payload: (e as CustomEvent).detail });
     }
   });
@@ -124,48 +128,6 @@ export function features(config: Options) {
               stable: "This is the start.",
             };
           return { text: "I would wait until Thursday", stable: "I would wait" };
-        case "configure_shortcut":
-          if (config.noShortcut) return false;
-          if (args.key === "letter" && sessionStorage.getItem("delayShortcut"))
-            await new Promise<void>((resolve) =>
-              window.addEventListener("allow-shortcut", () => resolve(), { once: true }),
-            );
-          if (config.conflict && args.key === "space")
-            throw "That shortcut couldn’t be registered.";
-          configuredLive = Boolean(args.live && args.insert);
-          sessionStorage.setItem("shortcut", String(args.key));
-          return true;
-        case "dictation_access":
-          return !!config.mac;
-        case "prepare_dictation":
-          sessionStorage.setItem("appearance", JSON.stringify(args.appearance));
-          mayInsert = !!(args.external && args.insert && config.mac);
-          sessionStorage.setItem("stream", String(configuredLive && mayInsert && !!args.live));
-          return;
-        case "dictation_frame":
-          if (args.words) sessionStorage.setItem("barHasWords", "yes");
-          sessionStorage.setItem("indicatorClipping", String(args.clipping));
-          return;
-        case "decline_dictation":
-          sessionStorage.setItem("declined", "yes");
-          return;
-        case "dismiss_indicator":
-          return;
-        case "transcribe_dictation": {
-          if (config.delayed === "dictation")
-            await new Promise<void>((resolve) =>
-              window.addEventListener("resolve-dictation", () => resolve(), { once: true }),
-            );
-          const partial = mayInsert && sessionStorage.getItem("partial") === "yes";
-          const inserted = mayInsert && !config.changed && !partial;
-          if (inserted) sessionStorage.setItem("inserted", "once");
-          return {
-            delivery: { signal: "usable", speechMs: 5700, gaps: [], pitchHz: null, ending: null },
-            segments: [{ startMs: 100, endMs: 5200, text: "Meet me on Thursday." }],
-            inserted,
-            partial,
-          };
-        }
         case "openai_status":
           return { storage, revision };
         case "set_openai_key":
@@ -212,7 +174,10 @@ export function features(config: Options) {
             await waitForReply();
             if (args.goal === "pacing")
               return {
-                quote: "I would wait due to the fact that the checkout is broken.",
+                quote:
+                  args.text === "Meet me on Thursday."
+                    ? "Meet me on Thursday."
+                    : "I would wait due to the fact that the checkout is broken.",
                 focus: "pacing",
                 moment: "gap",
                 insight: "A pause can separate the decision from its reason.",
@@ -228,7 +193,7 @@ export function features(config: Options) {
           }
           return;
         default:
-          throw new Error(`No bridge contract for ${command}`);
+          return window.dictate(command, args);
       }
     },
   };

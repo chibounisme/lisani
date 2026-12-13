@@ -5,7 +5,6 @@ export const pages = {
   today: "Today",
   practice: "Practice",
   progress: "Progress",
-  dictation: "Dictation",
   settings: "Settings",
 };
 

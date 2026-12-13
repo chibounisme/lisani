@@ -31,6 +31,7 @@ fn reset_practice(app: &tauri::AppHandle) {
     if let Ok(mut studio) = app.state::<studio::SharedStudio>().lock() {
         studio.clear();
     }
+    tray::review_available(app, false);
     dictation::clear(app);
     openai::clear(app);
 }
@@ -59,6 +60,9 @@ fn main() {
             studio::playback::position,
             studio::playback::stop_playback,
             studio::discard_clip,
+            studio::dictation_review::keep_dictation_review,
+            studio::dictation_review::open_dictation_review,
+            studio::dictation_review::forget_dictation_review,
             studio::clear_session,
             studio::begin_session,
             delivery::delivery,
@@ -130,6 +134,9 @@ fn main() {
     let builder = builder
         .append_invoke_initialization_script(";window.__LISANI_MAC__ = true;")
         .on_web_content_process_terminate(|view| {
+            if view.label() == indicator::LABEL {
+                indicator::renderer_terminated(view.app_handle());
+            }
             if view.label() == breath::LABEL {
                 breath::dismiss(view.app_handle());
             }

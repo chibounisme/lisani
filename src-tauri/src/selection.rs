@@ -50,6 +50,14 @@ impl Target {
         Some(Self(destination))
     }
 
+    pub fn focused(&self) -> bool {
+        match (&self.0, ax::Focus::capture()) {
+            (Destination::Field(saved, _), Some(ax::Focus::Field(field))) => *saved == field,
+            (Destination::Rex(saved, ..), Some(current)) => *saved == current,
+            _ => false,
+        }
+    }
+
     pub fn mode(&self) -> Insertion {
         match &self.0 {
             Destination::Field(_, draft) => draft.mode(),
@@ -109,6 +117,10 @@ mod unsupported {
             Insertion::Off
         }
 
+        pub fn focused(&self) -> bool {
+            false
+        }
+
         pub fn in_rex(&self) -> bool {
             false
         }
@@ -127,6 +139,7 @@ mod unsupported {
         assert!(!access(false));
         assert!(!access(true));
         assert!(Target::capture().is_none());
+        assert!(!Target.focused());
         assert!(!Target.in_rex());
         assert_eq!(Target.mode(), Insertion::Off);
         Target.preview(&Caption::default(), || panic!());

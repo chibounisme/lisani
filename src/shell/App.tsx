@@ -1,11 +1,9 @@
-import { invoke } from "@tauri-apps/api/core";
 import { PanelLeft } from "lucide-react";
 import { useRef, useState } from "react";
 import { Breath } from "../breath/Breath";
 import { audio, explain } from "../desktop";
 import { Dictation } from "../dictation/Dictation";
-import { DictationPage } from "../dictation/DictationPage";
-import type { Request } from "../dictation/useDictation";
+import { useDictationMenu } from "../dictation/useDictationMenu";
 import { useShortcut } from "../dictation/useShortcut";
 import { Drill } from "../drills/Drill";
 import { navigation } from "../i18n/messages";
@@ -40,17 +38,18 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
   const [topic, setTopic] = useState<Topic | null>(null);
   const [collapsed, collapse] = useState(false);
   const [dialog, show] = useState<"shortcuts" | "rehearsal" | "about" | null>(null);
-  const [session, setSession] = useState<Practice | "setup" | Request | null>(() =>
+  const [session, setSession] = useState<Practice | "setup" | null>(() =>
     firstRun() ? "setup" : null,
   );
   const starting = useRef(false);
   const shortcut = useShortcut(settings, update);
+  const dictation = useDictationMenu(settings, showWarning);
   const mic = useRef(false);
   const micTest = useMicTest(settings.device, onMicActive);
   const testingMic = micTest.state.phase !== "ready";
 
   function onMicActive(active: boolean) {
-    if (active && (mic.current || starting.current)) return false;
+    if (active && (mic.current || starting.current || dictation.request)) return false;
     mic.current = active;
     return true;
   }
@@ -61,7 +60,7 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
     setPage(to);
   }
   async function start(exercise: Practice) {
-    if (starting.current || mic.current) return;
+    if (starting.current || mic.current || dictation.request) return;
     if (exercise === "breath") {
       setSession(exercise);
       return;
@@ -70,6 +69,7 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
     show(null);
     try {
       await audio.begin();
+      dictation.forget?.();
       setSession(exercise);
     } catch (e) {
       setSession(null);
@@ -78,40 +78,14 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
       starting.current = false;
     }
   }
-  function dictate(source: "test" | "manual") {
-    if (!starting.current) setSession({ source });
-  }
   function toggleSidebar() {
     collapse((current) => !current);
   }
   useMenu((action) => {
     const modal = document.querySelector("dialog[open]");
-    if (
-      (action === "dictate" || action === "dictate-hold") &&
-      (session || starting.current || mic.current || modal)
-    ) {
-      void invoke("decline_dictation").catch((error) => showWarning(explain(error)));
-    }
-    if (starting.current || modal || (mic.current && action.startsWith("dictat"))) return;
-    if (action.startsWith("dictat") || action === "quit") {
-      setSession((current) => {
-        if (current === null && (action === "dictate" || action === "dictate-hold"))
-          return { source: action === "dictate" ? "toggle" : "hold" };
-        if (!current || typeof current !== "object" || !("source" in current)) return current;
-        if (action === "quit") return { ...current, command: "quit" };
-        if (current.command === "quit" || current.command === "cancel") return current;
-        if (action === "dictation-cancel") return { ...current, command: "cancel" };
-        if (
-          action === "dictate" ||
-          action === "dictation-stop" ||
-          (action === "dictation-release" && current.source === "hold")
-        )
-          return { ...current, command: "stop" };
-        return current;
-      });
-      return;
-    }
-    if (session) return;
+    const blocked = !!session || starting.current || !!modal;
+    if (dictation.receive(action, blocked || mic.current)) return;
+    if (blocked || dictation.request) return;
     switch (action) {
       case "call":
       case "pacing":
@@ -139,8 +113,6 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
         break;
     }
   });
-  if (session && typeof session === "object" && "source" in session)
-    return <Dictation request={session} settings={settings} onExit={() => setSession(null)} />;
   if (session === "breath") return <Breath onExit={() => setSession(null)} start={start} />;
   if (session === "setup")
     return (
@@ -161,62 +133,79 @@ function Desktop({ settings, update, warning, showWarning }: ReturnType<typeof u
     return <Session exercise={session} settings={settings} onExit={() => setSession(null)} />;
   const sidebarLabel = collapsed ? navigation.showSidebar : navigation.hideSidebar;
   return (
-    <div className="shell">
-      <header className="topbar" data-tauri-drag-region="">
-        <button
-          type="button"
-          aria-label={sidebarLabel}
-          title={sidebarLabel}
-          aria-expanded={!collapsed}
-          aria-controls="sidebar"
-          className="icon glass"
-          onClick={toggleSidebar}
-        >
-          <PanelLeft />
-        </button>
-      </header>
-      <Sidebar
-        page={page}
-        navigate={navigate}
-        collapsed={collapsed}
-        testingMic={testingMic}
-        about={() => show("about")}
-      />
-      <div className="workspace">
-        <main className="content" key={page} data-page={page}>
-          <div className="page">
-            {warning && <p role="alert">{warning}</p>}
-            {page === "today" && <Today start={start} browse={() => navigate("practice")} />}
-            {page === "practice" && <Library topic={topic} start={start} filter={setTopic} />}
-            {page === "progress" && <Progress browse={() => navigate("practice")} />}
-            {page === "dictation" && (
-              <DictationPage
-                settings={settings}
-                shortcut={shortcut}
-                start={() => dictate("manual")}
-                configure={() => {
-                  setSettingsSection("dictation");
-                  navigate("settings");
-                }}
-              />
-            )}
-            {page === "settings" && (
-              <Settings
-                section={settingsSection}
-                selectSection={setSettingsSection}
-                shortcut={shortcut}
-                dictate={() => dictate("test")}
-                settings={settings}
-                update={update}
-                micTest={micTest}
-              />
-            )}
-          </div>
-        </main>
+    <>
+      <div className="shell" inert={!!dictation.request}>
+        <header className="topbar" data-tauri-drag-region="">
+          <button
+            type="button"
+            aria-label={sidebarLabel}
+            title={sidebarLabel}
+            aria-expanded={!collapsed}
+            aria-controls="sidebar"
+            className="icon glass"
+            onClick={toggleSidebar}
+          >
+            <PanelLeft />
+          </button>
+        </header>
+        <Sidebar
+          page={page}
+          navigate={navigate}
+          collapsed={collapsed}
+          testingMic={testingMic}
+          about={() => show("about")}
+        />
+        <div className="workspace">
+          <main className="content" key={page} data-page={page}>
+            <div className="page">
+              {warning && <p role="alert">{warning}</p>}
+              {micTest.state.phase === "retry" &&
+                (page !== "settings" || settingsSection !== "general") && (
+                  <div className="actions">
+                    <p role="alert">{micTest.state.error}</p>
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => void micTest.clear()}
+                    >
+                      Retry close
+                    </button>
+                  </div>
+                )}
+              {page === "today" && <Today start={start} browse={() => navigate("practice")} />}
+              {page === "practice" && <Library topic={topic} start={start} filter={setTopic} />}
+              {page === "progress" && <Progress browse={() => navigate("practice")} />}
+              {page === "settings" && (
+                <Settings
+                  section={settingsSection}
+                  selectSection={setSettingsSection}
+                  shortcut={shortcut}
+                  review={dictation.review}
+                  forget={dictation.forget}
+                  settings={settings}
+                  update={update}
+                  micTest={micTest}
+                />
+              )}
+            </div>
+          </main>
+        </div>
+        {dialog === "about" && <About close={() => show(null)} />}
+        {dialog === "shortcuts" && <Shortcuts close={() => show(null)} />}
+        {dialog === "rehearsal" && <Rehearsal start={start} close={() => show(null)} />}
       </div>
-      {dialog === "about" && <About close={() => show(null)} />}
-      {dialog === "shortcuts" && <Shortcuts close={() => show(null)} />}
-      {dialog === "rehearsal" && <Rehearsal start={start} close={() => show(null)} />}
-    </div>
+      {dictation.request && (
+        <Dictation
+          settings={settings}
+          request={dictation.request}
+          onExit={dictation.exit}
+          showModel={() => {
+            dictation.exit();
+            setSettingsSection("dictation");
+            navigate("settings");
+          }}
+        />
+      )}
+    </>
   );
 }

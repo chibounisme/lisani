@@ -1,4 +1,4 @@
-use crate::{breath, dictation, menu};
+use crate::{breath, dictation, menu, shortcut};
 use tauri::{
     AppHandle, Emitter, Manager, Wry,
     menu::{Menu, MenuItem, PredefinedMenuItem},
@@ -10,6 +10,7 @@ mod icon;
 struct Items {
     dictate: MenuItem<Wry>,
     cancel: MenuItem<Wry>,
+    review: MenuItem<Wry>,
 }
 
 const START: &str = "Start Dictation";
@@ -25,8 +26,11 @@ pub fn reveal(app: &AppHandle) {
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
     let item = |id: &str, text: &str| MenuItem::with_id(app, id, text, true, None::<&str>);
     let dictate = item("tray-dictate", START)?;
+    dictate.set_enabled(shortcut::enabled(app))?;
     let cancel = item("tray-cancel", "Cancel Dictation")?;
     cancel.set_enabled(false)?;
+    let review = item("tray-review-last", "Review Last Dictation")?;
+    review.set_enabled(false)?;
     let menu = Menu::with_items(
         app,
         &[
@@ -34,6 +38,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
             &PredefinedMenuItem::separator(app)?,
             &dictate,
             &cancel,
+            &review,
             &PredefinedMenuItem::separator(app)?,
             &item("tray-breath", "Quick Breath")?,
             &item("tray-call", "Practice Call")?,
@@ -75,8 +80,18 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
             }
         })
         .build(app)?;
-    app.manage(Items { dictate, cancel });
+    app.manage(Items {
+        dictate,
+        cancel,
+        review,
+    });
     Ok(())
+}
+
+pub fn review_available(app: &AppHandle, available: bool) {
+    if let Some(items) = app.try_state::<Items>() {
+        let _ = items.review.set_enabled(available);
+    }
 }
 
 #[derive(PartialEq)]
@@ -96,9 +111,9 @@ pub fn status(app: &AppHandle, state: Status) {
     };
     if let Some(items) = app.try_state::<Items>() {
         let _ = items.dictate.set_text(title);
-        let _ = items
-            .dictate
-            .set_enabled(matches!(state, Status::Idle | Status::Recording));
+        let _ = items.dictate.set_enabled(
+            state == Status::Recording || state == Status::Idle && shortcut::enabled(app),
+        );
         let _ = items.cancel.set_enabled(state != Status::Idle);
     }
     if let Some(tray) = app.tray_by_id("lisani") {

@@ -1,225 +1,215 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { audio, type Delivery, explain, type Meter, type Segment } from "../desktop";
-import { mac } from "../platform";
+import { audio, type Delivery, explain, type Meter, type Segment, type Take } from "../desktop";
 import { type Answer, quality } from "../practice/useAnswers";
 import type { Preferences } from "../preferences";
+import { refreshEnglishModel } from "../settings/englishDownload";
 import { stopSpeaking } from "../ui/ReadAloud";
+import { insertion } from "./useShortcut";
 
-export type Request = {
-  source: "test" | "manual" | "toggle" | "hold";
+export type Pending = { id: number; answer: Answer; until: number };
+export type Request = ({ source: "toggle" | "hold" } | { source: "review"; last: Pending }) & {
   command?: "stop" | "cancel" | "quit";
 };
-
 type Result = {
   delivery: Delivery;
   segments: Segment[];
+  transcriptionFailed: boolean;
   inserted: boolean;
-  rex: boolean;
   partial: boolean;
+  rex: boolean;
 };
-type Phase = "ready" | "opening" | "recording" | "finishing" | "model" | "result" | "error";
+type Phase = "opening" | "recording" | "finishing" | "result" | "error";
+export type Props = {
+  request: Request;
+  settings: Preferences;
+  onExit: (keep?: Pending) => void;
+  showModel: () => void;
+};
 
-function display(phase: string, meter?: Meter, words = "") {
+function display(phase: Phase, meter?: Meter) {
   void invoke("dictation_frame", {
     phase,
     levels: meter?.levels ?? [],
     clipping: meter?.clipping ?? false,
-    words: Array.from(words.slice(-300)).slice(-150).join(""),
   }).catch(() => {});
 }
 
-export function useDictation(request: Request, settings: Preferences, onExit: () => void) {
-  const [phase, setPhase] = useState<Phase>("ready");
-  const [device, setDevice] = useState("");
+function recovery(
+  { partial, rex, delivery, transcriptionFailed }: Result,
+  answer: Answer,
+  insert: boolean,
+) {
+  let reason = "";
+  if (transcriptionFailed) reason = "Lisani couldn’t transcribe this recording.";
+  else if (delivery.signal === "interrupted" && !answer.take)
+    reason = "Recording was interrupted. Check your microphone and try again.";
+  else if (delivery.signal !== "usable") reason = quality[delivery.signal];
+  else if (!answer.text) reason = "No words came through. Check your microphone or try again.";
+  if (partial)
+    return reason
+      ? `${reason} Check the original field for words already inserted.`
+      : "Some words may already be in the original field. Check it before copying.";
+  if (reason) return reason;
+  if (rex) return "Check Automation access for Rex and keep the same local Codex pane focused.";
+  return insert ? "Lisani couldn’t verify the original field. Check it before copying." : "";
+}
+
+export function useDictation({ request, settings, onExit, showModel }: Props) {
+  const [phase, setPhase] = useState<Phase>("opening");
   const [answer, setAnswer] = useState<Answer>();
   const [message, report] = useState("");
-  const guard = useRef({
-    active: false,
-    closed: false,
-    external: request.source === "toggle" || request.source === "hold",
-    stopping: false,
-    insert: false,
-  });
+  const guard = useRef<{
+    started: boolean;
+    closed: boolean;
+    stopping: boolean;
+    opening?: Promise<unknown>;
+  }>({ started: false, closed: false, stopping: false });
   const run = guard.current;
+  const { insert, live } = insertion(settings);
 
+  async function release(quit = false) {
+    if (run.opening) {
+      await run.opening.then(
+        () => audio.clear(quit),
+        () => undefined,
+      );
+      run.opening = undefined;
+    } else if (quit) await audio.clear(true);
+    else await invoke("dismiss_indicator", { reveal: false });
+  }
   async function close(quit = false) {
     if (run.closed) return;
     run.closed = true;
     try {
-      if (run.active || quit) await audio.clear(quit);
+      await release(quit);
       onExit();
     } catch (e) {
       run.closed = false;
       report(explain(e));
+      setPhase("error");
     }
   }
-
-  async function show(result: Phase, note = "") {
+  async function fail(error: unknown) {
     if (run.closed) return;
-    if (run.external) await invoke("dismiss_indicator", { reveal: true });
-    if (run.closed) return;
-    report(note);
-    setPhase(result);
-  }
-
-  async function fail(e: unknown) {
-    if (run.closed) return;
-    if (run.active) {
-      try {
-        await audio.clear();
-        run.active = false;
-      } catch {
-        report("Couldn’t release the microphone. Close Lisani and try again.");
-        return;
-      }
+    try {
+      await release();
+      if (run.closed) return;
+      await invoke("dismiss_indicator", { reveal: true });
+      report(explain(error));
+    } catch (e) {
+      report(explain(e));
     }
-    await show("error", explain(e));
+    if (!run.closed) setPhase("error");
   }
 
-  async function start(external = false) {
-    if (run.closed || run.active) return;
-    run.external = external;
-    run.insert = external && mac && settings.insert;
-    run.stopping = false;
-    report("");
-    setPhase("opening");
+  async function start() {
+    if (run.started || run.closed) return;
+    run.started = true;
     stopSpeaking();
     try {
-      await audio.begin();
-      run.active = true;
-      if (run.closed) {
-        await audio.clear();
+      if (request.source === "review") {
+        const { id, answer } = request.last;
+        const opening = invoke<Take>("open_dictation_review", { id });
+        run.opening = opening;
+        const take = await opening;
+        if (run.closed) return;
+        setAnswer({ ...answer, take });
+        setPhase("result");
         return;
       }
-      const installed = (await invoke<string>("model_status")) === "installed";
+      const status = await refreshEnglishModel();
       if (run.closed) return;
-      if (!installed) {
-        await audio.clear();
-        run.active = false;
-        await show("model");
+      if (status !== "installed") {
+        await invoke("dismiss_indicator", { reveal: true });
+        if (!run.closed) showModel();
         return;
       }
+      run.opening = audio.begin();
+      await run.opening;
+      if (run.closed) return;
       const { theme, largeText } = settings;
-      await invoke("prepare_dictation", {
-        external,
-        insert: run.insert,
-        live: run.insert && settings.liveInsertion,
-        appearance: { theme, largeText },
-      });
+      await invoke("prepare_dictation", { insert, live, appearance: { theme, largeText } });
       if (run.closed) return;
-      setDevice(await audio.start(settings.device));
+      await audio.start(settings.device);
       if (run.closed) return;
       setPhase("recording");
-      if (external) display("recording");
-    } catch (e) {
-      await fail(e);
+      display("recording");
+    } catch (error) {
+      await fail(error);
     }
   }
 
   async function stop() {
-    if (phase !== "recording" || run.stopping || run.closed) return;
+    if (run.stopping || run.closed || phase !== "recording") return;
     run.stopping = true;
     setPhase("finishing");
-    if (run.external) display("finishing");
+    display("finishing");
+    let wroteText = false;
     try {
       const take = await audio.finish();
       if (run.closed) return;
-      const { delivery, segments, inserted, rex, partial } = await invoke<Result>(
-        "transcribe_dictation",
-        {
-          id: take.id,
-        },
-      );
+      const id = take.id;
+      const result = await invoke<Result>("transcribe_dictation", { id });
       if (run.closed) return;
-      if (inserted && !partial && !settings.reviewDictation) {
-        await close();
-        return;
-      }
+      const { delivery, segments, inserted, partial } = result;
       const text = segments.map((s) => s.text).join(" ");
-      if (!settings.reviewDictation) await audio.discard(take.id);
-      if (run.closed) return;
-      setAnswer({
-        take: settings.reviewDictation ? take : null,
+      const answer: Answer = {
+        take: null,
         text,
         segments,
         pending: false,
+        signal: delivery.signal,
         delivery: delivery.signal === "usable" ? delivery : undefined,
-      });
-      const note = partial
-        ? "Some words may already be in the original field. Check it before copying."
-        : delivery.signal !== "usable"
-          ? quality[delivery.signal]
-          : !text
-            ? "No words came through. Check your microphone or try again."
-            : inserted
-              ? "Inserted into the original field. Check the text before sending."
-              : rex
-                ? "Check Automation access for Rex and keep the same local Codex pane focused."
-                : run.insert
-                  ? "Lisani couldn’t verify the original field. Check it before copying."
-                  : "";
-      await show("result", note);
-    } catch (e) {
-      await fail(e);
+      };
+      if (inserted && !partial) {
+        if (!settings.reviewDictation) return await close();
+        wroteText = true;
+        await invoke("dismiss_indicator", { reveal: false });
+        if (run.closed) return;
+        const until = Date.now() + 120000;
+        await invoke("keep_dictation_review", { id });
+        if (run.closed) return;
+        run.opening = undefined;
+        onExit({ id, answer, until });
+        return;
+      }
+      if (settings.reviewDictation) answer.take = take;
+      else await audio.discard(id);
+      if (run.closed) return;
+      await invoke("dismiss_indicator", { reveal: true });
+      if (run.closed) return;
+      setAnswer(answer);
+      report(recovery(result, answer, insert));
+      setPhase("result");
+    } catch (error) {
+      await fail(
+        wroteText ? "Text inserted. Lisani couldn’t keep this recording for review." : error,
+      );
     }
   }
 
-  const begin = useEffectEvent(() => void start(run.external));
-  const started = useRef(false);
-  useEffect(() => {
-    if (request.source !== "test" && !request.command && !started.current) {
-      started.current = true;
-      begin();
-    }
-  }, [request.source, request.command]);
-
+  const begin = useEffectEvent(() => void start());
   const finish = useEffectEvent(() => void stop());
   const cancel = useEffectEvent((quit: boolean) => void close(quit));
   useEffect(() => {
     if (request.command === "cancel" || request.command === "quit")
       cancel(request.command === "quit");
-    else if (request.command === "stop" && run.external) {
+    else if (request.command === "stop") {
       if (phase === "recording") finish();
-      else if (phase === "opening" || phase === "ready") cancel(false);
-    }
-  }, [request.command, phase, run]);
+      else if (phase === "opening") cancel(false);
+    } else begin();
+  }, [request.command, phase]);
 
-  const exit = useEffectEvent(() => void close());
-  useEffect(() => {
-    let timer: number;
-    function reset() {
-      window.clearTimeout(timer);
-      if (phase === "result") timer = window.setTimeout(() => exit(), 120000);
-    }
-    function key(event: KeyboardEvent) {
-      if (event.key === "Escape" && !event.isComposing && !document.querySelector("dialog[open]")) {
-        event.preventDefault();
-        exit();
-      } else reset();
-    }
-    reset();
-    window.addEventListener("keydown", key);
-    window.addEventListener("pointerdown", reset);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("keydown", key);
-      window.removeEventListener("pointerdown", reset);
-    };
-  }, [phase]);
   return {
     phase,
-    device,
     answer,
     message,
-    start: () => start(),
+    live,
     stop,
     close: () => close(),
+    frame: (meter: Meter) => display("recording", meter),
     change: (patch: Partial<Answer>) =>
       setAnswer((previous) => previous && { ...previous, ...patch }),
-    live: run.insert && settings.liveInsertion,
-    frame: run.external
-      ? (meter: Meter, words: string) => display("recording", meter, words)
-      : undefined,
   };
 }

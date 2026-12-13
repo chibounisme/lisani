@@ -205,7 +205,8 @@ fn run(window: &WebviewWindow, duration: usize, with_model: bool) -> Result<(), 
             "ready" => {
                 window
                     .eval(format!(
-                        "window.sampleDuration = {duration}; window.testModel = {with_model};\n{}",
+                        "window.sampleDuration = {duration}; window.testModel = {with_model};\n{}\n{}",
+                        include_str!("../../tests/native-reading.mjs"),
                         include_str!("../../tests/native-smoke.mjs")
                     ))
                     .map_err(|e| e.to_string())?;
@@ -214,9 +215,7 @@ fn run(window: &WebviewWindow, duration: usize, with_model: bool) -> Result<(), 
                 .app_handle()
                 .emit_to("main", "menu-command", "settings")
                 .map_err(|e| e.to_string())?,
-            "blocked dictation" => dictation::blocked(window)?,
             "start dictation" => dictation::start(window, with_model, dwell)?,
-            "find preview" => dictation::reopen(window)?,
             "retry dictation" => dictation::start(window, true, Duration::ZERO)?,
             "cancel dictation" => dictation::finish(window, true)?,
             "stop dictation" => dictation::finish(window, false)?,

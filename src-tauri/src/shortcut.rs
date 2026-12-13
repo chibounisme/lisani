@@ -1,7 +1,7 @@
 use crate::dictation;
 use serde::Deserialize;
 use std::sync::Mutex;
-use tauri::{AppHandle, Manager, State, Wry};
+use tauri::{AppHandle, Manager, Wry};
 use tauri_plugin_global_shortcut::{
     Builder, Code, GlobalShortcut, Modifiers, Shortcut, ShortcutState,
 };
@@ -14,9 +14,22 @@ pub struct Binding(Mutex<Keys>);
 #[derive(Default)]
 struct Keys {
     registered: Option<Shortcut>,
-    insert: Insertion,
+    consent: Option<Consent>,
     hold: bool,
     down: bool,
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub(crate) struct Consent {
+    pub insertion: Insertion,
+    pub review: bool,
+}
+
+impl Consent {
+    pub fn restrict(&mut self, current: Self) {
+        self.insertion = self.insertion.min(current.insertion);
+        self.review &= current.review;
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, Eq, Ord, PartialEq, PartialOrd, serde::Serialize)]
@@ -63,8 +76,46 @@ impl Key {
 }
 
 impl Keys {
+    fn configure(
+        &mut self,
+        key: Key,
+        hold: bool,
+        consent: Option<Consent>,
+        bind: impl Fn(Shortcut, bool) -> Result<(), &'static str>,
+    ) -> Result<bool, &'static str> {
+        let next = consent.and_then(|_| key.shortcut());
+        if self.registered != next {
+            if let Some(key) = next {
+                bind(key, true)?;
+            }
+            if let Some(old) = self.registered
+                && bind(old, false).is_err()
+            {
+                if consent.is_none() {
+                    // Keep the binding for a retry, but revoke its power to start recording.
+                    self.consent = None;
+                    let release = self.hold && self.down;
+                    self.down = false;
+                    eprintln!("Dictation is off. Restart Lisani to release its shortcut.");
+                    return Ok(release);
+                }
+                if let Some(key) = next {
+                    let _ = bind(key, false);
+                }
+                return Err(FAILED);
+            }
+        }
+        let changed = next != self.registered || self.hold != hold;
+        let release = changed && self.hold && self.down;
+        self.registered = next;
+        self.consent = consent;
+        self.hold = hold;
+        self.down &= !changed;
+        Ok(release)
+    }
+
     fn action(&mut self, key: Shortcut, pressed: bool) -> Option<&'static str> {
-        if Some(key) != self.registered || pressed == self.down {
+        if self.consent.is_none() || Some(key) != self.registered || pressed == self.down {
             return None;
         }
         self.down = pressed;
@@ -78,6 +129,9 @@ impl Keys {
 }
 
 pub fn install(app: &AppHandle) {
+    if cfg!(feature = "smoke") {
+        return;
+    }
     #[cfg(target_os = "linux")]
     if std::env::var_os("WAYLAND_DISPLAY").is_some()
         || std::env::var_os("DISPLAY").is_none()
@@ -99,83 +153,55 @@ pub fn install(app: &AppHandle) {
         })
         .build();
     if app.plugin(plugin).is_err() {
-        eprintln!("Global shortcuts unavailable. In-app dictation is still available.");
+        eprintln!("Global shortcuts unavailable. Use dictation from the menu.");
     }
 }
 
 pub fn enabled(app: &AppHandle) -> bool {
-    app.state::<Binding>()
-        .0
-        .try_lock()
-        .is_ok_and(|keys| keys.registered.is_some())
+    consent(app).is_some()
 }
 
-pub fn insertion(app: &AppHandle) -> Insertion {
-    app.state::<Binding>()
-        .0
-        .try_lock()
-        .map_or(Insertion::Off, |keys| keys.insert)
+pub(crate) fn consent(app: &AppHandle) -> Option<Consent> {
+    app.state::<Binding>().0.try_lock().ok()?.consent
 }
 
 #[tauri::command]
 pub async fn configure_shortcut(
     app: AppHandle,
-    binding: State<'_, Binding>,
     key: Key,
     hold: bool,
     insert: bool,
     live: Option<bool>,
+    enabled: bool,
+    review: bool,
 ) -> Result<bool, &'static str> {
     let plugin = app.try_state::<GlobalShortcut<Wry>>();
-    let requested = key.shortcut();
-    let mut keys = binding.0.lock().map_err(|_| FAILED)?;
-    let current = keys.registered;
-    if current != requested {
-        let Some(plugin) = &plugin else {
-            return Ok(false);
-        };
-        if let Some(next) = requested {
-            plugin.register(next).map_err(|_| FAILED)?;
-        }
-        if let Some(old) = current
-            && plugin.unregister(old).is_err()
-        {
-            if let Some(next) = requested {
-                let _ = plugin.unregister(next);
+    let key = if plugin.is_some() { key } else { Key::Off };
+    let consent = enabled.then_some(Consent {
+        insertion: Insertion::requested(insert, live),
+        review,
+    });
+    let release = app
+        .state::<Binding>()
+        .0
+        .lock()
+        .map_err(|_| FAILED)?
+        .configure(key, hold, consent, |key, register| {
+            let plugin = plugin.as_ref().ok_or(FAILED)?;
+            if register {
+                plugin.register(key)
+            } else {
+                plugin.unregister(key)
             }
-            return Err(FAILED);
-        }
+            .map_err(|_| FAILED)
+        })?;
+    dictation::configured(&app, consent);
+    if release {
+        // Unregistering a held key removes its release event.
+        let _ = dictation::trigger(&app, "dictation-release");
     }
-    *keys = Keys {
-        registered: requested,
-        insert: Insertion::requested(insert, live),
-        hold,
-        down: false,
-    };
     Ok(plugin.is_some())
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn holds_ignore_repeat_and_unregistered_keys() {
-        let a = Key::Space.shortcut().unwrap();
-        let b = Key::Letter.shortcut().unwrap();
-        let mut keys = Keys {
-            registered: Some(a),
-            insert: Insertion::Off,
-            hold: true,
-            down: false,
-        };
-        assert_eq!(keys.action(b, true), None);
-        assert_eq!(keys.action(a, true), Some("dictate-hold"));
-        assert_eq!(keys.action(a, true), None);
-        assert_eq!(keys.action(a, false), Some("dictation-release"));
-        assert_eq!(keys.action(a, false), None);
-        keys.hold = false;
-        assert_eq!(keys.action(a, true), Some("dictate"));
-        assert_eq!(keys.action(a, false), None);
-        assert!(serde_json::from_str::<Key>("\"Cmd+Q\"").is_err());
-    }
-}
+mod tests;

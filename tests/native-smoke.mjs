@@ -128,49 +128,37 @@
   );
   check((await invoke("history")).length === 0, "mic check added history");
   await press("Dictation settings");
-  await press("Try dictation");
-  await waitFor(() => button("Start dictation"), "manual dictation was unavailable");
-  window.lisaniCheck = "blocked dictation";
-  await waitFor(() => window.manualReopened, "shortcut ignored manual dictation");
-  check(button("Start dictation"), "shortcut replaced the manual screen");
-  await press("Close dictation");
-  await waitFor(() => button("Try dictation"), "manual dictation did not return to Settings");
-  window.lisaniCheck = "start dictation";
+  const master = () => document.querySelector('input[aria-label="Enable dictation"]');
+  await waitFor(() => master() && !master().disabled, "missing dictation control");
+  if (!master().checked) master().click();
+  await waitFor(() => master().checked && !master().disabled, "could not enable dictation");
+  const started = (event) =>
+    new Promise((resolve) => {
+      window.dictationStarted = resolve;
+      window.lisaniCheck = event;
+    });
+  const idle = () => document.querySelector(".shell:not([inert])");
   if (window.testModel) {
-    await new Promise((resolve) => {
-      window.dictationStarted = resolve;
-    });
-    await waitFor(() => button("Stop dictation"), "tray action did not start dictation");
-    await waitFor(
-      () => /Thursday/i.test(document.querySelector(".live-words")?.textContent),
-      "no dictation draft",
-    );
+    await started("start dictation");
+    check(!idle() && !document.querySelector(".live-words"), "dictation exposed a draft");
     window.lisaniCheck = "cancel dictation";
-    await waitFor(() => button("Try dictation"), "cancelled draft did not close");
-    check(!document.querySelector(".live-words"), "draft survived cancellation");
-    window.lisaniCheck = "retry dictation";
-    await new Promise((resolve) => {
-      window.dictationStarted = resolve;
-    });
-    await waitFor(() => button("Stop dictation"), "could not dictate after cancelling");
+    await waitFor(idle, "cancel did not release dictation");
+    await started("retry dictation");
     window.lisaniCheck = "stop dictation";
     await waitFor(
-      () => /Thursday/i.test(document.querySelector(".dictation textarea")?.value),
+      () => /Thursday/i.test(document.querySelector(".dictation-result textarea")?.value),
       "missing local dictation result",
     );
-    window.lisaniCheck = "find preview";
-    await waitFor(() => window.previewReopened, "the shortcut hid my previous dictation");
-    check(/Thursday/i.test(document.querySelector(".dictation textarea")?.value), "lost preview");
-    await press("Done");
+    await press("Close");
+    await waitFor(idle, "dictation result did not close");
   } else {
-    await waitFor(
-      () => document.querySelector(".dictation") && button("Download English"),
-      "no model recovery",
-    );
-    check(!button("Stop dictation"), "started without a verified model");
-    await press("Close dictation");
+    await press("Today");
+    window.lisaniCheck = "start dictation";
+    await waitFor(() => idle() && master() && button("Download English"), "no model recovery");
+    check(!document.querySelector(".live-words"), "started without a verified model");
   }
-  await waitFor(() => button("Try dictation"), "dictation did not return to settings");
+  master().click();
+  await waitFor(() => !master().checked && !master().disabled, "could not disable dictation");
   check((await invoke("history")).length === 0, "dictation added history");
   window.lisaniCheck = "recording review";
   await press("Today");
@@ -178,6 +166,11 @@
   await press("Start speaking");
   await press("Cancel recording");
   await press("Start speaking");
+  if (window.testModel)
+    await waitFor(
+      () => /Thursday/i.test(document.querySelector(".live-words")?.textContent),
+      "no live words in free response",
+    );
   await press("Done speaking");
   await waitFor(() => button("Finish"), "missing review actions");
   await waitFor(
@@ -192,6 +185,7 @@
   await press("End practice");
   await press("Discard session");
   await waitFor(() => button("Start practice"), "could not leave review");
+  if (window.testModel) await window.checkReading({ press, waitFor, check });
   await invoke("remove_model");
   check((await invoke("model_status")) === "missing", "removal failed");
   window.lisaniCheck = "typing an answer";

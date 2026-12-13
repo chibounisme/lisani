@@ -70,6 +70,11 @@ impl Meter {
         self.check_input().is_ok() && proposed.is_none_or(|words| self.preview.retains(words))
     }
 
+    #[cfg(feature = "smoke")]
+    pub(crate) fn has_preview(&self, word: &str) -> bool {
+        self.check_input().is_ok() && self.preview.contains_word(word)
+    }
+
     fn check_input(&self) -> Result<(), &'static str> {
         if self.interrupted.load(Ordering::Acquire) {
             return Err("Recording interrupted. Review the audio that was captured.");

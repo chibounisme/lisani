@@ -1,10 +1,12 @@
 #[cfg(feature = "smoke")]
 mod smoke;
 #[cfg(feature = "smoke")]
-pub use smoke::{check_cleared, has_caption, verify, verify_caption};
+pub use smoke::{check_cleared, has_signal, verify, verify_signal};
 #[cfg(target_os = "macos")]
 mod macos;
 mod placement;
+mod presentation;
+pub(crate) use presentation::{hide, show};
 #[cfg(test)]
 mod tests;
 mod window;
@@ -29,11 +31,12 @@ impl Anchor {
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager, State, WebviewWindow};
+use tokio::sync::watch;
 
 use crate::shortcut::Insertion;
 
 pub(crate) const LABEL: &str = "indicator";
-const UNAVAILABLE: &str = "Use the dictation controls in the tray.";
+const UNAVAILABLE: &str = "Lisani couldn’t show the dictation controls. Try again.";
 
 #[derive(Clone, Copy, Default, PartialEq, PartialOrd, Eq, Ord, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -65,9 +68,14 @@ pub struct Frame {
     appearance: Appearance,
     phase: Phase,
     levels: Vec<f32>,
-    words: String,
     clipping: bool,
     writing: Insertion,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Signal {
+    Check,
+    Frame,
 }
 
 #[derive(Default)]
@@ -75,11 +83,15 @@ struct Session {
     id: u64,
     frame: Option<Frame>,
     shown: bool,
+    frames: Option<watch::Sender<Signal>>,
     anchor: Anchor,
 }
 
 impl Session {
-    fn begin(&mut self, appearance: Appearance) -> Result<u64, &'static str> {
+    fn begin(
+        &mut self,
+        appearance: Appearance,
+    ) -> Result<(u64, watch::Receiver<Signal>), &'static str> {
         if self.frame.is_some() {
             return Err(UNAVAILABLE);
         }
@@ -89,24 +101,41 @@ impl Session {
             ..Frame::default()
         });
         self.shown = false;
-        Ok(self.id)
+        let (frames, receipt) = watch::channel(Signal::Check);
+        self.frames = Some(frames);
+        Ok((self.id, receipt))
     }
 
-    fn end(&mut self, id: u64) {
-        if self.id == id {
-            self.frame = None;
-            self.anchor = Anchor::default();
+    fn presented(&mut self, id: u64, success: bool) {
+        if self.id != id || self.shown || self.frame.is_none() {
+            return;
+        }
+        if success {
+            self.shown = true;
+            self.signal(Signal::Frame);
+        } else {
+            self.end(id);
         }
     }
 
-    fn update(
-        &mut self,
-        phase: &str,
-        levels: &[f32],
-        words: &str,
-        clipping: bool,
-        writing: Insertion,
-    ) {
+    fn signal(&self, signal: Signal) {
+        if self.shown
+            && let Some(frames) = &self.frames
+        {
+            frames.send_replace(signal);
+        }
+    }
+
+    fn end(&mut self, id: u64) -> bool {
+        if self.id != id || self.frame.take().is_none() {
+            return false;
+        }
+        self.anchor = Anchor::default();
+        self.frames = None;
+        std::mem::take(&mut self.shown)
+    }
+
+    fn update(&mut self, phase: &str, levels: &[f32], clipping: bool, writing: Insertion) {
         let Some(current) = &mut self.frame else {
             return;
         };
@@ -127,13 +156,17 @@ impl Session {
         if phase == Phase::Recording {
             current.clipping = clipping;
             current.writing = writing;
-            current.levels = levels[levels.len().saturating_sub(48)..]
+            current.levels = levels
                 .iter()
-                .filter(|n| n.is_finite())
-                .map(|n| n.clamp(0.0, 1.0))
+                .take(crate::capture::BANDS)
+                .map(|n| {
+                    if n.is_finite() {
+                        n.clamp(0.0, 1.0)
+                    } else {
+                        0.0
+                    }
+                })
                 .collect();
-            let start = words.char_indices().rev().nth(95).map_or(0, |(i, _)| i);
-            current.words = words[start..].to_owned();
         }
     }
 
@@ -158,57 +191,17 @@ impl Display {
     }
 }
 
-pub fn show(app: &AppHandle, appearance: Appearance, anchor: Anchor) -> Result<(), &'static str> {
-    let display = app.state::<Display>();
-    let id = {
-        let mut session = display.0.lock().map_err(|_| UNAVAILABLE)?;
-        let id = session.begin(appearance)?;
-        session.anchor = anchor;
-        id
-    };
-    let window = match window::build(app) {
-        Ok(window) => window,
-        Err(error) => {
-            display.0.lock().map_err(|_| UNAVAILABLE)?.end(id);
-            return Err(error);
-        }
-    };
-    let handle = app.clone();
-    window.on_window_event(move |event| {
-        if matches!(event, tauri::WindowEvent::Destroyed)
-            && let Ok(mut session) = handle.state::<Display>().0.lock()
-        {
-            session.end(id);
-        }
-    });
-    if !display.active(id) {
-        let _ = window.destroy();
-        return Err(UNAVAILABLE);
-    }
-    Ok(())
-}
-
-pub fn frame(
-    app: &AppHandle,
-    phase: &str,
-    levels: &[f32],
-    words: &str,
-    clipping: bool,
-    writing: Insertion,
-) {
+pub fn frame(app: &AppHandle, phase: &str, levels: &[f32], clipping: bool, writing: Insertion) {
     if let Ok(mut session) = app.state::<Display>().0.lock() {
-        session.update(phase, levels, words, clipping, writing);
+        session.update(phase, levels, clipping, writing);
     }
 }
 
-pub fn hide(app: &AppHandle) {
-    if let Ok(mut session) = app.state::<Display>().0.lock() {
-        let id = session.id;
-        session.end(id);
-    }
-    if let Some(window) = app.get_webview_window(LABEL) {
-        let _ = window.hide();
-        let _ = window.destroy();
+#[cfg(target_os = "macos")]
+pub fn renderer_terminated(app: &AppHandle) {
+    // Tauri resolves this callback by label, which a newer bar may already be using.
+    if let Ok(session) = app.state::<Display>().0.lock() {
+        session.signal(Signal::Check);
     }
 }
 
@@ -221,13 +214,18 @@ pub fn indicator_state(
         return Err(UNAVAILABLE);
     }
     let (id, reveal, frame, anchor) = {
-        let mut session = display.0.lock().map_err(|_| UNAVAILABLE)?;
+        let session = display.0.lock().map_err(|_| UNAVAILABLE)?;
         let reveal = !session.shown && session.frame.is_some();
-        session.shown = true;
+        session.signal(Signal::Frame);
         (session.id, reveal, session.frame.clone(), session.anchor)
     };
-    if frame.is_some() {
-        window::update(window, id, anchor, reveal)?;
+    if frame.is_some()
+        && let Err(error) = window::update(window, id, anchor, reveal)
+    {
+        if reveal && let Ok(mut session) = display.0.lock() {
+            session.presented(id, false);
+        }
+        return Err(error);
     }
     Ok(frame)
 }

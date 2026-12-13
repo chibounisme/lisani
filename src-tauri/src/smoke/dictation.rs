@@ -33,9 +33,15 @@ pub(super) fn start(
         }
     }
     let studio = window.state::<studio::SharedStudio>();
-    if !studio::lock(&studio)?.idle() {
-        return Err("The microphone check did not release its session.".into());
-    }
+    let recording = {
+        let state = studio::lock(&studio)?;
+        if !state.idle() {
+            return Err("The microphone check did not release its session.".into());
+        }
+        studio::input::dictation_ids(&state)
+            .ok_or("No recording ID available for dictation.")?
+            .0
+    };
     let app = window.app_handle();
     dictation::trigger(app, "dictate").map_err(|e| e.to_string())?;
     if !with_model {
@@ -43,18 +49,26 @@ pub(super) fn start(
     }
     // Evaluating JavaScript here could wake the hidden webview and mask a missed shortcut.
     let deadline = Instant::now() + Duration::from_secs(12);
-    while !indicator::has_caption(app) {
+    loop {
+        let signal = indicator::has_signal(app);
+        let preview = studio::input::current(&studio, recording)
+            .is_ok_and(|meter| meter.has_preview("Thursday"));
+        if signal && (preview || !cfg!(target_os = "macos")) {
+            break;
+        }
         if Instant::now() >= deadline {
-            return Err(if studio::lock(&studio)?.capturing() {
-                "No live words reached the dictation indicator."
-            } else {
+            return Err(if !studio::lock(&studio)?.capturing() {
                 "The dictation shortcut did not open the input."
+            } else if !signal {
+                "No microphone signal reached the dictation indicator."
+            } else {
+                "The native dictation preview did not recognize the test phrase."
             }
             .into());
         }
         thread::sleep(Duration::from_millis(50));
     }
-    indicator::verify_caption(app)?;
+    indicator::verify_signal(app)?;
     if cfg!(target_os = "macos") && window.is_visible().map_err(|e| e.to_string())? {
         return Err("Dictation unexpectedly brought the main window forward.".into());
     }
@@ -72,34 +86,4 @@ pub(super) fn finish(window: &WebviewWindow, cancel: bool) -> Result<(), String>
     };
     dictation::trigger(app, event).map_err(|e| e.to_string())?;
     indicator::check_cleared(app, cancel)
-}
-
-pub(super) fn blocked(window: &WebviewWindow) -> Result<(), String> {
-    window.hide().map_err(|e| e.to_string())?;
-    dictation::trigger(window.app_handle(), "dictate-hold").map_err(|e| e.to_string())?;
-    let deadline = Instant::now() + Duration::from_secs(4);
-    while !window.is_visible().map_err(|e| e.to_string())? {
-        if Instant::now() >= deadline {
-            return Err("A shortcut left the manual dictation screen hidden.".into());
-        }
-        thread::sleep(Duration::from_millis(50));
-    }
-    if !studio::lock(&window.state::<studio::SharedStudio>())?.idle() {
-        return Err("A shortcut started a microphone test without permission.".into());
-    }
-    dictation::trigger(window.app_handle(), "dictation-release").map_err(|e| e.to_string())?;
-    window
-        .eval("window.manualReopened = true")
-        .map_err(|e| e.to_string())
-}
-
-pub(super) fn reopen(window: &WebviewWindow) -> Result<(), String> {
-    window.hide().map_err(|e| e.to_string())?;
-    dictation::trigger(window.app_handle(), "dictate").map_err(|e| e.to_string())?;
-    if !window.is_visible().map_err(|e| e.to_string())? {
-        return Err("A second shortcut left the current preview hidden.".into());
-    }
-    window
-        .eval("window.previewReopened = true")
-        .map_err(|e| e.to_string())
 }

@@ -1,11 +1,10 @@
-import { ChartNoAxesCombined, Compass, Info, Mic, Settings, Sun } from "lucide-react";
+import { ChartNoAxesCombined, Compass, Info, Settings, Sun } from "lucide-react";
 import { navigation, pages } from "../i18n/messages";
 
 const destinations = {
   today: Sun,
   practice: Compass,
   progress: ChartNoAxesCombined,
-  dictation: Mic,
   settings: Settings,
 };
 
@@ -39,7 +38,6 @@ export function Sidebar({ page, navigate, collapsed, testingMic, about }: Props)
         {item("today")}
         {item("practice")}
         {item("progress")}
-        {item("dictation")}
       </nav>
       <div className="sidebar-foot">
         {item("settings")}

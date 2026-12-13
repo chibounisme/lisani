@@ -95,6 +95,18 @@ impl Preview {
         })
     }
 
+    #[cfg(feature = "smoke")]
+    pub(crate) fn contains_word(&self, expected: &str) -> bool {
+        self.progress.lock().is_ok_and(|progress| {
+            self.check().is_ok()
+                && progress
+                    .shown
+                    .text
+                    .split(|c: char| !c.is_alphanumeric())
+                    .any(|word| word.eq_ignore_ascii_case(expected))
+        })
+    }
+
     fn check(&self) -> Result<(), &'static str> {
         if self.cancelled.load(Ordering::Acquire) {
             return Err("This recording has ended.");
@@ -150,6 +162,18 @@ impl Progress {
             end: window.end,
         };
     }
+}
+
+#[cfg(feature = "smoke")]
+#[test]
+fn a_cancelled_or_empty_preview_cannot_pass_the_hidden_window_check() {
+    let preview = Preview::default();
+    assert!(!preview.contains_word("Thursday"));
+    preview.progress.lock().unwrap().shown.text = "Wait until THURSDAY.".into();
+    assert!(preview.contains_word("Thursday"));
+    assert!(!preview.contains_word("Thurs"));
+    preview.cancelled.store(true, Ordering::Release);
+    assert!(!preview.contains_word("Thursday"));
 }
 
 #[cfg(test)]

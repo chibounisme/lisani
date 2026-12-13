@@ -1,78 +1,97 @@
 import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { explain } from "../desktop";
 import { mac } from "../platform";
 import type { Preferences } from "../preferences";
 
 type Change = (patch: Partial<Preferences>) => void;
-type Shortcut = Preferences["shortcut"];
+type Options = Pick<Preferences, "dictation" | "write" | "reviewDictation" | "shortcut" | "hold">;
+
+export function insertion({ dictation, write }: Options) {
+  const insert = mac && dictation && write !== "copy";
+  return { insert, live: insert && write === "live" };
+}
+
+function configure(options: Options) {
+  return invoke<boolean>("configure_shortcut", {
+    ...insertion(options),
+    enabled: options.dictation,
+    review: options.dictation && options.reviewDictation,
+    key: options.dictation ? options.shortcut : "off",
+    hold: options.hold,
+  });
+}
+
 export function useShortcut(settings: Preferences, update: Change) {
-  const [registered, register] = useState<Shortcut>("off");
+  const [key, register] = useState<Options["shortcut"]>("off");
   const [busy, wait] = useState(true);
   const [available, setAvailable] = useState<boolean>();
   const [error, report] = useState("");
-  const [startup] = useState(() => ({
-    key: settings.shortcut,
-    hold: settings.hold,
-    insert: mac && settings.insert,
-    live: mac && settings.insert && settings.liveInsertion,
-  }));
+  const [startup] = useState(() => settings);
+  const changing = useRef(false);
+
   useEffect(() => {
     let active = true;
-    wait(true);
-    invoke<boolean>("configure_shortcut", startup)
-      .then((supported) => {
+    async function restore() {
+      try {
+        const supported = await configure(startup);
         if (!active) return;
         setAvailable(supported);
-        if (supported) register(startup.key);
-      })
-      .catch(async (e) => {
+        if (startup.dictation && supported) register(startup.shortcut);
+      } catch (e) {
         if (!active) return;
         report(explain(e));
-        if (startup.key === "off") return;
-        // A conflicting shortcut must not disable insertion from the menu.
+        if (!startup.dictation || startup.shortcut === "off") return;
         try {
-          const supported = await invoke<boolean>("configure_shortcut", { ...startup, key: "off" });
+          const supported = await configure({ ...startup, shortcut: "off" });
           if (active) setAvailable(supported);
         } catch (fallback) {
           if (active) report(explain(fallback));
         }
-      })
-      .finally(() => {
+      } finally {
         if (active) wait(false);
-      });
+      }
+    }
+    void restore();
     return () => {
       active = false;
     };
   }, [startup]);
-  async function set(
-    key: Shortcut,
-    hold: boolean,
-    insert = settings.insert,
-    liveInsertion = settings.liveInsertion,
-  ) {
-    if (busy) return;
+
+  async function set(patch: Partial<Options>) {
+    if (busy || changing.current) return;
+    const options = {
+      ...settings,
+      shortcut: settings.dictation && available ? key : settings.shortcut,
+      ...patch,
+    };
+    changing.current = true;
     wait(true);
     try {
-      const supported = await invoke<boolean>("configure_shortcut", {
-        key,
-        hold,
-        insert: mac && insert,
-        live: mac && insert && liveInsertion,
-      });
+      const supported = await configure(options);
       setAvailable(supported);
-      if (supported || key === "off") {
-        register(key);
-        update({ shortcut: key, hold, insert, liveInsertion });
-      }
+      register(supported && options.dictation ? options.shortcut : "off");
+      update(patch);
       report("");
-    } catch (e) {
-      report(explain(e));
+    } catch (error) {
+      if (patch.dictation && options.shortcut !== "off") {
+        try {
+          const supported = await configure({ ...options, shortcut: "off" });
+          setAvailable(supported);
+          register("off");
+          update({ ...patch, shortcut: "off" });
+        } catch (fallback) {
+          report(explain(fallback));
+          return;
+        }
+      }
+      report(explain(error));
     } finally {
+      changing.current = false;
       wait(false);
     }
   }
-  return { busy, error, set, available, key: registered };
+  return { busy, error, set, available, key };
 }
 
 export type DictationOptions = {

@@ -36,7 +36,7 @@ hex = "0.4"
 reqwest = { version = "0.13", default-features = false, features = ["native-tls", "json", "multipart"] }
 zeroize = "1"
 regex = "1"
-tokio = { version = "1", features = ["rt", "fs", "io-util"] }
+tokio = { version = "1", features = ["rt", "fs", "io-util", "time", "sync"] }
 tempfile = "3"
 
 [target.'cfg(target_os = "linux")'.dependencies]

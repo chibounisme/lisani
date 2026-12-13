@@ -12,7 +12,7 @@ use objc2::MainThreadMarker;
 use objc2_app_kit::{
     NSEvent, NSScreen, NSWindow, NSWindowCollectionBehavior as Behavior, NSWorkspace,
 };
-use objc2_foundation::{NSPoint, NSRect};
+use objc2_foundation::{NSPoint, NSPointInRect, NSRect};
 use std::time::{Duration, Instant};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -161,35 +161,34 @@ impl Display {
     }
 }
 
-pub(super) fn place(window: &NSWindow, anchor: Anchor, main: MainThreadMarker) {
+pub(super) fn place(window: &NSWindow, anchor: Anchor, main: MainThreadMarker) -> Option<()> {
     let screens = NSScreen::screens(main);
-    let Some(primary) = screens.firstObject() else {
-        return;
-    };
+    let primary = screens.firstObject()?;
     // AX and Quartz count down from the primary display. AppKit counts up, in points.
     let top = primary.frame().size.height;
     let mouse = NSEvent::mouseLocation();
-    let mut areas: Vec<_> = screens
-        .iter()
-        .filter_map(|screen| {
-            let work = screen.visibleFrame();
-            Rect::new(
-                work.origin.x,
-                top - work.origin.y - work.size.height,
-                work.size.width,
-                work.size.height,
-            )
-        })
-        .collect();
-    if let Some(index) = areas.iter().position(|a| {
-        (a.x..a.x + a.width).contains(&mouse.x) && (a.y..a.y + a.height).contains(&(top - mouse.y))
-    }) {
-        areas.swap(0, index);
+    let mut areas = Vec::new();
+    for screen in screens.iter() {
+        let work = screen.visibleFrame();
+        let Some(area) = Rect::new(
+            work.origin.x,
+            top - work.origin.y - work.size.height,
+            work.size.width,
+            work.size.height,
+        ) else {
+            continue;
+        };
+        // The pointer may be in the menu bar, outside this screen's work area.
+        if NSPointInRect(mouse, screen.frame()) {
+            areas.insert(0, area);
+        } else {
+            areas.push(area);
+        }
     }
     let size = window.frame().size;
-    if let Some((x, y)) = placement::position(anchor, &areas, size.width, size.height, 16.) {
-        window.setFrameOrigin(NSPoint::new(x, top - y - size.height));
-    }
+    let (x, y) = placement::position(anchor, &areas, size.width, size.height, 16.)?;
+    window.setFrameOrigin(NSPoint::new(x, top - y - size.height));
+    Some(())
 }
 
 pub(super) fn configure(window: &NSWindow) {
@@ -205,7 +204,7 @@ pub(super) fn configure(window: &NSWindow) {
     if let Some(content) = window.contentView() {
         content.setWantsLayer(true);
         if let Some(layer) = content.layer() {
-            layer.setCornerRadius(18.);
+            layer.setCornerRadius(super::window::HEIGHT / 2.);
             layer.setMasksToBounds(true);
         }
     }

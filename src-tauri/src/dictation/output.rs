@@ -1,6 +1,7 @@
 use super::{CLOSED, Dictation, Gate, Insertion, Run};
 use crate::{
     selection::{Outcome, Target},
+    shortcut,
     speech::{Caption, Segment},
     studio::{self, Session},
 };
@@ -71,6 +72,12 @@ impl<T> Writer<T> {
         }
     }
 
+    fn preview_failed(&mut self, id: u32) {
+        if self.recording == id {
+            self.stop();
+        }
+    }
+
     fn cancel(mut self) -> Option<Arc<Mutex<T>>> {
         self.stop();
         self.open.cancel();
@@ -112,16 +119,21 @@ impl Gate {
     }
 }
 
+pub(crate) fn preview_failed(app: &AppHandle, id: u32) {
+    let controller = app.state::<Dictation>();
+    if let Ok(mut gate) = controller.0.lock()
+        && let Some(writer) = gate.active.as_mut().and_then(|run| run.target.as_mut())
+    {
+        writer.preview_failed(id);
+    }
+}
+
 pub(crate) fn preview(app: &AppHandle, id: u32, caption: &Caption) {
     let controller = app.state::<Dictation>();
     let Ok(mut gate) = controller.0.lock() else {
         return;
     };
-    let Some(run) = gate
-        .active
-        .as_mut()
-        .filter(|r| r.external && r.started && !r.finishing)
-    else {
+    let Some(run) = gate.active.as_mut().filter(|r| r.started && !r.finishing) else {
         return;
     };
     let Some(writer) = run.target.as_mut() else {
@@ -143,6 +155,7 @@ pub(crate) fn preview(app: &AppHandle, id: u32, caption: &Caption) {
                 .is_ok_and(|meter| meter.can_write(proposed))
                 && session.check().is_ok()
                 && live.check().is_ok()
+                && shortcut::consent(&app).is_some_and(|c| c.insertion == Insertion::Live)
         };
         if let Ok(mut target) = target.lock()
             && active()
@@ -195,6 +208,12 @@ pub(super) async fn finish(
                 .is_ok_and(|studio| studio::input::finished(&studio, recording, expected))
                 && session.check().is_ok()
                 && open.check().is_ok()
+                && shortcut::consent(&app).is_some_and(|c| c.insertion != Insertion::Off)
+                && app.state::<Dictation>().0.lock().is_ok_and(|gate| {
+                    gate.active
+                        .as_ref()
+                        .is_some_and(|r| r.consent.insertion != Insertion::Off)
+                })
         };
         let outcome = target.finish(&text, active);
         drop(target);

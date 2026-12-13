@@ -1,40 +1,34 @@
 import { invoke } from "@tauri-apps/api/core";
-import { Square, X } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Clock3, PenOff, Square, TriangleAlert, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { mac } from "../platform";
 import { defaults, type Preferences } from "../preferences";
+import { SignalBars } from "../ui/SignalBars";
 import { useAppearance } from "../ui/useAppearance";
 import "../styles/indicator.css";
 
-const phases = { opening: "Starting", recording: "Recording", finishing: "Finishing" };
-const writing = { live: "Live", final: "On stop", off: "Preview" };
 type Frame = {
-  writing: keyof typeof writing;
-  phase: keyof typeof phases;
+  writing: keyof typeof modes;
+  phase: "opening" | "recording" | "finishing";
   levels: number[];
   clipping: boolean;
-  words: string;
   appearance: Pick<Preferences, "theme" | "largeText">;
 };
-const unavailable = "Use the menu bar or tray controls.";
 
-function Levels({ levels }: { levels: number[] }) {
-  const latest = levels.slice(-23);
-  const bars = latest.map((level, i) => {
-    const height = Math.round(Math.sqrt(level) * 13);
-    return `M${(23 - latest.length + i) * 4 + 2} ${16 - height}v${height * 2 + 1}`;
-  });
+const modes = {
+  live: { label: "Live insertion", icon: null },
+  final: { label: "Insert on stop", icon: Clock3 },
+  off: { label: "No insertion", icon: PenOff },
+};
+const unavailable = mac ? "Use menu bar" : "Use tray";
+
+function Signal({ levels, writing, clipping }: Frame) {
+  const Cue = clipping ? TriangleAlert : modes[writing].icon;
   return (
-    <div className="signal" dir="ltr">
-      <svg
-        className="indicator-levels"
-        viewBox="0 0 92 33"
-        aria-hidden="true"
-        preserveAspectRatio="none"
-      >
-        <path d={bars.join("")} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-      </svg>
-      <meter aria-label="Recent microphone peak" min={0} max={1} value={Math.max(...levels)} />
+    <div className="indicator-signal" data-clipping={clipping}>
+      {Cue && <Cue aria-hidden="true" />}
+      <SignalBars levels={levels} compact />
+      <meter aria-label="Signal strength" min={0} max={1} value={Math.max(0, ...levels)} />
     </div>
   );
 }
@@ -43,7 +37,6 @@ export function Indicator() {
   const [frame, show] = useState<Frame | null>(null);
   const [pending, request] = useState<"stop" | "cancel" | null>(null);
   const [error, report] = useState("");
-  const caption = useRef<HTMLParagraphElement>(null);
 
   useAppearance(frame?.appearance ?? defaults);
 
@@ -55,7 +48,7 @@ export function Indicator() {
         const next = await invoke<Frame | null>("indicator_state");
         if (!active) return;
         show(next);
-        if (next) timer = setTimeout(refresh, next.phase === "recording" ? 90 : 180);
+        if (next) timer = setTimeout(refresh, next.phase === "recording" ? 33 : 90);
       } catch {
         if (!active) return;
         show(null);
@@ -69,15 +62,8 @@ export function Indicator() {
     };
   }, []);
 
-  const recording = frame?.phase === "recording" && !pending;
-  const clipping = recording && frame.clipping;
-  const words = recording ? frame.words : "";
-  const levels = recording ? frame.levels : [];
-  useLayoutEffect(() => {
-    if (words && caption.current) caption.current.scrollTop = caption.current.scrollHeight;
-  }, [words]);
-
   async function stop(cancel: boolean) {
+    report("");
     request(cancel ? "cancel" : "stop");
     try {
       await invoke("indicator_stop", { cancel });
@@ -88,62 +74,49 @@ export function Indicator() {
   }
 
   if (!frame && !error) return null;
-  const status =
-    pending === "cancel"
+  const recording = frame?.phase === "recording" && !pending;
+  const status = recording
+    ? `Recording. ${modes[frame.writing].label}${frame.clipping ? ". Input too loud" : ""}`
+    : pending === "cancel"
       ? "Cancelling"
-      : pending === "stop"
+      : pending === "stop" || frame?.phase === "finishing"
         ? "Finishing"
-        : frame
-          ? phases[frame.phase]
-          : "Dictation";
+        : "Starting";
+
   return (
-    <main className="dictation-indicator" data-rounded={mac} aria-label="Lisani dictation">
-      <header>
-        <span className="indicator-mic" data-active={recording} />
-        <h1 aria-live="polite">{status}</h1>
-        <small role="status" data-clipping={clipping}>
-          {clipping ? "Input too loud" : recording ? writing[frame.writing] : ""}
-        </small>
-        <button
-          type="button"
-          className="primary recording"
-          disabled={!recording}
-          onClick={() => stop(false)}
-        >
-          <Square fill="currentColor" />
-          Stop
-        </button>
-        <button
-          type="button"
-          className="quiet"
-          title="Cancel"
-          aria-label="Cancel"
-          disabled={!frame || pending === "cancel"}
-          onClick={() => stop(true)}
-        >
-          <X />
-        </button>
-      </header>
-      <div className="indicator-readout">
+    <main className="dictation-indicator glass" aria-label="Lisani dictation">
+      <button
+        type="button"
+        className="indicator-cancel"
+        title="Cancel dictation"
+        aria-label="Cancel dictation"
+        disabled={!frame || pending === "cancel"}
+        onClick={() => stop(true)}
+      >
+        <X aria-hidden="true" />
+      </button>
+      <div className="indicator-center" title={error || status}>
         {error ? (
-          <p role="alert">{error}</p>
-        ) : words ? (
-          <p ref={caption} dir="auto">
-            {words}
-          </p>
+          <span role="alert">{error}</span>
         ) : (
-          <p>
-            {recording
-              ? "Listening…"
-              : pending === "cancel"
-                ? "Stopping…"
-                : status === "Finishing"
-                  ? "Transcribing…"
-                  : "Opening microphone…"}
-          </p>
+          <>
+            <span role="status" className={recording ? "visually-hidden" : undefined}>
+              {status}
+            </span>
+            {recording && <Signal {...frame} />}
+          </>
         )}
-        {levels.length > 0 && <Levels levels={levels} />}
       </div>
+      <button
+        type="button"
+        className="indicator-stop"
+        title="Stop dictation"
+        aria-label="Stop dictation"
+        disabled={!recording}
+        onClick={() => stop(false)}
+      >
+        <Square aria-hidden="true" fill="currentColor" />
+      </button>
     </main>
   );
 }

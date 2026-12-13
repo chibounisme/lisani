@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
+import { command } from "./features";
 
 async function startDownload(page: Page) {
   const time = Date.now();
@@ -53,7 +54,7 @@ test("cancel the download during the test and retry without re-recording", async
   await expect(page.getByText(/checkout is broken/)).toBeVisible();
 });
 
-test("one download follows the speaker through setup and Settings", async ({ page }) => {
+test("one download follows the speaker through setup, Settings and dictation", async ({ page }) => {
   await startDownload(page);
   await page.clock.runFor(350);
   await expect(page.getByRole("progressbar")).toHaveAttribute("value", "1280000");
@@ -61,9 +62,18 @@ test("one download follows the speaker through setup and Settings", async ({ pag
   await press(page, "Finish setup");
   await press(page, "Settings");
   await expect(page.getByRole("progressbar")).toHaveAttribute("value", "1280000");
+  await press(page, "Dictation settings");
+  await page.getByRole("switch", { name: "Enable dictation" }).check();
+  await expect(page.getByRole("progressbar")).toHaveAttribute("value", "1280000");
   await page.clock.runFor(300);
   await expect(page.getByRole("progressbar")).toHaveCount(0);
   expect(await page.evaluate(() => sessionStorage.getItem("micStarts"))).toBeNull();
+  await command(page, "dictate");
+  await expect(page.locator(".shell[inert]")).toHaveCount(1);
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("micStarts"))).toBe("1");
+  await command(page, "dictation-cancel");
+  await expect(page.locator(".shell[inert]")).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("studio"))).toBe("idle");
 });
 
 test("switching to Any language keeps cancellation available and skips inference", async ({

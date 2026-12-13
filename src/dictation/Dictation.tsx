@@ -1,97 +1,81 @@
-import { Copy, Mic, Square, X } from "lucide-react";
-import { useState } from "react";
+import { Copy } from "lucide-react";
+import { useEffectEvent, useLayoutEffect, useState } from "react";
+import type { Meter } from "../desktop";
 import { AnswerReview } from "../practice/AnswerReview";
-import type { Preferences } from "../preferences";
-import { EnglishModel } from "../settings/EnglishModel";
-import { useEnglishDownload } from "../settings/englishDownload";
-import { LiveInput } from "../ui/LiveInput";
-import { StepTitle } from "../ui/StepTitle";
-import { type Request, useDictation } from "./useDictation";
+import { Dialog } from "../ui/Dialog";
+import { useMeter } from "../ui/useMeter";
+import { usePreview } from "../ui/usePreview";
+import { type Props, useDictation } from "./useDictation";
 
-export function Dictation({
-  request,
-  settings,
-  onExit,
+function Capture({
+  live,
+  stop,
+  frame,
 }: {
-  request: Request;
-  settings: Preferences;
-  onExit: () => void;
+  live: boolean;
+  stop: () => void;
+  frame: (meter: Meter) => void;
 }) {
-  const { phase, device, answer, message, start, stop, close, change, frame, live } = useDictation(
-    request,
-    settings,
-    onExit,
-  );
-  const model = useEnglishDownload();
-  const missing = phase === "model" && (model.status !== "installed" || model.phase !== "idle");
-  const external = request.source === "toggle" || request.source === "hold";
+  const meter = useMeter(stop, frame);
+  usePreview(live ? meter?.recordingId : undefined);
+  return null;
+}
+
+export function Dictation(props: Props) {
+  const { phase, answer, message, live, stop, close, frame, change } = useDictation(props);
+  const [playing, setPlaying] = useState(false);
   const [notice, notify] = useState("");
   const text = answer?.text ?? "";
+  const reviewing = props.request.source === "review";
+  const exit = useEffectEvent(() => void close());
+
+  useLayoutEffect(() => {
+    let timer: number;
+    function reset() {
+      window.clearTimeout(timer);
+      if (!playing && (phase === "result" || phase === "error"))
+        timer = window.setTimeout(() => exit(), 120000);
+    }
+    function key(event: KeyboardEvent) {
+      if (event.key === "Escape" && !event.isComposing && !document.querySelector("dialog[open]")) {
+        event.preventDefault();
+        exit();
+      } else reset();
+    }
+    reset();
+    window.addEventListener("keydown", key);
+    window.addEventListener("pointerdown", reset);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("pointerdown", reset);
+    };
+  }, [phase, playing]);
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(text);
       notify("Copied to clipboard.");
     } catch {
-      notify("Select the text above and use the Copy command.");
+      notify("Select the text and use the Copy command.");
     }
   }
-  const active = ["recording", "opening", "finishing"].includes(phase);
+
+  if (phase === "recording") return <Capture live={live} stop={stop} frame={frame} />;
+  if (phase === "opening" || phase === "finishing") return null;
+  const failed = phase === "error";
   return (
-    <div className="session">
-      <header className="toolbar" data-tauri-drag-region="">
-        <button
-          type="button"
-          className="icon"
-          aria-label={active ? "Cancel dictation" : "Close dictation"}
-          onClick={close}
-        >
-          <X />
-        </button>
-      </header>
-      <main className={answer ? "page review dictation" : "focus dictation"}>
-        <StepTitle>{phase === "result" ? "Check your words" : "Dictation"}</StepTitle>
-        {message && <p role={phase === "error" ? "alert" : "status"}>{message}</p>}
-        {phase === "model" && <EnglishModel compact />}
-        {external && (phase === "model" || phase === "error") && (
-          <p>
-            For other apps, close this window, return to your text field and start dictation again.
-          </p>
-        )}
-        {(phase === "ready" || (!missing && (phase === "model" || phase === "error"))) && (
-          <p>Try a sentence here. Nothing goes into another app.</p>
-        )}
-        {active ? (
-          <div className="dictation-active glass">
-            {phase === "recording" && (
-              <>
-                <LiveInput
-                  liveInsertion={live}
-                  english={settings.captions}
-                  onInterrupted={stop}
-                  frame={frame}
-                />
-                {device && (
-                  <p className="hint" dir="auto">
-                    {device}
-                  </p>
-                )}
-                <button type="button" className="primary recording" onClick={stop}>
-                  <Square fill="currentColor" />
-                  Stop dictation
-                </button>
-              </>
-            )}
-            {phase !== "recording" && (
-              <p role="status">
-                {phase === "opening" ? "Opening microphone…" : "Transcribing on this device…"}
-              </p>
-            )}
-          </div>
-        ) : answer ? (
+    <Dialog
+      title={failed ? "Dictation" : reviewing ? "Review dictation" : "Dictated text"}
+      onClose={close}
+    >
+      <div className="dictation-result">
+        {message && <p role={failed ? "alert" : "status"}>{message}</p>}
+        {answer && (
           <>
-            <label className="field">
-              Dictated text
+            {reviewing ? null : text || answer.source ? (
               <textarea
+                aria-label="Dictated text"
                 dir="auto"
                 value={text}
                 rows={4}
@@ -100,42 +84,32 @@ export function Dictation({
                   notify("");
                 }}
               />
-            </label>
-            <p className="hint">Clears after two minutes of inactivity.</p>
+            ) : null}
             {answer.take && (
               <AnswerReview
                 answer={answer}
                 change={change}
-                exercise={{
-                  review: "Does the recording match what you meant to type?",
-                }}
+                exercise={{ review: "Listen for the pause before your main point." }}
                 english
                 task="Dictate a clear message in your own words."
-                provider={settings.provider}
+                provider={props.settings.provider}
                 followUp={false}
-                showTranscript={false}
+                showTranscript={reviewing}
+                onPlayback={setPlaying}
               />
             )}
             {notice && <p role="status">{notice}</p>}
-            <div className="actions review-actions">
-              <button type="button" className="secondary" onClick={close}>
-                Done
-              </button>
-              <button type="button" disabled={!text.trim()} className="primary" onClick={copy}>
-                <Copy />
-                Copy text
-              </button>
-            </div>
+            {!reviewing && text.trim() && (
+              <div className="actions">
+                <button type="button" className="primary" onClick={copy}>
+                  <Copy />
+                  Copy text
+                </button>
+              </div>
+            )}
           </>
-        ) : missing ? null : (
-          <div className="actions">
-            <button type="button" className="primary" onClick={start}>
-              <Mic />
-              Start dictation
-            </button>
-          </div>
         )}
-      </main>
-    </div>
+      </div>
+    </Dialog>
   );
 }

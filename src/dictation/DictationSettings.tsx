@@ -1,166 +1,190 @@
 import { invoke } from "@tauri-apps/api/core";
+import { Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { explain } from "../desktop";
 import { mac } from "../platform";
+import { EnglishModel } from "../settings/EnglishModel";
+import { useEnglishDownload } from "../settings/englishDownload";
 import type { DictationOptions } from "./useShortcut";
 
-export const shortcutLabel = {
-  space: "Ctrl + Shift + Space",
-  letter: mac ? "Ctrl + Option + D" : "Ctrl + Alt + D",
-};
-
-function Insertion({ settings, shortcut }: Pick<DictationOptions, "settings" | "shortcut">) {
-  const { insert: enabled, liveInsertion } = settings;
-  const [allowed, permit] = useState(false);
+function Access() {
+  const [allowed, permit] = useState<boolean>();
   const [error, report] = useState("");
   useEffect(() => {
-    let active = true;
+    let current = 0;
     function refresh() {
+      const id = ++current;
       invoke<boolean>("dictation_access", { prompt: false }).then(
         (next) => {
-          if (active) permit(next);
+          if (id === current) permit(next);
         },
         (e) => {
-          if (active) report(explain(e));
+          if (id === current) report(explain(e));
         },
       );
     }
     refresh();
     window.addEventListener("focus", refresh);
     return () => {
-      active = false;
+      current++;
       window.removeEventListener("focus", refresh);
     };
   }, []);
   async function request() {
     try {
       permit(await invoke<boolean>("dictation_access", { prompt: true }));
+      report("");
     } catch (e) {
       report(explain(e));
     }
   }
   return (
     <>
-      <label className="setting">
-        Insert into the focused text field
-        <input
-          type="checkbox"
-          role="switch"
-          aria-label="Insert into the focused text field"
-          aria-checked={enabled}
-          checked={enabled}
-          disabled={shortcut.busy}
-          onChange={(event) => shortcut.set(shortcut.key, settings.hold, event.target.checked)}
-        />
-      </label>
-      {enabled && (
-        <>
-          <label className="setting">
-            Write text
-            <select
-              aria-label="Write text"
-              value={liveInsertion ? "live" : "final"}
-              disabled={shortcut.busy}
-              onChange={(event) =>
-                shortcut.set(shortcut.key, settings.hold, true, event.target.value === "live")
-              }
-            >
-              <option value="live">As I speak</option>
-              <option value="final">When I stop</option>
-            </select>
-          </label>
-          <p className="hint">
-            {liveInsertion
-              ? "Lisani updates your words as you speak. In Rex, settled phrases stay in the Codex prompt even if you cancel."
-              : "Text appears when you stop. Lisani never presses Return."}
+      {allowed === false && (
+        <div className="permission">
+          <p>
+            To type in other apps, allow Lisani in System Settings under Privacy &amp; Security →
+            Accessibility.
           </p>
-          {allowed ? (
-            <p className="hint">
-              For Codex in Rex, allow Lisani to control Rex when macOS asks. Unsupported fields open
-              a preview.
-            </p>
-          ) : (
-            <div className="permission">
-              <p>
-                Preview only. To insert text, allow Lisani in System Settings under Privacy &
-                Security → Accessibility.
-              </p>
-              <button type="button" className="secondary" onClick={request}>
-                Request access
-              </button>
-            </div>
-          )}
-        </>
+          <button type="button" className="secondary" onClick={request}>
+            Request access
+          </button>
+        </div>
       )}
       {error && <p role="alert">{error}</p>}
     </>
   );
 }
 
-export function DictationSettings({ settings, update, shortcut }: DictationOptions) {
+type Props = DictationOptions & { review?: () => void; forget?: () => void };
+
+export function DictationSettings({ settings, shortcut, review, forget }: Props) {
+  const { busy, key, available, error, set } = shortcut;
+  const { dictation, write, reviewDictation } = settings;
+  const model = useEnglishDownload();
   return (
     <>
-      <p className="hint">
-        Dictate in English from the {mac ? "menu bar" : "tray"} or with a shortcut.
-      </p>
-      <label className="setting">
-        Global shortcut
-        <select
-          disabled={shortcut.busy}
-          value={shortcut.key}
-          onChange={(event) => {
-            const key = event.target.value;
-            if (key === "off" || key === "letter" || key === "space")
-              void shortcut.set(key, settings.hold);
-          }}
-        >
-          <option value="off">Off</option>
-          <option value="space" disabled={shortcut.available === false}>
-            {shortcutLabel.space}
-          </option>
-          <option value="letter" disabled={shortcut.available === false}>
-            {shortcutLabel.letter}
-          </option>
-        </select>
-      </label>
-      {shortcut.available === false && (
-        <p className="hint" role="status">
-          Global shortcuts aren’t available on this desktop. Use Try dictation in Settings, or the
-          tray if visible.
-        </p>
-      )}
-      {shortcut.available && shortcut.key !== "off" && (
-        <label className="setting">
-          Shortcut behavior
-          <select
-            disabled={shortcut.busy}
-            aria-label="Shortcut behavior"
-            value={settings.hold ? "hold" : "toggle"}
-            onChange={(e) => shortcut.set(shortcut.key, e.target.value === "hold")}
-          >
-            <option value="toggle">Press to start or stop</option>
-            <option value="hold">Hold to talk</option>
-          </select>
-        </label>
-      )}
-      {shortcut.error && <p role="alert">{shortcut.error}</p>}
-      {mac && <Insertion settings={settings} shortcut={shortcut} />}
       <label className="setting">
         <span>
-          Review my delivery
+          Enable dictation
           <span className="sub">
-            Replay and analyze a dictation. It clears after two minutes of inactivity.
+            {mac
+              ? "Speak into the focused field from the menu bar or a shortcut."
+              : "Record from the tray and copy the text when you stop."}
           </span>
         </span>
         <input
           type="checkbox"
           role="switch"
-          aria-label="Review my delivery"
-          aria-checked={settings.reviewDictation}
-          checked={settings.reviewDictation}
-          onChange={(e) => update({ reviewDictation: e.target.checked })}
+          aria-label="Enable dictation"
+          aria-checked={dictation}
+          checked={dictation}
+          disabled={busy}
+          onChange={(e) => set({ dictation: e.target.checked })}
         />
       </label>
+      {error && <p role="alert">{error}</p>}
+      {dictation && (
+        <>
+          {model.status !== "installed" && <EnglishModel compact />}
+          {available === false ? (
+            <p className="hint" role="status">
+              Global shortcuts aren’t available here. Start dictation from the tray.
+            </p>
+          ) : (
+            <label className="setting">
+              Global shortcut
+              <select
+                disabled={busy}
+                value={key}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  if (next === "letter" || next === "space" || next === "off")
+                    void set({ shortcut: next });
+                }}
+              >
+                <option value="letter">{mac ? "Ctrl + Option + D" : "Ctrl + Alt + D"}</option>
+                <option value="space">Ctrl + Shift + Space</option>
+                <option value="off">{mac ? "Menu bar only" : "Tray only"}</option>
+              </select>
+            </label>
+          )}
+          {available && key !== "off" && (
+            <label className="setting">
+              Shortcut behavior
+              <select
+                disabled={busy}
+                value={settings.hold ? "hold" : "toggle"}
+                onChange={(e) => set({ hold: e.target.value === "hold" })}
+              >
+                <option value="toggle">Press to start or stop</option>
+                <option value="hold">Hold to talk</option>
+              </select>
+            </label>
+          )}
+          {mac && (
+            <>
+              <label className="setting">
+                Write text
+                <select
+                  disabled={busy}
+                  value={write}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (value === "live" || value === "final" || value === "copy")
+                      void set({ write: value });
+                  }}
+                >
+                  <option value="live">As I speak</option>
+                  <option value="final">When I stop</option>
+                  <option value="copy">I’ll copy it</option>
+                </select>
+              </label>
+              {write !== "copy" && <Access />}
+              {write === "live" && (
+                <p className="hint">
+                  In Rex, phrases already in the Codex prompt stay there if you cancel.
+                </p>
+              )}
+            </>
+          )}
+          <label className="setting">
+            <span>
+              Review my delivery
+              <span className="sub">
+                {mac && write !== "copy"
+                  ? "Keep the last take in memory for two minutes. Review it here or from the menu bar."
+                  : "Listen back and ask for feedback when you stop."}
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              aria-label="Review my delivery"
+              checked={reviewDictation}
+              aria-checked={reviewDictation}
+              disabled={busy}
+              onChange={(e) => set({ reviewDictation: e.target.checked })}
+            />
+          </label>
+          {reviewDictation && review && (
+            <div className="chips">
+              <button type="button" className="secondary" onClick={review} disabled={busy}>
+                Review last dictation
+              </button>
+              <button
+                type="button"
+                className="icon"
+                aria-label="Discard last dictation"
+                title="Discard last dictation"
+                onClick={forget}
+              >
+                <Trash2 />
+              </button>
+            </div>
+          )}
+        </>
+      )}
     </>
   );
 }

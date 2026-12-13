@@ -1,14 +1,15 @@
 use crate::{delivery, indicator, selection, shortcut, speech, studio, tray};
 use serde::Serialize;
-use shortcut::Insertion;
+use shortcut::{Consent, Insertion};
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager, State};
 
 mod controls;
 mod output;
 use controls::Gesture;
+pub(crate) use controls::configured;
 pub use controls::trigger;
-pub(crate) use output::preview;
+pub(crate) use output::{preview, preview_failed};
 
 const CLOSED: &str = "Dictation has ended.";
 const UNAVAILABLE: &str = "Open Lisani to start dictation again.";
@@ -26,7 +27,7 @@ struct Run {
     target: Option<output::Writer>,
     started: bool,
     finishing: bool,
-    external: bool,
+    consent: Consent,
 }
 
 #[derive(Default)]
@@ -46,19 +47,18 @@ pub fn clear(app: &AppHandle) {
 
 #[tauri::command]
 pub fn dictation_access(prompt: bool) -> bool {
-    selection::access(prompt)
+    !cfg!(feature = "smoke") && selection::access(prompt)
 }
 
 #[tauri::command]
 pub async fn prepare_dictation(
     app: AppHandle,
-    external: bool,
     insert: bool,
     live: Option<bool>,
     appearance: indicator::Appearance,
 ) -> Result<(), &'static str> {
     let controller = app.state::<Dictation>();
-    let (session, anchor) = {
+    let (session, anchor, deadline) = {
         let holder = app.state::<studio::SharedStudio>();
         let mut studio = studio::lock(&holder)?;
         if !studio.in_practice {
@@ -70,39 +70,59 @@ pub async fn prepare_dictation(
             return Err(UNAVAILABLE);
         }
         session.check()?;
-        let gesture = Gesture::take(&mut gate.pressed, external)?;
-        studio.capture_before = gesture.as_ref().map(|g| g.expires_at);
-        let anchor = gesture.as_ref().map(|g| g.anchor).unwrap_or_default();
+        let gesture = Gesture::take(&mut gate.pressed, shortcut::consent(&app))?;
+        studio.capture_before = Some(gesture.expires_at);
         gate.end_rollback();
-        let target = gesture.and_then(|g| {
-            let mode = g
-                .insertion
-                .min(shortcut::insertion(&app))
-                .min(Insertion::requested(insert, live));
-            output::Writer::new(g.field?, mode, studio::input::dictation_ids(&studio)?)
+        let mode = gesture
+            .consent
+            .insertion
+            .min(Insertion::requested(insert, live));
+        let target = gesture.field.and_then(|field| {
+            output::Writer::new(field, mode, studio::input::dictation_ids(&studio)?)
         });
         gate.active = Some(Run {
             session: session.clone(),
             target,
             started: false,
             finishing: false,
-            external,
+            consent: Consent {
+                insertion: mode,
+                ..gesture.consent
+            },
         });
-        (session, anchor)
+        (session, gesture.anchor, gesture.expires_at)
     };
-    if external {
-        if indicator::show(&app, appearance, anchor).is_err() {
-            // If the indicator can't be shown, keep the stop button in the foreground.
-            tray::reveal(&app);
+    tray::status(&app, tray::Status::Starting);
+    if let Err(error) = indicator::show(&app, appearance, anchor, &session, deadline).await {
+        indicator_lost(&app, &session, false);
+        return Err(error);
+    }
+    session.check().map_err(|_| CLOSED)
+}
+
+pub(crate) fn indicator_lost(app: &AppHandle, owner: &studio::Session, notify: bool) {
+    use tauri::Emitter;
+    {
+        let holder = app.state::<studio::SharedStudio>();
+        let controller = app.state::<Dictation>();
+        let (Ok(mut studio), Ok(mut gate)) = (studio::lock(&holder), controller.0.lock()) else {
+            return;
+        };
+        // Starting another session revokes the previous owner under the studio lock.
+        if owner.check().is_err() {
+            return;
         }
-        tray::status(&app, tray::Status::Starting);
+        let Some(run) = gate.active.take() else {
+            return;
+        };
+        owner.cancel();
+        studio.clear_cancelled();
+        gate.cancel_output(run);
     }
-    if session.check().is_err() {
-        indicator::hide(&app);
-        tray::status(&app, tray::Status::Idle);
-        return Err(CLOSED);
+    tray::status(app, tray::Status::Idle);
+    if notify {
+        let _ = app.emit_to("main", "menu-command", "dictation-cancel");
     }
-    Ok(())
 }
 
 #[tauri::command]
@@ -111,18 +131,16 @@ pub fn dictation_frame(
     controller: State<'_, Dictation>,
     phase: String,
     levels: Vec<f32>,
-    words: String,
     clipping: bool,
 ) -> Result<(), &'static str> {
-    if levels.len() > 100
+    if levels.len() > crate::capture::BANDS
         || levels.iter().any(|v| !(0.0..=1.).contains(v))
-        || words.len() > 1024
         || !matches!(phase.as_str(), "opening" | "recording" | "finishing")
     {
         return Err("Invalid input display.");
     }
     let mut gate = controller.0.lock().map_err(|_| CLOSED)?;
-    let run = gate.active.as_mut().filter(|r| r.external).ok_or(CLOSED)?;
+    let run = gate.active.as_mut().ok_or(CLOSED)?;
     run.session.check()?;
     let started = !run.started && phase == "recording";
     run.started |= started;
@@ -132,8 +150,9 @@ pub fn dictation_frame(
     let writing = run
         .target
         .as_ref()
-        .map_or(Insertion::Off, output::Writer::mode);
-    indicator::frame(&app, &phase, &levels, &words, clipping, writing);
+        .map_or(Insertion::Off, output::Writer::mode)
+        .min(run.consent.insertion);
+    indicator::frame(&app, &phase, &levels, clipping, writing);
     drop(gate);
     if started {
         tray::status(&app, tray::Status::Recording);
@@ -144,9 +163,11 @@ pub fn dictation_frame(
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ResultText {
     delivery: delivery::Delivery,
     segments: Vec<speech::Segment>,
+    transcription_failed: bool,
     inserted: bool,
     partial: bool,
     rex: bool,
@@ -171,15 +192,30 @@ pub async fn transcribe_dictation(app: AppHandle, id: u32) -> Result<ResultText,
     };
     session.check()?;
     let delivery = delivery::delivery(app.state(), id).await?;
-    let mut segments = vec![];
-    if delivery.signal == delivery::Signal::Usable {
-        segments = speech::transcribe(app.clone(), id).await?;
-    }
+    let decoded = if delivery.signal == delivery::Signal::Usable {
+        speech::transcribe(app.clone(), id).await
+    } else {
+        Ok(Vec::new())
+    };
+    // A failed decode must finish with no new words. Cancelling would erase a verified draft.
+    let transcription_failed = decoded.is_err();
+    let segments = decoded.unwrap_or_default();
     let outcome = output::finish(&app, &session, id, &segments).await?;
     session.check()?;
+    if outcome.inserted && !outcome.partial {
+        let holder = app.state::<studio::SharedStudio>();
+        let mut studio = studio::lock(&holder)?;
+        let controller = app.state::<Dictation>();
+        let gate = controller.0.lock().map_err(|_| CLOSED)?;
+        session.check()?;
+        if gate.can_review(shortcut::consent(&app)) {
+            studio.allow_dictation_review(id);
+        }
+    }
     Ok(ResultText {
         delivery,
         segments,
+        transcription_failed,
         inserted: outcome.inserted,
         partial: outcome.partial,
         rex,
