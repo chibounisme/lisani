@@ -8,6 +8,14 @@ Read the [practice guide](docs/product.md) for speaker controls and privacy defa
 
 Work on one observable outcome per change. Name a case where it should work and one where it should stop. For a bug, reproduce it first. Preserve unrelated work. When changing a speech marker, a transcript rule, advice or a follow-up, use the [feedback review](.agents/skills/lisani-review-feedback/SKILL.md).
 
+## Work in parallel
+
+1. Check `git worktree list` before editing. Use the worktree and branch assigned to this thread. If none exists, create a separate worktree on a unique `work/<topic>` branch from the latest `origin/main`. For dependent work, agree on a base commit with its owner. Keep edits, tests and staging in your worktree. Leave the shared checkout and other threads’ changes alone.
+2. Tell active peers which branch, files and tests you own. Agree on who edits overlapping sections and in what order changes land. Reserve port 4173 before running Playwright and announce its release. Continue independent work while waiting.
+3. After the change lands, stop your processes and send the merged commit to dependents. Settle the thread once reviews, checks and handoffs are complete.
+
+In T3, use `cd "$T3CODE_PROJECT_ROOT" && node scripts/finish-worktree.mjs` as the project’s **On settle** action. Outside T3, run `node scripts/finish-worktree.mjs <worktree-path>` from the primary checkout for your own finished worktree. [Cleanup](scripts/finish-worktree.mjs) removes a clean, unlocked worktree and its local `work/` or `t3/` branch once all commits have reached main. Verify with `git worktree list` and `git branch --list`. Report what remains and why. Never force removal or delete remote branches.
+
 ## Code layout
 
 - Keep each feature’s components, state and unit tests together in `src/<feature>`. Move controls into `src/ui` when two features share them. Keep styles in `src/styles`.
