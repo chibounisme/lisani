@@ -17,6 +17,34 @@ fn partner() -> Partner {
 }
 
 #[tokio::test]
+async fn cancelling_a_pending_turn_keeps_the_same_practice_available() {
+    use tauri::{
+        Manager,
+        test::{mock_builder, mock_context, noop_assets},
+    };
+    let app = mock_builder()
+        .manage(SharedStudio::default())
+        .build(mock_context(noop_assets()))
+        .unwrap();
+    let state = app.state::<SharedStudio>();
+    studio::begin_session(state.clone()).unwrap();
+    let mut ready = partner();
+    ready.connection = Some(Connection::Dialogue(text::Dialogue::default()));
+    let waiting = {
+        let mut studio = studio::lock(&state).unwrap();
+        Session::begin(&mut studio, ready, false).unwrap();
+        studio.prepare_capture().unwrap()
+    };
+    studio::input::cancel_recording(state.clone())
+        .await
+        .unwrap();
+    let mut studio = studio::lock(&state).unwrap();
+    assert!(!studio.capturing());
+    assert!(waiting.check().is_ok());
+    assert!(studio.prepare_capture().is_ok());
+}
+
+#[tokio::test]
 async fn end_or_reload_prevents_a_late_turn_from_reaching_another_session() {
     let mut studio = Studio::default();
     assert!(Session::begin(&mut studio, partner(), false).is_err());

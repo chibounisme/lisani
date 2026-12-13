@@ -14,12 +14,13 @@ export function unusableTurn(take: Pick<Take, "durationMs" | "interrupted">) {
   if (take.durationMs > turnLimit) return limitMessage;
 }
 
+const maxGapMs = 500;
+
 export class Pause {
   private manual = false;
   private spoke = false;
   private quietSince?: number;
-  private previous?: number;
-  private recording?: number;
+  private previous?: { recordingId: number; analyzedMs: number; now: number };
 
   keepTalking() {
     this.manual = true;
@@ -27,29 +28,32 @@ export class Pause {
   }
 
   remaining(
-    frame: Pick<Meter, "speech" | "recordingId" | "clipping" | "interrupted">,
+    frame: Pick<Meter, "speech" | "recordingId" | "clipping" | "interrupted" | "analyzedMs">,
     now: number,
     patience: Turn["patience"],
   ) {
     if (this.manual) return "manual";
-    // A suspended meter can't establish silence across the gap.
-    if (
-      this.recording !== frame.recordingId ||
-      (this.previous !== undefined && now - this.previous > 500)
-    ) {
+    const { recordingId, analyzedMs } = frame;
+    if (analyzedMs === null || !Number.isSafeInteger(analyzedMs) || analyzedMs < 0)
+      return this.keepTalking();
+    const last = this.previous?.recordingId === recordingId ? this.previous : undefined;
+    if (last && analyzedMs < last.analyzedMs) return this.keepTalking();
+    // A responsive meter can repeat the last frame while the microphone stalls.
+    if (last && analyzedMs === last.analyzedMs && now - last.now > maxGapMs)
+      return this.keepTalking();
+    if (!last || now - last.now > maxGapMs || analyzedMs - last.analyzedMs > maxGapMs) {
       this.spoke = false;
       this.quietSince = undefined;
     }
-    this.recording = frame.recordingId;
-    this.previous = now;
+    if (analyzedMs !== last?.analyzedMs) this.previous = { recordingId, analyzedMs, now };
     if (frame.interrupted || frame.clipping || frame.speech) {
       this.spoke = !frame.interrupted && !frame.clipping && frame.speech;
       this.quietSince = undefined;
       return;
     }
     if (!this.spoke) return;
-    this.quietSince ??= now;
-    return Math.max(0, patience - Math.floor((now - this.quietSince) / 1000));
+    this.quietSince ??= analyzedMs;
+    return Math.max(0, patience - Math.floor((analyzedMs - this.quietSince) / 1000));
   }
 }
 
@@ -79,10 +83,11 @@ export class Capture {
       return;
     }
     const finish = reason === "finish" || reason === "release" || reason === "pause";
-    if (
-      (this.phase === "opening" && reason !== "finish") ||
-      (this.phase === "stopping" && !finish)
-    ) {
+    if (this.phase === "opening" && reason !== "finish") {
+      this.phase = "discarding";
+      return this.phase;
+    }
+    if (this.phase === "stopping" && !finish) {
       this.phase = "discarding";
       return;
     }

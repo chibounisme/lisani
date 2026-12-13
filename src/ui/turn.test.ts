@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { Capture, interruptedMessage, limitMessage, Pause, turnLimit, unusableTurn } from "./turn";
 
-const silent = { speech: false, clipping: false, recordingId: 1, interrupted: false };
-const speech = { ...silent, speech: true };
+function frame(analyzedMs: number | null, speech = false) {
+  return { speech, clipping: false, recordingId: 1, interrupted: false, analyzedMs };
+}
+
+const speech = frame(20, true);
+const silent = frame(120);
 
 describe("conversation pauses", () => {
   it.each([3, 6, 10] as const)(
@@ -10,45 +14,65 @@ describe("conversation pauses", () => {
     (seconds) => {
       const pause = new Pause();
       for (let now = 0; now <= 15_000; now += 100) {
-        expect(pause.remaining(silent, now, seconds)).toBeUndefined();
+        expect(pause.remaining(frame(now), now, seconds)).toBeUndefined();
       }
-      expect(pause.remaining(speech, 15_100, seconds)).toBeUndefined();
-      for (let elapsed = 0; elapsed < seconds * 1000; elapsed += 100) {
-        expect(pause.remaining(silent, 15_200 + elapsed, seconds)).toBeGreaterThan(0);
+      expect(pause.remaining(frame(15_100, true), 15_100, seconds)).toBeUndefined();
+      const end = 15_200 + seconds * 1000;
+      for (let now = 15_200; now < end; now += 100) {
+        expect(pause.remaining(frame(now), now, seconds)).toBeGreaterThan(0);
       }
-      expect(pause.remaining(silent, 15_200 + seconds * 1000, seconds)).toBe(0);
+      expect(pause.remaining(frame(end), end, seconds)).toBe(0);
     },
   );
 
   it("restarts the full pause if speech resumes before submission", () => {
     const pause = new Pause();
     pause.remaining(speech, 0, 3);
-    for (let now = 100; now <= 3000; now += 100) pause.remaining(silent, now, 3);
-    expect(pause.remaining(speech, 3100, 3)).toBeUndefined();
-    expect(pause.remaining(silent, 3200, 3)).toBe(3);
+    for (let now = 100; now <= 3000; now += 100) pause.remaining(frame(now), now, 3);
+    expect(pause.remaining(frame(3100, true), 3100, 3)).toBeUndefined();
+    expect(pause.remaining(frame(3200), 3200, 3)).toBe(3);
+  });
+
+  it("counts only newly analyzed silence and disarms a stalled meter", () => {
+    const pause = new Pause();
+    pause.remaining(speech, 0, 3);
+    for (let now = 100; now <= 3000; now += 100) pause.remaining(frame(now), now, 3);
+    expect(pause.remaining(frame(3000), 3100, 3)).toBe(1);
+    expect(pause.remaining(frame(3000), 3600, 3)).toBe("manual");
+    expect(pause.remaining(frame(3100), 3700, 3)).toBe("manual");
+  });
+
+  it.each([null, NaN, -1, 80])("requires Done speaking on invalid audio time %s", (time) => {
+    const pause = new Pause();
+    pause.remaining(speech, 0, 3);
+    pause.remaining(silent, 100, 3);
+    expect(pause.remaining(frame(time), 200, 3)).toBe("manual");
   });
 
   it("Keep talking disarms this entire turn, including late meter readings", () => {
     const pause = new Pause();
     pause.remaining(speech, 0, 3);
-    for (let now = 100; now <= 3000; now += 100) pause.remaining(silent, now, 3);
+    for (let now = 100; now <= 3000; now += 100) pause.remaining(frame(now), now, 3);
     expect(pause.keepTalking()).toBe("manual");
-    expect(pause.remaining(silent, 3100, 3)).toBe("manual");
-    expect(pause.remaining(speech, 3200, 3)).toBe("manual");
-    expect(pause.remaining(silent, 3300, 3)).toBe("manual");
+    expect(pause.remaining(frame(3100), 3100, 3)).toBe("manual");
+    expect(pause.remaining(frame(3200, true), 3200, 3)).toBe("manual");
+    expect(pause.remaining(frame(3300), 3300, 3)).toBe("manual");
   });
 
   it("does not infer silence while the meter is suspended or across recordings", () => {
     const pause = new Pause();
     pause.remaining(speech, 0, 3);
     expect(pause.remaining(silent, 5000, 3)).toBeUndefined();
-    pause.remaining(speech, 5100, 3);
-    expect(pause.remaining({ ...silent, recordingId: 2 }, 5200, 3)).toBeUndefined();
-    pause.remaining(speech, 5300, 3);
-    expect(pause.remaining({ ...silent, interrupted: true }, 5400, 3)).toBeUndefined();
-    expect(pause.remaining(silent, 5500, 3)).toBeUndefined();
-    pause.remaining({ ...speech, clipping: true }, 5600, 3);
-    expect(pause.remaining(silent, 5700, 3)).toBeUndefined();
+    pause.remaining(frame(200, true), 5100, 3);
+    expect(pause.remaining({ ...frame(20), recordingId: 2 }, 5200, 3)).toBeUndefined();
+    pause.remaining(frame(300, true), 5300, 3);
+    expect(pause.remaining({ ...frame(400), interrupted: true }, 5400, 3)).toBeUndefined();
+    expect(pause.remaining(frame(500), 5500, 3)).toBeUndefined();
+    pause.remaining({ ...frame(600, true), clipping: true }, 5600, 3);
+    expect(pause.remaining(frame(700), 5700, 3)).toBeUndefined();
+    pause.remaining(frame(800, true), 5800, 3);
+    expect(pause.remaining(frame(900), 5900, 3)).toBe(3);
+    expect(pause.remaining(frame(3900), 6000, 3)).toBeUndefined();
   });
 });
 
@@ -95,6 +119,7 @@ describe("recording controls", () => {
     "drops a late microphone start after %s",
     (reason) => {
       const key = new Capture(true);
+      expect(key.stop(reason)).toBe("discarding");
       expect(key.stop(reason)).toBeUndefined();
       expect(key.opened()).toBe(false);
       expect(key.phase).toBe("discarding");

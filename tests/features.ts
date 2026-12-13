@@ -81,8 +81,10 @@ export function features(config: Options) {
         case "meter": {
           const signal = sessionStorage.getItem("signal");
           const silent = signal === "silent";
+          const elapsed = Number(sessionStorage.getItem("stalledAt") ?? performance.now());
           return {
             recordingId,
+            analyzedMs: Math.floor(elapsed / 20) * 20,
             level: silent ? 0 : 0.5,
             levels: Array.from({ length: 25 }, (_, i) =>
               silent ? 0 : (0.28 + 0.54 * Math.abs(Math.cos(i * 1.22))) * (1 - i / 27),

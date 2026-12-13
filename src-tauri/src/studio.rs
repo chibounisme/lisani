@@ -38,6 +38,12 @@ impl Session {
     }
 }
 
+#[derive(PartialEq)]
+enum Pending {
+    Opening,
+    Finishing,
+}
+
 #[derive(Default)]
 pub struct Studio {
     pub in_practice: bool,
@@ -48,7 +54,7 @@ pub struct Studio {
     recording_id: u32,
     pub session: Session,
     pub capture_before: Option<Instant>,
-    pending: bool,
+    pending: Option<Pending>,
     recording: Option<Recording>,
     clips: HashMap<u32, Arc<Clip>>,
     playback: Option<Playback>,
@@ -64,7 +70,7 @@ impl Studio {
     }
 
     pub fn capturing(&self) -> bool {
-        self.pending || self.recording.is_some()
+        self.pending.is_some() || self.recording.is_some()
     }
 
     pub fn idle(&self) -> bool {
@@ -140,8 +146,15 @@ impl Studio {
             .ok_or("Restart Lisani to make more recordings.")?;
         self.reviewable = None;
         self.playback = None;
-        self.pending = true;
+        self.pending = Some(Pending::Opening);
         Ok(self.session.clone())
+    }
+
+    fn check_opening(&self, id: u32) -> Result<(), &'static str> {
+        if self.recording_id != id || self.pending != Some(Pending::Opening) {
+            return Err("Recording cancelled.");
+        }
+        self.session.check()
     }
 
     pub(crate) fn stop_input(&mut self, session: &Session) -> bool {
@@ -173,7 +186,7 @@ impl Studio {
         self.session.cancel();
         self.session = Session::default();
         self.capture_before = None;
-        self.pending = false;
+        self.pending = None;
         self.end_capture();
         self.playback = None;
         for (_, clip) in self.clips.drain() {

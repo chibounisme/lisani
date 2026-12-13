@@ -20,7 +20,7 @@ Choose **Start speaking** and ask to move your appointment. **Done speaking** su
 Use **Voice and conversation → Turn-taking** to choose how a recording ends.
 
 - **Take your time** waits for **Done speaking**. This is the default.
-- **Natural conversation** finishes after six seconds of silence following speech. Choose three or ten seconds under **Wait after speech**. **Keep talking** turns off the countdown for this turn. Leaving the window also stops the countdown.
+- **Natural conversation** finishes after six seconds of silence following speech. Choose three or ten seconds under **Wait after speech**. **Keep talking** turns off the countdown for this turn. If you leave the window or the microphone stops supplying audio, the countdown stops. Choose **Done speaking** when you’re ready.
 - **Hold to talk** records while you hold ⌘ Return on Mac or Ctrl Enter on Windows and Linux. Release to finish. Switching windows while holding the keys cancels the recording.
 
 Choose **Change partner** between turns to start again with the same scene and no previous dialogue. **End conversation** lets you review your last six answers and choose what to save. [Check costs and sharing](voice-providers.md#check-costs) before using a paid provider.

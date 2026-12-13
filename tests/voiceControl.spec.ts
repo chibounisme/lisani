@@ -39,6 +39,22 @@ test("natural conversation waits through a pause, then sends once", async ({ pag
   await sentOnce(page);
 });
 
+test("repeated silent frames cannot finish a natural turn when the microphone stalls", async ({
+  page,
+}) => {
+  await begin(page, "natural");
+  await press(page, "Start speaking");
+  await silence(page);
+  await page.clock.runFor(1000);
+  await page.evaluate(() => sessionStorage.setItem("stalledAt", String(performance.now())));
+  await page.clock.runFor(2200);
+  expect(await stored(page, "finished")).toBeNull();
+  expect(await stored(page, "conversationReplies")).toBe("1");
+  await expect(page.getByText(/Choose Done speaking to send/)).toBeVisible();
+  await press(page, "Done speaking");
+  await sentOnce(page);
+});
+
 test("losing focus during startup disarms automatic sending for this take", async ({ page }) => {
   await begin(page, "natural", { delayed: "opening" });
   await press(page, "Start speaking");
@@ -105,10 +121,40 @@ test("releasing the shortcut before the microphone opens discards the late captu
 }) => {
   await begin(page, "hold", { mac: false, delayed: "opening" });
   await page.keyboard.press("Control+Enter");
-  await expect(page.getByText("Discarding recording…")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Type a reply" })).toBeVisible();
+  await press(page, "Start speaking");
+  await expect(page.getByText("Connecting microphone…")).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("allow-opening")));
+  await expect(page.getByRole("meter")).toBeVisible();
+  await press(page, "Cancel recording");
   await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
   expect(await stored(page, "finished")).toBeNull();
+  expect(await stored(page, "conversationReplies")).toBe("1");
+});
+
+test("a shortcut release delivered before start cancels only its own take", async ({ page }) => {
+  await begin(page, "hold", { mac: false });
+  await page.evaluate(() => {
+    const bridge = Reflect.get(window, "__TAURI_INTERNALS__");
+    const invoke = bridge.invoke.bind(bridge);
+    let first = true;
+    bridge.invoke = async (command: string, args: unknown) => {
+      if (first && command === "start_recording") {
+        first = false;
+        await new Promise((resolve) =>
+          window.addEventListener("start-late", resolve, { once: true }),
+        );
+      }
+      return invoke(command, args);
+    };
+  });
+  await page.keyboard.press("Control+Enter");
+  await expect(page.getByText("Discarding recording…")).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("start-late")));
+  await expect(page.getByRole("button", { name: "Type a reply" })).toBeVisible();
+  await press(page, "Start speaking");
+  await expect(page.getByRole("meter")).toBeVisible();
+  await press(page, "Cancel recording");
   expect(await stored(page, "conversationReplies")).toBe("1");
 });
 
@@ -151,7 +197,10 @@ test("a pending microphone start can be cancelled before permission returns", as
   await begin(page, "natural", { delayed: "opening" });
   await press(page, "Start speaking");
   await press(page, "Cancel recording");
+  await press(page, "Type a reply");
   await page.evaluate(() => window.dispatchEvent(new Event("allow-opening")));
+  await expect(page.getByLabel("Your reply")).toBeVisible();
+  await press(page, "Cancel");
   await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
   expect(await stored(page, "finished")).toBeNull();
   expect(await stored(page, "conversationReplies")).toBe("1");

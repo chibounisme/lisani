@@ -1,4 +1,4 @@
-use super::{BUSY, SharedStudio, lock};
+use super::{BUSY, Pending, SharedStudio, lock};
 use crate::{
     audio::Take,
     capture::{self, Recording},
@@ -30,13 +30,21 @@ pub async fn start_recording<R: tauri::Runtime>(
     state: State<'_, SharedStudio>,
     device_id: Option<String>,
 ) -> Result<String, &'static str> {
-    let session = lock(&state)?.prepare_capture()?;
+    let id = {
+        let mut studio = lock(&state)?;
+        studio.prepare_capture()?;
+        studio.recording_id
+    };
     crate::breath::dismiss(&app);
-    let prepared =
-        tauri::async_runtime::spawn_blocking(move || Recording::prepare(device_id)).await;
+    let prepared = tauri::async_runtime::spawn_blocking(move || {
+        Recording::prepare(device_id, || {
+            lock(&app.state::<SharedStudio>())?.check_opening(id)
+        })
+    })
+    .await;
     let (meter, name) = {
         let mut studio = lock(&state)?;
-        session.check()?;
+        studio.check_opening(id)?;
         activate(
             &mut studio,
             prepared.unwrap_or(Err("Could not start recording.")),
@@ -44,8 +52,8 @@ pub async fn start_recording<R: tauri::Runtime>(
     };
     let ready = tauri::async_runtime::spawn_blocking(move || meter.wait_for_audio()).await;
     let mut studio = lock(&state)?;
-    session.check()?;
-    studio.pending = false;
+    studio.check_opening(id)?;
+    studio.pending = None;
     let result = ready.unwrap_or(Err("Could not start recording."));
     if result.is_err() {
         studio.end_capture();
@@ -58,13 +66,13 @@ fn activate(
     studio: &mut super::Studio,
     prepared: Result<Recording, &'static str>,
 ) -> Result<(std::sync::Arc<capture::Meter>, String), &'static str> {
-    studio.pending = false;
+    studio.pending = None;
     let recording = prepared?;
     studio.check_capture_time()?;
     let meter = recording.start()?;
     let name = recording.device_name.clone();
     studio.recording = Some(recording);
-    studio.pending = true;
+    studio.pending = Some(Pending::Opening);
     Ok((meter, name))
 }
 
@@ -104,7 +112,7 @@ fn a_new_capture_or_discard_closes_the_original_dictation_destination() {
     let (id, take) = dictation_ids(&studio).unwrap();
     studio.prepare_capture().unwrap();
     assert!(dictation_ids(&studio).is_none());
-    studio.pending = false;
+    studio.pending = None;
     let clip = Clip::from_input(vec![0.25; RATE], RATE, false).unwrap();
     assert_eq!(studio.insert(clip).unwrap().id, take);
     assert!(finished(&studio, id, take));
@@ -112,7 +120,7 @@ fn a_new_capture_or_discard_closes_the_original_dictation_destination() {
     assert!(!finished(&studio, id, take));
     studio.clips.insert(take, clip);
     studio.prepare_capture().unwrap();
-    studio.pending = false;
+    studio.pending = None;
     assert!(!finished(&studio, id, take));
 }
 
@@ -124,7 +132,7 @@ pub(crate) fn current(
     let recording = studio
         .recording
         .as_ref()
-        .filter(|_| studio.recording_id == recording_id && !studio.pending)
+        .filter(|_| studio.recording_id == recording_id && studio.pending.is_none())
         .ok_or("This recording has ended.")?;
     Ok(recording.meter.clone())
 }
@@ -156,7 +164,12 @@ pub async fn live_transcript(
 #[tauri::command]
 pub async fn cancel_recording(state: State<'_, SharedStudio>) -> Result<(), &'static str> {
     let mut studio = lock(&state)?;
-    if studio.pending {
+    if studio.pending == Some(Pending::Opening) && studio.conversation.is_some() {
+        studio.pending = None;
+        studio.end_capture();
+        return Ok(());
+    }
+    if studio.pending.is_some() {
         return Err(BUSY);
     }
     studio.end_capture().ok_or("There’s no active recording.")?;
@@ -167,22 +180,38 @@ pub async fn cancel_recording(state: State<'_, SharedStudio>) -> Result<(), &'st
 pub async fn finish_recording(state: State<'_, SharedStudio>) -> Result<Take, &'static str> {
     let (recording, session) = {
         let mut studio = lock(&state)?;
-        if studio.pending {
+        if studio.pending.is_some() {
             return Err(BUSY);
         }
         let recording = studio.end_capture().ok_or("There’s no active recording.")?;
-        studio.pending = true;
+        studio.pending = Some(Pending::Finishing);
         (recording, studio.session.clone())
     };
     let finished = tauri::async_runtime::spawn_blocking(move || recording.finish()).await;
     let mut studio = lock(&state)?;
     session.check()?;
-    studio.pending = false;
+    studio.pending = None;
     let take = studio.insert(finished.map_err(|_| "Can’t finish recording.")??)?;
     if let Some(conversation) = studio.conversation.as_mut() {
         conversation.recording = Some(take.id);
     }
     Ok(take)
+}
+
+#[test]
+fn only_the_pending_start_can_activate_or_clear_a_recording() {
+    let mut studio = super::Studio::default();
+    studio.begin().unwrap();
+    studio.prepare_capture().unwrap();
+    let first = studio.recording_id;
+    assert!(studio.check_opening(first).is_ok());
+    studio.pending = None;
+    assert!(studio.check_opening(first).is_err());
+    studio.prepare_capture().unwrap();
+    assert!(studio.check_opening(first).is_err());
+    assert!(studio.check_opening(studio.recording_id).is_ok());
+    studio.pending = Some(Pending::Finishing);
+    assert!(studio.check_opening(studio.recording_id).is_err());
 }
 
 #[test]

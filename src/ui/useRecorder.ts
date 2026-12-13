@@ -24,6 +24,7 @@ export function useRecorder(
   turn?: Turn,
 ) {
   const current = useRef<Capture | null>(null);
+  const opening = useRef<Promise<string> | null>(null);
   const [phase, setPhase] = useState<Phase | "ready">("ready");
   const [input, setInput] = useState<{ name: string; pause: Pause }>();
   const [failure, setFailure] = useState<{ device: string | null; message: string }>();
@@ -31,6 +32,7 @@ export function useRecorder(
   function idle(run: Capture, message?: string) {
     if (run !== current.current) return;
     current.current = null;
+    opening.current = null;
     setPhase("ready");
     setFailure(message ? { device, message } : undefined);
     onActive(false);
@@ -44,30 +46,37 @@ export function useRecorder(
     stopSpeaking();
     setPhase("opening");
     try {
-      const name = await audio.start(device);
-      if (turn && !focused()) run.stop("blur");
-      if (!run.opened()) {
-        await audio.cancel();
-        idle(run);
-        return;
-      }
+      opening.current = audio.start(device);
+      const name = await opening.current;
+      if (current.current !== run) return;
+      if (turn && !focused()) void end("blur");
+      if (!run.opened()) return;
       setInput({ name, pause: run.pause });
       setPhase("recording");
     } catch (error) {
-      idle(run, explain(error));
+      if (run.phase !== "discarding") idle(run, explain(error));
     }
   }
 
   async function end(reason: End) {
     const run = current.current;
     if (!run) return;
+    const pending = run.phase === "opening" ? opening.current : null;
     const automatic = reason === "pause" || reason === "release";
     const next = run.stop(automatic && !focused() ? "blur" : reason);
     setPhase(run.phase);
     if (!next) return;
     try {
       if (next === "discarding") {
-        await audio.cancel();
+        try {
+          await audio.cancel();
+        } catch (error) {
+          // A shortcut release can reach the host before the start request.
+          if (!pending) throw error;
+          await pending;
+          if (current.current !== run) return;
+          await audio.cancel();
+        }
         idle(
           run,
           reason === "limit"
