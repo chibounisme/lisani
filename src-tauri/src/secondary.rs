@@ -5,11 +5,11 @@ use tauri::{
 
 type Builder<'a> = WebviewWindowBuilder<'a, Wry, AppHandle>;
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", all(test, unix)))]
 #[derive(Default)]
 pub struct Profiles(std::sync::Mutex<Option<tempfile::TempDir>>);
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", all(test, unix)))]
 impl Profiles {
     fn directory(&self, label: &str) -> std::io::Result<std::path::PathBuf> {
         use std::os::unix::fs::PermissionsExt;
@@ -78,19 +78,19 @@ pub fn build<'a>(
     Ok(view)
 }
 
-#[cfg(all(target_os = "linux", test))]
+#[cfg(all(unix, test))]
 #[test]
-fn private_profiles_reopen_separately_and_disappear_at_exit() {
+fn quick_breath_reuses_a_private_profile_until_exit() {
     use std::os::unix::fs::PermissionsExt;
+
     let profiles = Profiles::default();
-    let indicator = profiles.directory(crate::indicator::LABEL).unwrap();
-    let root = indicator.parent().unwrap();
+    let breath = profiles.directory(crate::breath::LABEL).unwrap();
+    let root = breath.parent().unwrap();
     assert_eq!(root.metadata().unwrap().permissions().mode() & 0o077, 0);
-    assert_ne!(profiles.directory(crate::breath::LABEL).unwrap(), indicator);
-    assert_eq!(
-        profiles.directory(crate::indicator::LABEL).unwrap(),
-        indicator
-    );
+    std::fs::create_dir(&breath).unwrap();
+    assert_eq!(profiles.directory(crate::breath::LABEL).unwrap(), breath);
+
     profiles.clear();
     assert!(!root.exists());
+    assert_ne!(profiles.directory(crate::breath::LABEL).unwrap(), breath);
 }

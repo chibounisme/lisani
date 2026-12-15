@@ -11,10 +11,10 @@ fail() {
 }
 
 codesign --verify --deep --strict "$app"
-input=$(codesign --display --entitlements - --xml "$app" | \
-  plutil -extract 'com\.apple\.security\.device\.audio-input' raw -)
+entitlements=$(codesign --display --entitlements - --xml "$app")
+input=$(plutil -extract 'com\.apple\.security\.device\.audio-input' raw - <<< "$entitlements")
 test "$input" = true || fail "microphone entitlement"
-if codesign --display --entitlements - --xml "$app" | grep -q "com.apple.security.automation.apple-events"; then
+if plutil -extract 'com\.apple\.security\.automation\.apple-events' raw - <<< "$entitlements" >/dev/null 2>&1; then
   fail "unexpected automation entitlement"
 fi
 if plutil -extract NSAppleEventsUsageDescription raw "$info" >/dev/null 2>&1; then
