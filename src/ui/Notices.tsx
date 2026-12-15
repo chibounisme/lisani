@@ -16,7 +16,7 @@ type Notice = {
   id?: string;
   message: string;
   error?: boolean;
-  action?: "progress" | "dictation" | { label: string; run: () => void };
+  action?: "progress" | { label: string; run: () => void };
 };
 type Change = Notice | { dismiss: Notice } | { inline: string; active: boolean };
 type State = { items: Notice[]; inline: string[] };
@@ -98,9 +98,9 @@ function foreground() {
   return !document.hidden && document.hasFocus();
 }
 
-type Props = { viewProgress: () => void; openDictation: () => void };
+type Props = { viewProgress: () => void };
 
-export function Notices({ viewProgress, openDictation }: Props) {
+export function Notices({ viewProgress }: Props) {
   const dispatch = useChanges();
   const pending = use(visible);
   const current = useSyncExternalStore(subscribe, foreground) ? pending : undefined;
@@ -113,11 +113,7 @@ export function Notices({ viewProgress, openDictation }: Props) {
   }, [current, dispatch, hovered, focused]);
 
   const action =
-    current?.action === "progress"
-      ? { label: "View", run: viewProgress }
-      : current?.action === "dictation"
-        ? { label: "Open settings", run: openDictation }
-        : current?.action;
+    current?.action === "progress" ? { label: "View", run: viewProgress } : current?.action;
   return (
     <fieldset
       aria-label={current ? "Notification" : undefined}

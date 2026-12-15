@@ -1,7 +1,6 @@
 #[cfg(not(debug_assertions))]
 compile_error!("Desktop smoke tests are restricted to debug builds.");
 
-mod dictation;
 #[cfg(target_os = "macos")]
 pub(crate) mod material;
 
@@ -59,12 +58,9 @@ pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
                 .build(),
         )
         .setup(move |app| {
-            #[cfg(target_os = "macos")]
-            crate::selection::smoke::verify();
             let with_model = std::env::var_os("LISANI_TEST_WAV").is_some();
             let destination = model::path(app.handle())?;
             assert!(destination.starts_with(dir.path()));
-            crate::local_voice::stage_trial(app.handle(), dir.path())?;
             if with_model {
                 fs::create_dir_all(destination.parent().unwrap())?;
                 fs::copy(model::fixture_path(), destination)?;
@@ -108,18 +104,15 @@ pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
                         untrusted.destroy().map_err(|e| e.to_string())?;
                         #[cfg(target_os = "macos")]
                         material::verify(&window)?;
-                        for attempt in 1..=2 {
-                            crate::indicator::verify(&window)
-                                .map_err(|e| format!("Dictation indicator {attempt} · {e}"))?;
-                        }
                         crate::breath::smoke::verify(&window)
                             .map_err(|e| format!("Quick breath · {e}"))?;
                         let shared = window.state::<studio::SharedStudio>();
                         studio::begin_session(shared.clone())?;
                         studio::lock(&shared)?.insert(clip)?;
                         run(&window, duration, with_model)?;
-                        crate::breath::smoke::start_pacing(&window)
-                            .map_err(|e| format!("Quick breath to pacing · {e}"))?;
+                        if !studio::lock(&shared)?.capturing() {
+                            return Err("reload test had no active microphone".into());
+                        }
                         window.reload().map_err(|e| e.to_string())?;
                         page.recv_timeout(Duration::from_secs(10))
                             .map_err(|_| "main webview failed to reload")?;
@@ -194,13 +187,7 @@ pub(crate) fn check_access(view: &WebviewWindow) -> Result<(), String> {
 
 fn run(window: &WebviewWindow, duration: usize, with_model: bool) -> Result<(), String> {
     let mut stage = String::new();
-    let dwell = if with_model && std::env::var_os("LISANI_TEST_IDLE").is_some() {
-        Duration::from_secs(330)
-    } else {
-        Duration::ZERO
-    };
-    let voice = std::env::var_os("LISANI_VOICE_TRIAL_DIR").is_some();
-    let deadline = Instant::now() + Duration::from_secs(if voice { 420 } else { 60 }) + dwell;
+    let deadline = Instant::now() + Duration::from_secs(80);
     while Instant::now() < deadline {
         thread::sleep(Duration::from_millis(100));
         let status = evaluate(
@@ -215,9 +202,7 @@ fn run(window: &WebviewWindow, duration: usize, with_model: bool) -> Result<(), 
             "ready" => {
                 window
                     .eval(format!(
-                        "window.sampleDuration = {duration}; window.testModel = {with_model}; window.testVoice = {voice};\n{}\n{}\n{}",
-                        include_str!("../../tests/native-reading.mjs"),
-                        include_str!("../../tests/native-voice.mjs"),
+                        "window.sampleDuration = {duration}; window.testModel = {with_model};\n{}",
                         include_str!("../../tests/native-smoke.mjs")
                     ))
                     .map_err(|e| e.to_string())?;
@@ -226,11 +211,6 @@ fn run(window: &WebviewWindow, duration: usize, with_model: bool) -> Result<(), 
                 .app_handle()
                 .emit_to("main", "menu-command", "settings")
                 .map_err(|e| e.to_string())?,
-            "start dictation" => dictation::start(window, with_model, dwell)?,
-            "retry dictation" => dictation::start(window, true, Duration::ZERO)?,
-            "cancel dictation" => dictation::finish(window, true)?,
-            "interrupt dictation" => dictation::interrupt(window)?,
-            "stop dictation" => dictation::finish(window, false)?,
             "close" => window.close().map_err(|e| e.to_string())?,
             "done" => return Ok(()),
             other if other.starts_with("failed") => return Err(stage),

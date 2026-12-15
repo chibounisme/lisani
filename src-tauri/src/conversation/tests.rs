@@ -1,16 +1,15 @@
 use super::*;
 use serde_json::json;
-use std::time::Instant;
 
 fn partner() -> Partner {
     let setup = serde_json::from_value(json!({
-        "model":"qwen3:4b-instruct", "voice":"system", "language":"English",
+        "model":"gpt-6-luna", "revision":1, "voice":"system", "language":"English",
         "difficulty":"everyday", "speed":1
     }))
     .unwrap();
     Partner {
         setup,
-        route: Route::Text(None),
+        route: Route::Text(openai::Provider::Openai),
         instructions: "Play a receptionist.".into(),
         connection: None,
     }
@@ -90,46 +89,6 @@ fn text_routes_never_receive_recordings_and_realtime_rejects_older_takes() {
     assert!(session.take(&Turn::Audio { id: 8 }).is_err());
     assert!(session.take(&Turn::Audio { id: 9 }).is_ok());
     assert!(studio.prepare_capture().is_err());
-}
-
-#[tokio::test]
-#[ignore = "downloads the local voice runtime and model, then uses fictional speech"]
-async fn local_voice_trial() {
-    let start = Instant::now();
-    let (_temp, server) = crate::local_voice::trial_server().await;
-    let scene = serde_json::from_value(json!({
-        "listener":"A receptionist", "situation":"The caller needs to move an appointment.",
-        "goal":"Agree on an available day this week."
-    }))
-    .unwrap();
-    let instructions = partner().setup.instructions(Some(&scene)).unwrap();
-    let mut client = realtime::local(server, &instructions).await.unwrap();
-    eprintln!("Voice connected in {:.1?}", start.elapsed());
-    let samples = crate::speech::synthetic_voice();
-    for input in [
-        Input::Opening,
-        Input::Audio(&samples),
-        Input::Text("Please confirm the day."),
-        Input::Text("Actually I can't do Thursday. Is Friday available instead?"),
-        Input::Text("Which day did we settle on?"),
-    ] {
-        let now = Instant::now();
-        let mut output = Output::test();
-        let reply =
-            tokio::time::timeout(Duration::from_secs(120), client.respond(input, &mut output))
-                .await
-                .unwrap()
-                .unwrap();
-        let days =
-            ["tuesday", "thursday", "friday"].map(|day| reply.text.to_lowercase().contains(day));
-        eprintln!(
-            "First audio {:.1?}, complete {:.1?}, {} PCM bytes. Tue, Thu, Fri mentioned: {days:?}",
-            output.first_audio.unwrap().duration_since(now),
-            now.elapsed(),
-            output.audio_bytes
-        );
-        assert!(output.audio_bytes > 0);
-    }
 }
 
 #[test]

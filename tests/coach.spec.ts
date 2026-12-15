@@ -1,24 +1,16 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openDesktop, press } from "./desktop";
-import { command } from "./features";
+import { review as reviewAnswer } from "./conversation";
+import { press } from "./desktop";
+import { stored } from "./features";
 
 async function review(page: Page) {
-  await openDesktop(page, { mac: true });
-  await press(page, "Settings");
-  await press(page, "Coaching");
-  await page.getByRole("switch", { name: "Use OpenAI" }).check();
-  await press(page, "Today");
-  for (const name of ["Start practice", "Start speaking", "Done speaking", "Ask OpenAI…"])
-    await press(page, name);
-  await expect(page.getByRole("dialog")).toContainText("Connect OpenAI");
-  await press(page, "Add key");
+  await reviewAnswer(page, {}, true);
+  await press(page, "Ask OpenAI…");
   await expect(page.getByRole("dialog")).toContainText("Send to OpenAI?");
-  expect(await page.evaluate(() => sessionStorage.getItem("request_coaching"))).toBeNull();
+  expect(await stored(page, "request_coaching")).toBeNull();
 }
 
-test("connecting from a review does not upload the answer or bypass the preview", async ({
-  page,
-}) => {
+test("ending a conversation does not upload the answer or bypass the preview", async ({ page }) => {
   await review(page);
   await expect(page.getByRole("checkbox", { name: "Include timing" })).not.toBeChecked();
   await page.getByRole("combobox", { name: "Focus" }).selectOption("wording");
@@ -57,33 +49,7 @@ test("pacing needs the measured time and plays the approved gap", async ({ page 
   await press(page, "Choose another focus");
   await expect(timing).not.toBeChecked();
   await press(page, "Cancel");
-  await press(page, "Try another take");
-  await press(page, "Start speaking");
-  await press(page, "Done speaking");
-  await expect(page.getByText("Try this next")).toHaveCount(0);
-});
-
-test("typed answers and personal rehearsals keep private context and timing out of the request", async ({
-  page,
-}) => {
-  await openDesktop(page, { mac: true });
-  await press(page, "Settings");
-  await press(page, "Coaching");
-  await page.getByRole("switch", { name: "Use OpenAI" }).check();
-  await press(page, "Today");
-  await command(page, "rehearsal");
-  await page.getByLabel("What’s happening?").fill("A visitor is arriving.");
-  await page.getByLabel("Who’s listening?").fill("a teammate");
-  await page.getByLabel("What do you want to happen?").fill("Arrange a desk.");
-  await press(page, "Begin rehearsal");
-  await press(page, "Continue without recording");
-  await page.getByRole("textbox").fill("Could you help?");
-  await press(page, "Continue");
-  await press(page, "Ask OpenAI…");
-  await press(page, "Add key");
-  const preview = page.getByRole("dialog");
-  await expect(preview).toContainText("Could you help?");
-  await expect(preview).not.toContainText(/visitor|teammate|desk|timing/i);
-  await press(page, "Cancel");
-  expect(await page.evaluate(() => sessionStorage.getItem("request_coaching"))).toBeNull();
+  await press(page, "Finish");
+  await press(page, "Back to review");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });

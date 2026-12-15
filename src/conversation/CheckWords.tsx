@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Answer } from "../practice/useAnswers";
 import { Player } from "../ui/Player";
 import { StepTitle } from "../ui/StepTitle";
+import { useOnline } from "../ui/useOnline";
 import { replyIssue } from "./api";
 
 export function CheckWords({
@@ -13,6 +14,7 @@ export function CheckWords({
   note?: string;
   submit: (text?: string) => Promise<void>;
 }) {
+  const online = useOnline();
   const [text, set] = useState(answer.text);
   const [busy, wait] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -37,7 +39,7 @@ export function CheckWords({
         </p>
       )}
       <label className="field">
-        Your reply
+        <span className="visually-hidden">Your reply</span>
         <textarea
           ref={field}
           dir="auto"
@@ -54,7 +56,9 @@ export function CheckWords({
           {issue}
         </p>
       ) : (
-        <p className="hint">Only the words above will be added to this conversation.</p>
+        <p className="hint">
+          {online ? "Only these words will be sent." : "Reconnect to send your reply."}
+        </p>
       )}
       <div className="actions">
         <button type="button" className="secondary" disabled={busy} onClick={() => void send()}>
@@ -63,7 +67,7 @@ export function CheckWords({
         <button
           type="button"
           className="primary"
-          disabled={busy || !text.trim() || !!issue}
+          disabled={!online || busy || !text.trim() || !!issue}
           onClick={() => void send(text.trim())}
         >
           Send reply

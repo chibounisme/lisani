@@ -8,7 +8,7 @@ Turn on **Settings → Coaching → Use OpenAI** for coaching or a second transc
 
 ## Choose what to send
 
-With **Speaking language** set to **English**, review the preview and estimated charge for each request. **Cancel** keeps your work on this device. Once you send, **Stop waiting** closes the preview and ignores the reply. OpenAI may still charge for the request. The same action is unavailable until the request ends.
+For English answers with an OpenAI partner, turn on **English transcripts** and review the preview for each request. **Cancel** keeps your work on this device. Once you send, **Stop waiting** closes the preview and ignores the reply. OpenAI may still charge for the request. The same action is unavailable until the request ends.
 
 ### Coaching
 

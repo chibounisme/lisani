@@ -15,9 +15,9 @@ Each library should print a version. Follow the [shared build steps](../../CONTR
 
 ## Check the window
 
-In setup or **Settings → General**, choose **Test microphone**. Check the live level, then choose **Stop test** and play the sample. Try Ctrl Enter with the test button focused. If no audio arrives, check the selected input in **Settings** and the input level in your desktop’s sound controls. Try [Orca](https://help.gnome.org/orca/introduction.html) for the keyboard journey. Check window scaling and the View menu on the display server you ship for.
+Select **Settings → General → Microphone**. In a conversation, press Ctrl Enter to start, check that the bars respond and press Esc to discard. If no audio arrives, check the selected input in **Settings** and the input level in your desktop’s sound controls. Try [Orca](https://help.gnome.org/orca/introduction.html) for the keyboard journey. Check window scaling and the View menu on the display server you ship for.
 
-The package uses Ayatana AppIndicator. Enable **Settings → Dictation** and download English. Choose **Start Dictation** in the tray, then stop to check and copy the text. On Wayland you need a visible tray icon because global shortcuts are unavailable. On desktops that hide the tray, **Quick breath** is also on Today. Closing the main window quits the app when no practice needs confirmation.
+The package uses Ayatana AppIndicator. Try **Quick Breath** in the tray. On desktops that hide the tray, **Quick breath** is also on Today. Closing the main window quits the app when no practice needs confirmation.
 
 On a machine without a graphical session, use `xvfb-run -a dbus-run-session -- npm run ci` from a clean checkout. This exercises WebKitGTK on a virtual display. Test a physical microphone, headset changes, screen reading and the desktop launcher in a normal login session. The optional speech fixture uses eSpeak NG and SoX.
 
@@ -39,7 +39,7 @@ sudo apt-get install -y --no-install-recommends at-spi2-core gir1.2-atspi-2.0 py
 npm run test:audio -- --package
 ```
 
-The [window test](../../tests/ubuntu.py) runs the executable extracted from the Debian package. It finds controls through [AT-SPI](https://gnome.pages.gitlab.gnome.org/at-spi2-core/libatspi/), starts a practice from the keyboard and checks capture through a sixteen-second pause, replay and discard. It uses a private display and temporary data folders.
+The [window test](../../tests/ubuntu.py) runs the executable extracted from the Debian package. It finds controls through [AT-SPI](https://gnome.pages.gitlab.gnome.org/at-spi2-core/libatspi/), opens a rehearsal from the keyboard and checks that setup and Quick breath leave the microphone closed. It uses a private display and temporary data folders.
 
 ## Test a package
 

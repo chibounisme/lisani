@@ -69,7 +69,7 @@ export function useSpokenCue(cue: string | null, until?: number) {
 
   const warning =
     sound === "missing"
-      ? "No offline English voice found. Follow the words on screen."
+      ? "No English voice installed. Follow the on-screen cues."
       : sound === "failed"
         ? "Couldn’t play spoken cues. Follow the words on screen."
         : "";

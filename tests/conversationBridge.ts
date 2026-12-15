@@ -30,31 +30,20 @@ export function conversationBridge() {
     "openaiUsage",
     "geminiUsage",
     "openrouterUsage",
-    "localLicense",
     "geminiTerms",
-    "ollama",
-    "ollamaPrivacy",
-    "pocket",
-    "kokoro",
   ]);
   const commands = new Set([
     "provider_status",
     "set_provider_key",
     "remove_provider_key",
     "open_provider_page",
-    "local_voice_status",
-    "download_local_voice",
-    "cancel_local_voice",
-    "remove_local_voice",
     "begin_conversation",
     "conversation_reply",
     "end_conversation",
   ]);
   const storage = sessionStorage;
-  const bytes = 1_420_000_000;
   let next = 0;
   let active: { id: number; setup: Setup; preview: boolean; started: boolean } | undefined;
-  let cancel: (() => void) | undefined;
 
   function count(name: string) {
     storage.setItem(name, String(Number(storage.getItem(name)) + 1));
@@ -112,12 +101,6 @@ export function conversationBridge() {
 
   async function verify(setup: Setup) {
     const model = setup.model;
-    if (model.startsWith("qwen") || model === "lfm3-audio-2b") {
-      if (setup.revision !== undefined) throw "Local voice cannot use a key.";
-      if (model === "lfm3-audio-2b" && storage.getItem("localVoice") !== "installed")
-        throw "Install the local model first.";
-      return;
-    }
     if (model === "gemini-4-live" && !setup.professional) throw "Check Gemini eligibility.";
     const state = keys.get(
       model.startsWith("gpt-") ? "openai" : model.startsWith("gemini-") ? "gemini" : "openrouter",
@@ -181,39 +164,10 @@ export function conversationBridge() {
         if (!args.page || !pages.has(args.page)) throw "Unknown page.";
         storage.setItem("providerPage", args.page);
         return;
-      case "local_voice_status":
-        return { status: storage.getItem("localVoice") ?? "missing", bytes };
-      case "download_local_voice":
-        if (!args.confirmed || !args.progress) throw "Confirm download.";
-        args.progress.onmessage(600_000_000);
-        if (storage.getItem("delayLocalVoice")) {
-          await new Promise<void>((resolve, reject) => {
-            const install = () => resolve();
-            cancel = () => {
-              window.removeEventListener("install-local-voice", install);
-              reject("Download cancelled.");
-            };
-            window.addEventListener("install-local-voice", install, { once: true });
-          });
-        }
-        cancel = undefined;
-        if (storage.getItem("failLocalVoice")) throw "Download unavailable.";
-        storage.setItem("localVoice", "installed");
-        return;
-      case "cancel_local_voice":
-        cancel?.();
-        cancel = undefined;
-        return;
-      case "remove_local_voice":
-        if (storage.getItem("failVoiceRemoval")) {
-          storage.setItem("localVoice", "damaged");
-          throw "Couldn’t remove all local voice files.";
-        }
-        storage.setItem("localVoice", "missing");
-        return;
       case "begin_conversation":
         if (active || !args.confirmed || !args.setup) throw "Confirm your partner first.";
         await verify(args.setup);
+        storage.setItem("sceneShared", JSON.stringify(args.scene ?? null));
         active = { id: ++next, setup: args.setup, preview: !args.scene, started: false };
         count("conversationStarts");
         storage.setItem("conversationPreview", active.preview ? "yes" : "no");

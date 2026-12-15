@@ -50,12 +50,6 @@ export function features(config: Options) {
         callbacks.get(id)?.({ event, id, payload: (e as CustomEvent).detail });
     }
   });
-  window.addEventListener("expire-review", (e) => {
-    for (const [id, event] of listeners) {
-      if (event === "dictation-expired")
-        callbacks.get(id)?.({ event, id, payload: (e as CustomEvent).detail });
-    }
-  });
   window.features = {
     transformCallback(callback) {
       callbacks.set(++next, callback);
@@ -64,6 +58,17 @@ export function features(config: Options) {
     async invoke(command, args, model) {
       const recordingId = Number(sessionStorage.getItem("micStarts"));
       switch (command) {
+        case "update_info":
+          return {
+            version: "0.1.0",
+            enabled: !!config.updates && config.updates !== "local",
+          };
+        case "check_update":
+          return config.updates === "available"
+            ? { version: "0.1.1", notes: "Fixes microphone selection." }
+            : null;
+        case "install_update":
+          throw "Couldn’t verify the update.";
         case "plugin:event|listen":
           listeners.set(Number(args.handler), String(args.event));
           if (args.event === "menu-command") sessionStorage.setItem("menu", "ready");
@@ -101,7 +106,7 @@ export function features(config: Options) {
           if (model !== "installed") throw "Download English in Settings.";
           if (config.transcript === "empty") return [];
           if (config.transcript === "unavailable")
-            throw "Local transcription is unavailable. Type what you said or use a prepared question.";
+            throw "Local transcription is unavailable. You can type what you said.";
           const text =
             sessionStorage.getItem("finalReading") ??
             "I would wait due to the fact that the checkout is broken.";
@@ -179,7 +184,7 @@ export function features(config: Options) {
           }
           return;
         default:
-          return window.dictate(command, args);
+          throw new Error(`Unexpected command ${command}`);
       }
     },
   };

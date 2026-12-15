@@ -2,88 +2,48 @@
   height: 100dvh;
   background: var(--surface);
   overflow: auto;
-  scroll-padding-block: 65px 86px;
+  scroll-padding-block: 64px;
 }
 .session .toolbar {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 2;
   background: var(--surface);
-}
-.toolbar .back {
-  margin-inline-end: auto;
 }
 .focus {
   min-height: calc(100dvh - 54px);
-  padding-block: clamp(24px, 7dvh, 72px) 12px;
-  width: min(88%, 610px);
-  margin: auto;
+  padding-block: 24px 48px;
+  width: min(88%, 620px);
+  margin-inline: auto;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-}
-.focus h1 {
-  font-family: var(--serif);
-  font-size: clamp(1.64rem, 3vw, 2.1rem);
-  font-weight: 500;
-  letter-spacing: -0.025em;
-  line-height: 1.36;
-  text-wrap: balance;
-}
-.listener {
-  display: block;
-  font-family: system-ui, sans-serif;
-  font-size: 1rem;
-  margin-top: 8px;
-  letter-spacing: normal;
-  font-weight: 450;
-  color: var(--muted);
-}
-.prompt-tools,
-.previous .chips {
-  justify-content: center;
-}
-.prompt-tools {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
-.cue {
-  max-width: 440px;
-  font-size: 0.95rem;
-}
-.focus .previous {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  width: min(100%, 540px);
-  overflow-wrap: anywhere;
-}
-.previous .player {
-  flex: 1 1 18rem;
-}
-.previous > p {
-  width: 100%;
-}
-.focus [inert] {
-  visibility: hidden;
+  gap: 24px;
 }
 .focus h1,
-.cue {
+.focus .spoken-line {
+  font: 500 clamp(1.65rem, 3.1vw, 2.15rem) / 1.36 var(--serif);
+  letter-spacing: -0.024em;
+  text-wrap: balance;
   overflow-wrap: anywhere;
+  text-align: center;
+  color: var(--ink);
+  max-height: max(5.5em, 33dvh);
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable both-edges;
 }
-.session h1:dir(rtl) {
+.session h1:dir(rtl),
+.focus .spoken-line:dir(rtl) {
   font-family: inherit;
   letter-spacing: normal;
   line-height: 1.5;
 }
 @media (max-height: 690px) {
   .focus {
-    padding-block: 12px;
-    gap: 9px;
+    padding-block: 12px 24px;
+    gap: 16px;
   }
 }

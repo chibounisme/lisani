@@ -18,8 +18,7 @@ use std::{
 use tauri::Manager;
 use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters};
 
-const UNAVAILABLE: &str =
-    "Local transcription is unavailable. Type what you said or use a prepared question.";
+const UNAVAILABLE: &str = "Local transcription is unavailable. You can type what you said.";
 
 #[derive(Serialize, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]

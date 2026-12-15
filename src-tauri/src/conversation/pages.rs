@@ -10,11 +10,6 @@ pub enum Page {
     Openrouter,
     OpenrouterUsage,
     GeminiUsage,
-    LocalLicense,
-    Ollama,
-    OllamaPrivacy,
-    Pocket,
-    Kokoro,
 }
 
 impl Page {
@@ -27,15 +22,6 @@ impl Page {
             Self::Openrouter => "https://openrouter.ai/settings/keys",
             Self::OpenrouterUsage => "https://openrouter.ai/activity",
             Self::GeminiUsage => "https://aistudio.google.com/usage",
-            Self::LocalLicense => {
-                "https://huggingface.co/LiquidAI/LFM3-Audio-2B-GGUF/blob/16545e15b5d3a32fb419bc7a35a5874eff7ff830/LICENSE"
-            }
-            Self::Pocket => "https://github.com/kyutai-labs/pocket-tts/releases/tag/v4.0.1",
-            Self::Kokoro => "https://github.com/remsky/Kokoro-FastAPI/tree/v0.10.0#readme",
-            Self::Ollama => "https://ollama.com/download",
-            Self::OllamaPrivacy => {
-                "https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features"
-            }
         }
     }
 }
@@ -56,10 +42,4 @@ fn only_fixed_provider_pages_can_be_opened() {
         "https://platform.openai.com/api-keys"
     );
     assert!(serde_json::from_str::<Page>(r#""https://example.invalid""#).is_err());
-    assert_eq!(
-        serde_json::from_str::<Page>(r#""ollamaPrivacy""#)
-            .unwrap()
-            .url(),
-        "https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features"
-    );
 }

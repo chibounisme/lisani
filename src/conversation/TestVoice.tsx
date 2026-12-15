@@ -7,7 +7,6 @@ import { ReadAloud, stopSpeaking } from "../ui/ReadAloud";
 import { prepareVoice } from "../ui/voices";
 import { ConversationClient, type Reply, type Setup } from "./api";
 import { names, type Provider, providers } from "./partners";
-import { checkLocalVoice } from "./useLocalVoice";
 
 type Result =
   | { phase: "confirm" }
@@ -28,7 +27,6 @@ export function TestVoice({
 }) {
   const current = useRef<Trial | null>(null);
   const [state, set] = useState<Result>();
-  const paid = provider !== "local";
   const active =
     state?.phase === "checking" || state?.phase === "waiting" || state?.phase === "speaking";
 
@@ -38,7 +36,6 @@ export function TestVoice({
     existing?.controller.abort();
     stopSpeaking();
     set(undefined);
-    if (state?.phase === "failed" && setup.model === "lfm3-audio-2b") checkLocalVoice();
     if (existing?.client)
       void existing.client.close().catch((error) => {
         if (!current.current) set({ phase: "failed", message: explain(error) });
@@ -67,8 +64,7 @@ export function TestVoice({
         if (!local) {
           set({
             phase: "failed",
-            message:
-              "No offline English voice found. Install one or choose another voice. Nothing sent.",
+            message: "Install an English voice first. Nothing sent.",
           });
           return;
         }
@@ -108,12 +104,9 @@ export function TestVoice({
         <Dialog title={`Test ${providers[provider]}`} onClose={stop}>
           <p>
             <bdi>{names[setup.model]}</bdi> will ask about a fictional appointment. Your microphone
-            stays off.
-            {paid && " This sends a sample prompt and may charge your API account."}
+            stays off. The sample may incur API charges.
           </p>
-          {state.phase === "checking" && (
-            <p role="status">Checking for an offline English voice…</p>
-          )}
+          {state.phase === "checking" && <p role="status">Checking for an English voice…</p>}
           {(state.phase === "waiting" || state.phase === "speaking") && (
             <p role="status">
               {state.phase === "speaking" ? "Playing sample…" : "Waiting for the partner…"}
@@ -124,7 +117,7 @@ export function TestVoice({
             <>
               <p role="status">
                 Reply received in {format.decimal(state.elapsed / 1000)} s.
-                {paid && state.reply.costUsd !== null && (
+                {state.reply.costUsd !== null && (
                   <>
                     {" "}
                     Estimated cost <bdi>US${format.dollars(state.reply.costUsd)}</bdi>.
@@ -143,7 +136,7 @@ export function TestVoice({
             </button>
             {!active && state.phase !== "done" && (
               <button type="button" className="primary" onClick={run}>
-                {paid ? "Run paid test" : "Play sample"}
+                Run paid test
               </button>
             )}
           </div>

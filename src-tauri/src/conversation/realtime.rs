@@ -1,5 +1,4 @@
 use super::{Input, Output, Reply};
-use crate::local_voice::Server;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
 pub(super) use socket::Socket;
@@ -18,8 +17,7 @@ const LONG: &str = "The partner’s reply was too long.";
 
 pub(super) struct Realtime {
     socket: Socket,
-    server: Option<Server>,
-    openai_model: Option<String>,
+    openai_model: String,
     input_rate: u32,
     output_rate: u32,
 }
@@ -35,15 +33,7 @@ pub(super) async fn openai(
     }
     let url = format!("wss://api.openai.com/v1/realtime?model={model}");
     let socket = connect(&url, key).await?;
-    configure(socket, Some(model), voice, instructions).await
-}
-
-pub(super) async fn local(server: Server, instructions: &str) -> Result<Realtime, &'static str> {
-    let url = format!("ws://127.0.0.1:{}/v1/realtime", server.port);
-    let socket = connect(&url, &server.key).await?;
-    let mut client = configure(socket, None, "", instructions).await?;
-    client.server = Some(server);
-    Ok(client)
+    configure(socket, model, voice, instructions).await
 }
 
 async fn connect(url: &str, key: &str) -> Result<Socket, &'static str> {
@@ -61,7 +51,7 @@ fn rate(channel: &Value) -> Result<u32, &'static str> {
 
 async fn configure(
     mut socket: Socket,
-    model: Option<&str>,
+    model: &str,
     voice: &str,
     instructions: &str,
 ) -> Result<Realtime, &'static str> {
@@ -73,18 +63,11 @@ async fn configure(
         "type": "realtime", "instructions": instructions,
         "max_output_tokens": 1024, "output_modalities": ["audio"]
     });
-    if model.is_some() {
-        let format = json!({"type":"audio/pcm", "rate":24_000});
-        session["audio"] = json!({
-            "input":{"format":format, "turn_detection":null},
-            "output":{"format":format, "voice":voice},
-        });
-    } else {
-        let audio = &created["session"]["audio"];
-        rate(&audio["input"])?;
-        rate(&audio["output"])?;
-        session["output_modalities"] = json!(["text", "audio"]);
-    }
+    let format = json!({"type":"audio/pcm", "rate":24_000});
+    session["audio"] = json!({
+        "input":{"format":format, "turn_detection":null},
+        "output":{"format":format, "voice":voice},
+    });
     socket
         .send(json!({"type":"session.update", "session":session}))
         .await?;
@@ -95,13 +78,12 @@ async fn configure(
     }
     let input_rate = rate(&audio["input"])?;
     let output_rate = rate(&audio["output"])?;
-    if model.is_some() && (input_rate != 24_000 || output_rate != 24_000) {
+    if input_rate != 24_000 || output_rate != 24_000 {
         return Err(FORMAT);
     }
     Ok(Realtime {
         socket,
-        server: None,
-        openai_model: model.map(str::to_owned),
+        openai_model: model.to_owned(),
         input_rate,
         output_rate,
     })
@@ -162,21 +144,11 @@ impl Realtime {
                 }
                 if id.is_none()
                     || response["id"].as_str() != id.as_deref()
-                    || (output.audio_bytes == previous_bytes
-                        && (self.openai_model.is_some() || text.trim().is_empty()))
+                    || output.audio_bytes == previous_bytes
                 {
                     return Err(INVALID);
                 }
-                if output.audio_bytes == previous_bytes
-                    && let Some(server) = &self.server
-                    && let Some(pcm) = server.speech(&text).await
-                {
-                    output.audio(&pcm, 24_000)?;
-                }
-                let cost_usd = self
-                    .openai_model
-                    .as_deref()
-                    .and_then(|model| usage::cost(model, &response["usage"]));
+                let cost_usd = usage::cost(&self.openai_model, &response["usage"]);
                 return Ok(Reply { text, cost_usd });
             } else if matches!(
                 kind,

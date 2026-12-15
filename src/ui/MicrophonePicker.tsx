@@ -1,13 +1,28 @@
+import { ChevronDown, Mic } from "lucide-react";
 import { useEffect, useState } from "react";
 import { audio, explain, type Microphone } from "../desktop";
 
 type Props = {
   label: string;
+  compact?: boolean;
+  active?: string;
+  busy?: boolean;
+  disabled?: boolean;
+  prepare?: () => void;
   device: string | null;
   select: (device: string | null) => void;
 };
 
-export function MicrophonePicker({ label, device, select }: Props) {
+export function MicrophonePicker({
+  label,
+  device,
+  select,
+  compact,
+  active,
+  busy,
+  disabled,
+  prepare,
+}: Props) {
   const [inputs, devices] = useState<Microphone[]>([]);
   const [error, report] = useState("");
   useEffect(() => {
@@ -32,15 +47,35 @@ export function MicrophonePicker({ label, device, select }: Props) {
       navigator.mediaDevices?.removeEventListener("devicechange", refresh);
     };
   }, []);
+  const current = inputs.find((input) => input.id === device);
+  const fallback = inputs.find((input) => input.isDefault);
+  const name =
+    active || current?.name || (device ? "Disconnected input" : fallback?.name || "System default");
   return (
     <>
-      <label className="setting">
-        {label}
-        <select value={device ?? ""} onChange={(event) => select(event.target.value || null)}>
-          <option value="">System default</option>
-          {device && !inputs.some((i) => i.id === device) && (
-            <option value={device}>Disconnected input</option>
-          )}
+      <label className={compact ? "input-source" : "setting microphone-setting"} title={name}>
+        {compact ? (
+          <span aria-hidden="true">
+            <Mic />
+            <bdi>{busy ? "Switching…" : name}</bdi>
+            <ChevronDown />
+          </span>
+        ) : (
+          label
+        )}
+        <select
+          value={device ?? ""}
+          aria-label={label}
+          aria-busy={busy || undefined}
+          disabled={disabled || busy}
+          onPointerDown={prepare}
+          onKeyDown={(event) => {
+            if (event.key !== "Tab" && event.key !== "Escape") prepare?.();
+          }}
+          onChange={(event) => select(event.target.value || null)}
+        >
+          <option value="">System default{fallback && ` · ${fallback.name}`}</option>
+          {device && !current && <option value={device}>Disconnected input</option>}
           {inputs.map((i) => (
             <option key={i.id} value={i.id}>
               {i.name}

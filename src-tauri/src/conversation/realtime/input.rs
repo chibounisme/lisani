@@ -17,15 +17,13 @@ impl Realtime {
     }
 
     async fn recording(&mut self, samples: &[f32]) -> Result<(), &'static str> {
-        if self.openai_model.is_some() && samples.len() < 1_600 {
+        if samples.len() < 1_600 {
             return Err("Record a little longer before choosing Done speaking.");
         }
         let bytes = pcm(samples, self.input_rate)?;
-        if self.openai_model.is_some() {
-            self.socket
-                .send(json!({"type":"input_audio_buffer.clear"}))
-                .await?;
-        }
+        self.socket
+            .send(json!({"type":"input_audio_buffer.clear"}))
+            .await?;
         for chunk in bytes.chunks(48_000) {
             self.socket
                 .send(json!({
@@ -43,9 +41,6 @@ impl Realtime {
             Input::Opening => self.message(OPENING).await?,
             Input::Text(text) => self.message(text).await?,
             Input::Audio(samples) => self.recording(samples).await?,
-        }
-        if self.openai_model.is_none() {
-            return Ok(());
         }
         // Only one turn is in flight. Wait for its receipt before starting paid generation.
         for _ in 0..4096 {

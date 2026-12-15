@@ -22,6 +22,7 @@ export type KeyAccess = ReturnType<typeof useKey>;
 type Access = {
   keys: Record<Hosted, KeyAccess>;
   manage: (provider?: Hosted) => void;
+  preview: (provider: Hosted | null) => void;
 };
 const context = createContext<Access | null>(null);
 
@@ -99,7 +100,8 @@ export function ProviderAccess({
   children,
 }: PropsWithChildren<{ settings: Preferences }>) {
   const [managing, show] = useState<Hosted | "all" | null>(null);
-  const selected = settings.partner.provider;
+  const [previewing, preview] = useState<Hosted | null>(null);
+  const selected = previewing ?? settings.partner.provider;
   const keys = {
     openai: useKey("openai", settings.provider || selected === "openai"),
     gemini: useKey("gemini", selected === "gemini"),
@@ -113,7 +115,7 @@ export function ProviderAccess({
     show(provider ?? "all");
   }
   return (
-    <context.Provider value={{ keys, manage }}>
+    <context.Provider value={{ keys, manage, preview }}>
       {children}
       {managing && <SavedKeys keys={keys} selected={managing} close={() => show(null)} />}
     </context.Provider>

@@ -52,7 +52,7 @@ pub fn verify(main: &WebviewWindow) -> Result<(), String> {
         "The panel had access to practice commands.",
     )?;
     main.eval(
-        r#"window.__TAURI_INTERNALS__.invoke("finish_breath", {action: "done"})
+        r#"window.__TAURI_INTERNALS__.invoke("finish_breath")
             .then(() => window.deniedClose = false,
                   error => window.deniedClose = String(error).includes("not allowed"))"#,
     )
@@ -77,62 +77,5 @@ pub fn verify(main: &WebviewWindow) -> Result<(), String> {
         return Err("Dismissing the break opened Lisani or started practice.".into());
     }
     tray::reveal(app);
-    Ok(())
-}
-
-pub fn start_pacing(main: &WebviewWindow) -> Result<(), String> {
-    let app = main.app_handle();
-    main.hide().map_err(|e| e.to_string())?;
-    let view = panel(app)?;
-    view.eval("document.querySelector('.breath-actions button:last-child').click()")
-        .map_err(|e| e.to_string())?;
-    closed(app)?;
-    wait_for(
-        main,
-        r#"!!document.querySelector('main[aria-label="Pace a sentence"]')"#,
-        "The selected exercise did not open.",
-    )?;
-    if !main.is_visible().map_err(|e| e.to_string())? {
-        return Err("The selected exercise stayed hidden.".into());
-    }
-    let shared = app.state::<studio::SharedStudio>();
-    let session = {
-        let studio = studio::lock(&shared)?;
-        if !studio.in_practice || studio.capturing() {
-            return Err("Expected practice with the microphone off.".into());
-        }
-        studio.session.clone()
-    };
-    let view = panel(app)?;
-    view.eval("document.querySelector('.breath-actions button:first-child').click()")
-        .map_err(|e| e.to_string())?;
-    closed(app)?;
-    session.check()?;
-    wait_for(
-        main,
-        "!!document.querySelector('.drills')",
-        "The break replaced active practice.",
-    )?;
-    panel(app)?;
-    main.eval(
-        r#"window.__TAURI_INTERNALS__.invoke("start_recording", {deviceId: "lisani-fixture"})
-            .then(() => window.captureStarted = true)"#,
-    )
-    .map_err(|e| e.to_string())?;
-    wait_for(
-        main,
-        "window.captureStarted === true",
-        "Recording could not start while Quick breath was open.",
-    )?;
-    closed(app).map_err(|_| "Quick breath stayed open over an active recording.")?;
-    tauri::async_runtime::block_on(studio::input::cancel_recording(shared.clone()))?;
-    session.check()?;
-    let pending = studio::lock(&shared)?.prepare_capture()?;
-    main.hide().map_err(|e| e.to_string())?;
-    show(app).map_err(|e| e.to_string())?;
-    if app.get_webview_window(LABEL).is_some() || !main.is_visible().map_err(|e| e.to_string())? {
-        return Err("Quick breath obscured a pending recording.".into());
-    }
-    pending.check()?;
     Ok(())
 }

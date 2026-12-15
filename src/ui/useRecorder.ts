@@ -21,18 +21,22 @@ export function useRecorder(
   device: string | null,
   onActive: (active: boolean) => void,
   onTake: (take: Take) => void,
-  turn?: Turn,
+  turn: Turn,
+  selectDevice: (device: string | null) => void,
 ) {
-  const current = useRef<Capture | null>(null);
   const opening = useRef<Promise<string> | null>(null);
+  const current = useRef<Capture | null>(null);
   const [phase, setPhase] = useState<Phase | "ready">("ready");
   const [input, setInput] = useState<{ name: string; pause: Pause }>();
+  const [switching, setSwitching] = useState(false);
   const [failure, setFailure] = useState<{ device: string | null; message: string }>();
 
   function idle(run: Capture, message?: string) {
     if (run !== current.current) return;
     current.current = null;
     opening.current = null;
+    setSwitching(false);
+    setInput(undefined);
     setPhase("ready");
     setFailure(message ? { device, message } : undefined);
     onActive(false);
@@ -43,13 +47,14 @@ export function useRecorder(
     const run = new Capture(held);
     current.current = run;
     onActive(true);
+    setFailure(undefined);
     stopSpeaking();
     setPhase("opening");
     try {
       opening.current = audio.start(device);
       const name = await opening.current;
       if (current.current !== run) return;
-      if (turn && !focused()) void end("blur");
+      if (!focused()) void end("blur");
       if (!run.opened()) return;
       setInput({ name, pause: run.pause });
       setPhase("recording");
@@ -89,7 +94,7 @@ export function useRecorder(
       }
       const take = await audio.finish();
       if (automatic && !focused()) run.stop("blur");
-      const issue = turn && unusableTurn(take);
+      const issue = unusableTurn(take);
       if (run !== current.current || run.phase === "discarding" || issue) {
         await audio.discard(take.id);
       } else {
@@ -107,27 +112,60 @@ export function useRecorder(
   }
 
   const shortcut = useEffectEvent(() => {
-    if (turn?.mode === "hold") void begin(true);
+    if (turn.mode === "hold") void begin(true);
     else toggle();
   });
   const release = useEffectEvent((reason: "release" | "blur") => void end(reason));
+  const discard = useEffectEvent(() => void end("cancel"));
   const close = useEffectEvent(() => {
-    if (turn) {
-      void end("cancel");
-      current.current = null;
-    }
+    discard();
+    current.current = null;
   });
+
+  async function choose(next: string | null) {
+    const run = current.current;
+    setFailure(undefined);
+    if (!run) {
+      selectDevice(next);
+      return;
+    }
+    if (run.phase !== "recording" || run.changing) return;
+    run.chooseMicrophone();
+    run.changing = true;
+    setSwitching(true);
+    const active = () => run === current.current && run.phase === "recording";
+    try {
+      const { recordingId } = await audio.meter();
+      if (!active()) return;
+      const name = await audio.switchInput(recordingId, next);
+      if (!active()) return;
+      setInput({ name, pause: run.pause });
+      selectDevice(next);
+    } catch (error) {
+      if (active()) setFailure({ device, message: explain(error) });
+    } finally {
+      run.changing = false;
+      if (active()) setSwitching(false);
+    }
+  }
+
   useEffect(() => {
     let pressed = false;
     function keydown(event: KeyboardEvent) {
-      if (event.key !== "Enter" || event.isComposing || event.defaultPrevented) return;
+      if (event.isComposing || event.defaultPrevented || document.querySelector("dialog[open]"))
+        return;
+      if (event.key === "Escape" && current.current) {
+        event.preventDefault();
+        if (!event.repeat) discard();
+        return;
+      }
+      if (event.key !== "Enter") return;
       if (pressed && event.repeat) {
         event.preventDefault();
         return;
       }
       const modifier = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
-      if (!modifier || event.shiftKey || event.altKey || document.querySelector("dialog[open]"))
-        return;
+      if (!modifier || event.shiftKey || event.altKey) return;
       event.preventDefault();
       if (event.repeat) return;
       pressed = true;
@@ -145,18 +183,29 @@ export function useRecorder(
     function visibility() {
       if (document.hidden) blur();
     }
-    window.addEventListener("keydown", keydown);
+    window.addEventListener("keydown", keydown, true);
     window.addEventListener("keyup", keyup);
     window.addEventListener("blur", blur);
+    window.addEventListener("offline", blur);
     document.addEventListener("visibilitychange", visibility);
     return () => {
-      window.removeEventListener("keydown", keydown);
+      window.removeEventListener("keydown", keydown, true);
       window.removeEventListener("keyup", keyup);
       window.removeEventListener("blur", blur);
+      window.removeEventListener("offline", blur);
       document.removeEventListener("visibilitychange", visibility);
       close();
     };
   }, []);
 
-  return { phase, input, failure, setFailure, toggle, end };
+  return {
+    phase,
+    input,
+    failure,
+    switching,
+    choose,
+    toggle,
+    end,
+    prepareChoice: () => current.current?.chooseMicrophone(),
+  };
 }

@@ -50,12 +50,12 @@ pub fn build<'a>(
     #[cfg(target_os = "linux")]
     let builder = builder.data_directory(app.state::<Profiles>().directory(label)?);
     #[cfg(not(target_os = "linux"))]
-    let builder = builder.incognito(label == crate::indicator::LABEL || cfg!(feature = "smoke"));
+    let builder = builder.incognito(cfg!(feature = "smoke"));
     #[cfg(target_os = "macos")]
     let builder = builder
         .transparent(true)
         .hidden_title(true)
-        .effects(crate::material::effects(label == crate::indicator::LABEL));
+        .effects(crate::material::effects(false));
     let view = configure(builder)
         .visible(false)
         .focused(false)

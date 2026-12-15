@@ -4,15 +4,7 @@ import { useState } from "react";
 import { explain } from "../desktop";
 import type { Hosted } from "./partners";
 
-type Page =
-  | Hosted
-  | `${Hosted}Usage`
-  | "localLicense"
-  | "geminiTerms"
-  | "ollama"
-  | "ollamaPrivacy"
-  | "pocket"
-  | "kokoro";
+type Page = Hosted | `${Hosted}Usage` | "geminiTerms";
 
 export function ProviderLink({ page, children }: { page: Page; children: string }) {
   const [error, report] = useState("");

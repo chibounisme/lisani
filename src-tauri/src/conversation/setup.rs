@@ -54,17 +54,15 @@ pub struct Setup {
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Route {
     Realtime,
-    Local,
     Gemini,
-    Text(Option<Provider>),
+    Text(Provider),
 }
 
 impl Route {
-    pub fn provider(self) -> Option<Provider> {
+    pub fn provider(self) -> Provider {
         match self {
-            Self::Realtime => Some(Provider::Openai),
-            Self::Local => None,
-            Self::Gemini => Some(Provider::Gemini),
+            Self::Realtime => Provider::Openai,
+            Self::Gemini => Provider::Gemini,
             Self::Text(provider) => provider,
         }
     }
@@ -74,13 +72,11 @@ impl Setup {
     pub(super) fn route(&self) -> Result<Route, &'static str> {
         let route = match self.model.as_str() {
             "gpt-realtime-2.1-mini" | "gpt-realtime-2.1" => Route::Realtime,
-            "lfm3-audio-2b" => Route::Local,
             "gemini-4-live" if self.professional => Route::Gemini,
-            "gpt-6-luna" => Route::Text(Some(Provider::Openai)),
+            "gpt-6-luna" => Route::Text(Provider::Openai),
             "openai/gpt-6-luna" | "google/gemini-3.1-flash-lite" => {
-                Route::Text(Some(Provider::Openrouter))
+                Route::Text(Provider::Openrouter)
             }
-            "qwen3:4b-instruct" | "qwen2.5:1.5b" => Route::Text(None),
             _ => return Err(INVALID),
         };
         let voices: &[&str] = match route {
@@ -88,21 +84,19 @@ impl Setup {
                 "marin", "cedar", "alloy", "coral", "sage", "shimmer", "verse",
             ],
             Route::Gemini => &["Kore", "Puck", "Aoede", "Charon"],
-            Route::Local => &["default"],
-            Route::Text(_) => &["system", "kokoro", "pocket"],
+            Route::Text(_) => &["system"],
         };
         let language_ok = match route {
-            Route::Local | Route::Text(_) => self.language == "English",
+            Route::Text(_) => self.language == "English",
             _ => matches!(
                 self.language.as_str(),
                 "English" | "Arabic" | "French" | "Spanish"
             ),
         };
-        if (self.voice == "pocket" && self.speed != 1.0)
-            || !voices.contains(&self.voice.as_str())
+        if !voices.contains(&self.voice.as_str())
             || !language_ok
             || ![0.8, 1.0, 1.2].contains(&self.speed)
-            || self.revision.is_some() != route.provider().is_some()
+            || self.revision.is_none()
         {
             return Err(INVALID);
         }
@@ -161,8 +155,22 @@ mod tests {
             assert!(setup(change).route().is_err());
         }
         let local = setup(json!({"model":"lfm3-audio-2b","revision":null,"voice":"default"}));
-        assert!(local.route().unwrap().provider().is_none());
-        assert!(setup(json!({})).route().unwrap().provider() == Some(Provider::Openai));
+        assert!(local.route().is_err());
+        for model in ["qwen3:4b", "qwen2.5:1.5b"] {
+            assert!(
+                setup(json!({"model":model,"voice":"system","revision":null}))
+                    .route()
+                    .is_err()
+            );
+        }
+        for voice in ["kokoro", "pocket"] {
+            assert!(
+                setup(json!({"model":"gpt-6-luna","voice":voice}))
+                    .route()
+                    .is_err()
+            );
+        }
+        assert!(setup(json!({})).route().unwrap().provider() == Provider::Openai);
         assert!(
             setup(json!({"model":"gemini-4-live","voice":"Kore","professional":true}))
                 .route()

@@ -2,7 +2,6 @@
 pub mod smoke;
 
 use crate::{secondary, studio, tray};
-use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
@@ -61,43 +60,10 @@ pub fn open(app: &AppHandle) {
     });
 }
 
-#[derive(Clone, Copy, Deserialize, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Action {
-    Done,
-    Call,
-    Pacing,
-}
-
 #[tauri::command]
-pub fn finish_breath(window: WebviewWindow, action: Action) -> Result<(), &'static str> {
+pub fn finish_breath(window: WebviewWindow) -> Result<(), &'static str> {
     if window.label() != LABEL {
         return Err("Open Quick breath from the tray.");
     }
-    let app = window.app_handle();
-    if !matches!(action, Action::Done) {
-        tray::reveal(app);
-        if !studio::lock(&app.state::<studio::SharedStudio>())?.in_practice {
-            app.emit_to("main", "menu-command", action)
-                .map_err(|_| "Couldn’t open practice.")?;
-        }
-    }
     window.close().map_err(|_| "Couldn’t close Quick breath.")
-}
-
-#[cfg(test)]
-mod tests {
-    use super::Action;
-
-    #[test]
-    fn the_break_can_only_finish_or_request_an_exercise() {
-        for action in ["done", "call", "pacing"] {
-            let value = serde_json::json!(action);
-            let allowed = serde_json::from_value::<Action>(value.clone()).unwrap();
-            assert_eq!(serde_json::to_value(allowed).unwrap(), value);
-        }
-        for command in ["free", "dictate", "quit", "start_recording", "settings", ""] {
-            assert!(serde_json::from_value::<Action>(serde_json::json!(command)).is_err());
-        }
-    }
 }

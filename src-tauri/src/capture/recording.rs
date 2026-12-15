@@ -1,5 +1,5 @@
 use super::{FORMAT, Meter, NO_DEVICE, devices::input_error, drain};
-use crate::audio::Clip;
+use crate::audio::{Clip, RATE, resample};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, SampleFormat, SizedSample};
 use rtrb::{Consumer, RingBuffer};
@@ -14,7 +14,14 @@ enum Source {
     Synthetic,
 }
 
+struct Part {
+    worker: JoinHandle<Vec<f32>>,
+    meter: Arc<Meter>,
+    rate: usize,
+}
+
 pub struct Recording {
+    earlier: Vec<Part>,
     pub device_name: String,
     source: Option<Source>,
     worker: JoinHandle<Vec<f32>>,
@@ -28,8 +35,17 @@ impl Recording {
         still_opening: impl FnOnce() -> Result<(), &'static str>,
     ) -> Result<Self, &'static str> {
         #[cfg(feature = "smoke")]
-        if matches!(device_id.as_deref(), None | Some("lisani-fixture")) {
-            return Self::synthetic(&crate::smoke::sample()?.samples);
+        if matches!(
+            device_id.as_deref(),
+            None | Some("lisani-fixture" | "lisani-second" | "lisani-missing")
+        ) {
+            let mut test = Self::synthetic(&crate::smoke::sample()?.samples)?;
+            match device_id.as_deref() {
+                None | Some("lisani-fixture") => (),
+                Some("lisani-second") => test.device_name = "Second synthetic input".into(),
+                _ => return Err(NO_DEVICE),
+            }
+            return Ok(test);
         }
         #[cfg(target_os = "macos")]
         super::permission::authorize()?;
@@ -118,6 +134,7 @@ impl Recording {
             .spawn(move || drain(receiver, &worker_meter, rate))
             .map_err(|_| NO_DEVICE)?;
         Ok(Self {
+            earlier: Vec::new(),
             device_name,
             source: Some(source),
             worker,
@@ -136,20 +153,70 @@ impl Recording {
     }
 
     pub(crate) fn stop_input(&mut self) {
+        self.meter.probing.store(true, Ordering::Release);
         self.meter.cancel_preview();
         self.source = None;
     }
 
+    pub fn can_switch(&self) -> bool {
+        // Bound the number of retained capture workers, even for a misbehaving client.
+        self.earlier.len() < 8
+    }
+
+    pub fn probe(&self) -> Result<Arc<Meter>, &'static str> {
+        self.meter.probing.store(true, Ordering::Release);
+        self.start()
+    }
+
+    pub fn replace_input(&mut self, mut next: Self) -> Result<(), &'static str> {
+        next.meter.check_input()?;
+        self.meter.check_input()?;
+        self.meter.probing.store(true, Ordering::Release);
+        next.meter.probing.store(false, Ordering::Release);
+        self.stop_input();
+        next.earlier = std::mem::take(&mut self.earlier);
+        let prior = std::mem::replace(self, next);
+        self.earlier.push(Part {
+            worker: prior.worker,
+            meter: prior.meter,
+            rate: prior.rate,
+        });
+        Ok(())
+    }
+
     pub fn finish(mut self) -> Result<Clip, &'static str> {
         self.stop_input();
-        let samples = self
-            .worker
-            .join()
-            .map_err(|_| "Recording interrupted. Please try again.")?;
-        Clip::from_input(
-            samples,
-            self.rate,
-            self.meter.interrupted.load(Ordering::Acquire),
-        )
+        self.earlier.push(Part {
+            worker: self.worker,
+            meter: self.meter,
+            rate: self.rate,
+        });
+        let mut samples = Vec::new();
+        let mut interrupted = false;
+        for part in self.earlier {
+            let raw = part
+                .worker
+                .join()
+                .map_err(|_| "Recording interrupted. Please try again.")?;
+            interrupted |= part.meter.interrupted.load(Ordering::Acquire);
+            if raw.is_empty() {
+                continue;
+            }
+            let mut audio = if part.rate == RATE {
+                raw
+            } else {
+                resample(&raw, part.rate, RATE)?
+            };
+            if samples.is_empty() {
+                samples = audio;
+            } else {
+                samples
+                    .try_reserve(audio.len())
+                    .map_err(|_| "This recording is too long.")?;
+                samples.append(&mut audio);
+            }
+        }
+        // Check minimum duration once for the complete take, not each side of a switch.
+        Clip::from_input(samples, RATE, interrupted)
     }
 }

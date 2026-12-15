@@ -1,58 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { openDesktop, press } from "./desktop";
-import { command } from "./features";
-import { expectStableBox } from "./layout";
-
-for (const task of ["briefing notes", "a long rehearsal"]) {
-  test(`the transcript and recording controls stay together with ${task}`, async ({ page }) => {
-    await page.setViewportSize({ width: 760, height: 580 });
-    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "no-preference" });
-    await openDesktop(page, { mac: true });
-    await press(page, "Settings");
-    await page.getByRole("switch", { name: "Larger text" }).check();
-    if (task === "briefing notes") {
-      await press(page, "Practice");
-      await press(page, "Present and take questions");
-      await page.getByText("My notes").click();
-    } else {
-      await command(page, "rehearsal");
-      await page
-        .getByPlaceholder("A deadline has moved.")
-        .fill("We have a new arrangement with the studio. The date will be next week. ".repeat(5));
-      await page.getByPlaceholder("My team").fill("The design team");
-      await page.getByPlaceholder("Agree on a new plan").fill("Confirm the date");
-      await press(page, "Begin rehearsal");
-    }
-    await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
-    await page.keyboard.press("Meta+Enter");
-    const draft = page.getByRole("log", { name: "Live transcript" });
-    await expect(draft).toContainText("Thursday");
-    for (const element of [
-      page.getByText("Speech detected"),
-      draft,
-      page.getByText("Built-in microphone"),
-      page.getByRole("button", { name: "Done speaking" }),
-      page.getByRole("button", { name: "Cancel recording" }),
-    ]) {
-      await expect(element).toBeInViewport({ ratio: 1 });
-      expect(
-        await element.evaluate((el) => {
-          const { x, y, width, height } = el.getBoundingClientRect();
-          return el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
-        }),
-      ).toBe(true);
-    }
-    await press(page, "Cancel recording");
-    await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
-  });
-}
+import { begin, ready } from "./conversation";
+import { press } from "./desktop";
 
 test("live bars move vertically in place and settle when the microphone goes quiet", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await openDesktop(page);
-  await press(page, "Start practice");
+  await ready(page, {});
+  await begin(page);
   await press(page, "Start speaking");
   const bars = page.locator(".signal-bars span");
   await expect(bars).toHaveCount(49);
@@ -82,40 +37,42 @@ test("the signal and draft words survive a long pause until the speaker stops", 
   page,
 }) => {
   await page.clock.install();
-  await openDesktop(page);
-  await press(page, "Start practice");
-  const start = await page.getByRole("button", { name: "Start speaking" }).boundingBox();
+  await ready(page, {});
+  await begin(page);
+
   await press(page, "Start speaking");
   const signal = page.getByRole("meter", { name: "Microphone level" });
   await expect(signal).toHaveAttribute("value", "50");
   await expect(signal).toBeInViewport();
-  await expect(page.getByText("Speech detected")).toBeVisible();
+  await expect(page.getByText("Speech detected")).toHaveCount(0);
   const draft = page.getByRole("log", { name: "Live transcript" });
-  await expect(page.getByText("Built-in microphone")).toBeVisible();
+  await expect(page.locator(".input-source bdi")).toBeVisible();
   await expect(draft).toHaveAttribute("aria-live", "off");
   await expect(draft).toContainText("I would wait until Thursday");
   await expect(draft.getByLabel("Draft words")).toHaveText(" until Thursday");
   await page.evaluate(() => sessionStorage.setItem("signal", "silent"));
   await page.clock.runFor(16_000);
   await expect(signal).toHaveAttribute("value", "0");
-  await expect(page.getByText("Listening", { exact: true })).toBeVisible();
+  await expect(page.getByText("Listening", { exact: true })).toHaveCount(0);
   await expect(draft).toContainText("Thursday");
   const done = page.getByRole("button", { name: "Done speaking" });
-  await expectStableBox(done, start);
+  const top = (await done.boundingBox())?.y;
   await press(page, "Hide live transcript");
   await expect(draft).toHaveCount(0);
+  expect((await done.boundingBox())?.y).toEqual(top);
   await done.click();
-  await expect(page.getByText(/checkout is broken/)).toBeVisible();
-  await expect(page.getByText(/Thursday/)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
+  await expect(draft).toHaveCount(0);
 });
 test("a slow caption delays the next decode without adding another full interval", async ({
   page,
 }) => {
   const now = Date.now();
   await page.clock.install({ time: now });
-  await openDesktop(page, { delayed: "live" });
+  await ready(page, {}, { delayed: "live" });
+  await begin(page);
   await page.clock.pauseAt(now + 10000);
-  for (const name of ["Start practice", "Start speaking"]) await press(page, name);
+  await press(page, "Start speaking");
   const preview = () => page.evaluate(() => sessionStorage.getItem("preview"));
   await expect.poll(preview).toBe("1");
   await page.evaluate(() => sessionStorage.removeItem("preview"));
@@ -125,14 +82,15 @@ test("a slow caption delays the next decode without adding another full interval
   await expect(page.getByRole("log")).toHaveText("Old draft");
   await page.clock.runFor(150);
   expect(await preview()).toBe("1");
-  await press(page, "Cancel recording");
+  await page.keyboard.press("Escape");
 });
 
 test("a pending caption cannot hold the mic open or leak into another take", async ({ page }) => {
-  await openDesktop(page, { delayed: "live" });
-  for (const name of ["Start practice", "Start speaking"]) await press(page, name);
+  await ready(page, {}, { delayed: "live" });
+  await begin(page);
+  await press(page, "Start speaking");
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem("preview"))).toBe("1");
-  await press(page, "Cancel recording");
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
   await press(page, "Start speaking");
   await page.evaluate(() => window.dispatchEvent(new Event("finish-preview")));
@@ -141,26 +99,30 @@ test("a pending caption cannot hold the mic open or leak into another take", asy
   );
   await expect(page.getByText(/Old draft/)).toHaveCount(0);
   await press(page, "Done speaking");
-  await expect(page.getByText(/checkout is broken/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
 });
-test("missing English and clipped audio leave separate messages and a working stop button", async ({
+test("input warnings stay visible without asking the speaker to install a model", async ({
   page,
 }) => {
-  await openDesktop(page, { model: "missing" });
+  await ready(page, {}, { model: "missing" });
+  await begin(page);
   await page.evaluate(() => sessionStorage.setItem("signal", "clip"));
-  for (const name of ["Start practice", "Start speaking"]) await press(page, name);
+  await press(page, "Start speaking");
   await expect(page.getByText(/Input too loud/)).toBeVisible();
-  await expect(page.getByText(/Download English in Settings/)).toBeVisible();
+  await expect(page.getByText(/Download English in Settings/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Hide live transcript" })).toHaveCount(0);
   await press(page, "Done speaking");
+  await press(page, "End conversation");
   await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
   await press(page, "Timing and delivery");
   await expect(page.getByText("Speech", { exact: true })).toBeVisible();
 });
 
 test("reading earlier captions pauses scrolling until the speaker jumps back", async ({ page }) => {
-  await openDesktop(page);
+  await ready(page, {});
+  await begin(page);
   await page.evaluate(() => sessionStorage.setItem("longDraft", "A later sentence."));
-  for (const label of ["Start practice", "Start speaking"]) await press(page, label);
+  await press(page, "Start speaking");
   const draft = page.getByRole("log", { name: "Live transcript" });
   await expect(draft).toContainText("A later sentence.");
   await expect.poll(() => draft.evaluate((line) => line.scrollTop)).toBeGreaterThan(0);
@@ -173,16 +135,17 @@ test("reading earlier captions pauses scrolling until the speaker jumps back", a
   expect(await draft.evaluate((line) => line.scrollTop)).toEqual(0);
   await press(page, "Jump to latest words");
   await expect.poll(() => draft.evaluate((line) => line.scrollTop)).toBeGreaterThan(0);
-  await press(page, "Cancel recording");
+  await page.keyboard.press("Escape");
 });
 
 test("immediate cancel skips conversion and validation of a very short recording", async ({
   page,
 }) => {
-  await openDesktop(page);
+  await ready(page, {});
+  await begin(page);
   await page.evaluate(() => sessionStorage.setItem("justOpened", "1"));
-  for (const name of ["Start practice", "Start speaking", "Cancel recording"])
-    await press(page, name);
+  await press(page, "Start speaking");
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
   await expect(page.getByRole("alert")).toHaveCount(0);
   await page.evaluate(() => sessionStorage.removeItem("justOpened"));

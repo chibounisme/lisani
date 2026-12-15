@@ -2,6 +2,7 @@ window.outcome = "";
 Promise.all(
   [
     "start_recording",
+    "switch_microphone",
     "provider_status",
     "check_openai_model",
     "request_coaching",
@@ -9,10 +10,6 @@ Promise.all(
     "set_provider_key",
     "remove_provider_key",
     "open_provider_page",
-    "local_voice_status",
-    "download_local_voice",
-    "cancel_local_voice",
-    "remove_local_voice",
     "begin_conversation",
     "conversation_reply",
     "end_conversation",

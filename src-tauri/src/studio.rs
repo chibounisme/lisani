@@ -1,6 +1,6 @@
-pub mod dictation_review;
 pub mod input;
 pub mod playback;
+pub mod switch;
 #[cfg(test)]
 mod tests;
 
@@ -13,7 +13,6 @@ use std::{
         Arc, Mutex, MutexGuard,
         atomic::{AtomicBool, Ordering},
     },
-    time::Instant,
 };
 use tauri::State;
 
@@ -53,13 +52,11 @@ pub struct Studio {
     pub(crate) conversation: Option<Box<crate::conversation::Session>>,
     recording_id: u32,
     pub session: Session,
-    pub capture_before: Option<Instant>,
     pending: Option<Pending>,
     recording: Option<Recording>,
+    candidate: Option<Recording>,
     clips: HashMap<u32, Arc<Clip>>,
     playback: Option<Playback>,
-    reviewable: Option<u32>,
-    review: Option<dictation_review::Review>,
 }
 
 impl Studio {
@@ -115,22 +112,11 @@ impl Studio {
         Ok(())
     }
 
-    fn check_capture_time(&self) -> Result<(), &'static str> {
-        if self
-            .capture_before
-            .is_some_and(|limit| Instant::now() >= limit)
-        {
-            return Err("The microphone took too long to open. Start dictation again.");
-        }
-        Ok(())
-    }
-
     pub(crate) fn prepare_capture(&mut self) -> Result<Session, &'static str> {
         if !self.in_practice {
             return Err("Start a practice before recording.");
         }
         self.session.check()?;
-        self.check_capture_time()?;
         if self.capturing() {
             return Err(BUSY);
         }
@@ -144,7 +130,6 @@ impl Studio {
             .recording_id
             .checked_add(1)
             .ok_or("Restart Lisani to make more recordings.")?;
-        self.reviewable = None;
         self.playback = None;
         self.pending = Some(Pending::Opening);
         Ok(self.session.clone())
@@ -157,35 +142,18 @@ impl Studio {
         self.session.check()
     }
 
-    pub(crate) fn stop_input(&mut self, session: &Session) -> bool {
-        if Arc::ptr_eq(&self.session.0, &session.0)
-            && let Some(recording) = self.recording.as_mut()
-        {
-            recording.stop_input();
-            return true;
-        }
-        false
-    }
-
     fn end_capture(&mut self) -> Option<Recording> {
-        let recording = self.recording.take()?;
-        recording.meter.cancel_preview();
+        self.candidate = None;
+        let mut recording = self.recording.take()?;
+        recording.stop_input();
         Some(recording)
     }
 
-    pub fn clear_cancelled(&mut self) {
-        if self.session.check().is_err() {
-            self.clear();
-        }
-    }
-
     pub fn clear(&mut self) {
-        self.clear_review();
         self.conversation = None;
         self.in_practice = false;
         self.session.cancel();
         self.session = Session::default();
-        self.capture_before = None;
         self.pending = None;
         self.end_capture();
         self.playback = None;
@@ -227,7 +195,6 @@ pub fn clear_session(
     quit: bool,
 ) -> Result<(), &'static str> {
     lock(&state)?.clear();
-    crate::dictation::clear(&app);
     if quit {
         app.exit(0);
     }

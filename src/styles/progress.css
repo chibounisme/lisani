@@ -122,43 +122,6 @@ dialog:has(.saved) {
   width: min(90%, 540px);
   max-width: 90%;
 }
-.comparison {
-  margin-bottom: 12px;
-  padding-block: 8px;
-  border-block-end: 1px solid var(--line);
-}
-.comparison h2 {
-  font-size: 1rem;
-  margin-block-end: 8px;
-}
-.comparison table {
-  border-collapse: collapse;
-  font-size: 0.9rem;
-  width: 100%;
-  margin-block-end: 10px;
-  font-variant-numeric: tabular-nums;
-  table-layout: fixed;
-  overflow-wrap: anywhere;
-}
-.comparison caption {
-  text-align: start;
-  color: var(--muted);
-}
-.comparison th,
-.comparison td {
-  padding: 8px 4px;
-  text-align: center;
-}
-.comparison tbody tr {
-  border-block-start: 1px solid var(--line);
-}
-.comparison th {
-  font-weight: 540;
-}
-.comparison th:first-child {
-  text-align: start;
-  width: 34%;
-}
 .history .empty {
   display: grid;
   gap: 8px;

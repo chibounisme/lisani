@@ -1,5 +1,7 @@
+import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { actions } from "../i18n/messages";
+import { EnglishModel } from "../settings/EnglishModel";
 import { Dialog } from "../ui/Dialog";
 import { keyboardScroll } from "../ui/keyboardScroll";
 import { CompareTranscript } from "./CompareTranscript";
@@ -8,16 +10,13 @@ import type { Answer } from "./useAnswers";
 export function Transcript({
   answer,
   change,
-  compact = false,
   provider,
-  review,
 }: {
   answer: Answer;
   change: (patch: Partial<Answer>) => void;
-  compact?: boolean;
   provider: boolean;
-  review?: "folded" | "expanded";
 }) {
+  const [expanded, expand] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   function save(text: string, source: "provider" | "speaker") {
     change({
@@ -32,7 +31,7 @@ export function Transcript({
   }
   const content = (
     <>
-      {!compact && answer.text && (
+      {answer.text && (
         <p key={answer.text} ref={keyboardScroll} className="quotation" dir="auto">
           {answer.text}
         </p>
@@ -53,12 +52,24 @@ export function Transcript({
   );
   return (
     <>
-      {review === "folded" ? (
-        <details className="transcript-fold">
-          <summary>Check transcript</summary>
-          <div className="transcript">{content}</div>
-        </details>
-      ) : review === "expanded" ? (
+      {answer.missingModelAt !== undefined && !answer.source ? (
+        <>
+          <button
+            type="button"
+            className="details-toggle"
+            aria-expanded={expanded}
+            onClick={() => expand(!expanded)}
+          >
+            <ChevronDown /> Add a transcript
+          </button>
+          {expanded && (
+            <div className="optional-transcript">
+              {content}
+              <EnglishModel compact />
+            </div>
+          )}
+        </>
+      ) : (
         <section className="transcript">
           <h3>
             {answer.source === "provider"
@@ -71,12 +82,10 @@ export function Transcript({
           </h3>
           {content}
         </section>
-      ) : (
-        content
       )}
       {draft !== null && (
         <Dialog title="Correct the transcript" onClose={() => setDraft(null)}>
-          <p>The words change. Your recording and its timing stay the same.</p>
+          <p>Your recording and timing stay the same.</p>
           <label className="field">
             What you said
             <textarea

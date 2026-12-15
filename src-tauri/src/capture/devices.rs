@@ -24,24 +24,40 @@ pub(super) fn input_error(error: cpal::Error) -> &'static str {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Input {
+    is_default: bool,
     id: String,
     name: String,
 }
 
 pub fn inputs() -> Result<Vec<Input>, &'static str> {
     if cfg!(feature = "smoke") {
-        return Ok(vec![Input {
-            id: "lisani-fixture".into(),
-            name: "Synthetic input".into(),
-        }]);
+        return Ok(vec![
+            Input {
+                is_default: true,
+                id: "lisani-fixture".into(),
+                name: "Synthetic input".into(),
+            },
+            Input {
+                is_default: false,
+                id: "lisani-second".into(),
+                name: "Second synthetic input".into(),
+            },
+        ]);
     }
-    Ok(cpal::default_host()
+    let host = cpal::default_host();
+    let default = host
+        .default_input_device()
+        .and_then(|device| device.id().ok());
+    Ok(host
         .input_devices()
         .map_err(input_error)?
         .filter_map(|device| {
+            let id = device.id().ok()?;
             Some(Input {
-                id: device.id().ok()?.to_string(),
+                is_default: default.as_ref() == Some(&id),
+                id: id.to_string(),
                 name: device.description().ok()?.name().to_owned(),
             })
         })

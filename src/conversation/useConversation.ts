@@ -4,15 +4,13 @@ import { type Answer, quality } from "../practice/useAnswers";
 import { stopSpeaking } from "../ui/ReadAloud";
 import { ConversationClient, replyIssue, type Scene, type Setup, type Turn } from "./api";
 import { usesText } from "./partners";
-import { checkLocalVoice } from "./useLocalVoice";
+import { description } from "./scenes";
 
 type Prompt = {
   kind: "ready";
   line: string;
   followUp: boolean;
   auto: boolean;
-  textOnly: boolean;
-  waiting: boolean;
   error?: string;
 };
 type Phase =
@@ -21,11 +19,17 @@ type Phase =
   | Prompt
   | { kind: "checking"; prompt: Prompt; take: Take }
   | { kind: "edit"; prompt: Prompt; answer: Answer; note?: string }
-  | { kind: "failed"; error: string }
+  | { kind: "failed"; error: string; unsent?: boolean }
   | { kind: "closing" }
   | { kind: "review" };
 
-export type Response = { answer: Answer; prompt: string; english: boolean; coaching: boolean };
+export type Response = {
+  answer: Answer;
+  prompt: string;
+  goal: string;
+  english: boolean;
+  coaching: boolean;
+};
 const typed: Answer = { take: null, pending: false, text: "", segments: [] };
 
 export function useConversation(scene: Scene) {
@@ -79,6 +83,7 @@ export function useConversation(scene: Scene) {
           ...answers.slice(-5),
           {
             prompt: response.prompt.line,
+            goal: scene.goal.trim(),
             answer: { ...response.answer, followUp: response.prompt.followUp },
             english: client.setup.language === "English",
             coaching: client.setup.model.startsWith("gpt-"),
@@ -87,10 +92,12 @@ export function useConversation(scene: Scene) {
         if (oldest) await audio.discard(oldest.id);
         if (current.current !== client) return;
       }
-      let heard = false;
+      if (navigator.onLine === false) {
+        show({ kind: "failed", error: "You’re offline. Nothing sent.", unsent: true });
+        return;
+      }
       const reply = await client.reply(turn, (event) => {
         if (current.current !== client) return;
-        if (event.kind === "audio") heard = true;
         show((previous) =>
           previous.kind !== "partner"
             ? previous
@@ -104,24 +111,22 @@ export function useConversation(scene: Scene) {
       charge((value) => (value === null || price === null ? null : value + price));
       show({
         kind: "ready",
-        line: reply.text,
+        line:
+          reply.text ||
+          (client.setup.model === "gemini-4-live" ? "Continue when you’re ready" : ""),
         followUp: turn.kind !== "opening",
-        auto: client.readAloud && client.setup.voice === "system",
-        textOnly: !heard && client.setup.model === "lfm3-audio-2b",
-        waiting: !heard && !reply.text && client.setup.model === "gemini-4-live",
+        auto: client.setup.voice === "system",
       });
     } catch (error) {
-      if (current.current !== client) return;
-      show({ kind: "failed", error: explain(error) });
-      if (turn.kind === "opening" && client.setup.model === "lfm3-audio-2b") checkLocalVoice();
+      if (current.current === client) show({ kind: "failed", error: explain(error) });
     } finally {
       if (current.current === client) pending.current = false;
     }
   }
 
-  function start(config: Setup, readAloud?: boolean) {
+  function start(config: Setup) {
     if (current.current) return;
-    const client = new ConversationClient(config, scene, readAloud);
+    const client = new ConversationClient(config, description(scene));
     current.current = client;
     select(config);
     charge(0);

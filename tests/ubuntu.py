@@ -49,8 +49,7 @@ def inputs(expected):
 
 
 def practice(pid):
-    wait_for("Finish setup").do_action(0)
-    wait_for("Start practice")
+    wait_for("New rehearsal")
     window = run(
         "xdotool", "search", "--onlyvisible", "--pid", str(pid), "--name", "^Lisani$"
     )
@@ -60,31 +59,20 @@ def practice(pid):
         run("xdotool", "key", "--window", window, key)
 
     press("ctrl+n")
-    for turn in range(2):
-        wait_for("Start speaking")
-        inputs(0)
-        press("ctrl+Return")
-        wait_for("Done speaking")
-        inputs(1)
-        run("paplay", "--device=lisani", os.environ["LISANI_TEST_SPEECH"])
-        if turn == 0:
-            time.sleep(16)
-            inputs(1)
-        press("ctrl+Return")
-        if turn == 0:
-            wait_for("Ask a follow-up").do_action(0)
-    wait_for("Listen back", Atspi.Role.HEADING)
+    wait_for("New rehearsal", Atspi.Role.HEADING)
     inputs(0)
-    wait_for("Play answer").do_action(0)
-    pause = wait_for("Pause playback")
-    time.sleep(0.5)
-    if not run("pactl", "list", "short", "sink-inputs"):
-        raise RuntimeError("Playback did not reach the virtual output")
-    pause.do_action(0)
-    wait_for("Play answer")
     press("Escape")
-    wait_for("Discard session").do_action(0)
-    wait_for("Start practice")
+    wait_for("Practice call").do_action(0)
+    wait_for("Practice call", Atspi.Role.HEADING)
+    inputs(0)
+    wait_for("End practice").do_action(0)
+    wait_for("Quick breath").do_action(0)
+    wait_for("Pause").do_action(0)
+    inputs(0)
+    wait_for("Resume").do_action(0)
+    wait_for("Pause")
+    press("Escape")
+    wait_for("New rehearsal")
     inputs(0)
 
 
@@ -96,4 +84,4 @@ with subprocess.Popen([sys.argv[1]]) as app:
         practice(app.pid)
     finally:
         app.terminate()
-print("Packaged practice passed with a 16-second pause, replay and discard.")
+print("Rehearsal setup and Quick breath passed without opening the microphone.")

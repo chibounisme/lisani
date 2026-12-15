@@ -14,10 +14,9 @@ use std::{
 pub struct Caption {
     pub text: String,
     pub stable: String,
-    #[serde(skip)]
-    pub(crate) end: usize,
 }
 
+#[cfg(test)]
 impl Caption {
     pub(crate) fn settled(&self) -> Option<&str> {
         // A decoder pause can mark an unfinished last token stable. Wait for a following word.
@@ -84,29 +83,6 @@ impl Preview {
         Ok(progress.shown.clone())
     }
 
-    pub(crate) fn retains(&self, proposed: &str) -> bool {
-        self.progress.lock().is_ok_and(|progress| {
-            self.check().is_ok()
-                && progress
-                    .shown
-                    .text
-                    .strip_prefix(proposed)
-                    .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '))
-        })
-    }
-
-    #[cfg(feature = "smoke")]
-    pub(crate) fn contains_word(&self, expected: &str) -> bool {
-        self.progress.lock().is_ok_and(|progress| {
-            self.check().is_ok()
-                && progress
-                    .shown
-                    .text
-                    .split(|c: char| !c.is_alphanumeric())
-                    .any(|word| word.eq_ignore_ascii_case(expected))
-        })
-    }
-
     fn check(&self) -> Result<(), &'static str> {
         if self.cancelled.load(Ordering::Acquire) {
             return Err("This recording has ended.");
@@ -156,24 +132,8 @@ impl Progress {
         } else {
             self.committed.clone()
         };
-        self.shown = Caption {
-            text,
-            stable,
-            end: window.end,
-        };
+        self.shown = Caption { text, stable };
     }
-}
-
-#[cfg(feature = "smoke")]
-#[test]
-fn a_cancelled_or_empty_preview_cannot_pass_the_hidden_window_check() {
-    let preview = Preview::default();
-    assert!(!preview.contains_word("Thursday"));
-    preview.progress.lock().unwrap().shown.text = "Wait until THURSDAY.".into();
-    assert!(preview.contains_word("Thursday"));
-    assert!(!preview.contains_word("Thurs"));
-    preview.cancelled.store(true, Ordering::Release);
-    assert!(!preview.contains_word("Thursday"));
 }
 
 #[cfg(test)]

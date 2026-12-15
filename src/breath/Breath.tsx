@@ -1,4 +1,4 @@
-import { AudioLines, ChevronDown, Pause, Phone, Play, Volume2, VolumeX } from "lucide-react";
+import { ChevronDown, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { useLayoutEffect } from "react";
 import { format } from "../i18n/format";
 import { breathPace } from "../i18n/messages";
@@ -10,19 +10,13 @@ import "../styles/breath.css";
 
 type Props = {
   onExit: () => void;
-  start: (mode: "pacing" | "call") => void;
   standalone?: boolean;
   error?: string;
 };
 
-const handoffs = [
-  ["call", Phone, "Practice call", "Call"],
-  ["pacing", AudioLines, "Pace a sentence", "Pace"],
-] as const;
-
-export function Breath({ onExit, start, standalone, error }: Props) {
+export function Breath({ onExit, standalone, error }: Props) {
   const timer = useGuide();
-  const { minutes, phase, rest, pace } = timer;
+  const { minutes, phase, pace } = timer;
   const finished = phase === "finished";
   const paused = phase === "paused";
 
@@ -41,17 +35,16 @@ export function Breath({ onExit, start, standalone, error }: Props) {
     {
       finished: [
         minutes === 1 ? "A minute has passed." : "Five minutes have passed.",
-        "Try your opening line aloud.",
+        "Breathe at your own pace.",
       ],
       ready: ["Let your shoulders settle.", "Follow the count if it feels easy."],
       paused: ["Paused", "Breathe normally."],
-      rest: ["Let your hands rest.", "Notice a sound nearby."],
       free: ["At your own pace", "Let your breathing return to normal."],
       in: ["Breathe in", "Gently through your nose."],
       out: ["Breathe out", "Softly through your mouth."],
     } as const
   )[phase];
-  const cue = rest || paused ? null : finished ? "At your own pace" : heading;
+  const cue = paused ? null : finished ? "At your own pace" : heading;
   const voice = useSpokenCue(cue, timer.cueUntil);
 
   return (
@@ -120,54 +113,35 @@ export function Breath({ onExit, start, standalone, error }: Props) {
           <div className="breath-script">
             <StepTitle>{heading}</StepTitle>
             <p>{instruction}</p>
-            {!finished && !rest && (
+            {!finished && (
               <div className="breath-beats" aria-hidden="true">
                 {[1, 2, 3, 4, 5].slice(0, pace).map((beat) => (
                   <span key={beat} data-lit={beat <= timer.beat} />
                 ))}
               </div>
             )}
-            {finished ? (
-              <p className="breath-note">“I’m calling about Tuesday’s appointment.”</p>
-            ) : (
-              !rest && (
-                <p className="breath-note">
-                  If you feel dizzy or uneasy, stop and breathe normally.
-                </p>
-              )
+            {!finished && (
+              <p className="breath-note">If you feel dizzy or uneasy, stop and breathe normally.</p>
             )}
           </div>
           {!finished && (
             <div className="breath-options">
-              {!rest && (
-                <div className="breath-pace">
-                  <select
-                    aria-label="Breathing pace"
-                    value={pace}
-                    onChange={(event) => timer.choosePace(event.target.value)}
-                  >
-                    {counts.map((count) => (
-                      <option key={count} value={count}>
-                        {breathPace(count)}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown aria-hidden="true" />
-                </div>
-              )}
-              <button type="button" onClick={timer.switchRest}>
-                {rest ? "Try gentle breathing" : "Rest your hands"}
-              </button>
+              <div className="breath-pace">
+                <select
+                  aria-label="Breathing pace"
+                  value={pace}
+                  onChange={(event) => timer.choosePace(event.target.value)}
+                >
+                  {counts.map((count) => (
+                    <option key={count} value={count}>
+                      {breathPace(count)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown aria-hidden="true" />
+              </div>
             </div>
           )}
-        </div>
-        <div className="breath-actions actions">
-          {handoffs.map(([action, Icon, title, compact]) => (
-            <button key={action} type="button" onClick={() => start(action)} aria-label={title}>
-              <Icon /> <span>{title}</span>
-              <span>{compact}</span>
-            </button>
-          ))}
         </div>
       </main>
     </div>

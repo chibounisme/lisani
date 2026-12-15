@@ -41,6 +41,9 @@
   max-width: min(50%, 216px);
   font-size: 0.92rem;
 }
+.microphone-setting select {
+  max-width: min(65%, 24rem);
+}
 .setting p,
 .setting .sub {
   display: block;
@@ -64,7 +67,7 @@
 label.setting:has(input[role="switch"]:enabled) {
   cursor: pointer;
 }
-.settings-group > :is(.setting, .mic-check, .model, details) + :is(.setting, .model, details) {
+.settings-group > :is(.setting, .model, details) + :is(.setting, .model, details) {
   border-block-start: 1px solid var(--line);
 }
 .settings-group > .hint,

@@ -29,6 +29,9 @@
   border-color: var(--gold);
   font-weight: 600;
 }
+.review > .details-toggle {
+  justify-self: start;
+}
 .review-tools {
   display: flex;
   align-items: center;
@@ -67,14 +70,14 @@
   user-select: text;
   color: var(--ink);
 }
+.optional-transcript,
 .transcript {
   display: grid;
   gap: 6px;
   justify-items: start;
   min-width: 0;
 }
-.review > .transcript,
-.dictation-result > .transcript {
+.review > .transcript {
   border-block-start: 1px solid var(--line);
   padding-block: 16px;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -91,7 +94,7 @@
   grid-column: 1 / -1;
   font-size: 1.1rem;
 }
-.transcript-fold .transcript > .chips {
+.optional-transcript > .chips {
   grid-area: auto;
   justify-self: start;
 }
@@ -102,9 +105,6 @@
   color: var(--muted);
   font-size: 0.86rem;
   font-weight: 520;
-}
-.transcript-fold .transcript {
-  padding: 6px 0;
 }
 .analysis-status {
   color: var(--accent);
@@ -134,23 +134,10 @@
   font-weight: 580;
   font-variant-numeric: tabular-nums;
 }
-.stats .against {
-  font-size: 0.81rem;
-  color: var(--muted);
-  font-weight: 460;
-}
 .review-actions {
   justify-content: flex-end;
   border-block-start: 1px solid var(--line);
   padding-block-start: 16px;
-}
-.review-actions .quiet {
-  color: var(--accent);
-  font-size: 0.93rem;
-}
-.review-actions .follow {
-  margin-inline-end: auto;
-  color: var(--muted);
 }
 .details-toggle[aria-expanded="false"] .lucide {
   transform: rotate(-90deg);

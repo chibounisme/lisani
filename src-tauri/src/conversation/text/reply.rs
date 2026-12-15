@@ -111,19 +111,9 @@ impl Endpoint<'_> {
                     .filter(|cost| cost.is_finite() && *cost >= 0.0);
                 (chat(&choice["message"])?, cost)
             }
-            Self::Ollama => {
-                if data["done"] != true
-                    || data["done_reason"] != "stop"
-                    || !super::transport::local(data)
-                {
-                    return Err(BAD_REPLY);
-                }
-                (chat(&data["message"])?, Some(0.0))
-            }
         };
-        if let Self::Openai(key) | Self::Openrouter { key, .. } = self
-            && raw.contains(key)
-        {
+        let (Self::Openai(key) | Self::Openrouter { key, .. }) = self;
+        if raw.contains(key) {
             return Err(BAD_REPLY);
         }
         Ok(Reply {

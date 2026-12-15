@@ -40,8 +40,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             )?,
             "File" => submenu.insert_items(
                 &[
-                    &shortcut("start", "New Practice", "CmdOrCtrl+N")?,
-                    &shortcut("rehearsal", "New Rehearsal…", "CmdOrCtrl+Shift+N")?,
+                    &shortcut("rehearsal", "New Rehearsal…", "CmdOrCtrl+N")?,
                     &PredefinedMenuItem::separator(app)?,
                 ],
                 0,
@@ -80,7 +79,6 @@ pub fn handle(app: &AppHandle, event: MenuEvent) {
         id,
         "about"
             | "settings"
-            | "start"
             | "rehearsal"
             | "sidebar"
             | "today"

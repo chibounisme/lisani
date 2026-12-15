@@ -16,19 +16,11 @@ Expect `arm64` and a path to Clang. If the architecture is `x86_64`, open a nati
 
 ## Check the window
 
-In setup or **Settings → General**, choose **Test microphone**, grant access and say a sentence. Choose **Stop test** to play it back. With English installed, compare the words with the recording. The focused test button also accepts ⌘ Return. If you declined access, open **System Settings → Privacy & Security → Microphone**. Check the app or terminal that requested permission. Retry or choose **Continue without recording**.
+Select **Settings → General → Microphone**. In a conversation, press ⌘ Return to start, check that the bars respond and press Esc to discard. For denied access, open **System Settings → Privacy & Security → Microphone**. Check the app or terminal that requested permission. Retry or choose **Type a reply**.
 
 Use ⌘ , for Settings. Check that **About Lisani** shows the same installed version from **Settings → General** and the application menu. Use **View → Toggle Sidebar** (⌃⌘S), resize to the smallest window and check that the title bar buttons stay clear of the app controls. Try [VoiceOver](https://support.apple.com/guide/voiceover/welcome/mac) through replay and deletion.
 
 With **Theme → System**, switch the Mac between light and dark appearance. Check **Quick Breath** in the menu bar. It should open without asking for the microphone.
-
-## Try live dictation
-
-Follow the [dictation setup](../product.md#write-as-you-speak-on-mac). In TextEdit, type “Before  after” and put the cursor between the spaces. Start dictation with the shortcut, then speak a sentence. Watch the draft change in TextEdit. Check that the floating bar shows the signal without the words. Cancel and check both surrounding words. Repeat, move the caret to a second field and stop. No words should appear at the new caret.
-
-For a local Codex prompt in Rex, check **System Settings → Privacy & Security → Automation → Lisani → Rex** after the first request. If the prompt interrupted the first attempt, close the result, refocus the original pane and start again. Lisani requires a verifiable Rex installation and a signed Codex process ready for pasted text. A different pane, shell or remote session can leave you with a result to copy. Choose **When I stop** if you want to cancel without leaving partial text in the terminal.
-
-With a second display, move and resize the original window. The bar should stay near its lower edge without taking focus. With dictation enabled and the menu bar item available, closing an idle main window keeps them available. **Quit Lisani** removes the menu bar item.
 
 ## Test a package
 
