@@ -89,3 +89,17 @@ test("an unavailable default can be changed before retrying, without overwriting
   await press(page, "Settings");
   await expect(input(page)).toHaveValue("");
 });
+
+test("a window Escape event after switching inputs drops only the take", async ({ page }) => {
+  await ready(page);
+  await begin(page);
+  await press(page, "Start speaking");
+  await input(page).selectOption("usb");
+  await expect(page.locator(".input-source bdi")).toHaveText("USB microphone");
+  await page.evaluate(() =>
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true })),
+  );
+  await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
+  expect(await stored(page, "canceled")).toBe("yes");
+  expect(await stored(page, "conversationReplies")).toBe("1");
+});

@@ -35,7 +35,7 @@ export function PracticeBar({ busy, hasAnswers, children, finish, close }: Props
   }
 
   const handleEscape = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key !== "Escape" || event.isComposing || event.defaultPrevented) return;
+    if (busy || event.key !== "Escape" || event.isComposing || event.defaultPrevented) return;
     if (event.repeat) {
       event.preventDefault();
       return;
