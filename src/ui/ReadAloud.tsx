@@ -5,7 +5,7 @@ import { usePauseNotices } from "./Notices";
 import { prepareVoice, voiceId } from "./voices";
 
 let cancelPrompt: (() => void) | undefined;
-const missing = "No offline English voice found. You can still read the prompt.";
+const missing = "No English voice installed.";
 const interrupted = "Voice playback stopped. The written prompt is still available.";
 
 export function stopSpeaking() {

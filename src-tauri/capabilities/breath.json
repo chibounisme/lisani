@@ -1,6 +1,6 @@
 {
   "identifier": "breath",
-  "description": "Quick breath can dismiss its window or request a speaking exercise in the main window.",
+  "description": "Quick breath can only close its own window.",
   "webviews": ["breath"],
   "permissions": ["allow-finish-breath"]
 }

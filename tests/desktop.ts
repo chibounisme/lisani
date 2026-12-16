@@ -1,33 +1,21 @@
-import { expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { conversationBridge } from "./conversationBridge";
-import { dictationBridge } from "./dictationBridge";
 import { features } from "./features";
 
 export function press(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true }).click();
 }
 
-export async function sample(page: Page) {
-  await press(page, "Test microphone");
-  await expect(page.getByRole("meter", { name: "Microphone level" })).toBeVisible();
-  await press(page, "Stop test");
-}
-
 export type Options = {
   mac?: boolean;
-  firstRun?: boolean;
-  changed?: boolean;
-  conflict?: boolean;
-  noShortcut?: boolean;
   model?: "installed" | "missing" | "damaged";
   transcript?: "empty" | "unavailable";
   denied?: boolean;
   deviceBusy?: boolean;
   delayDiscard?: boolean;
   delayStop?: boolean;
-  shorterRetry?: boolean;
   outputLost?: boolean;
-  delayed?: "clipping" | "words" | "live" | "opening" | "dictation" | "openai" | "send";
+  delayed?: "clipping" | "words" | "live" | "opening" | "openai" | "send";
   interrupted?: boolean;
   saveError?: boolean;
   damagedEntry?: boolean;
@@ -38,10 +26,8 @@ export type Options = {
 export async function openDesktop(page: Page, options: Options = {}) {
   const settings = { mac: process.platform === "darwin", ...options };
   await page.addInitScript(features, settings);
-  await page.addInitScript(dictationBridge, settings);
   await page.addInitScript(conversationBridge);
   await page.addInitScript((config) => {
-    if (!config.firstRun) localStorage.setItem("lisani.setup.v1", "done");
     if (config.mac) Object.defineProperty(window, "__LISANI_MAC__", { value: true });
     let model = config.model ?? "installed";
     let cancel: (() => void) | undefined;
@@ -67,17 +53,6 @@ export async function openDesktop(page: Page, options: Options = {}) {
           const conversation = window.conversation(command, args);
           if (conversation) return conversation;
           switch (command) {
-            case "update_info":
-              return {
-                version: "0.1.0",
-                enabled: !!config.updates && config.updates !== "local",
-              };
-            case "check_update":
-              return config.updates === "available"
-                ? { version: "0.1.1", notes: "Fixes microphone selection." }
-                : null;
-            case "install_update":
-              throw "Couldn’t verify the update.";
             case "history":
               return Array.from(entries.values()).reverse();
             case "save_session": {
@@ -161,6 +136,21 @@ export async function openDesktop(page: Page, options: Options = {}) {
                   window.addEventListener("allow-opening", () => resolve(), { once: true }),
                 );
               return args.deviceId === "usb" ? "USB microphone" : "Built-in microphone";
+            case "switch_microphone": {
+              const old = args.recordingId;
+              const valid = () => recording && old === Number(sessionStorage.getItem("micStarts"));
+              if (!valid()) throw "This recording has ended.";
+              sessionStorage.setItem("switchRequested", String(args.deviceId));
+              if (sessionStorage.getItem("slowSwitch")) {
+                await new Promise<void>((resolve) =>
+                  window.addEventListener("complete-switch", () => resolve(), { once: true }),
+                );
+              }
+              if (!valid()) throw "This recording has ended.";
+              if (sessionStorage.getItem("failSwitch")) throw "The microphone is busy.";
+              sessionStorage.setItem("micStarts", String(Number(old) + 1));
+              return args.deviceId === "usb" ? "USB microphone" : "Built-in microphone";
+            }
             case "finish_recording":
               sessionStorage.setItem("finished", "true");
               if (sessionStorage.getItem("justOpened")) throw "No usable audio yet.";
@@ -168,7 +158,7 @@ export async function openDesktop(page: Page, options: Options = {}) {
               recording = false;
               return {
                 id: ++id,
-                durationMs: config.shorterRetry && id > 2 ? 11000 : 17000,
+                durationMs: 17000,
                 interrupted: !!config.interrupted,
                 waveform: Array.from({ length: 160 }, (_, i) => Math.abs(Math.sin(i / 7)) / 2),
               };
@@ -207,6 +197,7 @@ export async function openDesktop(page: Page, options: Options = {}) {
               if (command === "cancel_recording") {
                 if (!recording) throw "Nothing to cancel.";
                 recording = false;
+                sessionStorage.setItem("canceled", "yes");
               }
               if (config.delayDiscard)
                 await new Promise<void>((resolve) =>
@@ -222,7 +213,10 @@ export async function openDesktop(page: Page, options: Options = {}) {
               return;
             case "microphones":
               if (sessionStorage.getItem("connected") === "no") return [];
-              return [{ id: "usb", name: "USB microphone" }];
+              return [
+                { id: "internal", name: "Built-in microphone", isDefault: true },
+                { id: "usb", name: sessionStorage.getItem("deviceName") ?? "USB microphone" },
+              ];
             case "delivery":
               if (sessionStorage.getItem("noSpeech")) return { signal: "noSpeech" };
               if (config.delayed === "clipping") {

@@ -3,8 +3,8 @@ import { Dialog } from "../ui/Dialog";
 
 const shortcuts = [
   ["Start or finish recording", recordKeys],
-  ["New practice", mac ? "⌘ N" : "Ctrl N"],
-  ["New rehearsal", mac ? "⇧ ⌘ N" : "Ctrl Shift N"],
+  ["Discard current recording", "Esc"],
+  ["New rehearsal", mac ? "⌘ N" : "Ctrl N"],
   ["Today, Practice, Progress", mac ? "⌘ 1, 2, 3" : "Ctrl 1, 2, 3"],
   ["Toggle sidebar", mac ? "⌃ ⌘ S" : "Ctrl Shift S"],
   ["Settings", mac ? "⌘ ," : "Ctrl ,"],

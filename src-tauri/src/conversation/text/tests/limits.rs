@@ -36,37 +36,6 @@ async fn refuses_audio_untrusted_urls_foreign_keys_and_accidental_pastes_before_
 }
 
 #[tokio::test]
-async fn unavailable_or_remote_ollama_models_cannot_receive_a_scene() {
-    for info in [
-        json!({"details":{"format":"gguf"},"capabilities":["embedding"]}),
-        json!({"details":{"format":"gguf"},"capabilities":["completion"], "remote_host":"https://invalid.example"}),
-        json!({"details":{"format":"gguf"},"capabilities":["completion"], "remote_model":"other"}),
-        json!({}),
-    ] {
-        let mut dialogue = Dialogue::default();
-        dialogue.queue(json!({"cloud":{"disabled":true}}));
-        dialogue.queue(info);
-        assert!(
-            dialogue
-                .respond(
-                    "qwen3:4b-instruct",
-                    None,
-                    SCENE,
-                    Input::Opening,
-                    &mut Output::test()
-                )
-                .await
-                .is_err()
-        );
-        assert_eq!(dialogue.mock.requests.len(), 2);
-        assert_eq!(
-            body(&dialogue.mock.requests[1]),
-            json!({"model":"qwen3:4b-instruct"})
-        );
-    }
-}
-
-#[tokio::test]
 async fn old_history_expires_in_complete_turns_and_never_moves_to_a_different_provider() {
     let mut dialogue = Dialogue::default();
     for index in 0..10 {
@@ -81,8 +50,8 @@ async fn old_history_expires_in_complete_turns_and_never_moves_to_a_different_pr
     assert!(
         dialogue
             .respond(
-                "qwen3:4b-instruct",
-                None,
+                "openai/gpt-6-luna",
+                Some(&router_key()),
                 SCENE,
                 Input::Text("Can we chat?"),
                 &mut Output::test()
@@ -182,7 +151,7 @@ fn partial_unsafe_or_unexpected_replies_cannot_reach_the_captions_or_the_voice()
 }
 
 #[test]
-fn router_and_local_require_complete_assistant_messages_without_tools() {
+fn router_requires_complete_assistant_messages_without_tools() {
     let secret = router_key();
     let router = Endpoint::select("openai/gpt-6-luna", Some(&secret)).unwrap();
     for message in [
@@ -190,45 +159,9 @@ fn router_and_local_require_complete_assistant_messages_without_tools() {
         json!({"role":"assistant","content":"Hello","tool_calls":[{}]}),
         json!({"role":"assistant","content":"Hello","refusal":"No"}),
     ] {
-        let local = json!({"done":true,"done_reason":"stop","message":message});
         let hosted = json!({"choices":[{"finish_reason":"stop","message":message}]});
-        assert!(Endpoint::Ollama.parse(&local).is_err());
         assert!(router.parse(&hosted).is_err());
     }
     let partial = json!({"choices":[{"finish_reason":"length","message":chat(PROMPT)}]});
     assert!(router.parse(&partial).is_err());
-    let remote =
-        json!({"done":true,"done_reason":"stop","remote_model":"cloud","message":chat(PROMPT)});
-    assert!(Endpoint::Ollama.parse(&remote).is_err());
-}
-
-#[tokio::test]
-async fn an_unknown_ollama_cloud_setting_blocks_the_scene_before_model_lookup() {
-    for (code, status) in [
-        (404, json!({"error":"not found"})),
-        (200, json!({"disabled":true})),
-        (200, json!({"cloud":{"disabled":"true"}})),
-        (200, json!({"cloud":{}})),
-    ] {
-        let mut dialogue = Dialogue::default();
-        dialogue
-            .mock
-            .replies
-            .push_back((code, serde_json::to_vec(&status).unwrap()));
-        let result = dialogue
-            .respond(
-                "qwen3:4b-instruct",
-                None,
-                SCENE,
-                Input::Opening,
-                &mut Output::test(),
-            )
-            .await;
-        assert!(result.is_err());
-        assert_eq!(dialogue.mock.requests.len(), 1);
-        let request = &dialogue.mock.requests[0];
-        assert_eq!(request.method(), reqwest::Method::GET);
-        assert_eq!(request.url().as_str(), "http://127.0.0.1:11434/api/status");
-        assert!(request.body().is_none());
-    }
 }

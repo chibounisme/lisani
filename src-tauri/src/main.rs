@@ -5,10 +5,7 @@ mod breath;
 mod capture;
 mod conversation;
 mod delivery;
-mod dictation;
 mod history;
-mod indicator;
-mod local_voice;
 #[cfg(target_os = "macos")]
 mod material;
 mod menu;
@@ -16,8 +13,6 @@ mod model;
 mod openai;
 mod provider;
 mod secondary;
-mod selection;
-mod shortcut;
 #[cfg(feature = "smoke")]
 mod smoke;
 mod speech;
@@ -30,12 +25,9 @@ use tauri::Manager;
 
 fn reset_practice(app: &tauri::AppHandle) {
     let _ = model::cancel_download(app.state());
-    local_voice::reset(app);
     if let Ok(mut studio) = app.state::<studio::SharedStudio>().lock() {
         studio.clear();
     }
-    tray::review_available(app, false);
-    dictation::clear(app);
     openai::clear(app);
 }
 
@@ -44,20 +36,17 @@ fn main() {
         .menu(menu::build)
         .on_menu_event(menu::handle)
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .manage(shortcut::Binding::default())
-        .manage(dictation::Dictation::default())
-        .manage(indicator::Display::default())
         .manage(updates::Pending::default())
         .manage(studio::SharedStudio::default())
         .manage(speech::Recognizer::default())
         .manage(model::Downloads::default())
         .manage(openai::Credentials::default())
         .manage(openai::ProviderKeys::default())
-        .manage(local_voice::LocalVoice::default())
         .invoke_handler(tauri::generate_handler![
             breath::finish_breath,
             studio::input::microphones,
             studio::input::start_recording,
+            studio::switch::switch_microphone,
             studio::input::meter,
             studio::input::finish_recording,
             studio::input::cancel_recording,
@@ -65,9 +54,6 @@ fn main() {
             studio::playback::position,
             studio::playback::stop_playback,
             studio::discard_clip,
-            studio::dictation_review::keep_dictation_review,
-            studio::dictation_review::open_dictation_review,
-            studio::dictation_review::forget_dictation_review,
             studio::clear_session,
             studio::begin_session,
             delivery::delivery,
@@ -89,25 +75,12 @@ fn main() {
             openai::provider_status,
             openai::set_provider_key,
             openai::remove_provider_key,
-            local_voice::local_voice_status,
-            local_voice::download_local_voice,
-            local_voice::cancel_local_voice,
-            local_voice::remove_local_voice,
             conversation::begin_conversation,
             conversation::conversation_reply,
             conversation::end_conversation,
             conversation::pages::open_provider_page,
             openai::check_openai_model,
             openai::request_coaching,
-            shortcut::configure_shortcut,
-            dictation::dictation_access,
-            dictation::prepare_dictation,
-            dictation::decline_dictation,
-            dictation::dictation_frame,
-            dictation::transcribe_dictation,
-            dictation::dismiss_indicator,
-            indicator::indicator_state,
-            indicator::indicator_stop,
             provider::request_transcript,
         ])
         .on_page_load(|view, payload| {
@@ -126,15 +99,7 @@ fn main() {
                 return;
             }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event
-                && (menu::confirm_quit(window.app_handle())
-                    || (!cfg!(target_os = "linux")
-                        && shortcut::enabled(window.app_handle())
-                        && window.app_handle().tray_by_id("lisani").is_some()
-                        && window
-                            .state::<studio::SharedStudio>()
-                            .lock()
-                            .is_ok_and(|studio| studio.idle())
-                        && window.hide().is_ok()))
+                && menu::confirm_quit(window.app_handle())
             {
                 api.prevent_close();
             }
@@ -147,9 +112,6 @@ fn main() {
     let builder = builder
         .append_invoke_initialization_script(";window.__LISANI_MAC__ = true;")
         .on_web_content_process_terminate(|view| {
-            if view.label() == indicator::LABEL {
-                indicator::renderer_terminated(view.app_handle());
-            }
             if view.label() == breath::LABEL {
                 breath::dismiss(view.app_handle());
             }
@@ -184,7 +146,6 @@ fn main() {
                 {
                     observer = Some(material::observe(app.clone()));
                 }
-                shortcut::install(app);
                 if tray::install(app).is_err() {
                     eprintln!("Menu bar controls unavailable. Use the main window instead.");
                 }

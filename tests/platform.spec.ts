@@ -1,14 +1,32 @@
 import { expect, test } from "@playwright/test";
-import { openDesktop, press } from "./desktop";
+import { begin, ready } from "./conversation";
+import { openDesktop } from "./desktop";
+import { command } from "./features";
 
 for (const name of ["macOS", "Windows and Linux"]) {
+  test(`the primary File command starts a private rehearsal on ${name}`, async ({ page }) => {
+    const mac = name === "macOS";
+    await openDesktop(page, { mac });
+    await command(page, "shortcuts");
+    const shortcuts = page.getByRole("dialog");
+    await expect(shortcuts.getByText("New rehearsal").locator("..")).toContainText(
+      mac ? "⌘ N" : "Ctrl N",
+    );
+    await expect(shortcuts.getByText("New practice")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await command(page, "rehearsal");
+    await expect(page.getByLabel("What’s happening?")).toBeFocused();
+    await expect(page.getByRole("combobox", { name: "Conversation partner" })).toHaveValue("off");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
   test(`Recording shortcut on ${name} matches its label and ignores other modifiers`, async ({
     page,
   }) => {
     const mac = name === "macOS";
-    await openDesktop(page, { mac });
+    await ready(page, {}, { mac });
     expect(await page.locator("html").evaluate((el) => el.hasAttribute("data-mac"))).toBe(mac);
-    await press(page, "Start practice");
+    await begin(page);
     const record = page.getByRole("button", { name: "Start speaking" });
     await expect(record).toHaveAttribute("title", mac ? "⌘ Return" : "Ctrl Enter");
     await expect(record).toHaveAttribute("aria-keyshortcuts", mac ? "Meta+Enter" : "Control+Enter");

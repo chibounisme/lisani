@@ -22,14 +22,12 @@ export function replyIssue(text: string) {
 
 export class ConversationClient {
   readonly setup: Setup;
-  readonly readAloud: boolean;
   private readonly session: Promise<number>;
   private current = 0;
   closed = false;
 
-  constructor(setup: Setup, scene: Scene | null, readAloud = true) {
+  constructor(setup: Setup, scene: Scene | null) {
     this.setup = setup;
-    this.readAloud = readAloud;
     this.session = invoke<number>("begin_conversation", { setup, scene, confirmed: true });
   }
 

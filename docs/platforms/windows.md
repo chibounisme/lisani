@@ -20,11 +20,11 @@ Follow the [shared build steps](../../CONTRIBUTING.md#start-the-app). Check that
 
 ## Check the window
 
-In setup or **Settings → General**, choose **Test microphone**, then **Stop test**. Listen to the sample. Try Ctrl Enter with the test button focused. If the input stays silent, check **Settings → Privacy & security → Microphone**. Windows has a [separate control for desktop apps](https://support.microsoft.com/en-us/windows/privacy/turn-on-app-permissions-for-your-microphone-in-windows).
+Select **Settings → General → Microphone**. In a conversation, press Ctrl Enter to start, check that the bars respond and press Esc to discard. If the input stays silent, check **Settings → Privacy & security → Microphone**. Windows has a [separate control for desktop apps](https://support.microsoft.com/en-us/windows/privacy/turn-on-app-permissions-for-your-microphone-in-windows).
 
 Try the keyboard journey with [Narrator](https://support.microsoft.com/en-us/accessibility/copilot/introduction-to-microsoft-narrator). Check the title bar, the File and View menus, and 150% display scaling. The [speech fixture](../../scripts/speech-fixture.ps1) uses a locally installed English voice available to Windows PowerShell. Without one, use `npm run test:window`.
 
-Try **Quick Breath** in the notification area. Turn on **Settings → Dictation** and download English. Try the shortcut over an empty Notepad window. Check that the bar shows no words. Stop to review the text. Use **Copy text** and paste the words yourself. With dictation enabled and the tray icon available, closing an idle window keeps Lisani running. Use **Quit Lisani** to exit. For [optional OpenAI access](../openai.md), the native credential dialog takes the project key in the Password field.
+Try **Quick Breath** in the notification area. Check that it works without a network connection or microphone. For [optional OpenAI access](../openai.md), the native credential dialog takes the project key in the Password field.
 
 ## Test a package
 

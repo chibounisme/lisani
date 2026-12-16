@@ -25,6 +25,7 @@ fn request(url: &str, headers: &[(&str, &str)]) -> Result<Request, &'static str>
     let uri = request.uri();
     match (uri.scheme_str(), uri.authority().map(|a| a.as_str())) {
         (Some("wss"), Some("api.openai.com" | "generativelanguage.googleapis.com")) => {}
+        #[cfg(test)]
         (Some("ws"), Some(host))
             if uri.host() == Some("127.0.0.1")
                 && !host.contains('@')
@@ -45,7 +46,6 @@ pub struct Socket(WebSocketStream<MaybeTlsStream<TcpStream>>);
 impl Socket {
     pub async fn connect(url: &str, headers: &[(&str, &str)]) -> Result<Self, &'static str> {
         let request = request(url, headers)?;
-        let local = request.uri().scheme_str() == Some("ws");
         let config = WebSocketConfig::default()
             .max_message_size(Some(MAX_MESSAGE))
             .max_frame_size(Some(MAX_MESSAGE));
@@ -53,7 +53,6 @@ impl Socket {
             .await
             .map_err(|error| match error {
                 Error::Http(response) if response.status() == 401 => KEY,
-                _ if local => "Couldn’t connect. Check that llama-server is running on this port with an audio model.",
                 Error::Http(response) => match response.status().as_u16() {
                     403 | 404 => ACCESS,
                     429 => LIMIT,

@@ -8,6 +8,7 @@ async function begin(page: Page) {
   await page.clock.install({ time });
   await openDesktop(page, { denied: true, model: "missing" });
   await page.clock.pauseAt(time + 10_000);
+  await press(page, "Practice");
   await press(page, "Quick breath");
   return page.getByRole("heading", { level: 1 });
 }
@@ -75,17 +76,9 @@ test("changing pace keeps the remaining time and leaves room for whole breaths",
   await pace.selectOption("3");
   await page.clock.fastForward(7_000);
   await expect(heading).toHaveText("Breathe out");
-  await press(page, "Rest your hands");
-  await page.clock.fastForward(8_000);
-  await expect(heading).toHaveText("Let your hands rest.");
-  await press(page, "Try gentle breathing");
-  await expect(page.getByRole("timer")).toHaveText("0:45");
-  await expect(heading).toHaveText("Let your shoulders settle.");
 });
 
-test("spoken cues follow the guide only by request and stop on pause, rest or exit", async ({
-  page,
-}) => {
+test("spoken cues follow the guide only by request and stop on pause or exit", async ({ page }) => {
   await mockVoices(page, [online, us]);
   await begin(page);
   await page.evaluate(() => {
@@ -109,11 +102,6 @@ test("spoken cues follow the guide only by request and stop on pause, rest or ex
   await expect.poll(() => voiceState(page, "speaking")).toBeNull();
   await press(page, "Resume");
   await expect.poll(() => voiceState(page, "speaking")).toBe("true");
-  await press(page, "Rest your hands");
-  await expect.poll(() => voiceState(page, "speaking")).toBeNull();
-  await press(page, "Try gentle breathing");
-  await page.clock.fastForward(4_000);
-  await expect.poll(() => voiceState(page, "speaking")).toBe("true");
   await page.keyboard.press("Escape");
   await expect.poll(() => voiceState(page, "speaking")).toBeNull();
 });
@@ -123,7 +111,7 @@ test("an online-only voice stays silent, even if a local voice arrives later", a
   const heading = await begin(page);
   await press(page, "Spoken cues");
   await page.clock.runFor(1_600);
-  await expect(page.getByText(/No offline English voice/)).toBeVisible();
+  await expect(page.getByText(/No English voice installed/)).toBeVisible();
   await changeVoices(page, [us]);
   await page.clock.fastForward(3_000);
   await expect(heading).toHaveText("Breathe in");
@@ -158,7 +146,7 @@ test("switching pace in the last few seconds skips a cut-off breathing cue", asy
   await expect(heading).toHaveText("A minute has passed.");
 });
 
-test("a late voice waits for the next cue and never speaks after a handoff", async ({ page }) => {
+test("a late voice waits for the next cue and never speaks after exit", async ({ page }) => {
   await mockVoices(page, []);
   const heading = await begin(page);
   await page.clock.fastForward(6_000);
@@ -170,17 +158,18 @@ test("a late voice waits for the next cue and never speaks after a handoff", asy
   await page.clock.runFor(1);
   await expect(heading).toHaveText("Breathe out");
   await expect.poll(() => voiceState(page, "utterances")).toBe("1");
-  await press(page, "Pace a sentence");
+  await press(page, "Done");
   await expect.poll(() => voiceState(page, "speaking")).toBeNull();
   await page.clock.fastForward(60_000);
   expect(await voiceState(page, "utterances")).toBe("1");
 });
 
-test("large-text cues, controls and handoffs stay readable in both themes", async ({ page }) => {
+test("large-text cues and controls stay readable in both themes", async ({ page }) => {
   await page.addInitScript(() =>
     localStorage.setItem("lisani.preferences.v1", JSON.stringify({ largeText: true })),
   );
   await openDesktop(page);
+  await press(page, "Practice");
   await press(page, "Quick breath");
   await page.evaluate(() => {
     document.documentElement.dir = "rtl";
@@ -192,7 +181,7 @@ test("large-text cues, controls and handoffs stay readable in both themes", asyn
     await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
     await expect(page.getByRole("button", { name: "1 minute" })).toHaveCSS("direction", "ltr");
     await expect(page.getByRole("button", { name: "Pause" })).toBeInViewport({ ratio: 1 });
-    await expect(page.locator(".breath-actions")).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("button", { name: "Done" })).toBeInViewport({ ratio: 1 });
     const { violations } = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();

@@ -1,16 +1,18 @@
 import { format } from "../i18n/format";
 import { recordKeys } from "../platform";
 import { VoicePicker } from "../ui/VoicePicker";
-import { ProviderLink } from "./ProviderLink";
 import {
   languages,
   levels,
+  type Model,
+  models,
   modes,
+  names,
   type Options,
   type Partner,
   type Provider,
   readPartner,
-  speakers,
+  usesText,
   voices,
 } from "./partners";
 
@@ -53,12 +55,6 @@ function title(s: string) {
 }
 
 const turns = { manual: "Take your time", natural: "Natural conversation", hold: "Hold to talk" };
-const speech = {
-  system: "Installed English voice",
-  kokoro: "Kokoro · Local server",
-  pocket: "Pocket TTS · Local server",
-};
-
 export function turnHint(p: Partner) {
   if (p.mode === "hold") return `Hold ${recordKeys} to speak. Release to finish.`;
   if (p.mode === "natural")
@@ -70,44 +66,27 @@ export function PartnerOptions({
   settings,
   update,
   provider,
-  text,
-}: Options & { provider: Provider; text: boolean }) {
+  model,
+}: Options & { provider: Provider; model: Model }) {
+  const text = usesText(model);
   const p = settings.partner;
   function set(patch: Partial<Partner>) {
     update({ partner: readPartner({ ...p, ...patch }) });
   }
   return (
-    <details className="partner-options">
-      <summary>Voice and conversation</summary>
+    <>
+      {models[provider].length > 1 && (
+        <Choice
+          label="Conversation model"
+          current={model}
+          options={models[provider]}
+          name={(m) => names[m]}
+          change={(next) => set({ [provider]: next })}
+        />
+      )}
       {text ? (
-        <>
-          <Choice
-            label="Reply voice"
-            options={speakers}
-            current={p.speaker}
-            change={(speaker) => set({ speaker })}
-            name={(s) => speech[s]}
-          />
-          {p.speaker === "system" ? (
-            <VoicePicker settings={{ ...settings, rate: p.speed }} update={update} />
-          ) : (
-            <div className="setting">
-              <p>
-                Only the partner’s reply goes to your local service at{" "}
-                <bdi>{p.speaker === "pocket" ? "127.0.0.1:8000" : "127.0.0.1:8880"}</bdi>. Bind the
-                service to this computer.
-                {p.speaker === "kokoro" && (
-                  <>
-                    {" "}
-                    Set <code>API_LOG_LEVEL=WARNING</code> to keep replies out of debug logs.
-                  </>
-                )}
-              </p>
-              <ProviderLink page={p.speaker}>Server setup</ProviderLink>
-            </div>
-          )}
-        </>
-      ) : provider === "openai" || provider === "gemini" ? (
+        <VoicePicker settings={{ voice: settings.voice, rate: p.speed }} update={update} />
+      ) : (
         <>
           <Choice
             label="Partner language"
@@ -132,18 +111,14 @@ export function PartnerOptions({
             />
           )}
         </>
-      ) : (
-        <p className="hint">LFM3 uses its built-in English voice.</p>
       )}
-      {(!text || p.speaker !== "pocket") && (
-        <Choice
-          label="Speaking speed"
-          options={[0.8, 1, 1.2] as const}
-          current={p.speed}
-          change={(speed) => set({ speed })}
-          name={(speed) => (speed === 1 ? "Normal" : speed < 1 ? "Slower" : "Faster")}
-        />
-      )}
+      <Choice
+        label="Speaking speed"
+        options={[0.8, 1, 1.2] as const}
+        current={p.speed}
+        change={(speed) => set({ speed })}
+        name={(speed) => (speed === 1 ? "Normal" : speed < 1 ? "Slower" : "Faster")}
+      />
       <Choice
         label="Difficulty"
         options={levels}
@@ -167,7 +142,7 @@ export function PartnerOptions({
           name={(n) => `${format.count(n)} seconds`}
         />
       )}
-      <p className="hint">{turnHint(p)}</p>
+
       <label className="setting">
         Show review when I finish
         <input
@@ -178,6 +153,6 @@ export function PartnerOptions({
           onChange={(event) => set({ review: event.target.checked })}
         />
       </label>
-    </details>
+    </>
   );
 }

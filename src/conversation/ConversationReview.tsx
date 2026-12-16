@@ -6,6 +6,7 @@ import { useAnswers } from "../practice/useAnswers";
 import type { Preferences } from "../preferences";
 import { Finish } from "../progress/Finish";
 import { StepTitle } from "../ui/StepTitle";
+import { useOnline } from "../ui/useOnline";
 import type { Scenario } from "./scenes";
 import type { Response } from "./useConversation";
 
@@ -18,6 +19,7 @@ type Props = {
 
 export function ConversationReview({ responses, settings, scenario, close }: Props) {
   const [finish, setFinish] = useState(!settings.partner.review);
+  const online = useOnline();
   const [index, select] = useState(responses.length - 1);
   const { answers, change, transcribe } = useAnswers(
     settings.english,
@@ -53,7 +55,7 @@ export function ConversationReview({ responses, settings, scenario, close }: Pro
       <PracticeBar busy={finish} hasAnswers close={close} />
       <main className="review page">
         <div className="bar">
-          <StepTitle>Review your conversation</StepTitle>
+          <StepTitle>Review</StepTitle>
           <span className="hint">{scenario.title}</span>
         </div>
         {turns.length > 1 && (
@@ -78,11 +80,10 @@ export function ConversationReview({ responses, settings, scenario, close }: Pro
         <AnswerReview
           key={index}
           answer={answer}
-          exercise={scenario}
+          goal={scenario.id === "personal" ? response.goal : undefined}
           english={settings.english && response.english}
-          provider={settings.provider && response.coaching}
+          provider={online && settings.provider && response.coaching}
           change={(patch) => change(index, patch)}
-          followUp={!!answer.followUp}
           task={scenario.id === "personal" ? scenario.title : response.prompt || scenario.title}
         />
         <div className="actions review-actions">
@@ -94,7 +95,6 @@ export function ConversationReview({ responses, settings, scenario, close }: Pro
       {finish && (
         <Finish
           answers={answers}
-          exercise={scenario}
           turns={turns}
           initial={index}
           summaryByDefault={settings.history}

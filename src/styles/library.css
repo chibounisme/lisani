@@ -1,28 +1,3 @@
-.library-sections,
-.skill-filter {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.skill-filter,
-.skill-filter select {
-  font-size: 0.92rem;
-  color: var(--muted);
-}
-.skill-filter select {
-  width: auto;
-  border-color: transparent;
-  box-shadow: none;
-  padding-inline-start: 4px;
-}
-.library-sections {
-  flex-wrap: wrap;
-  border-block-end: 1px solid var(--line);
-  margin-block-end: 12px;
-}
-.library-sections .quiet {
-  margin-inline-start: auto;
-}
 .exercise-row {
   position: relative;
   display: flex;
@@ -41,16 +16,6 @@
 .exercise-row + .exercise-row,
 .quick .exercise-row:first-child {
   border-block-start: 1px solid var(--line);
-}
-.exercise-row button {
-  justify-content: start;
-  text-align: start;
-  font-weight: 550;
-}
-.exercise-row button::after {
-  content: "";
-  position: absolute;
-  inset: 0;
 }
 .exercise-row .lucide {
   color: var(--muted);

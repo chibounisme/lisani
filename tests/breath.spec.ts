@@ -17,7 +17,7 @@ test("Escape closes Quick breath as soon as it opens from the menu", async ({ pa
   });
   await command(page, "breath");
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem("escaped"))).toBe("yes");
-  await expect(page.getByRole("button", { name: "Start practice" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "New rehearsal" })).toBeVisible();
 });
 
 test("a silent minute can become a longer rest without microphone or network access", async ({
@@ -27,6 +27,7 @@ test("a silent minute can become a longer rest without microphone or network acc
   await page.clock.install({ time });
   await openDesktop(page, { denied: true, model: "missing" });
   await page.clock.pauseAt(time + 10_000);
+  await press(page, "Practice");
   await press(page, "Quick breath");
   await expect(page.getByRole("button", { name: "1 minute" })).toHaveAttribute(
     "aria-pressed",
@@ -40,11 +41,9 @@ test("a silent minute can become a longer rest without microphone or network acc
   await expect(page.getByRole("heading", { name: "A minute has passed." })).toBeVisible();
   await press(page, "5 more minutes");
   await page.clock.fastForward(60_000);
-  await press(page, "Rest your hands");
-  await expect(page.getByLabel("Breathing pace")).toHaveCount(0);
-  await expect(page.getByText(/Notice a sound/)).toBeVisible();
+  await expect(page.getByRole("timer")).toHaveText("4:00");
+  await expect(page.getByLabel("Breathing pace")).toHaveValue("4");
   await page.clock.fastForward(239_999);
-  await expect(page.getByRole("heading", { name: "Let your hands rest." })).toBeVisible();
   await page.clock.runFor(1);
   await expect(page.getByRole("heading", { name: "Five minutes have passed." })).toBeVisible();
   await press(page, "Done");
@@ -66,6 +65,7 @@ test("the light follows the breathing guide until paused or reduced motion is en
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await openDesktop(page);
   await page.clock.pauseAt(time + 10_000);
+  await press(page, "Practice");
   await press(page, "Quick breath");
   const light = page.locator(".breath-light");
   const movement = () =>
@@ -87,8 +87,6 @@ test("the light follows the breathing guide until paused or reduced motion is en
   await page.clock.fastForward(4_000);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect.poll(movement).toEqual([3_000]);
-  await press(page, "Rest your hands");
-  await expect.poll(movement).toEqual([]);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Quick breath" })).toBeVisible();
 });
@@ -98,6 +96,7 @@ test("switching to five minutes or leaving early cancels the previous timer", as
   await page.clock.install({ time });
   await openDesktop(page);
   await page.clock.pauseAt(time + 10_000);
+  await press(page, "Practice");
   await press(page, "Quick breath");
   await page.clock.fastForward(30_000);
   await press(page, "5 minutes");
@@ -105,25 +104,16 @@ test("switching to five minutes or leaving early cancels the previous timer", as
   await expect(page.getByRole("timer")).toHaveText("4:30");
   await page.keyboard.press("Escape");
   await page.clock.fastForward(269_500);
+  await press(page, "Practice");
   await press(page, "Quick breath");
   await page.clock.runFor(1_000);
   await expect(page.getByRole("timer")).toHaveText("0:59");
-  await expect(page.getByRole("button", { name: "Practice my first line" })).toHaveCount(0);
-  await press(page, "Pace a sentence");
-  await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Practice call|Pace a sentence|Start speaking/ }),
+  ).toHaveCount(0);
+  await press(page, "Done");
   expect(await page.evaluate(() => sessionStorage.getItem("micStarts"))).toBeNull();
 });
-
-for (const name of ["Practice call", "Pace a sentence"]) {
-  test(`go straight from a break to ${name}`, async ({ page }) => {
-    await openDesktop(page);
-    await press(page, "Quick breath");
-    await press(page, name);
-    await expect(page.getByRole("group", { name: "Exercise mode" })).toBeVisible();
-    await expect(page.getByRole("main", { name })).toBeVisible();
-    expect(await page.evaluate(() => sessionStorage.getItem("micStarts"))).toBeNull();
-  });
-}
 
 async function openBreakWindow(page: Page) {
   await page.addInitScript(() => {
@@ -134,8 +124,8 @@ async function openBreakWindow(page: Page) {
     Object.defineProperty(window, "__TAURI_INTERNALS__", {
       value: {
         metadata: { currentWebview, currentWindow: currentWebview },
-        async invoke(command: string, args: { action?: string }) {
-          requests.push(`${command} ${args?.action}`);
+        async invoke(command: string) {
+          requests.push(command);
           sessionStorage.setItem("requests", requests.join(","));
           if (sessionStorage.getItem("refuse")) throw "Couldn’t close Quick breath.";
         },
@@ -161,7 +151,7 @@ test("the tray window works before setup and only requests dismissal on Escape",
   await expect(page.getByText("Spoken cues", { exact: true })).toBeInViewport({ ratio: 1 });
   await page.emulateMedia({ colorScheme: "light" });
   await expect(root).toHaveAttribute("data-theme", "light");
-  await press(page, "Rest your hands");
+  await press(page, "Pause");
   await page.evaluate(() => {
     document.documentElement.dir = "rtl";
     localStorage.setItem("lisani.preferences.v1", JSON.stringify({ theme: "dark" }));
@@ -169,20 +159,20 @@ test("the tray window works before setup and only requests dismissal on Escape",
   });
   await expect(root).toHaveAttribute("data-theme", "dark");
   await expect(root).not.toHaveClass("large");
-  await expect(page.getByRole("heading", { name: "Let your hands rest." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Paused" })).toBeVisible();
   await page.keyboard.press("Escape");
-  expect(await page.evaluate(() => sessionStorage.getItem("requests"))).toBe("finish_breath done");
+  expect(await page.evaluate(() => sessionStorage.getItem("requests"))).toBe("finish_breath");
 });
 
-test("the tray window keeps Done available if the desktop refuses a handoff", async ({ page }) => {
+test("the tray window keeps Done available if the desktop refuses to close", async ({ page }) => {
   await openBreakWindow(page);
   await page.evaluate(() => sessionStorage.setItem("refuse", "1"));
-  await press(page, "Practice call");
+  await press(page, "Done");
   await expect(page.getByRole("alert")).toBeInViewport();
   await page.evaluate(() => sessionStorage.removeItem("refuse"));
   await press(page, "Done");
   expect(await page.evaluate(() => sessionStorage.getItem("requests"))).toBe(
-    "finish_breath call,finish_breath done",
+    "finish_breath,finish_breath",
   );
 });
 
@@ -192,10 +182,10 @@ test("the smallest tray window shows the whole breathing note with larger text",
   await openBreakWindow(page);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect(page.locator(".breath-note")).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole("button", { name: "Rest your hands" })).toBeInViewport({
+  await expect(page.getByRole("button", { name: "Pause" })).toBeInViewport({
     ratio: 1,
   });
-  await expect(page.locator(".breath-actions")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByLabel("Breathing pace")).toBeInViewport({ ratio: 1 });
 });
 
 test("a large-text break fits the tray window with the visual guide available", async ({
@@ -206,31 +196,13 @@ test("a large-text break fits the tray window with the visual guide available", 
   await page.setViewportSize({ width: 580, height: 560 });
   await expect(page.getByLabel("Breathing pace")).toBeVisible();
   await expect(page.getByRole("button", { name: "Done" })).toBeInViewport({ ratio: 1 });
-  await expect(page.locator(".breath-actions")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByLabel("Breathing pace")).toBeInViewport({ ratio: 1 });
 });
 
-test("widening a short tray window keeps the guide and practice actions together", async ({
-  page,
-}) => {
+test("widening a short tray window keeps the guide and pace together", async ({ page }) => {
   await openBreakWindow(page);
   await page.setViewportSize({ width: 640, height: 420 });
   await press(page, "Pause");
-  await expect(page.locator(".breath-actions")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByLabel("Breathing pace")).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("button", { name: "Resume" })).toBeInViewport({ ratio: 1 });
 });
-
-for (const [name, action] of [
-  ["Practice call", "call"],
-  ["Pace a sentence", "pacing"],
-] as const) {
-  test(`the small tray window only requests ${name} after a click`, async ({ page }) => {
-    await openBreakWindow(page);
-    const panel = page.locator(".breath");
-    expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-    expect(await page.evaluate(() => sessionStorage.getItem("requests"))).toBeNull();
-    await press(page, name);
-    expect(await page.evaluate(() => sessionStorage.getItem("requests"))).toBe(
-      `finish_breath ${action}`,
-    );
-  });
-}

@@ -1,47 +1,28 @@
 import { ChevronRight } from "lucide-react";
 import { PartnerSettings } from "../conversation/PartnerSettings";
-import { DictationSettings } from "../dictation/DictationSettings";
-import type { DictationOptions } from "../dictation/useShortcut";
+import type { Options } from "../conversation/partners";
 import { keyMessages, pages } from "../i18n/messages";
 import { useKeys } from "../openai/Access";
 import { OpenAISettings } from "../openai/OpenAISettings";
-import { VoicePicker } from "../ui/VoicePicker";
 import { Appearance } from "./Appearance";
 import { EnglishDownloadNotice, EnglishModel } from "./EnglishModel";
-import { Language } from "./Language";
-import { MicCheck, type MicOptions } from "./MicCheck";
+import { MicCheck } from "./MicCheck";
 
 const sections = [
   ["general", "General"],
   ["conversation", "Conversation"],
-  ["voice", "Voice"],
-  ["dictation", "Dictation"],
   ["coaching", "Coaching"],
 ] as const;
 
 export type SettingsSection = (typeof sections)[number][0];
-type Props = DictationOptions &
-  Pick<MicOptions, "micTest"> & {
-    review?: () => void;
-    forget?: () => void;
-    section: SettingsSection;
-    about: () => void;
-    selectSection: (section: SettingsSection) => void;
-  };
-type SwitchName =
-  "captions" | "adaptive" | "narration" | "friendly" | "challenge" | "history" | "largeText";
+type Props = Options & {
+  section: SettingsSection;
+  about: () => void;
+  selectSection: (section: SettingsSection) => void;
+};
+type SwitchName = "english" | "captions" | "history" | "largeText";
 
-export function Settings({
-  settings,
-  update,
-  review,
-  forget,
-  micTest,
-  shortcut,
-  section,
-  about,
-  selectSection,
-}: Props) {
+export function Settings({ settings, update, section, about, selectSection }: Props) {
   const { manage } = useKeys();
   function toggle(name: SwitchName, label: string, detail?: string) {
     return (
@@ -78,7 +59,6 @@ export function Settings({
             key={id}
             id={`settings-${id}`}
             type="button"
-            aria-label={id === "dictation" ? "Dictation settings" : undefined}
             aria-pressed={id === section}
             aria-controls="settings-panel"
             onClick={() => selectSection(id)}
@@ -95,8 +75,8 @@ export function Settings({
               {toggle("largeText", "Larger text")}
             </div>
             <div className="settings-group">
-              <MicCheck settings={settings} update={update} micTest={micTest} />
-              <Language english={settings.english} change={(english) => update({ english })} />
+              <MicCheck settings={settings} update={update} />
+              {toggle("english", "English transcripts")}
               {settings.english ? (
                 <>
                   <EnglishModel />
@@ -109,71 +89,23 @@ export function Settings({
             </div>
             <button
               type="button"
-              className="setting settings-dialog"
+              className="setting about-button"
               aria-haspopup="dialog"
-              disabled={micTest.state.phase !== "ready"}
               onClick={() => manage()}
             >
               {keyMessages.title} <ChevronRight />
             </button>
             <button
               type="button"
-              className="setting settings-dialog"
+              className="setting about-button"
               aria-haspopup="dialog"
-              disabled={micTest.state.phase !== "ready"}
               onClick={about}
             >
               About Lisani <ChevronRight />
             </button>
           </>
         )}
-        {section === "conversation" && (
-          <PartnerSettings
-            settings={settings}
-            update={update}
-            disabled={micTest.state.phase !== "ready"}
-          />
-        )}
-        {section === "voice" && (
-          <>
-            <div className="settings-group">
-              <VoicePicker settings={settings} update={update} />
-              <label className="setting">
-                Reading speed
-                <select
-                  value={settings.rate}
-                  onChange={(e) => update({ rate: Number(e.target.value) })}
-                >
-                  <option value="0.8">Slower</option>
-                  <option value="1">Normal</option>
-                  <option value="1.2">Faster</option>
-                </select>
-              </label>
-              {toggle("narration", "Read prompts aloud automatically")}
-            </div>
-            <div className="settings-group">
-              {settings.english &&
-                toggle(
-                  "adaptive",
-                  "Respond to my answer",
-                  "Use my words to choose a follow-up question.",
-                )}
-              {toggle("friendly", "Friendlier follow-ups")}
-              {toggle("challenge", "Ask a harder follow-up")}
-            </div>
-          </>
-        )}
-        {section === "dictation" && (
-          <div className="settings-group">
-            <DictationSettings
-              settings={settings}
-              update={update}
-              shortcut={shortcut}
-              review={review}
-              forget={forget}
-            />
-          </div>
-        )}
+        {section === "conversation" && <PartnerSettings settings={settings} update={update} />}
         {section === "coaching" && (
           <div className="settings-group">
             <OpenAISettings settings={settings} update={update} />

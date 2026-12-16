@@ -2,24 +2,6 @@ use super::*;
 use crate::audio::RATE;
 use std::sync::atomic::AtomicUsize;
 
-#[test]
-fn a_slow_paste_only_proceeds_if_newer_captions_keep_the_settled_words() {
-    let preview = Preview::default();
-    let proposed = "Meet on Friday";
-    for (text, expected) in [
-        ("Meet on Friday", true),
-        ("Meet on Friday morning", true),
-        ("Meet on Fridays", false),
-        ("Meet on Thursday", false),
-        ("Meet on", false),
-    ] {
-        preview.progress.lock().unwrap().shown.text = text.into();
-        assert_eq!(preview.retains(proposed), expected);
-    }
-    preview.cancelled.store(true, Ordering::Release);
-    assert!(!preview.retains("Meet"));
-}
-
 fn snapshot(_: usize, _: usize) -> Result<Option<Window>, &'static str> {
     Ok(Some(Window {
         samples: vec![0.03; RATE],

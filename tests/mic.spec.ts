@@ -1,122 +1,105 @@
-import { expect, test } from "@playwright/test";
-import { openDesktop, press, sample } from "./desktop";
-import { command, stored } from "./features";
+import { expect, type Page, test } from "@playwright/test";
+import { begin, ready } from "./conversation";
+import { press } from "./desktop";
+import { stored } from "./features";
 
-test("Tab reaches the sample transcript only when it needs scrolling", async ({ page }) => {
-  await openDesktop(page, { firstRun: true });
-  await page.evaluate(() =>
-    sessionStorage.setItem("finalReading", "We can meet on Thursday. ".repeat(50)),
-  );
-  await sample(page);
-  const text = page.getByText(/^We can meet on Thursday/);
-  await expect(text).toHaveAttribute("tabindex", "0");
-  await page.getByRole("button", { name: "Close sample" }).focus();
-  await page.keyboard.press("Tab");
-  await expect(text).toBeFocused();
-  await page.keyboard.press("End");
-  await expect.poll(() => text.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
-  await page.evaluate(() => sessionStorage.removeItem("finalReading"));
-  await sample(page);
-  await expect(page.getByText(/checkout is broken/)).toHaveAttribute("tabindex", "-1");
+function input(page: Page) {
+  return page.getByRole("combobox", { name: "Microphone", exact: true });
+}
+
+test("the live microphone selector keeps one take and sends only on Done", async ({ page }) => {
+  await ready(page);
+  await begin(page);
+  await expect(input(page)).toBeEnabled();
+  await press(page, "Start speaking");
+  await expect(page.locator(".input-source")).toContainText("Built-in microphone");
+  await expect(page.getByText(/^(Listening|Recording|Cancel recording)$/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Cancel recording" })).toHaveCount(0);
+  await expect(page.getByRole("meter")).toBeVisible();
+  await input(page).selectOption("usb");
+  await expect(input(page)).toHaveValue("usb");
+  await expect(page.locator(".input-source bdi")).toHaveText("USB microphone");
+  expect(await stored(page, "switchRequested")).toBe("usb");
+  expect(await stored(page, "finished")).toBeNull();
+  expect(await stored(page, "canceled")).toBeNull();
+  expect(await stored(page, "conversationReplies")).toBe("1");
+  await press(page, "Done speaking");
+  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
+  await expect(input(page)).toHaveValue("usb");
+  expect(await stored(page, "conversationReplies")).toBe("2");
 });
 
-test("a late microphone opening cannot replace a failed stop or start another test", async ({
+test("a failed switch leaves the previous input and recording active", async ({ page }) => {
+  await ready(page);
+  await begin(page);
+  await press(page, "Start speaking");
+  await page.evaluate(() => sessionStorage.setItem("failSwitch", "1"));
+  await input(page).selectOption("usb");
+  await expect(page.getByRole("alert")).toContainText("microphone is busy");
+  await expect(input(page)).toHaveValue("");
+  await expect(page.locator(".input-source bdi")).toHaveText("Built-in microphone");
+  expect(await stored(page, "micStarts")).toBe("1");
+  await page.evaluate(() => sessionStorage.removeItem("failSwitch"));
+  await input(page).selectOption("usb");
+  await expect(input(page)).toHaveValue("usb");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
+  expect(await stored(page, "canceled")).toBe("yes");
+  expect(await stored(page, "conversationReplies")).toBe("1");
+});
+
+for (const action of ["cancel", "finish"]) {
+  test(`a late microphone switch after ${action} cannot change the next take`, async ({ page }) => {
+    await ready(page);
+    await begin(page);
+    await press(page, "Start speaking");
+    await page.evaluate(() => sessionStorage.setItem("slowSwitch", "1"));
+    await input(page).selectOption("usb");
+    await expect.poll(() => stored(page, "switchRequested")).toBe("usb");
+    await expect(input(page)).toBeDisabled();
+    if (action === "cancel") await page.keyboard.press("Escape");
+    else await press(page, "Done speaking");
+    await press(page, "Start speaking");
+    await expect(page.getByRole("meter")).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new Event("complete-switch")));
+    await expect(input(page)).toHaveValue("");
+    await expect(input(page)).toBeEnabled();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    expect(await stored(page, "micStarts")).toBe("2");
+    expect(await stored(page, "conversationReplies")).toBe(action === "cancel" ? "1" : "2");
+    await page.keyboard.press("Escape");
+  });
+}
+
+test("an unavailable default can be changed before retrying, without overwriting Settings", async ({
   page,
 }) => {
-  await openDesktop(page, { delayed: "opening", mac: true });
-  await press(page, "Settings");
-  await page.evaluate(() => sessionStorage.setItem("refuseClear", "yes"));
-  await press(page, "Test microphone");
-  await expect.poll(() => stored(page, "micStarts")).toBe("1");
-  await press(page, "Stop test");
-  await expect(page.getByRole("alert")).toContainText("Couldn’t close the microphone test.");
-  await page.evaluate(() => window.dispatchEvent(new Event("allow-opening")));
-  await expect(page.getByRole("meter")).toHaveCount(0);
-  await expect(page.getByRole("combobox", { name: "Microphone" })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "About Lisani" })).toBeDisabled();
-  await page.evaluate(() => sessionStorage.removeItem("refuseClear"));
-  await page.getByRole("button", { name: "Retry close" }).press("Meta+Enter");
-  await expect(page.getByText("Sample deleted on close.")).toBeVisible();
-  expect(await stored(page, "studio")).toBe("idle");
-  expect(await stored(page, "micStarts")).toBe("1");
-});
-
-test("failed sample release remains retryable after leaving General", async ({ page }) => {
-  await openDesktop(page);
-  await press(page, "Settings");
-  await sample(page);
-  await expect(page.getByRole("button", { name: "Close sample" })).toBeVisible();
-  await page.evaluate(() => sessionStorage.setItem("refuseClear", "yes"));
-  await press(page, "Voice");
-  await expect(page.getByRole("alert")).toContainText("Couldn’t close the microphone test.");
-  await page.evaluate(() => sessionStorage.removeItem("refuseClear"));
-  await press(page, "Retry close");
-  await expect.poll(() => stored(page, "studio")).toBe("idle");
-  await press(page, "General");
-  await expect(page.getByText("Sample deleted on close.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Close sample" })).toHaveCount(0);
-});
-
-test("a refused microphone session never clears another owner’s audio", async ({ page }) => {
-  await openDesktop(page, { firstRun: true });
-  await page.evaluate(() => sessionStorage.setItem("refuseBegin", "yes"));
-  await press(page, "Test microphone");
-  await expect(page.getByRole("alert")).toContainText("Audio is busy.");
-  await expect(page.getByRole("button", { name: "Test microphone" })).toBeEnabled();
-  expect(await stored(page, "studio")).toBeNull();
-});
-
-test("the inline microphone test blocks external dictation", async ({ page }) => {
-  await openDesktop(page, { mac: true });
-  await press(page, "Settings");
-  await press(page, "Dictation settings");
-  await page.getByRole("switch", { name: "Enable dictation" }).check();
-  await press(page, "General");
-  const input = page.getByRole("combobox", { name: "Microphone", exact: true });
-  await input.selectOption("usb");
-  await page.getByRole("button", { name: "Test microphone" }).press("Control+Enter");
+  await ready(page, {}, { deviceBusy: true });
+  await begin(page);
+  await press(page, "Start speaking");
+  await expect(page.getByRole("alert")).toContainText("busy");
+  await input(page).selectOption("usb");
+  await expect(page.getByRole("alert")).toHaveCount(0);
   expect(await stored(page, "micStarts")).toBeNull();
-  await page.getByRole("button", { name: "Test microphone" }).press("Meta+Enter");
-  await expect(page.locator(".mic-level").getByText("USB microphone")).toBeVisible();
-  await expect(input).toBeDisabled();
-  await command(page, "dictate");
-  await expect.poll(() => stored(page, "declined")).toBe("yes");
-  await expect(page.getByRole("meter")).toHaveAttribute("value", "50");
-  await page.evaluate(() => sessionStorage.setItem("signal", "silent"));
-  await expect(page.getByRole("meter")).toHaveAttribute("value", "0");
-  await expect(page.getByText("Listening", { exact: true })).toBeVisible();
-  await page.evaluate(() => sessionStorage.setItem("signal", "clip"));
-  await expect(page.getByText("Input too loud")).toBeVisible();
-  await page.getByRole("button", { name: "Stop test" }).press("Meta+Enter");
-  await expect(page.getByText(/checkout is broken/)).toBeVisible();
-  await expect(input).toHaveValue("usb");
-  await press(page, "Voice");
-  await expect.poll(() => stored(page, "studio")).toBe("idle");
-  await press(page, "General");
-  await expect(page.getByText(/checkout is broken/)).toHaveCount(0);
-  await press(page, "Progress");
-  await expect(page.getByText("No saved practices yet")).toBeVisible();
+  await press(page, "Start speaking");
+  await expect(page.locator(".input-source bdi")).toHaveText("USB microphone");
+  await page.keyboard.press("Escape");
+  await press(page, "End conversation");
+  await press(page, "Settings");
+  await expect(input(page)).toHaveValue("");
 });
 
-test("leaving while the microphone opens cannot interrupt the next practice", async ({ page }) => {
-  await openDesktop(page, { delayed: "opening" });
-  await press(page, "Settings");
-  await press(page, "Test microphone");
-  await expect(page.getByText("Connecting microphone…")).toBeVisible();
-  await press(page, "Today");
-  await expect.poll(() => stored(page, "studio")).toBe("idle");
-  await press(page, "Start practice");
-  await page.evaluate(() => window.dispatchEvent(new Event("allow-opening")));
+test("a window Escape event after switching inputs drops only the take", async ({ page }) => {
+  await ready(page);
+  await begin(page);
+  await press(page, "Start speaking");
+  await input(page).selectOption("usb");
+  await expect(page.locator(".input-source bdi")).toHaveText("USB microphone");
+  await page.evaluate(() =>
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true })),
+  );
   await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
-  expect(await stored(page, "studio")).toBe("busy");
-});
-
-test("quit clears a microphone test without saving it", async ({ page }) => {
-  await openDesktop(page);
-  await press(page, "Settings");
-  await press(page, "Test microphone");
-  await expect(page.getByRole("meter")).toBeVisible();
-  await command(page, "quit");
-  await expect.poll(() => stored(page, "studio")).toBe("quit");
-  expect(await stored(page, "finished")).toBeNull();
+  expect(await stored(page, "canceled")).toBe("yes");
+  expect(await stored(page, "conversationReplies")).toBe("1");
 });

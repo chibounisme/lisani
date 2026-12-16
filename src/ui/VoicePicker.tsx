@@ -11,7 +11,7 @@ export function VoicePicker({
   settings,
   update,
 }: {
-  settings: Pick<Preferences, "voice" | "rate">;
+  settings: { voice: string | null; rate: number };
   update: (patch: Partial<Preferences>) => void;
 }) {
   const id = useId();
@@ -36,7 +36,7 @@ export function VoicePicker({
         <label htmlFor={id}>English voice</label>
         <span id={hint} className="sub">
           {!current ? (
-            "No local English voice available. You can still read the prompts."
+            "No English voice installed. Replies appear as text."
           ) : missing ? (
             <>
               Saved voice unavailable. Using <bdi>{label(current)}</bdi> for now.

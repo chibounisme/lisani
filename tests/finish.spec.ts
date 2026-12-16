@@ -1,70 +1,54 @@
 import { expect, test } from "@playwright/test";
-import { openDesktop, press } from "./desktop";
-import { command } from "./features";
+import { review } from "./conversation";
+import { press } from "./desktop";
+import { command, stored } from "./features";
 
-test("a late replay stop cannot open transcript comparison over Finish", async ({ page }) => {
-  await openDesktop(page, { delayed: "send" });
-  await press(page, "Settings");
-  await press(page, "Coaching");
-  await page.getByRole("switch", { name: "Use OpenAI" }).check();
-  for (const label of ["Today", "Start practice", "Start speaking", "Done speaking", "Play answer"])
-    await press(page, label);
-  const compare = page.getByRole("button", { name: "Compare with OpenAI", includeHidden: true });
-  await compare.click();
-  await expect(compare).toBeDisabled();
+test("cancelling Finish discards the temporary save choices", async ({ page }) => {
+  await review(page);
   await press(page, "Finish");
-  const sheet = page.getByRole("dialog", { name: "Finish practice" });
-  await expect(sheet).toBeVisible();
-  await page.evaluate(() => window.dispatchEvent(new Event("finish-stop")));
-  await expect(compare).toBeEnabled();
-  await expect(page.locator("dialog[open]")).toHaveCount(1);
-  await expect(sheet).toBeVisible();
+  await page.getByLabel("Keep this recording").check();
+  await page.getByLabel("Keep answer text").check();
+  await page.getByText("Rating and note").click();
+  await page.getByLabel("Private note").fill("Do not save.");
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  expect(await page.evaluate(() => sessionStorage.getItem("sends"))).toBeNull();
+  await press(page, "Finish");
+  await expect(page.getByLabel("Keep this recording")).not.toBeChecked();
+  await expect(page.getByLabel("Keep answer text")).not.toBeChecked();
+  await page.getByText("Rating and note").click();
+  await expect(page.getByLabel("Private note")).toHaveValue("");
 });
 
-test("canceling Finish restores the drill without keeping consent or stacking Quit", async ({
-  page,
-}) => {
-  await openDesktop(page);
-  for (const label of ["Practice", "Give directions", "Start speaking", "Done speaking"])
-    await press(page, label);
-  await press(page, "Timing and delivery");
-  await press(page, "Play answer");
+test("a failed save keeps the take available for playback", async ({ page }) => {
+  await review(page, { saveError: true });
   await press(page, "Finish");
-  const sheet = page.getByRole("dialog", { name: "Finish practice" });
-  const keep = sheet.getByLabel("Keep this recording");
-  await keep.check();
-  await command(page, "quit");
-  await expect(page.locator("dialog[open]")).toHaveCount(1);
-  await expect(sheet).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Timing and delivery", expanded: true }),
-  ).toBeVisible();
-  await press(page, "Finish");
-  await expect(keep).not.toBeChecked();
+  await press(page, "Save and finish");
+  await expect(page.getByRole("alert")).toContainText("disk space");
   await press(page, "Back to review");
+  await press(page, "Play answer");
+  await expect(page.getByRole("button", { name: "Pause playback" })).toBeVisible();
+  expect(await stored(page, "studio")).toBe("busy");
+});
+
+test("retrying a failed close never creates a second entry", async ({ page }) => {
+  await review(page);
+  await page.evaluate(() => sessionStorage.setItem("refuseClear", "1"));
+  await press(page, "Finish");
+  await press(page, "Save and finish");
+  await expect(page.getByRole("dialog")).toContainText("Saved to Progress.");
+  await expect(page.getByRole("alert")).toContainText("release audio");
+  await page.evaluate(() => sessionStorage.removeItem("refuseClear"));
+  await press(page, "Close practice");
+  await press(page, "Progress");
+  await expect(page.getByRole("button", { name: /Ship or wait/ })).toHaveCount(1);
+});
+
+test("quitting with unsaved answers asks before discarding", async ({ page }) => {
+  await review(page);
   await command(page, "quit");
   await expect(page.getByRole("dialog", { name: "Quit Lisani?" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await press(page, "Play answer");
+  await command(page, "quit");
   await press(page, "Discard and quit");
-  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("studio"))).toBe("quit");
-});
-
-test("ending a practice never refocuses the departing review", async ({ page }) => {
-  await openDesktop(page);
-  for (const label of ["Start practice", "Start speaking", "Done speaking"])
-    await press(page, label);
-  const finish = page.getByRole("button", { name: "Finish", exact: true });
-  await finish.focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("dialog", { name: "Finish practice" })).toBeVisible();
-  await page.locator("main").evaluate((review) => {
-    review.addEventListener("focusin", () => sessionStorage.setItem("returnedToReview", "yes"));
-  });
-  await press(page, "Save and finish");
-  await expect(page.getByRole("button", { name: "Start practice" })).toBeVisible();
-  expect(await page.evaluate(() => sessionStorage.getItem("returnedToReview"))).toBeNull();
+  await expect.poll(() => stored(page, "studio")).toBe("quit");
 });

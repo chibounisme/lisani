@@ -11,13 +11,15 @@ fail() {
 }
 
 codesign --verify --deep --strict "$app"
-input=$(codesign --display --entitlements - --xml "$app" | \
-  plutil -extract 'com\.apple\.security\.device\.audio-input' raw -)
+entitlements=$(codesign --display --entitlements - --xml "$app")
+input=$(plutil -extract 'com\.apple\.security\.device\.audio-input' raw - <<< "$entitlements")
 test "$input" = true || fail "microphone entitlement"
-events=$(codesign --display --entitlements - --xml "$app" | \
-  plutil -extract 'com\.apple\.security\.automation\.apple-events' raw -)
-test "$events" = true || fail "Rex automation entitlement"
-test -n "$(plutil -extract NSAppleEventsUsageDescription raw "$info")" || fail "Rex purpose string"
+if plutil -extract 'com\.apple\.security\.automation\.apple-events' raw - <<< "$entitlements" >/dev/null 2>&1; then
+  fail "unexpected automation entitlement"
+fi
+if plutil -extract NSAppleEventsUsageDescription raw "$info" >/dev/null 2>&1; then
+  fail "unexpected automation purpose string"
+fi
 test "$(plutil -extract CFBundleIdentifier raw "$info")" = app.lisani.desktop || fail "identifier"
 for key in CFBundleShortVersionString CFBundleVersion; do
   test "$(plutil -extract "$key" raw "$info")" = "$version" || fail "$key"

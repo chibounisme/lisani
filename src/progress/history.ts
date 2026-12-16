@@ -1,10 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { scenarios } from "../conversation/scenes";
 import type { Take } from "../desktop";
-import { drillTitle } from "../drills/modes";
-import { exercises } from "../practice/exercises";
 import { wordsPerMinute } from "../practice/feedback";
 import type { Answer } from "../practice/useAnswers";
+import { previousTitle } from "./previousTitle";
 
 export const questions = {
   ease: "I felt comfortable speaking.",
@@ -47,13 +46,22 @@ export function buildSave(
       durationMs: take?.durationMs ?? null,
       speechMs: delivery?.speechMs ?? null,
       gaps: delivery?.gaps.length ?? null,
-      wpm: take && delivery && english ? wordsPerMinute(text, take.durationMs) : null,
+      wpm: english && take && delivery ? wordsPerMinute(text, take.durationMs) : null,
     },
     audioId,
     transcript: keep.text && text ? text : null,
     markMs: audioId !== null ? (bookmark ?? null) : null,
     reflection: keep.note?.trim() || null,
   };
+}
+
+export function hasSummary(answer: Answer, ratings: Ratings, keep: Keep) {
+  return Boolean(
+    answer.take ||
+      (keep.text && answer.text.trim()) ||
+      keep.note?.trim() ||
+      areas.some((key) => ratings[key]),
+  );
 }
 
 type Save = ReturnType<typeof buildSave>;
@@ -76,26 +84,11 @@ export const history = {
 
 export function title(entry: HistoryItem) {
   if (!entry.summary) return "Unreadable summary";
-  const exercise = entry.summary.exercise.replace(/^conversation-/, "");
+  const exercise = entry.summary.exercise.replace(/^(?:conversation|retry)-/, "");
   if (exercise === "free") return "Voice recording";
-  return (
-    drillTitle(exercise) ??
-    exercises.find((e) => e.id === exercise)?.title ??
-    scenarios.find((s) => s.id === exercise)?.title ??
-    "Your rehearsal"
-  );
-}
-
-export function comparisons(entries: Entry[]) {
-  const groups = new Map<string, Entry[]>();
-  for (const entry of entries) {
-    const { exercise, followUp } = entry.summary;
-    if (followUp || !exercises.some((e) => e.id === exercise)) continue;
-    const group = groups.get(exercise) ?? [];
-    if (group.length < 3) group.push(entry);
-    groups.set(exercise, group);
-  }
-  return Array.from(groups.values())
-    .filter((group) => group.length === 3)
-    .map((group) => group.reverse());
+  if (exercise === "call") return "Move an appointment";
+  const name =
+    previousTitle(exercise) ?? scenarios.find((s) => s.id === exercise)?.title ?? "Your rehearsal";
+  if (entry.summary.exercise.startsWith("retry-")) return `${name} · Solo retry`;
+  return exercise === entry.summary.exercise ? name : `${name} · AI conversation`;
 }

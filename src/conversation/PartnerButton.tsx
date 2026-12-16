@@ -16,7 +16,7 @@ export function PartnerButton(props: Options) {
         onClick={() => show(true)}
       >
         <SlidersHorizontal />
-        {provider === "off" ? "Set up AI conversations" : `Partner · ${providers[provider]}`}
+        {provider === "off" ? "Set up AI partner" : `${providers[provider]}`}
       </button>
       {open && (
         <Dialog title="Conversation partner" onClose={() => show(false)}>

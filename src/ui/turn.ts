@@ -62,12 +62,18 @@ export type Phase = "opening" | "recording" | "stopping" | "discarding";
 
 export class Capture {
   phase: Phase = "opening";
-  readonly held: boolean;
+  private held: boolean;
+  changing = false;
   readonly pause = new Pause();
   private automatic = false;
 
   constructor(held: boolean) {
     this.held = held;
+  }
+
+  chooseMicrophone() {
+    this.held = false;
+    this.pause.keepTalking();
   }
 
   opened() {

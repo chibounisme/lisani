@@ -9,7 +9,7 @@ test("increased contrast keeps the keyboard ring on selected tabs and buttons", 
   await openDesktop(page, { mac: true });
   await press(page, "Settings");
   await page.keyboard.press("Tab");
-  for (const name of ["General", "Test microphone"]) {
+  for (const name of ["General", "Saved keys"]) {
     const control = page.getByRole("button", { name, exact: true });
     await control.focus();
     await expect(control).toBeFocused();
@@ -20,50 +20,51 @@ test("increased contrast keeps the keyboard ring on selected tabs and buttons", 
 test("the installed name reads right to left without changing the window direction", async ({
   page,
 }) => {
-  await openDesktop(page, { mac: true, firstRun: true });
-  for (const next of ["Finish setup", "Close"]) {
-    const name = page.locator('bdi[lang="ar"]', { hasText: "لساني" });
-    await expect(name).toBeVisible();
-    await expect(name).toHaveCSS("direction", "rtl");
-    await expect(page.locator("html")).toHaveCSS("direction", "ltr");
-    await press(page, next);
-    if (next === "Finish setup") {
-      await press(page, "Settings");
-      await press(page, "About Lisani");
-    }
-  }
+  await openDesktop(page, { mac: true });
+  await press(page, "Settings");
+  await press(page, "Settings");
+  await press(page, "About Lisani");
+  const name = page.locator('bdi[lang="ar"]', { hasText: "لساني" });
+  await expect(name).toBeVisible();
+  await expect(name).toHaveCSS("direction", "rtl");
+  await expect(page.locator("html")).toHaveCSS("direction", "ltr");
+  await press(page, "Close");
 });
 
-test("Reduce Transparency switches off the glass without a reload", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "light" });
-  await openDesktop(page, { mac: true });
-  const reduced = await page.evaluate(
-    () => matchMedia("(prefers-reduced-transparency: reduce), (prefers-contrast: more)").matches,
-  );
-  const opacity = () =>
-    page.evaluate(() => {
-      const root = document.documentElement;
-      const style = getComputedStyle(document.body);
-      return {
-        background: style.backgroundColor,
-        effect: getComputedStyle(root).getPropertyValue("--frost").trim(),
-      };
-    });
-  const normal = await opacity();
-  if (reduced) expect(normal.effect).toBe("none");
-  else expect(normal.effect).toContain("blur");
-  await page.locator("html").evaluate((root) => root.setAttribute("data-solid", ""));
-  const solid = await opacity();
-  expect(solid.effect).toBe("none");
-  expect(solid.background).toMatch(/^rgb\(/);
-  if (reduced) expect(solid.background).toBe(normal.background);
-  else expect(solid.background).not.toBe(normal.background);
-  await page.emulateMedia({ colorScheme: "dark" });
-  await expect.poll(opacity).not.toEqual(solid);
-  expect((await opacity()).effect).toBe("none");
-  await page.locator("html").evaluate((root) => root.removeAttribute("data-solid"));
-  await expect.poll(async () => (await opacity()).effect).toBe(normal.effect);
-});
+for (const contrast of ["no-preference", "more"] as const) {
+  test(`Reduce Transparency respects system settings with contrast set to ${contrast}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: "light", contrast });
+    await openDesktop(page, { mac: true });
+    const opacity = () =>
+      page.evaluate(() => {
+        const root = document.documentElement;
+        const style = getComputedStyle(document.body);
+        return {
+          background: style.backgroundColor,
+          effect: getComputedStyle(root).getPropertyValue("--frost").trim(),
+        };
+      });
+    const reduced =
+      contrast === "more" ||
+      (await page.evaluate(() => matchMedia("(prefers-reduced-transparency: reduce)").matches));
+    const normal = await opacity();
+    if (reduced) expect(normal.effect).toBe("none");
+    else expect(normal.effect).toContain("blur");
+    await page.locator("html").evaluate((root) => root.setAttribute("data-solid", ""));
+    const solid = await opacity();
+    expect(solid.effect).toBe("none");
+    expect(solid.background).toMatch(/^rgb\(/);
+    if (reduced) expect(solid.background).toEqual(normal.background);
+    else expect(solid.background).not.toEqual(normal.background);
+    await page.emulateMedia({ colorScheme: "dark", contrast });
+    await expect.poll(opacity).not.toEqual(solid);
+    expect((await opacity()).effect).toBe("none");
+    await page.locator("html").evaluate((root) => root.removeAttribute("data-solid"));
+    await expect.poll(async () => (await opacity()).effect).toEqual(normal.effect);
+  });
+}
 
 test("the View menu hides and restores navigation with the title bar clear", async ({ page }) => {
   await openDesktop(page, { mac: true });

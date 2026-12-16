@@ -2,18 +2,17 @@ import { useLayoutEffect, useState } from "react";
 
 export const counts = [3, 4, 5] as const;
 type Pace = (typeof counts)[number];
-type Phase = "finished" | "paused" | "rest" | "ready" | "free" | "in" | "out";
+type Phase = "finished" | "paused" | "ready" | "free" | "in" | "out";
 const settle = 4;
 
-function begin(minutes: 1 | 5, pace: Pace = 4, rest = false) {
+function begin(minutes: 1 | 5, pace: Pace = 4) {
   const now = performance.now();
-  return { minutes, origin: now, now, paused: false, rest, pace, firstBreath: settle };
+  return { minutes, origin: now, now, paused: false, pace, firstBreath: settle };
 }
 
 function stage(time: ReturnType<typeof begin>, elapsed: number, remaining: number): Phase {
   if (!remaining) return "finished";
   if (time.paused) return "paused";
-  if (time.rest) return "rest";
   const cycle = time.pace * 2;
   const guided = elapsed - time.firstBreath;
   if (time.firstBreath + cycle > time.minutes * 60) return "free";
@@ -25,7 +24,7 @@ function stage(time: ReturnType<typeof begin>, elapsed: number, remaining: numbe
 
 export function useGuide() {
   const [clock, setClock] = useState(() => begin(1));
-  const { minutes, origin, now, paused, pace, rest, firstBreath } = clock;
+  const { minutes, origin, now, paused, pace, firstBreath } = clock;
   const elapsed = Math.floor((now - origin) / 1_000);
   const remaining = Math.max(0, minutes * 60 - elapsed);
   const phase = stage(clock, elapsed, remaining);
@@ -66,11 +65,9 @@ export function useGuide() {
     beat: moving ? offset + 1 : 0,
     cueUntil: moving || phase === "ready" ? origin + phaseEnd * 1_000 : undefined,
     started: moving ? origin + firstBreath * 1_000 : null,
-    rest,
     pace,
     toggle,
-    start: (length: 1 | 5) => setClock(begin(length, pace, rest)),
-    switchRest: () => setClock({ ...clock, rest: !rest, firstBreath: elapsed + settle }),
+    start: (length: 1 | 5) => setClock(begin(length, pace)),
     choosePace(value: string) {
       const choice = counts.find((count) => String(count) === value);
       if (choice) setClock({ ...clock, pace: choice, firstBreath: elapsed + settle });

@@ -141,6 +141,20 @@ describe("recording controls", () => {
     },
   );
 
+  it("keeps an in-progress take manual while the microphone chooser is open", () => {
+    const key = new Capture(true);
+    key.opened();
+    key.chooseMicrophone();
+    expect(key.stop("release")).toBeUndefined();
+    expect(
+      key.pause.remaining(
+        { recordingId: 1, analyzedMs: 20, interrupted: false, speech: false, clipping: false },
+        5000,
+        3,
+      ),
+    ).toBe("manual");
+    expect(key.stop("finish")).toBe("stopping");
+  });
   it("checks the finished recording even if the meter was healthy", () => {
     expect(unusableTurn({ durationMs: turnLimit, interrupted: false })).toBeUndefined();
     expect(unusableTurn({ durationMs: turnLimit + 1, interrupted: false })).toBe(limitMessage);

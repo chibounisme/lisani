@@ -1,18 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { openDesktop, press } from "./desktop";
+import { review } from "./conversation";
+import { press } from "./desktop";
 
 for (const [option, submit, evidence, expected] of [
   ["Compare with OpenAI", "Send this recording", "sends", "1"],
   ["Ask OpenAI…", "Send this text", "request_coaching", "sent"],
 ] as const) {
   test(`stop waiting for ${submit} without applying a late reply`, async ({ page }) => {
-    await openDesktop(page, { delayed: "openai" });
-    await press(page, "Settings");
-    await press(page, "Coaching");
-    await page.getByRole("switch", { name: "Use OpenAI" }).check();
-    await press(page, "Add key");
-    for (const label of ["Today", "Start practice", "Start speaking", "Done speaking"])
-      await press(page, label);
+    await review(page, { delayed: "openai" }, true);
     await page.getByRole("button", { name: option }).focus();
     await page.keyboard.press("Enter");
     await press(page, submit);
@@ -35,47 +30,26 @@ for (const [option, submit, evidence, expected] of [
   });
 }
 
-test("only an explicit helper choice sends audio without a connected key", async ({ page }) => {
-  await openDesktop(page);
-  await press(page, "Settings");
-  await press(page, "Coaching");
-  await page.getByRole("switch", { name: "Use OpenAI" }).check();
-  for (const label of [
-    "Today",
-    "Start practice",
-    "Start speaking",
-    "Done speaking",
-    "Compare with OpenAI",
-  ])
-    await press(page, label);
+test("the saved key can only send a recording after a fresh confirmation", async ({ page }) => {
+  await review(page, {}, true);
+  await press(page, "Compare with OpenAI");
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("button", { name: "Send this recording" })).toHaveCount(0);
-  await dialog.getByText("Other options").click();
-  await press(page, "Use local helper");
+  await expect(dialog).toContainText("Send this answer to OpenAI?");
+  await press(page, "Cancel");
   expect(await page.evaluate(() => sessionStorage.getItem("sends"))).toBeNull();
+  await press(page, "Compare with OpenAI");
   await press(page, "Send this recording");
   await expect(dialog.getByRole("heading", { name: "Compare transcripts" })).toBeVisible();
-  expect(await page.evaluate(() => sessionStorage.getItem("via"))).toBe("helper");
+  expect(await page.evaluate(() => sessionStorage.getItem("via"))).toBe("key");
+  await press(page, "Use this transcript");
+  await expect(page.getByText("We need to run the tests first.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Play answer" })).toBeEnabled();
 });
 
 test("stopping while replay is closing prevents the upload", async ({ page }) => {
-  await openDesktop(page, { delayed: "send" });
-  await press(page, "Settings");
-  await press(page, "Coaching");
-  await page.getByRole("switch", { name: "Use OpenAI" }).check();
-  for (const label of [
-    "Today",
-    "Start practice",
-    "Start speaking",
-    "Done speaking",
-    "Compare with OpenAI",
-  ])
-    await press(page, label);
+  await review(page, { delayed: "send" }, true);
+  await press(page, "Compare with OpenAI");
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Connect OpenAI");
-  await expect(dialog.getByRole("button", { name: "Send this recording" })).toHaveCount(0);
-  await dialog.getByText("Other options").click();
-  await press(page, "Use local helper");
   await dialog.getByRole("button", { name: "Play answer" }).click();
   await expect(dialog.getByRole("button", { name: "Pause playback" })).toBeVisible();
   await press(page, "Send this recording");

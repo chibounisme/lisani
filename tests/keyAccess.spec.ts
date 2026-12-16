@@ -48,6 +48,7 @@ test("opening Manage does not retry a locked key shared by coaching and conversa
   await press(page, "Add key");
   await press(page, "Conversation");
   await page.getByLabel("Conversation partner").selectOption("openai");
+  await page.getByLabel("Model and voice").click();
   const voice = page.getByRole("button", { name: "Test voice" });
   await expect(voice).toBeEnabled();
   await page.evaluate(() => sessionStorage.setItem("locked", "yes"));
@@ -63,6 +64,7 @@ test("opening Manage does not retry a locked key shared by coaching and conversa
   expect(await stored(page, "openaiRestores")).toBe("1");
   await page.evaluate(() => sessionStorage.removeItem("locked"));
   await press(page, "Try again");
+  await page.getByLabel("Model and voice").click();
   await expect(voice).toBeEnabled();
   await press(page, "Coaching");
   await expect(page.getByText("Check access")).toBeVisible();
@@ -175,7 +177,7 @@ test("General finds previously disconnected keys without switching partners or l
   expect(await stored(page, "openaiSaved")).toBeNull();
   expect(await stored(page, "geminiSaved")).toBe("yes");
   await press(page, "Conversation");
-  await expect(page.getByLabel("Conversation partner")).toHaveValue("local");
+  await expect(page.getByLabel("Conversation partner")).toHaveValue("off");
   await press(page, "Coaching");
   await expect(page.getByRole("switch", { name: "Use OpenAI" })).not.toBeChecked();
   expect(await stored(page, "set_provider_key")).toBeNull();
@@ -210,23 +212,25 @@ test("an inspection failure is distinct from an empty list and can be retried", 
   await expect(page.getByText("No saved keys")).toBeVisible();
 });
 
-test("a late key check cannot activate a provider after switching to offline practice", async ({
+test("a late key check cannot activate a provider after leaving the provider unselected", async ({
   page,
 }) => {
-  await openDesktop(page, { firstRun: true });
+  await openDesktop(page);
+  await press(page, "Set up AI partner");
   await page.evaluate(() => {
     sessionStorage.setItem("openrouterSaved", "yes");
     sessionStorage.setItem("delayKeyCheck", "openrouter");
   });
-  const partner = page.getByLabel("Conversation partner");
+  const partner = page.getByRole("combobox", { name: "Conversation partner" });
   await partner.selectOption("openrouter");
   await expect.poll(() => stored(page, "delayKeyCheck")).toBe("pending");
-  await partner.selectOption("local");
+  await partner.selectOption("off");
   await page.evaluate(() => window.dispatchEvent(new Event("finish-key-check")));
-  await expect(page.getByRole("button", { name: "Download voice" })).toBeVisible();
+  await expect(partner).toHaveValue("off");
   await expect(page.getByText("Key saved")).toHaveCount(0);
   expect(await stored(page, "openrouterRestores")).toBeNull();
   await partner.selectOption("openrouter");
+  await page.getByLabel("Model and voice").click();
   await expect(page.getByRole("button", { name: "Test voice" })).toBeVisible();
   expect(await stored(page, "openrouterRestores")).toBe("1");
 });

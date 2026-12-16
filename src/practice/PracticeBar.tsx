@@ -1,5 +1,5 @@
-import { ArrowLeft, X } from "lucide-react";
-import { useEffect, useEffectEvent, useState } from "react";
+import { X } from "lucide-react";
+import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
 import { explain } from "../desktop";
 import { actions } from "../i18n/messages";
 import { useMenu } from "../shell/useMenu";
@@ -8,12 +8,13 @@ import { stopSpeaking } from "../ui/ReadAloud";
 
 type Props = {
   busy: boolean;
-  back?: () => void;
+  children?: ReactNode;
+  finish?: () => void;
   hasAnswers: boolean;
   close: (quit: boolean) => Promise<void>;
 };
 
-export function PracticeBar({ busy, hasAnswers, back, close }: Props) {
+export function PracticeBar({ busy, hasAnswers, children, finish, close }: Props) {
   const [confirm, ask] = useState<"quit" | "end" | null>(null);
   const [error, report] = useState("");
 
@@ -28,12 +29,13 @@ export function PracticeBar({ busy, hasAnswers, back, close }: Props) {
   function end() {
     if (busy) return;
     stopSpeaking();
-    if (hasAnswers) ask("end");
+    if (finish) finish();
+    else if (hasAnswers) ask("end");
     else void discard();
   }
 
   const handleEscape = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key !== "Escape" || event.isComposing || event.defaultPrevented) return;
+    if (busy || event.key !== "Escape" || event.isComposing || event.defaultPrevented) return;
     if (event.repeat) {
       event.preventDefault();
       return;
@@ -62,21 +64,23 @@ export function PracticeBar({ busy, hasAnswers, back, close }: Props) {
   return (
     <>
       <header className="toolbar" data-tauri-drag-region="">
-        {back && !busy && (
-          <button type="button" className="quiet back" onClick={back}>
-            <ArrowLeft /> Back to review
+        {children}
+        {finish ? (
+          <button type="button" className="quiet" disabled={busy} onClick={end}>
+            End conversation
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="icon"
+            title={actions.end}
+            aria-label={actions.end}
+            disabled={busy}
+            onClick={end}
+          >
+            <X />
           </button>
         )}
-        <button
-          type="button"
-          className="icon"
-          title={busy ? "Finish this step first" : actions.end}
-          aria-label={actions.end}
-          disabled={busy}
-          onClick={end}
-        >
-          <X />
-        </button>
       </header>
       {error && !confirm && (
         <p role="alert" className="error">

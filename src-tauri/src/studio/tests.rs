@@ -20,10 +20,7 @@ fn a_native_stop_closes_only_its_stream_and_keeps_the_take_for_review() {
     let session = studio.session.clone();
     let samples = vec![0.25; RATE];
     studio.recording = Some(Recording::synthetic(&samples).unwrap());
-    assert!(!studio.stop_input(&Session::default()));
     assert!(studio.recording.as_ref().unwrap().start().is_ok());
-    assert!(studio.stop_input(&session));
-    assert!(studio.stop_input(&session));
     let recording = studio.end_capture().unwrap();
     assert!(recording.start().is_err());
     assert_eq!(recording.finish().unwrap().samples, samples);
@@ -92,22 +89,6 @@ fn cancelling_a_gesture_refuses_capture_before_permission_or_device_setup() {
     studio.session.cancel();
     assert!(studio.prepare_capture().is_err());
     assert!(!studio.capturing());
-}
-
-#[test]
-fn cancelled_dictation_releases_pending_capture_without_clearing_a_new_take() {
-    let mut studio = Studio::default();
-    studio.begin().unwrap();
-    let waiting = studio.prepare_capture().unwrap();
-    waiting.cancel();
-    studio.clear_cancelled();
-    assert!(studio.idle());
-    assert!(waiting.check().is_err());
-    studio.begin().unwrap();
-    let next = studio.prepare_capture().unwrap();
-    studio.clear_cancelled();
-    assert!(next.check().is_ok());
-    assert!(studio.capturing());
 }
 
 #[test]
@@ -187,10 +168,16 @@ fn virtual_microphone_preserves_speech_and_releases_the_input() {
     let app = studio_app();
     let state = app.state::<SharedStudio>();
     begin_session(state.clone()).unwrap();
-    block_on(input::start_recording(
+    let id = {
+        let mut studio = lock(&state).unwrap();
+        studio.prepare_capture().unwrap();
+        studio.recording_id
+    };
+    block_on(input::capture_input(
         app.handle().clone(),
         state.clone(),
         Some(device.to_string()),
+        id,
     ))
     .unwrap();
     assert!(
@@ -240,4 +227,20 @@ fn a_failed_default_output_never_routes_a_take_to_another_device() {
         .is_err()
     );
     assert!(lock(&state).unwrap().playback.is_none());
+}
+
+#[test]
+fn a_shell_session_cannot_be_used_as_an_offline_recorder() {
+    let app = studio_app();
+    let state = app.state::<SharedStudio>();
+    begin_session(state.clone()).unwrap();
+    assert_eq!(
+        block_on(input::start_recording(
+            app.handle().clone(),
+            state.clone(),
+            None
+        )),
+        Err("Start an AI conversation before recording.")
+    );
+    assert!(!lock(&state).unwrap().capturing());
 }

@@ -2,7 +2,7 @@ use super::*;
 
 #[tokio::test]
 async fn surfaces_limit_without_echoing_error_body() {
-    let (mut client, mut peer) = session(true).await;
+    let (mut client, mut peer) = session().await;
     let mut output = Output::test();
     let (result, ()) = tokio::join!(client.respond(Input::Opening, &mut output), async {
         next(&mut peer, "conversation.item.create").await;
@@ -24,7 +24,7 @@ async fn surfaces_limit_without_echoing_error_body() {
 #[tokio::test]
 async fn rejected_input_never_requests_a_response() {
     for input in [Input::Text("Thursday?"), Input::Audio(&[0.25; 3200])] {
-        let (mut client, mut peer) = session(true).await;
+        let (mut client, mut peer) = session().await;
         let mut output = Output::test();
         let audio = matches!(input, Input::Audio(_));
         let (result, ()) = tokio::join!(client.respond(input, &mut output), async {
@@ -59,7 +59,7 @@ async fn incomplete_replies_explain_why_they_stopped() {
         ),
         ("other", INVALID),
     ] {
-        let (mut client, mut peer) = session(true).await;
+        let (mut client, mut peer) = session().await;
         let mut output = Output::test();
         let (result, ()) = tokio::join!(client.respond(Input::Opening, &mut output), async {
             next(&mut peer, "conversation.item.create").await;

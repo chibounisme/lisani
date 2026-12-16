@@ -16,16 +16,16 @@ export function BreathWindow() {
     return () => window.removeEventListener("storage", refresh);
   }, []);
 
-  async function finish(action: "done" | "call" | "pacing") {
+  async function finish() {
     if (closing.current) return;
     closing.current = true;
     try {
-      await invoke("finish_breath", { action });
+      await invoke("finish_breath");
     } catch {
       closing.current = false;
       setError("Couldn’t close Quick breath. Try again or close the window.");
     }
   }
 
-  return <Breath standalone error={error} onExit={() => finish("done")} start={finish} />;
+  return <Breath standalone error={error} onExit={finish} />;
 }

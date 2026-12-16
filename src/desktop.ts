@@ -7,7 +7,7 @@ export type Take = {
   interrupted: boolean;
 };
 
-export type Microphone = { id: string; name: string };
+export type Microphone = { id: string; name: string; isDefault?: boolean };
 
 export type Span = { startMs: number; endMs: number };
 export type Segment = Span & { text: string };
@@ -37,6 +37,8 @@ export const audio = {
   begin: () => invoke<void>("begin_session"),
   inputs: () => invoke<Microphone[]>("microphones"),
   start: (deviceId: string | null) => invoke<string>("start_recording", { deviceId }),
+  switchInput: (recordingId: number, deviceId: string | null) =>
+    invoke<string>("switch_microphone", { recordingId, deviceId }),
   meter: () => invoke<Meter>("meter"),
   finish: () => invoke<Take>("finish_recording"),
   cancel: () => invoke<void>("cancel_recording"),

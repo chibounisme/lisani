@@ -8,7 +8,7 @@ export function regionalFormats(region?: string) {
   const secondsValue = new Intl.NumberFormat(region, { maximumFractionDigits: 3 }).format;
   const stamp = new Intl.DateTimeFormat(region, { dateStyle: "medium", timeStyle: "short" }).format;
   const dollars = new Intl.NumberFormat(region, {
-    minimumFractionDigits: 5,
+    minimumFractionDigits: 2,
     maximumFractionDigits: 5,
   }).format;
 

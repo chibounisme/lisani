@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Answer } from "../practice/useAnswers";
-import { buildSave, comparisons, type Entry, title } from "./history";
+import { buildSave, type Entry, hasSummary, title } from "./history";
 
 const answer: Answer = {
   take: { id: 16, durationMs: 12_000, waveform: [0.4], interrupted: false },
@@ -31,15 +31,6 @@ it("a summary omits every optional part of a take", () => {
     reflection: null,
   });
 });
-
-it("keeps chosen words and audio without estimating pace when English analysis is off", () => {
-  const keep = { audio: true, text: true };
-  const saved = buildSave("conversation-release", false, answer, {}, keep, false);
-  expect(saved.summary).toMatchObject({ speechMs: 9000, gaps: 0, wpm: null });
-  expect(saved.audioId).toBe(16);
-  expect(saved.transcript).toBe(answer.text);
-});
-
 it("keeps only the selected media and never generates timing data for a typed answer", () => {
   expect(buildSave("release", true, answer, {}, { audio: true })).toMatchObject({
     audioId: 16,
@@ -73,24 +64,34 @@ it("saves only the ratings the speaker supplied and treats a blank note as absen
   expect(saved.reflection).toBeNull();
 });
 
-it("compares the last three takes of the same opening question only", () => {
+it("skips empty typed summaries and keeps a chosen reflection, note or answer", () => {
+  const typed = { ...answer, take: null, delivery: undefined };
+  expect(hasSummary(typed, {}, {})).toBe(false);
+  expect(hasSummary(typed, { clarity: undefined }, { note: "  " })).toBe(false);
+  expect(hasSummary(typed, { clarity: 2 }, {})).toBe(true);
+  expect(hasSummary(typed, {}, { note: "Keep it short." })).toBe(true);
+  expect(hasSummary(typed, {}, { text: true })).toBe(true);
+  expect(hasSummary(answer, {}, {})).toBe(true);
+});
+
+it("preserves labels for archived sessions and AI conversations", () => {
   const entry: Entry = {
-    id: 3,
+    id: 1,
     createdMs: 1,
-    summary: buildSave("release", false, answer, { ease: 2 }, {}).summary,
+    summary: buildSave("conversation-release", false, answer, {}, {}).summary,
     hasAudio: false,
     hasText: false,
   };
-  const other = { ...entry, summary: { ...entry.summary, followUp: true } };
-  const partner = { ...entry, summary: { ...entry.summary, exercise: "conversation-release" } };
-  expect(title(partner)).toBe(title(entry));
-  expect(comparisons([entry, partner, entry])).toEqual([]);
-  expect(comparisons([partner, partner, partner])).toEqual([]);
-  for (const exercise of ["personal", "free", "drill-audience", "drill-directions", "test-call"]) {
-    const different = { ...entry, summary: { ...entry.summary, exercise } };
-    expect(comparisons([entry, other, entry, different, different, different])).toEqual([]);
-  }
-  const set = comparisons([entry, other, entry, entry, entry]);
-  expect(set).toHaveLength(1);
-  expect(set[0]?.map((e) => e.summary.ease)).toEqual([2, 2, 2]);
+  expect(title(entry)).toBe("Ship or wait? · AI conversation");
+  for (const [exercise, label] of [
+    ["call", "Move an appointment"],
+    ["drill-call", "Practice call"],
+    ["drill-verse", "Read a verse"],
+    ["conversation-personal", "Your rehearsal · AI conversation"],
+    ["retry-personal", "Your rehearsal · Solo retry"],
+  ] as const)
+    expect(title({ ...entry, summary: { ...entry.summary, exercise } })).toBe(label);
+  expect(title({ ...entry, summary: { ...entry.summary, exercise: "drill-audience" } })).toBe(
+    "Switch audiences",
+  );
 });

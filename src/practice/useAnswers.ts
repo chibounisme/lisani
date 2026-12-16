@@ -32,56 +32,22 @@ export const quality = {
 export function useAnswers(english: boolean, initial: Answer[] = []) {
   const installation = useEnglishInstallation();
   const [answers, setAnswers] = useState<Answer[]>(initial);
-  const [recheckOnRedo, setRecheckOnRedo] = useState(false);
-  const latest = answers.at(-1);
-  const checkInput = recheckOnRedo || (!!latest?.signal && latest.signal in quality);
-
-  function update(id: number, part: "audio" | "words", patch: Partial<Answer>) {
+  function update(id: number, patch: Partial<Answer>) {
     setAnswers((previous) =>
       previous.map((answer) => {
-        if (answer.take?.id !== id) return answer;
-        if (answer.source)
-          return part === "words" ? answer : { ...answer, ...patch, pending: false };
+        if (answer.take?.id !== id || answer.source) return answer;
         return { ...answer, ...patch };
       }),
     );
   }
 
-  async function analyse(take: Take) {
-    const part = "audio";
-    try {
-      if (take.interrupted) {
-        update(take.id, part, {
-          signal: "interrupted",
-          message: quality.interrupted,
-          pending: false,
-        });
-        return;
-      }
-      const delivery = await audio.delivery(take.id);
-      if (delivery.signal !== "usable") {
-        update(take.id, part, {
-          signal: delivery.signal,
-          message: quality[delivery.signal],
-          pending: false,
-        });
-        return;
-      }
-      update(take.id, part, { delivery, signal: delivery.signal, pending: english });
-      if (english) await transcribe(take);
-    } catch (error) {
-      update(take.id, part, { signal: "unavailable", pending: false, message: explain(error) });
-    }
-  }
-
   async function transcribe(take: Take) {
-    const part = "words";
     const requested = englishModel();
-    update(take.id, part, { pending: true, message: undefined, missingModelAt: undefined });
+    update(take.id, { pending: true, message: undefined, missingModelAt: undefined });
     try {
       const segments = await audio.transcript(take.id);
       const text = segments.map((s) => s.text).join(" ");
-      update(take.id, part, {
+      update(take.id, {
         text,
         segments,
         pending: false,
@@ -94,16 +60,14 @@ export function useAnswers(english: boolean, initial: Answer[] = []) {
         status === "installed" &&
         requested.installation < englishModel().installation
       ) {
-        update(take.id, part, { pending: false, missingModelAt: requested.installation });
+        update(take.id, { pending: false, missingModelAt: requested.installation });
         return;
       }
       const missing = status === "missing" || status === "damaged";
-      update(take.id, part, {
+      update(take.id, {
         pending: false,
         missingModelAt: missing ? requested.installation : undefined,
-        message: missing
-          ? "Add English to transcribe this recording, or enter your words below."
-          : explain(error),
+        message: missing ? undefined : explain(error),
       });
     }
   }
@@ -124,23 +88,9 @@ export function useAnswers(english: boolean, initial: Answer[] = []) {
     }
   }, [answers, english, installation]);
 
-  function add(take: Take | null, text = "", followUp = false) {
-    const next: Answer = { take, text, followUp, pending: Boolean(take), segments: [] };
-    setRecheckOnRedo(false);
-    setAnswers((list) => [...list, next]);
-    if (take) void analyse(take);
-  }
-
   function change(index: number, patch: Partial<Answer>) {
     setAnswers((list) => list.map((a, i) => (i === index ? { ...a, ...patch } : a)));
   }
 
-  async function undo() {
-    const take = latest?.take;
-    if (take) await audio.discard(take.id);
-    setRecheckOnRedo(checkInput);
-    setAnswers((list) => list.slice(0, -1));
-  }
-
-  return { answers, add, change, undo, transcribe, checkInput };
+  return { answers, change, transcribe };
 }

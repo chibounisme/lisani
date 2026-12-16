@@ -11,8 +11,8 @@ export function OpenAISettings({ settings, update }: Options) {
         <span>
           Use OpenAI
           <span className="sub" id="openai-hint">
-            {!settings.english && "Set Speaking language to English to use coaching. "}
-            OpenAI bills your account. Review what you send and the estimated cost each time.
+            {!settings.english && "Enable English transcripts to use coaching. "}
+            Review each request and its estimated cost before sending.
           </span>
         </span>
         <input

@@ -1,47 +1,24 @@
 import { Bookmark, ChevronDown, Play } from "lucide-react";
-import { type ReactNode, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { Span } from "../desktop";
 import { format } from "../i18n/format";
 import { Coach } from "../openai/Coach";
-import { EnglishModel } from "../settings/EnglishModel";
 import { type Playback, Player } from "../ui/Player";
-import { type Comparison, DeliveryStats } from "./DeliveryStats";
-import type { Exercise } from "./exercises";
+import { DeliveryStats } from "./DeliveryStats";
 import { hasNonLatinText, longestGap, wordsPerMinute } from "./feedback";
 import { Transcript } from "./Transcript";
 import type { Answer } from "./useAnswers";
 
 type Props = {
   answer: Answer;
-  children?: ReactNode;
-  otherMark?: number;
-  comparison?: Comparison;
   change: (patch: Partial<Answer>) => void;
-  exercise: Pick<Exercise, "review"> & { id?: string };
-  task?: string;
-  showTranscript?: boolean;
-  foldTranscript?: boolean;
+  goal?: string;
+  task: string;
   english: boolean;
   provider: boolean;
-  followUp: boolean;
-  onPlayback?: (playing: boolean) => void;
 };
 
-export function AnswerReview({
-  answer,
-  children,
-  otherMark,
-  comparison,
-  change,
-  exercise,
-  task,
-  showTranscript = true,
-  foldTranscript = false,
-  english,
-  provider,
-  followUp,
-  onPlayback,
-}: Props) {
+export function AnswerReview({ answer, change, goal, task, english, provider }: Props) {
   const player = useRef<Playback>(null);
   const [expanded, toggle] = useState(false);
   const { delivery, take, text, bookmark } = answer;
@@ -56,20 +33,16 @@ export function AnswerReview({
         }
       : undefined;
   const ending = delivery?.ending;
-  const opening = exercise.id && exercise.id !== "personal" && !followUp;
   const play = (span: Span) => player.current?.listen(span);
   const playMark = (at: number) => play({ startMs: at, endMs: at + 1200 });
   return (
     <>
-      {take && (
-        <Player
-          ref={player}
-          take={take}
-          onPlayback={onPlayback}
-          mark={(at) => change({ bookmark: at })}
-        />
+      {goal && (
+        <p className="reflection">
+          Your goal · <bdi>{goal}</bdi>
+        </p>
       )}
-      {opening && delivery && <p className="reflection">{exercise.review}</p>}
+      {take && <Player ref={player} take={take} mark={(at) => change({ bookmark: at })} />}
       {bookmark !== undefined && (
         <div className="bar">
           <button type="button" className="link" onClick={() => playMark(bookmark)}>
@@ -81,37 +54,17 @@ export function AnswerReview({
           </button>
         </div>
       )}
-      {take &&
-        otherMark !== undefined &&
-        otherMark !== bookmark &&
-        (otherMark < take.durationMs ? (
-          <button type="button" className="link" onClick={() => playMark(otherMark)}>
-            <Play /> Play at the other take’s mark · {format.duration(otherMark)}
-          </button>
-        ) : (
-          <p className="hint">
-            This take ends before the other mark at {format.duration(otherMark)}.
-          </p>
-        ))}
       {answer.pending && (
         <p className="analysis-status" role="status">
-          {delivery ? "Transcribing on this device…" : "Checking the recording on this device…"}
+          Transcribing…
         </p>
       )}
       {answer.message && <p role="status">{answer.message}</p>}
-      {answer.missingModelAt !== undefined && !answer.source && <EnglishModel compact />}
-      {showTranscript && (english || !take || !!text) && (
-        <Transcript
-          key={take?.id}
-          answer={answer}
-          change={change}
-          provider={provider && english}
-          review={foldTranscript ? "folded" : "expanded"}
-        />
+      {(english || !take || !!text) && (
+        <Transcript key={take?.id} answer={answer} change={change} provider={provider && english} />
       )}
       <div className="review-tools">
         {provider &&
-          task &&
           english &&
           !answer.pending &&
           text.trim() &&
@@ -125,7 +78,6 @@ export function AnswerReview({
               timing={timing}
             />
           )}
-        {children}
         {(delivery || answer.segments.length > 0) && (
           <button
             type="button"
@@ -141,12 +93,11 @@ export function AnswerReview({
         <section className="details">
           {delivery && (
             <>
-              {!followUp && !opening && <p>{exercise.review}</p>}
-              <DeliveryStats delivery={delivery} pace={wpm} other={comparison} />
+              <DeliveryStats delivery={delivery} pace={wpm} />
               <p className="hint">
                 Estimated from this take. Gaps last at least 0.4 seconds between speech.{" "}
-                {wpm !== null && "Pace uses the transcript and includes thinking time. "}
-                {delivery.pitchHz && "Pitch covers the middle 80% of voiced estimates."}
+                {wpm !== null &&
+                  "Pace is estimated from the transcript and includes thinking time. "}
               </p>
               {ending && (
                 <p>

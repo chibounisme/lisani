@@ -1,55 +1,45 @@
 import { ArrowRight } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useKeys } from "../openai/Access";
 import { EnglishModel } from "../settings/EnglishModel";
-import { Dialog } from "../ui/Dialog";
 import { ProviderKey } from "../ui/ProviderKey";
-import { englishVoices } from "../ui/voices";
+import { useOnline } from "../ui/useOnline";
 import type { Setup } from "./api";
-import { LocalVoice } from "./LocalVoice";
 import { Choice, PartnerOptions, turnHint } from "./PartnerOptions";
 import { ProviderLink } from "./ProviderLink";
 import {
   modelFor,
-  models,
   names,
   type Options,
   type Provider,
   providers,
-  readPartner,
   setupFor,
   sharing,
   usesText,
 } from "./partners";
 import { TestVoice } from "./TestVoice";
-import { useLocalVoice } from "./useLocalVoice";
 
 type Props = Options & {
-  welcome?: boolean;
   disabled?: boolean;
-  start?: (setup: Setup, readAloud?: boolean) => void;
+  start?: (setup: Setup) => void;
 };
 
 export function PartnerSettings(props: Props) {
-  const { settings, update, welcome, start } = props;
+  const { settings, update, start } = props;
   const { provider } = settings.partner;
-  const choices = ["openai", "local", "gemini", "openrouter"] as const;
+  const choices = ["openai", "gemini", "openrouter"] as const;
   return (
     <div className="partner-settings">
       <div className="settings-group">
         <Choice
           label="Conversation partner"
-          options={start && provider !== "off" ? choices : ([...choices, "off"] as const)}
+          options={start && provider !== "off" ? choices : (["off", ...choices] as const)}
           current={provider}
           change={(next) => update({ partner: { ...settings.partner, provider: next } })}
-          name={(p) =>
-            p === "off" ? (welcome ? "Set up later" : "Practise on my own") : providers[p]
-          }
+          name={(p) => (p === "off" ? "Choose a partner" : providers[p])}
         />
         {provider === "off" && (
-          <p className="hint">
-            Choose a voice model for two-way practice. You can change this before each conversation.
-          </p>
+          <p className="hint">Connect an API key to rehearse. Usage may cost money.</p>
         )}
       </div>
       {provider !== "off" && <ProviderSettings {...props} provider={provider} key={provider} />}
@@ -61,107 +51,54 @@ function ProviderSettings({
   provider,
   settings,
   update,
-  welcome,
   disabled,
   start,
 }: Props & { provider: Provider }) {
+  const online = useOnline();
   const p = settings.partner;
   const model = modelFor(p, provider);
   const text = usesText(model);
-  const { keys } = useKeys();
-  const access = provider === "local" ? undefined : keys[provider];
-  const local = useLocalVoice(model === "lfm3-audio-2b");
+  const configuring = !!start;
+  const { keys, preview } = useKeys();
+  const access = keys[provider];
+  useEffect(() => {
+    if (!configuring) return;
+    preview(provider);
+    return () => preview(null);
+  }, [provider, preview, configuring]);
   const [professional, agree] = useState(false);
-  const [missingVoice, ask] = useState(false);
-  const ready =
-    provider === "local"
-      ? model !== "lfm3-audio-2b" || (local.info?.status === "installed" && local.phase === "idle")
-      : access?.status?.state === "ready" &&
-        !access.busy &&
-        (provider !== "gemini" || professional);
-  const setup = { ...setupFor(p, provider, access?.status?.revision), professional };
+  const connected = access.status?.state === "ready";
+  const ready = online && connected && !access.busy && (provider !== "gemini" || professional);
+  const setup = { ...setupFor(p, provider, access.status?.revision), professional };
+  const key = <ProviderKey provider={provider} />;
   return (
-    <>
-      <div className="settings-group">
-        <Choice
-          label="Conversation model"
-          current={model}
-          options={models[provider]}
-          name={(m) => names[m]}
-          change={(next) => update({ partner: readPartner({ ...p, [provider]: next }) })}
-        />
-        <p className="hint">{sharing(model)}</p>
-        {provider === "openai" && (
-          <p className="hint">OpenAI bills API usage separately from ChatGPT.</p>
-        )}
-        {provider === "openrouter" && (
+    <div className="settings-group">
+      {provider === "gemini" && (
+        <>
           <p className="hint">
-            OpenRouter may charge your credits. If you linked a provider key, that provider may bill
-            you separately.
+            Google limits Gemini to professional or business use. Use a paid project and avoid
+            personal details.
+            <ProviderLink page="geminiTerms">Google’s terms</ProviderLink>
           </p>
-        )}
-        {provider === "gemini" && (
-          <>
-            <p className="hint">
-              Google limits Gemini to professional or business use. Use a paid project and avoid
-              personal details.
-              <ProviderLink page="geminiTerms">Google’s terms</ProviderLink>
-            </p>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={professional}
-                onChange={(event) => agree(event.target.checked)}
-              />
-              I’m 18 or older and using a paid project for work in an eligible region.
-            </label>
-          </>
-        )}
-        {provider === "local" && text && (
-          <>
-            <p className="hint">
-              Turn off cloud features and restart Ollama. Then run{" "}
-              <bdi>
-                <code>ollama pull {model}</code>
-              </bdi>
-              {model === "qwen2.5:1.5b"
-                ? " (986 MB). This smaller model can miss corrections."
-                : " (2.5 GB)."}
-            </p>
-            <div className="actions">
-              <ProviderLink page="ollama">Get Ollama</ProviderLink>
-              <ProviderLink page="ollamaPrivacy">How to turn off cloud features</ProviderLink>
-            </div>
-          </>
-        )}
-        {model === "lfm3-audio-2b" && <LocalVoice local={local} />}
-        {provider !== "local" && <ProviderKey provider={provider} />}
-      </div>
-      <div className="settings-group">
-        {text && (
-          <>
-            <p className="hint">Check the English transcript before sending, or type your reply.</p>
-            {!welcome && <EnglishModel compact />}
-          </>
-        )}
-        <PartnerOptions settings={settings} update={update} provider={provider} text={text} />
-        {start && <p className="hint">{turnHint(p)} Each recording can be up to two minutes.</p>}
-        {(ready || provider !== "local") && (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={professional}
+              onChange={(event) => agree(event.target.checked)}
+            />
+            I’m 18 or older and using a paid project for work in an eligible region.
+          </label>
+        </>
+      )}
+      {(!start || !connected) && key}
+      <details className="partner-options">
+        <summary aria-label={`Model and voice · ${names[model]} · ${setup.language}`}>
+          <bdi>{names[model]}</bdi> · <bdi>{setup.language}</bdi>
+        </summary>
+        <PartnerOptions settings={settings} update={update} provider={provider} model={model} />
+        {connected && (
           <div className="actions partner-actions">
-            {ready && start && (
-              <button
-                type="button"
-                className="primary"
-                onClick={() => {
-                  if (setup.voice === "system" && !englishVoices().length) ask(true);
-                  else start(setup);
-                }}
-                disabled={disabled}
-              >
-                Start conversation <ArrowRight />
-              </button>
-            )}
-            {ready && !disabled && (
+            {ready && (
               <TestVoice
                 key={JSON.stringify(setup)}
                 setup={setup}
@@ -169,29 +106,37 @@ function ProviderSettings({
                 voice={settings.voice}
               />
             )}
-            {provider !== "local" && (
-              <ProviderLink page={`${provider}Usage`}>View usage</ProviderLink>
-            )}
+            <ProviderLink page={`${provider}Usage`}>View usage</ProviderLink>
           </div>
         )}
-      </div>
-      {missingVoice && start && (
-        <Dialog title="Read the replies instead?" onClose={() => ask(false)}>
-          <p>
-            No offline English voice found. Choose a different reply voice under Voice and
-            conversation or continue without spoken replies.
-            {provider !== "local" && " Your provider may charge for text."}
+        {start && connected && key}
+      </details>
+      {text && <EnglishModel compact />}
+      <p className="hint sharing">
+        {sharing(model)} {provider === "openai" && "API charges are separate from ChatGPT."}
+        {provider === "openrouter" && "Uses OpenRouter credits."}
+      </p>
+      {start && !online && <p role="status">Reconnect to start the conversation.</p>}
+      {start && ready && (
+        <div className="begin-conversation">
+          <button
+            type="button"
+            className="primary"
+            onClick={() => start(setup)}
+            disabled={disabled}
+          >
+            Start conversation <ArrowRight />
+          </button>
+          <p className="hint">
+            {p.mode === "manual"
+              ? text
+                ? "Review your words before sending."
+                : "Done speaking sends your reply."
+              : turnHint(p)}{" "}
+            Two minutes per turn.
           </p>
-          <div className="actions">
-            <button type="button" className="secondary" onClick={() => ask(false)}>
-              Cancel
-            </button>
-            <button type="button" className="primary" onClick={() => start(setup, false)}>
-              Continue with text
-            </button>
-          </div>
-        </Dialog>
+        </div>
       )}
-    </>
+    </div>
   );
 }

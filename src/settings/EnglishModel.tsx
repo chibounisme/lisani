@@ -34,7 +34,7 @@ function Progress({ model }: { model: Model }) {
           </strong>
         </div>
         <progress aria-label="Download progress" max={modelBytes} value={model.received} />
-        <p>{format.decimal(model.received / 1e6)} of 148 MB · Runs in the background</p>
+        <p>{format.decimal(model.received / 1e6)} of 148 MB</p>
         {model.error && <p role="alert">{model.error}</p>}
       </div>
       <button type="button" className="secondary" onClick={cancelEnglish} disabled={cancelling}>
@@ -66,7 +66,7 @@ export function EnglishModel({ compact = false }: { compact?: boolean }) {
     notify({ id: "english-removal", message: "" });
     const result = await downloadEnglish();
     if (!result) return;
-    if (result === "installed") notify({ id: "english", message: "English is ready to use." });
+    if (result === "installed") notify({ id: "english", message: "English is ready." });
     else
       notify({
         id: "english",
@@ -85,12 +85,12 @@ export function EnglishModel({ compact = false }: { compact?: boolean }) {
       ) : (
         <div className="setting">
           <div className="model-status">
-            <span>Offline transcription</span>
+            <span>English speech model</span>
             {!installed && !checking && <p>148 MB from Hugging Face</p>}
             {installed && (
               <span className="installed" role="status">
                 <Check />
-                Installed on this device
+                Installed
               </span>
             )}
             {model.phase === "checking" && <p role="status">Checking download…</p>}
@@ -127,10 +127,7 @@ export function EnglishModel({ compact = false }: { compact?: boolean }) {
       )}
       {confirm && installed && (
         <Dialog title="Remove English?" onClose={() => ask(false)}>
-          <p>
-            Saved transcripts and recordings will stay in your history. You can download English
-            again.
-          </p>
+          <p>Saved transcripts and recordings will stay in Progress.</p>
           <div className="actions">
             <button type="button" className="secondary" onClick={() => ask(false)}>
               Keep English

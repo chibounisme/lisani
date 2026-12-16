@@ -32,6 +32,7 @@ pub struct Meter {
     level: AtomicU32,
     interrupted: AtomicBool,
     started: AtomicBool,
+    probing: AtomicBool,
     recent: Mutex<monitor::Recent>,
     preview: Preview,
 }
@@ -66,15 +67,6 @@ impl Meter {
         Ok(caption)
     }
 
-    pub(crate) fn can_write(&self, proposed: Option<&str>) -> bool {
-        self.check_input().is_ok() && proposed.is_none_or(|words| self.preview.retains(words))
-    }
-
-    #[cfg(feature = "smoke")]
-    pub(crate) fn has_preview(&self, word: &str) -> bool {
-        self.check_input().is_ok() && self.preview.contains_word(word)
-    }
-
     fn check_input(&self) -> Result<(), &'static str> {
         if self.interrupted.load(Ordering::Acquire) {
             return Err("Recording interrupted. Review the audio that was captured.");
@@ -90,6 +82,18 @@ impl Meter {
     where
         f32: FromSample<T>,
     {
+        // Keep recording the original input until the new device actually delivers frames.
+        // Buffers used to check the new device must not be appended to the take a second time.
+        if self.probing.load(Ordering::Acquire) {
+            if !data.is_empty()
+                && data
+                    .iter()
+                    .all(|sample| sample.to_sample::<f32>().is_finite())
+            {
+                self.started.store(true, Ordering::Release);
+            }
+            return;
+        }
         let mut peak = 0.0_f32;
         for frame in data.chunks_exact(channels) {
             let sample = frame.iter().map(|s| s.to_sample::<f32>()).sum::<f32>() / channels as f32;

@@ -11,7 +11,6 @@ use std::collections::VecDeque;
 const INVALID: &str = "Choose a supported text model and connect its own key.";
 const BAD_REPLY: &str =
     "The partner didn’t return a short, complete reply. Try a new conversation.";
-const LOCAL: &str = "Use the local model without an API key.";
 const CHANGED: &str = "Start a new conversation to change models.";
 // Keep the latest complete turn even at the input and reply limits.
 const HISTORY_BYTES: usize = 10_240;
@@ -25,7 +24,6 @@ enum Endpoint<'a> {
         key: &'a str,
         provider: &'static str,
     },
-    Ollama,
 }
 
 impl<'a> Endpoint<'a> {
@@ -46,8 +44,6 @@ impl<'a> Endpoint<'a> {
                 };
                 Ok(Self::Openrouter { key, provider })
             }
-            "qwen3:4b-instruct" | "qwen2.5:1.5b" if key.is_none() => Ok(Self::Ollama),
-            "qwen3:4b-instruct" | "qwen2.5:1.5b" => Err(LOCAL),
             _ => Err(INVALID),
         }
     }
@@ -56,8 +52,7 @@ impl<'a> Endpoint<'a> {
         let instructions = format!(
             "{instructions}\nReturn only a short spoken reply in plain text. No formatting, role labels, or stage directions."
         );
-        if matches!(self, Self::Openai(_)) {
-            // Only the final answer from each turn is kept for follow-ups.
+        let Self::Openrouter { provider, .. } = self else {
             for message in &mut messages {
                 if message["role"] == "assistant" {
                     message["phase"] = json!("final_answer");
@@ -68,23 +63,17 @@ impl<'a> Endpoint<'a> {
                 "prompt_cache_options":{"mode":"explicit"}, "reasoning":{"effort":"none"},
                 "max_output_tokens":OUTPUT_TOKENS,
             });
-        }
+        };
         messages.insert(0, json!({"role":"system","content": instructions}));
-        if let Self::Openrouter { provider, .. } = self {
-            let effort = if provider == "openai" {
-                "none"
-            } else {
-                "minimal"
-            };
-            return json!({
-                "model":model,"messages":messages,"stream":false,"max_tokens":OUTPUT_TOKENS,
-                "provider":{"only":[provider],"allow_fallbacks":false,"data_collection":"deny"},
-                "reasoning":{"effort":effort,"exclude":true},
-            });
-        }
+        let effort = if provider == "openai" {
+            "none"
+        } else {
+            "minimal"
+        };
         json!({
-            "model":model,"messages":messages,"stream":false,
-            "options":{"num_predict":OUTPUT_TOKENS,"num_ctx":8192,"temperature":0.25}
+            "model":model,"messages":messages,"stream":false,"max_tokens":OUTPUT_TOKENS,
+            "provider":{"only":[provider],"allow_fallbacks":false,"data_collection":"deny"},
+            "reasoning":{"effort":effort,"exclude":true},
         })
     }
 }
@@ -161,10 +150,10 @@ impl Dialogue {
         }
         let client = match &self.session {
             Some(active) => active.client.clone(),
-            None => endpoint.client()?,
+            None => Endpoint::client()?,
         };
         let body = endpoint.body(model, instructions, self.messages(words));
-        let data = self.send(&client, endpoint, model, &body).await?;
+        let data = self.send(&client, endpoint, &body).await?;
         let reply = endpoint.parse(&data)?;
         output.caption(&reply.text)?;
         self.session.get_or_insert_with(|| Session {

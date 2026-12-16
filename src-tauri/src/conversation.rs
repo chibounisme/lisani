@@ -78,7 +78,6 @@ impl Session {
         if studio.installing
             || studio.capturing()
             || studio.conversation.is_some()
-            || studio.capture_before.is_some()
             || (!preview && !studio.in_practice)
         {
             return Err("Finish the current activity before starting a conversation.");
@@ -138,9 +137,7 @@ pub fn begin_conversation(
         return Err("Confirm your conversation partner first.");
     }
     let route = setup.route()?;
-    if let Some(provider) = route.provider() {
-        openai::check_conversation_key(&app, provider, setup.revision.ok_or(CLOSED)?)?;
-    }
+    openai::check_conversation_key(&app, route.provider(), setup.revision.ok_or(CLOSED)?)?;
     let instructions = setup.instructions(scene.as_ref())?;
     let partner = Partner {
         setup,
@@ -198,6 +195,9 @@ pub async fn conversation_reply(
 pub fn end_conversation(state: State<'_, SharedStudio>, id: u32) -> Result<(), &'static str> {
     let mut studio = studio::lock(&state)?;
     if Session::current(&mut studio, id).is_ok() {
+        if studio.capturing() {
+            return Err(BUSY);
+        }
         studio.conversation = None;
     }
     Ok(())

@@ -133,7 +133,7 @@ export function SavedPractice({
               )}
               {summary.wpm != null && (
                 <div>
-                  <dt>Pace</dt>
+                  <dt>Estimated pace</dt>
                   <dd>{format.count(summary.wpm)} wpm</dd>
                 </div>
               )}

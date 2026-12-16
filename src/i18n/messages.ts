@@ -1,4 +1,3 @@
-import type { Topic } from "../practice/exercises";
 import { format } from "./format";
 
 export const pages = {
@@ -8,21 +7,10 @@ export const pages = {
   settings: "Settings",
 };
 
-export const skills = {
-  impromptu: "On the spot",
-  work: "At work",
-  everyday: "Everyday life",
-  expression: "Pace & expression",
-} satisfies Record<Topic, string>;
-
 export const navigation = {
   main: "Main",
   newRehearsal: "New rehearsal",
-  start: "Start practice",
-  guided: "Guided practice",
-  conversations: "Conversation starters",
-  allSkills: "All skills",
-  surprise: "Surprise me",
+  conversations: "AI conversations",
 };
 
 export const actions = {
@@ -31,7 +19,6 @@ export const actions = {
   continue: "Continue",
   end: "End practice",
   finish: "Finish",
-  retry: "Try another take",
 };
 
 export const keyMessages = {
@@ -79,12 +66,4 @@ export function timingSummary({
 export function breathPace(count: number) {
   const seconds = format.count(count);
   return `${seconds}s in · ${seconds}s out`;
-}
-
-export function takeLabel(index: number, answers: { followUp?: boolean }[]) {
-  const part = answers[index]?.followUp ? "Follow-up" : "Answer";
-  const openings = answers.filter((answer) => !answer.followUp);
-  if (openings.length < 2) return part;
-  const round = answers.slice(0, index + 1).filter((answer) => !answer.followUp).length;
-  return `Take ${format.count(round)} · ${part}`;
 }

@@ -9,7 +9,7 @@ npm ci --ignore-scripts
 npm run tauri dev
 ```
 
-The first build fetches native dependencies. Choose **Finish setup → Start practice → Continue without recording** for a typed answer. No model or key is required. For a voice check, use [the setup steps](docs/product.md). Running `npm run dev` alone starts the browser preview without the native bridge.
+The first build fetches native dependencies. Try **Quick breath** without a key or model. For a conversation, follow [the practice guide](docs/product.md). The automated checks use fictional credentials. Running `npm run dev` alone starts the browser preview without the native bridge.
 
 ## Set up the checks
 
@@ -47,7 +47,7 @@ Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/). Keep
 
 ```text
 fix(audio): stop replay before recording
-feat(practice): let the speaker change the follow-up
+feat(practice): let the speaker change microphones during a turn
 test(history): reopen saved recordings after a restart
 ```
 
@@ -69,8 +69,8 @@ A user-visible fix, a new practice capability or a security fix can justify a re
 
 ## Optional transcription
 
-Most speakers can [enter a key from Settings](docs/openai.md). To test transcription through a separate process, leave the in-app key unset and run `npm run provider` from a trusted checkout. The helper prompts for your own OpenAI API key with typing hidden, or reads `OPENAI_API_KEY` from its environment. Use a restricted project key. Avoid putting a key in a command, file, issue or screenshot.
+Most speakers can [enter a key from Settings](docs/openai.md). To test transcription through a separate process, run `npm run provider` from a trusted checkout. The helper prompts for your own OpenAI API key with typing hidden, or reads `OPENAI_API_KEY` from its environment. Use a restricted project key. Avoid putting a key in a command, file, issue or screenshot.
 
 Turn on **Settings → Coaching → Use OpenAI**. After a recording choose **Compare with OpenAI → Other options → Use local helper**. Check the audio and estimated charge. **Send this recording** sends just that take through the helper. Keep the original wording or use the second transcript. A failed request may still incur a charge. Check your account before retrying.
 
-Press Control-C to stop the helper. The app can still record and replay offline. [API key safety](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety) · [Data controls](https://developers.openai.com/api/docs/guides/your-data).
+Press Control-C to stop the helper. [API key safety](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety) · [Data controls](https://developers.openai.com/api/docs/guides/your-data).

@@ -87,8 +87,7 @@ html[dir="rtl"]
 }
 .bar,
 .toolbar,
-.actions,
-.mic-status {
+.actions {
   display: flex;
   align-items: center;
   gap: 8px;
