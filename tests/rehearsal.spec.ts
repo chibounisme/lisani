@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { begin, ready, reply } from "./conversation";
+import { begin, openPracticeCall, ready, reply } from "./conversation";
 import { introduce, openDesktop, press } from "./desktop";
 import { command, stored } from "./features";
 import { connect } from "./onboarding";
@@ -96,7 +96,7 @@ test("choosing a partner for a prepared scene only changes the default on Start"
   page,
 }) => {
   await openDesktop(page);
-  await press(page, "Practice call");
+  await openPracticeCall(page);
   await press(page, "Set up AI partner");
   await page.getByRole("switch", { name: "Use OpenAI" }).check();
   await press(page, "Add key");
@@ -106,8 +106,7 @@ test("choosing a partner for a prepared scene only changes the default on Start"
   await press(page, "Providers");
   const enabled = page.getByRole("switch", { name: "Use OpenAI" });
   await expect(enabled).not.toBeChecked();
-  await press(page, "Today");
-  await press(page, "Practice call");
+  await openPracticeCall(page);
   await press(page, "Set up AI partner");
   await page.getByRole("switch", { name: "Use OpenAI" }).check();
   await press(page, "Done");

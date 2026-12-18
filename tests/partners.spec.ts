@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openPracticeCall } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { enlargeText, stored } from "./features";
 
@@ -122,7 +123,7 @@ test("Settings, Today, prepared scenes and partner changes share one configurati
   await press(page, "Today");
   await expect(draft).toHaveValue("Ask a friend to meet on Friday.");
   expect(await stored(page, "sceneShared")).toBeNull();
-  await press(page, "Practice call");
+  await openPracticeCall(page);
   await press(page, "OpenAI settings");
   const heading = page.getByRole("heading", { name: "Settings" });
   await expect(heading).toBeFocused();

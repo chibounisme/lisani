@@ -76,7 +76,6 @@
   await invoke("delete_session", { id });
   check((await invoke("history")).length === 0, "deletion failed");
   await invoke("clear_session", { quit: false });
-
   async function denied(name, args = {}) {
     try {
       await invoke(name, args);
@@ -221,7 +220,9 @@
     await press("End conversation");
   }
   await window.verifyUsage({ check, denied, invoke, press, waitFor });
-  await press("Practice call");
+  await press("Practice");
+  await waitFor(() => document.getElementById("exercise-drill-call"), "missing practice call");
+  document.getElementById("exercise-drill-call").click();
   await waitFor(() => button("Start conversation"), "practice call did not open");
   window.lisaniCheck = "close";
   await waitFor(() => button("Discard and quit"), "no window close confirmation");

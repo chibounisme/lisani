@@ -9,7 +9,7 @@ test("a missing partner opens Settings, and Enter in a draft never submits it", 
   page,
 }) => {
   await openDesktop(page, { denied: true });
-  await expect(page.locator(".composer").getByRole("button")).toHaveText(["Start rehearsing"]);
+  await expect(page.getByRole("main").getByRole("button")).toHaveText(["Start rehearsing"]);
   const draft = page.getByRole("textbox", { name: question });
   await draft.fill("Move the meeting.");
   await draft.press("Enter");
@@ -77,7 +77,7 @@ test("sidebar provider settings preserve the draft without sending it", async ({
   );
 });
 
-test("a practice call leaves the draft on Today and shares only the prepared scene", async ({
+test("a tray call leaves the draft on Today and shares only the prepared scene", async ({
   page,
 }) => {
   await ready(page);
@@ -86,7 +86,7 @@ test("a practice call leaves the draft on Today and shares only the prepared sce
   const draft = page.getByRole("textbox", { name: question });
   const text = "I need to ask my neighbour for a favour.";
   await draft.fill(text);
-  await press(page, "Practice call");
+  await command(page, "call");
   await begin(page);
   const scene = await stored(page, "sceneShared");
   expect(scene).toContain("dental receptionist");

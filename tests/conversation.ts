@@ -1,6 +1,11 @@
 import { expect, type Page } from "@playwright/test";
 import { type Options, openDesktop, press } from "./desktop";
 
+export async function openPracticeCall(page: Page) {
+  await press(page, "Practice");
+  await page.getByRole("button", { name: /^Practice call/ }).click();
+}
+
 export async function ready(
   page: Page,
   partner: Record<string, unknown> = {},

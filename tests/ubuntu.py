@@ -16,23 +16,25 @@ def run(*args):
     return subprocess.check_output(args, text=True, timeout=10).strip()
 
 
-def find(node, role, name):
-    if node.get_role() == role and node.get_name() == name:
-        return node
+def find(node, role, name, prefix):
+    if node.get_role() == role:
+        label = node.get_name()
+        if label == name or (prefix and label.startswith(name)):
+            return node
     for index in range(node.get_child_count()):
         child = node.get_child_at_index(index)
-        if child and (match := find(child, role, name)):
+        if child and (match := find(child, role, name, prefix)):
             return match
 
 
-def wait_for(name, role=Atspi.Role.PUSH_BUTTON):
+def wait_for(name, role=Atspi.Role.PUSH_BUTTON, *, prefix=False):
     context = GLib.MainContext.default()
     deadline = time.monotonic() + 12
     while time.monotonic() < deadline:
         while context.pending():
             context.iteration(False)
         try:
-            match = find(Atspi.get_desktop(0), role, name)
+            match = find(Atspi.get_desktop(0), role, name, prefix)
             if match and (
                 role != Atspi.Role.PUSH_BUTTON
                 or match.get_state_set().contains(Atspi.StateType.ENABLED)
@@ -106,10 +108,13 @@ def practice(pid):
     wait_for("What do you want to say?", Atspi.Role.HEADING)
     inputs(0)
     press("Escape")
-    wait_for("Practice call").do_action(0)
+    wait_for("Practice").do_action(0)
+    wait_for("Practice call", prefix=True).do_action(0)
     wait_for("Practice call", Atspi.Role.HEADING)
     inputs(0)
     wait_for("End practice").do_action(0)
+    wait_for("Today").do_action(0)
+    wait_for("Start rehearsing")
     wait_for("Quick breath").do_action(0)
     wait_for("Start").do_action(0)
     wait_for("Pause").do_action(0)

@@ -185,13 +185,14 @@ test("closing the window while a practice opens still asks before quitting", asy
       return start(update);
     };
   });
-  await press(page, "Practice call");
+  await command(page, "call");
   const quit = page.getByRole("dialog", { name: "Quit Lisani?" });
   await expect(quit).toBeVisible();
   await press(page, "Continue");
   expect(await stored(page, "studio")).toBe("busy");
   await press(page, "End practice");
-  await press(page, "Practice call");
+  await expect(page.getByRole("button", { name: "Start rehearsing" })).toBeVisible();
+  await command(page, "call");
   await expect(page.getByRole("button", { name: "End practice" })).toBeVisible();
   await expect(quit).toHaveCount(0);
 });

@@ -210,8 +210,7 @@ function Desktop({ settings, update, complete, finish }: Props) {
                 openPartner={openPartner}
                 scene={draft}
                 change={setDraft}
-                rehearse={(setup) => void start({ ...personal, scene: draft }, setup)}
-                start={start}
+                start={(setup) => void start({ ...personal, scene: draft }, setup)}
                 settings={settings}
                 update={update}
               />

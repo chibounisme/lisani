@@ -46,7 +46,7 @@ See the [full Practice screen](src/shell/Library.tsx) for keyboard focus and scr
 
 | Screen | What stays consistent | What changes with the task |
 | --- | --- | --- |
-| Today and offline | Centered mark, display heading and primary action | Center vertically with space below for the waves. Use one growing text box for a personal rehearsal. Show an example until the speaker types. Keep **Start rehearsing** as the only action in the box and **Settings** in the sidebar. |
+| Today and offline | Centered mark, display heading and primary action | Center vertically with space below for the waves. Use one growing text box for a personal rehearsal. Show an example until the speaker types. Keep **Start rehearsing** as the only action in the box. Keep prepared scenes in **Practice** and **Settings** in the sidebar. |
 | First launch | Center each heading and form. Keep **English** and **العربية** at the top of [Welcome](src/onboarding/Welcome.tsx) and each later step, on the right in English and on the left in Arabic. Underline the selected language. | Only the key and microphone steps have **Back** at the top leading corner. Back and Esc move one step toward the profile. On the microphone screen, group **Start call** and **Finish setup** in a compact row once the input is ready. |
 | Practice and Progress | The same column, row titles, details, dividers and chevrons | Practice has scene icons. Progress shows saved content indicators and a distinct empty state. |
 | Usage | Keep the filters and totals in one surface. | Use a segmented date range and tabular numbers. Offer a filter for multiple models and compare models only when multiple models are visible. |

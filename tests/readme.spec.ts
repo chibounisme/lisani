@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openPracticeCall } from "./conversation";
 import { introduce, openDesktop, press } from "./desktop";
 import { stored } from "./features";
 import { connect } from "./onboarding";
@@ -14,7 +15,7 @@ test("README Practice call from setup through discard, feedback and replay", asy
   await connect(page);
   await press(page, "Allow microphone");
   await press(page, "Finish setup");
-  await press(page, "Practice call");
+  await openPracticeCall(page);
   await press(page, "Start conversation");
   await expect(page.getByRole("heading", { name: "Does Tuesday work for you?" })).toBeVisible();
   await press(page, "Start speaking");

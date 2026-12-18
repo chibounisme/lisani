@@ -10,11 +10,8 @@
   text-align: center;
   overflow-wrap: anywhere;
 }
-.today .page-header,
-.today .shortcuts-row {
-  margin-block: 0;
-}
 .today .page-header {
+  margin-block: 0;
   gap: inherit;
 }
 .page .today .app-logo {

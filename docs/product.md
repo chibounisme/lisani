@@ -36,7 +36,7 @@ To change the model, open **Settings → Providers** from the sidebar. Choose **
 Starting a conversation sends the scene to OpenAI and can cost money.
 
 - For your own scene, choose **Start rehearsing**.
-- For a prepared scene, open **Practice** and choose **Practice call**, **Job interview** or **Say no to a friend**. You can also open **Practice call** from Today. Check the listener and goal, then choose **Start conversation**.
+- For a prepared scene, open **Practice** and choose **Practice call**, **Job interview** or **Say no to a friend**. Check the listener and goal, then choose **Start conversation**.
 
 If **Start rehearsing** opens **Providers**, [connect OpenAI](voice-providers.md). Use the back button or press **Esc** to return to **Today** without sending your draft. When you’re ready, choose **Start rehearsing** again.
 

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { begin, ready } from "./conversation";
+import { begin, openPracticeCall, ready } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
 
@@ -164,7 +164,7 @@ test("a prepared scene keeps temporary settings and waits for a separate Start",
   await page.setViewportSize({ width: 760, height: 580 });
   await openDesktop(page);
   await enlargeText(page);
-  await press(page, "Practice call");
+  await openPracticeCall(page);
   await press(page, "Start conversation");
   const heading = page.getByRole("heading", { name: "Settings" });
   await expect(heading).toBeFocused();

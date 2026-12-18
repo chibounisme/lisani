@@ -79,20 +79,17 @@ test("long labels and mixed-direction content fit the minimum window", async ({ 
   await page.setViewportSize({ width: 760, height: 580 });
   await openDesktop(page);
   await enlargeText(page);
-  for (const dir of ["ltr", "rtl"]) {
+  for (const [dir, label] of [
+    ["ltr", "Ausdruck und Betonung üben"],
+    ["rtl", "التدرب على محادثة جديدة"],
+  ]) {
     await page.locator("html").evaluate((root, value) => root.setAttribute("dir", value), dir);
     await page
-      .getByRole("button", { name: /Start rehearsing|Ausdruck/ })
-      .first()
-      .evaluate((button) => {
-        button.textContent = "Ausdruck und Betonung üben";
-      });
-    await page
-      .getByRole("button", { name: /Practice call|محادثة/ })
-      .first()
-      .evaluate((button) => {
-        button.textContent = "التدرب على محادثة جديدة";
-      });
+      .getByRole("main")
+      .getByRole("button")
+      .evaluate((button, value) => {
+        button.textContent = value;
+      }, label);
     const overflow = await page
       .locator("button, main, aside")
       .evaluateAll((nodes) =>
