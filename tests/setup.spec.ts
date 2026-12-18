@@ -7,16 +7,19 @@ test("first use goes straight to one rehearsal form, without audio or account ac
 }) => {
   await openDesktop(page, { denied: true, model: "missing" });
   await expect(page.getByRole("heading", { name: "What do you want to say?" })).toBeVisible();
-  await expect(page.locator("main .primary")).toHaveText("New rehearsal");
-  await press(page, "New rehearsal");
-  await expect(page.getByLabel("What’s happening?")).toBeFocused();
+  await expect(page.locator("main .primary")).toHaveText("Start rehearsing");
+  await press(page, "Start rehearsing");
+  await expect(page.getByRole("textbox", { name: "What do you want to say?" })).toBeFocused();
   await expect(page.getByLabel("Who’s listening?")).toBeHidden();
-  await expect(page.getByLabel("Conversation partner")).toHaveValue("off");
+  await expect(page.getByRole("button", { name: "Set up AI partner" })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
   await expect(
     page.getByRole("button", { name: /Start speaking|Start conversation|Record/ }),
   ).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "New rehearsal" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start rehearsing" })).toBeVisible();
   expect(await stored(page, "micStarts")).toBeNull();
   expect(await stored(page, "conversationStarts")).toBeNull();
 });
@@ -34,15 +37,16 @@ test("obsolete menu commands are inert, even with legacy local preferences", asy
   );
   await openDesktop(page);
   for (const id of ["dictate", "pace", "read", "appointment", "record"]) await command(page, id);
-  await expect(page.getByRole("button", { name: "New rehearsal" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start rehearsing" })).toBeVisible();
   await command(page, "call");
-  const partners = page.getByRole("combobox", { name: "Conversation partner" });
-  await expect(partners).toHaveValue("off");
-  expect(
-    await partners
-      .locator("option")
-      .evaluateAll((list) => list.map((option) => option.getAttribute("value"))),
-  ).toEqual(["off", "openai", "gemini", "openrouter"]);
+  await press(page, "Set up AI partner");
+  const partners = page.getByRole("region", { name: "Conversation partner" });
+  await expect(partners.locator('button[aria-pressed="false"]')).toHaveText([
+    "OpenAI",
+    "Google Gemini",
+    "OpenRouter",
+  ]);
+  await expect(partners.getByRole("button", { pressed: true })).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: /Start speaking|Switch to|Try offline/ }),
   ).toHaveCount(0);

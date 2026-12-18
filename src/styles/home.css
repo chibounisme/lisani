@@ -1,61 +1,141 @@
-.content[data-page="today"] > .page {
+.content > .page:has(.today) {
   margin-block: auto;
-  padding-block: 16px clamp(48px, 11dvh, 108px);
+  padding-block: 18px clamp(90px, 18dvh, 210px);
 }
 .today {
-  display: grid;
-  gap: clamp(32px, 6dvh, 56px);
-}
-.hero {
-  display: grid;
+  display: flex;
   align-items: center;
-  grid-template-columns: minmax(0, 1fr) 32%;
-  gap: 24px;
-}
-.hero::before {
-  content: "";
-  grid-area: 1 / 2;
-  aspect-ratio: 0.765;
-  border-radius: 1000px 1000px 4px 4px;
-  background: url("../assets/courtyard.jpg") 84.5% 71% / auto 107% no-repeat;
-}
-.hero:dir(rtl)::before {
-  transform: scaleX(-1);
-}
-.hero-copy {
+  flex-direction: column;
+  gap: 20px;
+  text-align: center;
   overflow-wrap: anywhere;
 }
-.hero h1 {
-  margin-block: 14px 12px;
-  font: 500 clamp(2.15rem, 4.2vw, 3.25rem) / 1.12 var(--serif);
-  letter-spacing: -0.035em;
+.app-logo {
+  height: auto;
+  margin-block: -6px;
+  filter: drop-shadow(0 6px 10px #0c1b4322);
+  user-select: none;
+}
+.today h1 {
+  font-size: clamp(2rem, 3.65vw, 3.1rem);
+  font-weight: 570;
+  letter-spacing: -0.045em;
+  line-height: 1.14;
   text-wrap: balance;
 }
-.hero .primary {
-  margin-block-start: 24px;
+.rehearsal {
+  width: min(100%, 624px);
+  margin-block-start: 10px;
+}
+.rehearsal > p {
+  max-width: 61ch;
+  font-size: 0.88rem;
+  margin: 12px auto 0;
+  text-align: center;
+  text-wrap: balance;
+}
+.composer {
+  padding: 16px;
+  background: var(--glass-fill);
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  box-shadow:
+    inset 0 1px var(--rim),
+    var(--shadow);
+}
+.composer:has(> textarea:focus) {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 3px var(--hover),
+    var(--shadow);
+}
+.composer textarea {
+  display: block;
+  resize: none;
+  font-size: 1.1rem;
+  line-height: 1.55;
+  padding: 4px 6px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  scrollbar-width: thin;
+}
+.composer textarea:focus-visible {
+  outline: none;
+}
+.composer textarea::placeholder {
+  color: var(--faint);
+  opacity: 1;
+}
+.composer > .bar {
+  margin-block-start: 16px;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.composer > .bar > .quiet {
+  font-size: 0.94rem;
+  gap: 8px;
+  padding: 7px;
+}
+.composer > .bar > .quiet .lucide {
+  width: 16px;
+  height: 16px;
+}
+.composer > .bar > .quiet .lucide-chevron-down {
+  width: 13px;
+}
+.composer .scene-details.filled,
+.composer .quiet[aria-expanded="true"] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.today > .primary,
+.composer > .bar > .primary {
+  min-height: 39px;
+  font-size: 0.98rem;
+  font-weight: 550;
+  gap: 12px;
+  padding-inline: 17px;
+  border-radius: 14px;
+  box-shadow: 0 3px 10px #0c1b4327;
+}
+.composer > .bar > .primary {
+  margin-inline-start: auto;
+}
+.shortcuts-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 12px;
 }
-@media (forced-colors: active) {
-  .hero {
-    grid-template-columns: 1fr;
+.shortcuts-row button {
+  color: var(--muted);
+  background: var(--glass-fill);
+  border: 1px solid var(--line);
+  padding: 9px 16px;
+  gap: 9px;
+  font-size: 0.94rem;
+  font-weight: 500;
+  border-radius: 24px;
+}
+.shortcuts-row button:hover {
+  color: var(--accent);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+@media (max-height: 650px) {
+  .today {
+    gap: 14px;
   }
-  .hero::before {
-    display: none;
+  .app-logo {
+    width: 60px;
+  }
+  .rehearsal {
+    margin-block-start: 4px;
   }
 }
-
-@media (max-width: 880px) {
-  .hero {
-    grid-template-columns: minmax(0, 1fr) 26%;
-    gap: 16px;
-  }
-  .hero .primary {
-    margin-block-start: 16px;
-  }
-  .today {
-    gap: 24px;
-  }
-  .content[data-page="today"] > .page {
-    padding-block: 16px 24px;
+@media (forced-colors: active) {
+  .composer:has(> textarea:focus) {
+    outline: 3px solid Highlight;
   }
 }

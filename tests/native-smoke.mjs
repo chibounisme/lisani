@@ -22,7 +22,7 @@
   }
   const invoke = (name, args) => window.__TAURI_INTERNALS__.invoke(name, args);
   window.lisaniCheck = "setup";
-  check(button("New rehearsal") && !button("Download English"), "unexpected onboarding");
+  check(button("Start rehearsing") && !button("Download English"), "unexpected onboarding");
   window.lisaniCheck = "local commands";
   check(
     ["granted", "prompt", "denied", "restricted", "unknown"].includes(
@@ -135,7 +135,12 @@
   await press("Pause");
   await press("Resume");
   pressEscape();
-  await press("Practice call");
+  await waitFor(() => document.querySelector(".today textarea"), "missing situation field");
+  const draft = document.querySelector(".today textarea");
+  draft.setRangeText("Move my appointment.");
+  draft.dispatchEvent(new Event("input", { bubbles: true }));
+  await press("Start rehearsing");
+  check(document.querySelector(".popover") && !document.querySelector("dialog"), "partner popup");
   await denied("start_recording", { deviceId: "lisani-fixture" });
   await denied("begin_conversation", {
     setup: {
@@ -149,9 +154,10 @@
     scene: null,
   });
   window.lisaniCheck = "isolated partner";
-  change(document.querySelector('select[aria-label="Conversation partner"]'), "openai");
+  await press("OpenAI");
   await press("Add key");
-  await press("Start conversation");
+  await press("Done");
+  await press("Start rehearsing");
   await press("Start speaking");
   await waitFor(() => button("Done speaking") && document.querySelector(".signal"), "no signal");
   check(!button("Cancel recording"), "duplicate recorder control");

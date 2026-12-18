@@ -1,6 +1,6 @@
 # Choose a conversation partner
 
-Open **Set up AI partner** on Today or **Settings → Conversation**. A partner selected here becomes the default. In a rehearsal, the partner only becomes the default when you select **Start conversation**. All partners require internet access and a provider key.
+On **Today**, choose **Set up AI partner** or the current partner’s name. Select a partner in the popover, then choose **Done**. You can also set the default under **Settings → Conversation**. Changes you make in a prepared scene or between turns apply when you choose **Start conversation**. All partners require internet access and a provider key.
 
 Open **Model and voice** to change language, voice, difficulty or turn-taking. Voice models accept recordings or typed replies. Text models accept words you approve. For those models you can type in English or download the English speech model to transcribe your answer on this device. An installed system voice can read the reply aloud.
 
@@ -9,7 +9,7 @@ Open **Model and voice** to change language, voice, difficulty or turn-taking. V
 1. Choose **OpenAI**. The default model is **GPT-Realtime 2.1 mini**. You can speak without downloading English. [API billing is separate from ChatGPT](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform).
 2. Choose **Get an API key** to open [OpenAI project keys](https://platform.openai.com/api-keys). Choose **Add key** and paste it into the system prompt. On Windows, use the **Password** field. Adding a key alone makes no provider request.
 3. To hear a sample, choose **Model and voice → Test voice → Run paid test**. The test uses a fictional scene with the microphone off.
-4. Choose **Today → Practice call**. Review the scene and sharing details, then choose **Start conversation**. OpenAI receives the scene and each submitted recording or typed reply. [OpenAI’s data controls](https://developers.openai.com/api/docs/guides/your-data) describe default abuse monitoring and exceptions.
+4. Write a situation on **Today** and choose **Start rehearsing**. OpenAI receives the scene and each submitted recording or typed reply. [OpenAI’s data controls](https://developers.openai.com/api/docs/guides/your-data) describe default abuse monitoring and exceptions.
 
 **GPT-Realtime 2.1** offers the same controls. With **GPT-6 Luna · Text**, your audio stays on this computer. Check or edit the English transcript before **Send reply**. The text model receives the scene, approved words and recent dialogue. Lisani requests no stored response and [disables prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching).
 
@@ -22,7 +22,7 @@ OpenAI conversations and [coaching](openai.md) share one key. Other providers ha
 
 ## Change or stop a conversation
 
-Choose **Change partner** between turns, then confirm the new partner and scene with **Start conversation**. The previous dialogue stays out of the next request. Your last six answers remain available for review until you leave practice. **Stop reply** ends the connection. It cannot recall a submitted turn. A failure never switches providers or repeats a paid request.
+Between turns, select the partner’s name in the toolbar. Choose a partner and open **Review scene** to check the details. **Cancel** keeps the current conversation. **Start conversation** closes it and shares the scene with the new partner. The previous dialogue stays out of the next request. Your last six answers remain available for review until you leave practice. **Stop reply** ends the connection. It cannot recall a submitted turn. A failure never switches providers or repeats a paid request.
 
 Choose **End conversation** to review your answers. **Finish** lets you choose one answer to save.
 

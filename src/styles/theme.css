@@ -2,50 +2,65 @@
   font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   color-scheme: light;
   font-size: 14px;
-  --serif: ui-serif, "New York", Georgia, serif;
-  --indigo: #172553;
-  --honey: #fad389;
-  --surface: #fffefa;
-  --subtle: #f5f3ed;
-  --ink: #172343;
-  --muted: #4f5a73;
-  --faint: #58637a;
-  --line: #293a631e;
-  --edge: #778095;
-  --hover: #263c720e;
-  --accent: #294e99;
-  --strong: #254485;
-  --gold: #865517;
-  --tint: #e5ebfa;
-  --wave: #6b7ca3;
+  --surface: #fff;
+  --subtle: #f1f5fc;
+  --ink: #0c1b43;
+  --muted: #435577;
+  --faint: #5d6d87;
+  --line: #1d356e21;
+  --edge: #6b7d9b;
+  --hover: #294d9512;
+  --accent: #294e93;
+  --strong: #1d356e;
+  --on-action: #fffdf2;
+  --tint: #e0eafc;
+  --wave: #7087ac;
   --red: #b3263b;
-  --pane: #fdfcf7d4;
-  --glass-fill: #ffffffad;
-  --rim: #ffffffcd;
-  --shadow: 0 2px 6px #1626570b, 0 10px 32px #14225109;
+  --pane: #fbfcffde;
+  --glass-fill: #ffffffd6;
+  --rim: #fff;
+  --shadow: 0 2px 6px #0c1b4308, 0 14px 40px #1d356e0e;
   --frost: blur(24px) saturate(135%);
+  --sky: #77a9f9;
+  --blue: #4268b3;
+  --gold: #d69934;
+  --amber: #ffba45;
+  --action: linear-gradient(110deg, #405c9e, #1d356e);
+  --canvas:
+    radial-gradient(ellipse 75% 80% at 0 100%, #ccdeff, transparent),
+    radial-gradient(ellipse 68% 80% at 100% 95%, #ffeabf, transparent),
+    linear-gradient(174deg, #f2f6ff, #fffef9 42%, #e5eeff);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --surface: #131c2f;
-  --subtle: #101729;
-  --ink: #f9f6ed;
-  --muted: #bcc6df;
-  --faint: #aab6d1;
-  --line: #c8d4ff21;
-  --edge: #929eb9;
-  --hover: #dce5ff12;
-  --accent: #b3cbff;
-  --strong: #3c5fa8;
-  --gold: var(--honey);
-  --tint: #253963;
-  --wave: #8fa5d3;
+  --surface: #142444;
+  --subtle: #0c1932;
+  --ink: #fffdf2;
+  --muted: #c3d1eb;
+  --faint: #a7b9d9;
+  --line: #afc6ff2e;
+  --edge: #8fa6d3;
+  --hover: #afc6ff1a;
+  --accent: #ffdf96;
+  --strong: #ffca6b;
+  --on-action: #0c1b43;
+  --tint: #2a416d;
+  --wave: #96b2e3;
   --red: #ffa2ab;
-  --pane: #111a2ed6;
-  --glass-fill: #2b375695;
-  --rim: #e0e8ff18;
-  --shadow: 0 2px 6px #01061325, 0 12px 32px #040c251a;
+  --pane: #0e1d3cde;
+  --glass-fill: #1b3057d9;
+  --rim: #afc6ff1f;
+  --shadow: 0 2px 6px #030b1e20, 0 16px 46px #020c2538;
+  --sky: #79b2ff;
+  --blue: #90afff;
+  --gold: #ffdf96;
+  --amber: #ffba45;
+  --action: linear-gradient(110deg, #ffeabf, #ffbf54);
+  --canvas:
+    radial-gradient(ellipse 75% 72% at 0 100%, #1f4183, transparent),
+    radial-gradient(ellipse 66% 72% at 100% 102%, #59432d, transparent),
+    linear-gradient(174deg, #091632, #0c1b39 42%, #192f5e);
 }
 
 :root.large {

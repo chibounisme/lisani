@@ -1,6 +1,11 @@
 body {
   min-height: 100dvh;
 }
+.shell,
+.session {
+  background-color: var(--subtle);
+  background-image: var(--canvas);
+}
 :root[data-glass] body {
   background: color-mix(in srgb, var(--subtle) 63%, transparent);
 }
@@ -45,5 +50,11 @@ body {
   .primary:not(:focus-visible),
   .tabs button[aria-pressed="true"]:not(:focus-visible) {
     outline: 1px solid var(--muted);
+  }
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  :root[data-theme] {
+    --canvas: none;
+    --action: none;
   }
 }

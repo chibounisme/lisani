@@ -1,10 +1,12 @@
 # Rehearse a conversation
 
-Choose **Today → New rehearsal**. Write one sentence about the situation, such as “I need to ask my manager for more time.” Open **Listener and goal** if you want to add details. Leave out names, keys and anything you don’t want to send.
+On **Today**, write one sentence about the situation, such as “I need to ask my manager for more time.” **Enter** adds a line. Open **Listener and goal** if you want to add details. Leave out names, keys and anything you don’t want to send.
 
-Choose a [conversation partner](voice-providers.md) and add your API key. Check what will be shared before you choose **Start conversation**. Your provider may charge for the session.
+Choose **Set up AI partner** to select a [conversation partner](voice-providers.md) and add your API key. Choose **Done** to close the popover. **Start rehearsing** sends the scene to your partner and starts the conversation. Your provider may charge for the session. The microphone stays off until you choose **Start speaking**.
 
-For a ready-made scene, choose **Practice call** to move an appointment or open **Practice** for all six scenes. Your partner plays the other person.
+For a ready-made scene, choose **Practice call** to move an appointment or open **Practice** for all six scenes. Review the scene, then choose **Start conversation**. Your partner plays the other person.
+
+The background waves pause while you type. To hide them, turn off **Settings → General → Show waves on Today**. With reduced motion enabled on your computer, the waves stay still.
 
 ## Answer in your own time
 

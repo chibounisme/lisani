@@ -1,0 +1,56 @@
+.waves {
+  position: absolute;
+  inset: auto 0 0;
+  height: min(39dvh, 480px);
+  z-index: -1;
+  pointer-events: none;
+  --fade: radial-gradient(ellipse 150px 130px at 4% 93%, transparent, #000);
+  -webkit-mask-image: var(--fade);
+  mask-image: var(--fade);
+}
+.waves:dir(rtl) {
+  transform: scaleX(-1);
+}
+.waves svg {
+  position: absolute;
+  inset: 0 -12%;
+  width: 124%;
+  height: 100%;
+  opacity: 0.85;
+}
+.waves svg:first-child {
+  opacity: 0.6;
+  transform: translateY(6%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .waves svg {
+    animation: swell 13s ease-in-out -4s infinite alternate;
+  }
+  .waves svg:first-child {
+    animation: drift 18s ease-in-out -12s infinite alternate;
+  }
+  .shell:has(dialog[open], .popover, .composer textarea:focus) .waves svg {
+    animation-play-state: paused;
+  }
+}
+@keyframes swell {
+  from {
+    transform: translate(-6%, 4%) scaleY(0.84) rotate(-2deg);
+  }
+  to {
+    transform: translate(5%, -2%) scaleY(1.04) rotate(2deg);
+  }
+}
+@keyframes drift {
+  from {
+    transform: translate(7%, 9%) scaleY(0.9) rotate(1deg);
+  }
+  to {
+    transform: translate(-7%, 4%) scaleY(1.08) rotate(-1deg);
+  }
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  .waves {
+    display: none;
+  }
+}

@@ -7,20 +7,28 @@ async function personal(page: Page) {
   await ready(page);
   await press(page, "End practice");
   await command(page, "rehearsal");
-  await expect(page.getByLabel("What’s happening?")).toBeFocused();
+  const draft = page.getByRole("textbox", { name: "What do you want to say?" });
+  await expect(draft).toBeFocused();
+  return draft;
 }
-test("one required field starts a conversation, with no extra confirmation screen", async ({
-  page,
-}) => {
-  await personal(page);
-  const start = page.getByRole("button", { name: "Start conversation" });
-  await expect(start).toBeDisabled();
-  await page.getByLabel("What’s happening?").fill("  Ask for a later deadline.  ");
-  await expect(start).toBeEnabled();
+
+test("Start rehearsing sends one scene from Today with no intervening setup", async ({ page }) => {
+  const draft = await personal(page);
+  const logo = page.getByRole("img", { name: "Lisani" });
+  const icon = await logo.getAttribute("src");
+  expect(icon).toContain("lisani");
+  await press(page, "Start rehearsing");
+  await expect(draft).toBeFocused();
+  await draft.fill("  Ask for a later deadline.  ");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByText(/API charges/)).toBeVisible();
+  await expect(page.getByText(/API charges|OpenAI receives your scene/)).toHaveCount(0);
   expect(await stored(page, "conversationStarts")).toBeNull();
-  await begin(page);
+  await press(page, "Start rehearsing");
+  await expect(page.getByRole("heading", { name: "Does Tuesday work for you?" })).toBeVisible();
+  await expect(logo).toBeVisible();
+  expect(await logo.getAttribute("src")).toBe(icon);
+  await expect(page.getByRole("button", { name: "Start conversation" })).toHaveCount(0);
+  expect(await stored(page, "conversationStarts")).toBe("1");
   expect(JSON.parse((await stored(page, "sceneShared")) ?? "null")).toEqual({
     situation: "Ask for a later deadline.",
     listener: "The person I’m speaking to in this situation",
@@ -28,70 +36,88 @@ test("one required field starts a conversation, with no extra confirmation scree
   });
   expect(await stored(page, "micStarts")).toBeNull();
   await press(page, "End conversation");
+  await expect(draft).toHaveValue("");
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("deadline");
 });
 
 test("a secret in optional details blocks starting and the corrected scene stays private until Start", async ({
   page,
 }) => {
-  await personal(page);
-  await page.getByLabel("What’s happening?").fill("My loan ends tomorrow");
-  await page.getByText(/Listener and goal/).click();
+  const draft = await personal(page);
+  await draft.fill("My loan ends tomorrow");
+  await press(page, "Listener and goal");
   await page.getByLabel("Who’s listening?").fill("A librarian");
   await page.getByLabel("Your goal").fill("sk-fictional-key");
   await expect(page.getByRole("alert")).toContainText("Remove API keys");
-  await expect(page.getByRole("button", { name: "Start conversation" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Start rehearsing" })).toBeDisabled();
   await page.getByLabel("Your goal").fill("Renew my loan");
+  await press(page, "Done");
   expect(await stored(page, "sceneShared")).toBeNull();
-  await begin(page);
+  await press(page, "Start rehearsing");
+  await expect(page.getByRole("button", { name: /Change partner/ })).toBeVisible();
   expect(await stored(page, "sceneShared")).toContain("A librarian");
-  expect(await stored(page, "sceneShared")).toContain("Renew my loan");
   await page.getByRole("button", { name: /Change partner/ }).click();
-  await expect(page.getByLabel("What’s happening?")).toHaveValue("My loan ends tomorrow");
-  await press(page, "End practice");
+  await page.getByText("Review scene").click();
+  await expect(draft).toHaveValue("My loan ends tomorrow");
+  await press(page, "Cancel");
+  await press(page, "End conversation");
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("librarian");
 });
 
-test("choosing a partner in a rehearsal only changes the default on Start", async ({ page }) => {
+test("choosing a partner for a prepared scene only changes the default on Start", async ({
+  page,
+}) => {
   await openDesktop(page);
-  await press(page, "New rehearsal");
-  await page.getByRole("combobox", { name: "Conversation partner" }).selectOption("openai");
+  await press(page, "Practice call");
+  await press(page, "Set up AI partner");
+  await press(page, "OpenAI");
   await press(page, "Add key");
+  await press(page, "Done");
   await press(page, "End practice");
   await expect(page.getByRole("button", { name: "Set up AI partner" })).toBeVisible();
   await press(page, "Practice call");
-  await page.getByRole("combobox", { name: "Conversation partner" }).selectOption("openai");
+  await press(page, "Set up AI partner");
+  await press(page, "OpenAI");
+  await press(page, "Done");
   await begin(page);
   await press(page, "End conversation");
   await expect(page.getByRole("button", { name: "OpenAI", exact: true })).toBeVisible();
 });
 
-test("a busy studio can be retried without falling back to a solo rehearsal", async ({ page }) => {
-  await openDesktop(page);
+test("a busy studio keeps the draft and waits for an explicit retry", async ({ page }) => {
+  const draft = await personal(page);
+  await draft.fill("Can we meet at noon?");
   await page.evaluate(() => sessionStorage.setItem("refuseBegin", "1"));
-  await press(page, "New rehearsal");
+  await press(page, "Start rehearsing");
   await expect(page.getByRole("alert")).toContainText("Audio is busy");
+  await expect(draft).toHaveValue("Can we meet at noon?");
+  expect(await stored(page, "conversationStarts")).toBeNull();
   await page.evaluate(() => sessionStorage.removeItem("refuseBegin"));
-  await press(page, "New rehearsal");
-  await expect(page.getByLabel("What’s happening?")).toBeFocused();
+  await press(page, "Start rehearsing");
+  await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
+  expect(await stored(page, "sceneShared")).toContain("Can we meet at noon?");
   expect(await stored(page, "micStarts")).toBeNull();
 });
 
 test("review shows the goal in effect for each answer after switching partners", async ({
   page,
 }) => {
-  await personal(page);
-  await page.getByLabel("What’s happening?").fill("Change an appointment.");
+  const draft = await personal(page);
+  await draft.fill("Change an appointment.");
   for (const goal of ["Move to Thursday", "Confirm the time"]) {
-    await page.getByText(/Listener and goal/).click();
+    const first = goal === "Move to Thursday";
+    if (first) await press(page, "Listener and goal");
+    else {
+      await page.getByRole("button", { name: /Change partner/ }).click();
+      await page.getByText("Review scene").click();
+    }
     await page.getByLabel("Your goal").fill(goal);
-    await begin(page);
+    if (first) await press(page, "Done");
+    await press(page, first ? "Start rehearsing" : "Start conversation");
     await press(page, "Type a reply");
     await page.getByLabel("Your reply").fill("Thursday at ten?");
     await press(page, "Send reply");
     await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
-    if (goal === "Move to Thursday")
-      await page.getByRole("button", { name: /Change partner/ }).click();
   }
   await press(page, "End conversation");
   await expect(page.getByText("Confirm the time")).toBeVisible();

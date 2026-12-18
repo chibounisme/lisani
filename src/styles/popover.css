@@ -1,0 +1,64 @@
+.popover {
+  position: fixed;
+  z-index: 5;
+  inset: auto;
+  margin: 0;
+  width: min(396px, 100vw - 24px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 0 17px 12px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow:
+    0 4px 12px #1d356e0f,
+    0 18px 54px #0c1b4326;
+  text-align: start;
+  font-size: 1rem;
+  font-weight: 400;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 54px 12px;
+  scrollbar-width: thin;
+  transform-origin: top;
+}
+.popover[data-side="above"] {
+  transform-origin: bottom;
+}
+.popover-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  background: var(--surface);
+  padding: 9px 0;
+  top: 0;
+  z-index: 1;
+}
+.popover-head h2 {
+  font-size: 1rem;
+  letter-spacing: -0.014em;
+}
+.popover-head .link {
+  margin-inline-end: -6px;
+}
+.popover .field {
+  margin-block: 0 12px;
+}
+.popover .setting {
+  min-height: 38px;
+  padding-block: 6px;
+}
+.popover .setting select {
+  max-width: 54%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .popover {
+    animation: open-panel 170ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+@keyframes open-panel {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}

@@ -1,5 +1,7 @@
 import type { Scene } from "./api";
 
+export const situationLimit = 400;
+
 export type Scenario = {
   id: string;
   title: string;

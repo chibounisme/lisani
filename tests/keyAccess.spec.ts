@@ -221,15 +221,17 @@ test("a late key check cannot activate a provider after leaving the provider uns
     sessionStorage.setItem("openrouterSaved", "yes");
     sessionStorage.setItem("delayKeyCheck", "openrouter");
   });
-  const partner = page.getByRole("combobox", { name: "Conversation partner" });
-  await partner.selectOption("openrouter");
+  const partner = page
+    .getByRole("region", { name: "Conversation partner" })
+    .getByRole("button", { name: "OpenRouter" });
+  await partner.click();
   await expect.poll(() => stored(page, "delayKeyCheck")).toBe("pending");
-  await partner.selectOption("off");
+  await partner.click();
   await page.evaluate(() => window.dispatchEvent(new Event("finish-key-check")));
-  await expect(partner).toHaveValue("off");
+  await expect(partner).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByText("Key saved")).toHaveCount(0);
   expect(await stored(page, "openrouterRestores")).toBeNull();
-  await partner.selectOption("openrouter");
+  await partner.click();
   await page.getByLabel("Model and voice").click();
   await expect(page.getByRole("button", { name: "Test voice" })).toBeVisible();
   expect(await stored(page, "openrouterRestores")).toBe("1");

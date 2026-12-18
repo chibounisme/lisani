@@ -106,6 +106,6 @@ export function sharing(model: Model) {
     case "gemini-4-live":
       return "Google receives your scene and each submitted recording or typed reply.";
     default:
-      return "OpenAI receives your scene and each submitted recording or typed reply.";
+      return null;
   }
 }

@@ -17,7 +17,7 @@ test("Escape closes Quick breath as soon as it opens from the menu", async ({ pa
   });
   await command(page, "breath");
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem("escaped"))).toBe("yes");
-  await expect(page.getByRole("button", { name: "New rehearsal" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start rehearsing" })).toBeVisible();
 });
 
 test("leaving before or during a break cancels the timer without starting a practice", async ({

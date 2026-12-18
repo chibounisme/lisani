@@ -13,12 +13,13 @@ test("the speaker can write and save mixed-direction answers in an English windo
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await press(page, "End practice");
   await command(page, "rehearsal");
-  await page.getByLabel("What’s happening?").fill("غَدًا لَدَيَّ مُقَابَلَةُ عَمَلٍ.");
-  await page.getByText(/Listener and goal/).click();
+  await page.getByRole("textbox", { name: "What do you want to say?" }).fill("غَدًا لَدَيَّ مُقَابَلَةُ عَمَلٍ.");
+  await press(page, "Listener and goal");
   await page.getByLabel("Who’s listening?").fill("فريق الهندسة");
   await page.getByLabel("Your goal").fill("نحدد موعدًا آخر.");
   await expect(page.getByLabel("Who’s listening?")).toHaveCSS("direction", "rtl");
-  await begin(page);
+  await press(page, "Done");
+  await press(page, "Start rehearsing");
   await press(page, "Type a reply");
   await page.getByLabel("Your reply").fill(answer);
   await expect(page.getByLabel("Your reply")).toHaveCSS("direction", "rtl");
@@ -55,13 +56,16 @@ test("mirroring keeps Mac controls clear and elapsed time aligned with the wavef
   const sidebar = await page.getByRole("complementary").boundingBox();
   expect(sidebar?.x).toBeGreaterThan(500);
   await expect(page.getByRole("banner").getByRole("button")).toHaveCount(0);
-  const banner = page.locator(".hero");
-  const background = await banner.evaluate((el) => getComputedStyle(el, "::before").transform);
-  expect(background).toBe("matrix(-1, 0, 0, 1, 0, 0)");
-  const bounds = await banner.boundingBox();
-  const start = await page.getByRole("button", { name: "New rehearsal" }).boundingBox();
-  if (!bounds || !start) throw new Error("Missing practice controls");
-  expect(start.x).toBeGreaterThan(bounds.x + bounds.width / 2);
+  const start = page.getByRole("button", { name: "Start rehearsing" });
+  const partner = page.getByRole("button", { name: "OpenAI", exact: true });
+  const action = await start.boundingBox();
+  const selector = await partner.boundingBox();
+  if (!action || !selector) throw new Error("Missing practice controls");
+  expect(action.x + action.width).toBeLessThan(selector.x);
+  await expect(start.locator("svg")).toHaveCSS("transform", "matrix(-1, 0, 0, 1, 0, 0)");
+  const draft = page.getByRole("textbox", { name: "What do you want to say?" });
+  await draft.fill(answer);
+  await expect(draft).toHaveCSS("direction", "rtl");
   await press(page, "Practice");
   await page.getByRole("button", { name: /Ship or wait/ }).click();
   const close = await page.getByRole("button", { name: "End practice" }).boundingBox();
@@ -85,7 +89,7 @@ test("long labels and mixed-direction content fit the minimum window", async ({ 
   for (const dir of ["ltr", "rtl"]) {
     await page.locator("html").evaluate((root, value) => root.setAttribute("dir", value), dir);
     await page
-      .getByRole("button", { name: /New rehearsal|Ausdruck/ })
+      .getByRole("button", { name: /Start rehearsing|Ausdruck/ })
       .first()
       .evaluate((button) => {
         button.textContent = "Ausdruck und Betonung üben";

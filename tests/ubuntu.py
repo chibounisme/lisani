@@ -49,7 +49,7 @@ def inputs(expected):
 
 
 def practice(pid):
-    wait_for("New rehearsal")
+    wait_for("Start rehearsing")
     window = run(
         "xdotool", "search", "--onlyvisible", "--pid", str(pid), "--name", "^Lisani$"
     )
@@ -58,8 +58,10 @@ def practice(pid):
     def press(key):
         run("xdotool", "key", "--window", window, key)
 
+    wait_for("Practice").do_action(0)
+    wait_for("New rehearsal")
     press("ctrl+n")
-    wait_for("New rehearsal", Atspi.Role.HEADING)
+    wait_for("What do you want to say?", Atspi.Role.HEADING)
     inputs(0)
     press("Escape")
     wait_for("Practice call").do_action(0)
@@ -73,7 +75,7 @@ def practice(pid):
     wait_for("Resume").do_action(0)
     wait_for("Pause")
     press("Escape")
-    wait_for("New rehearsal")
+    wait_for("Start rehearsing")
     inputs(0)
 
 

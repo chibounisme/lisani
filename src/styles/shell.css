@@ -1,10 +1,13 @@
 .shell {
   --title-height: 52px;
+  --rail-width: max(92px, 6.4rem);
   height: 100dvh;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: var(--title-height) minmax(0, 1fr);
-  background: var(--surface);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
 }
 .topbar {
   grid-area: 1 / 1 / 2 / -1;
@@ -13,27 +16,25 @@
 }
 .sidebar {
   grid-area: 1 / 1 / -1 / 2;
-  background: var(--subtle);
-  border-inline-end: 1px solid var(--line);
-  width: clamp(168px, 17vw, 205px);
-  padding: var(--title-height) 8px 12px;
+  width: var(--rail-width);
+  padding: var(--title-height) 10px 16px;
+  overflow: auto;
   user-select: none;
 }
 .sidebar nav {
-  height: 100%;
+  min-height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 10px;
 }
 .sidebar button {
-  justify-content: flex-start;
-  text-align: start;
-  min-height: 32px;
-  padding: 6px 10px;
-  gap: 8px;
+  flex-direction: column;
+  padding: 11px 3px;
+  gap: 5px;
+  border-radius: 17px;
   color: var(--muted);
-  font-size: 0.94rem;
-  font-weight: 450;
+  font-size: 0.87rem;
+  font-weight: 510;
   overflow-wrap: anywhere;
 }
 .sidebar button:last-child {
@@ -43,13 +44,16 @@
   background: var(--hover);
 }
 .sidebar button[aria-current="page"] {
-  color: var(--ink);
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--accent);
+  background: var(--glass-fill);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow);
   font-weight: 600;
 }
 .sidebar .lucide {
-  width: 16px;
-  height: 16px;
+  width: 21px;
+  height: 21px;
 }
 .content {
   grid-area: 2 / 2;
@@ -61,6 +65,10 @@
 }
 .content:focus-visible {
   outline-offset: -3px;
+}
+.sidebar + .content {
+  /* Keep the page centered in the window whenever there is room on both sides. */
+  padding-inline-end: clamp(0px, 100% - 744px, var(--rail-width));
 }
 .page {
   width: min(732px, 90%);

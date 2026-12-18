@@ -192,7 +192,7 @@ fn run(window: &WebviewWindow, duration: usize, with_model: bool) -> Result<(), 
         thread::sleep(Duration::from_millis(100));
         let status = evaluate(
             window,
-            "window.lisaniCheck || (document.querySelector('.hero,.setup') ? 'ready' : 'loading')",
+            "window.lisaniCheck || (document.querySelector('main[data-page=today]') ? 'ready' : 'loading')",
         )?;
         if status == stage {
             continue;

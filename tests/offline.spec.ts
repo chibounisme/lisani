@@ -25,7 +25,7 @@ test("disconnected Today, Practice and menu commands only offer breathing", asyn
     expect(await stored(page, key)).toBeNull();
   await press(page, "Today");
   await context.setOffline(false);
-  await expect(page.getByRole("button", { name: "New rehearsal" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start rehearsing" })).toBeVisible();
   expect(await stored(page, "conversationStarts")).toBeNull();
 });
 
@@ -36,14 +36,16 @@ test("reconnecting preserves a draft and never submits it automatically", async 
   await ready(page);
   await press(page, "End practice");
   await command(page, "rehearsal");
-  await page.getByLabel("What’s happening?").fill("Change the date.");
+  const draft = page.getByRole("textbox", { name: "What do you want to say?" });
+  await draft.fill("Change the date.");
   await context.setOffline(true);
-  await expect(page.getByText("Reconnect to start the conversation.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Start conversation" })).toHaveCount(0);
+  await expect(page.getByText("Reconnect to rehearse.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start rehearsing" })).toHaveCount(0);
   await context.setOffline(false);
-  await expect(page.getByLabel("What’s happening?")).toHaveValue("Change the date.");
+  await expect(draft).toHaveValue("Change the date.");
   expect(await stored(page, "sceneShared")).toBeNull();
-  await begin(page);
+  await press(page, "Start rehearsing");
+  await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
   await context.setOffline(true);
   await expect(page.getByText("Reconnect to reply.")).toBeVisible();
   await page.keyboard.press("ControlOrMeta+Enter");

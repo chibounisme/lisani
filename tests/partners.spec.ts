@@ -38,17 +38,20 @@ test("changing partners keeps the chosen model and never retries a failed paid c
 }) => {
   await openDesktop(page, { mac: true });
   await press(page, "Set up AI partner");
-  await choose(page, "openai");
+  const panel = page.getByRole("region", { name: "Conversation partner" });
+  const pick = (name: string) => panel.getByRole("button", { name, exact: true }).click();
+  await pick("OpenAI");
+  await expect(panel.getByText(/OpenAI receives your scene|separate from ChatGPT/)).toHaveCount(0);
   const model = page.getByLabel("Conversation model");
   await page.getByLabel("Model and voice").click();
   await model.selectOption("gpt-realtime-2.1");
   await press(page, "Add key");
   await expect(page.getByText(/Key saved/)).toBeVisible();
-  await choose(page, "openrouter");
+  await pick("OpenRouter");
   await page.getByLabel("Model and voice").click();
   await model.selectOption("google/gemini-3.1-flash-lite");
   await expect(page.getByText(/Key saved/)).toHaveCount(0);
-  await choose(page, "openai");
+  await pick("OpenAI");
   await page.getByLabel("Model and voice").click();
   await expect(model).toHaveValue("gpt-realtime-2.1");
   await expect(page.getByText(/Key saved/)).toBeVisible();
@@ -57,7 +60,7 @@ test("changing partners keeps the chosen model and never retries a failed paid c
   await press(page, "Run paid test");
   await expect(page.getByRole("alert")).toContainText("could not reply");
   await press(page, "Cancel");
-  await choose(page, "openrouter");
+  await pick("OpenRouter");
   await expect(model).toHaveValue("google/gemini-3.1-flash-lite");
   expect(await stored(page, "conversationStarts")).toBe("1");
   expect(await stored(page, "conversationReplies")).toBe("1");

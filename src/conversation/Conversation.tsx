@@ -1,36 +1,38 @@
-import { ChevronDown, Pencil, Square } from "lucide-react";
+import { Pencil, Square } from "lucide-react";
 import { useState } from "react";
-import { audio, explain } from "../desktop";
+import { explain } from "../desktop";
 import { format } from "../i18n/format";
 import { PracticeBar } from "../practice/PracticeBar";
-import { ReadAloud, stopSpeaking } from "../ui/ReadAloud";
+import { AppLogo } from "../ui/AppLogo";
+import { ReadAloud } from "../ui/ReadAloud";
 import { Recorder } from "../ui/Recorder";
 import { StepTitle } from "../ui/StepTitle";
 import { useOnline } from "../ui/useOnline";
-import { containsKey } from "./api";
+import { ChangePartner } from "./ChangePartner";
 import { CheckWords } from "./CheckWords";
 import { ConversationReview } from "./ConversationReview";
-import { PartnerSettings } from "./PartnerSettings";
-import { names, type Options, providers, usesText } from "./partners";
+import { enterConversation } from "./enterConversation";
+import { type Options, providers, usesText } from "./partners";
 import { Rehearsal } from "./Rehearsal";
 import type { Scenario } from "./scenes";
-import { useConversation } from "./useConversation";
+import type { useConversation } from "./useConversation";
 
 export function Conversation({
   scenario,
+  conversation,
   settings,
   update,
   onExit,
 }: Options & {
   scenario: Scenario;
+  conversation: ReturnType<typeof useConversation>;
   onExit: () => void;
 }) {
   const online = useOnline();
   const [scene, change] = useState(scenario.scene);
   const personal = scenario.id === "personal";
-  const secret = Object.values(scene).some(containsKey);
   const { phase, setup, answers, cost, start, recorded, type, edit, discard, end, mute } =
-    useConversation(scene);
+    conversation;
   const [mic, recording] = useState(false);
   const [device, select] = useState(settings.device);
   const [error, report] = useState("");
@@ -48,8 +50,7 @@ export function Conversation({
   const name = partner.provider === "off" ? "" : providers[partner.provider];
 
   async function close(quit = false) {
-    stopSpeaking();
-    await audio.clear(quit);
+    await conversation.close(quit);
     onExit();
   }
   function finish() {
@@ -76,16 +77,20 @@ export function Conversation({
       >
         {ready && setup && (
           <div className="partner-controls">
-            <button
-              type="button"
-              className="quiet"
+            <ChangePartner
+              scene={scene}
+              personal={personal}
               disabled={mic}
-              aria-label={`Change partner · ${name}`}
-              title={names[setup.model]}
-              onClick={() => void end("setup")}
-            >
-              <bdi>{name}</bdi> <ChevronDown />
-            </button>
+              settings={settings}
+              restart={(config, next, selection) =>
+                void end(() => {
+                  change(next);
+                  choosePartner(selection.partner);
+                  update(selection);
+                  start(config, next);
+                })
+              }
+            />
             {cost !== null && cost > 0 && (
               <span className="hint" title="Estimated API cost">
                 <span className="visually-hidden">Estimated API cost </span>
@@ -101,33 +106,24 @@ export function Conversation({
         </p>
       )}
       {phase.kind === "setup" ? (
-        <main className="page conversation-start">
-          <StepTitle>{scenario.title}</StepTitle>
-          {personal ? (
-            <Rehearsal scene={scene} change={change} />
-          ) : (
-            <>
-              <p dir="auto">{scene.situation}</p>
-              <dl className="conversation-scene">
-                <dt>Listener</dt>
-                <dd dir="auto">{scene.listener}</dd>
-                <dt>Your goal</dt>
-                <dd dir="auto">{scene.goal}</dd>
-              </dl>
-            </>
-          )}
-          {secret && <p role="alert">Remove API keys from the scene before starting.</p>}
+        <main className="scene-preview">
+          <AppLogo />
+          <StepTitle>{personal ? "What do you want to say?" : scenario.title}</StepTitle>
           {hasAnswers && (
             <p role="status">Only the scene is shared again. Earlier answers stay in Review.</p>
           )}
-          <PartnerSettings
-            disabled={secret || !scene.situation.trim()}
+          <Rehearsal
+            scene={scene}
+            change={personal ? change : undefined}
+            temporary
             settings={{ ...settings, partner }}
             update={configure}
-            start={(config) => {
-              if (partner !== settings.partner) update({ partner });
-              start(config);
-            }}
+            start={(config) =>
+              void enterConversation(() => {
+                if (partner !== settings.partner) update({ partner });
+                start(config, scene);
+              })
+            }
           />
           {hasAnswers && (
             <button className="quiet" type="button" onClick={finish}>
@@ -139,6 +135,7 @@ export function Conversation({
         <CheckWords answer={phase.answer} note={phase.note} submit={edit} />
       ) : (
         <main className="focus" aria-label={scenario.title}>
+          {(ready || speaking) && <AppLogo />}
           {closing && <p role="status">Ending conversation…</p>}
           {speaking && (
             <>

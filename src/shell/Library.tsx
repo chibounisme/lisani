@@ -8,8 +8,6 @@ import {
   Wind,
 } from "lucide-react";
 import { useLayoutEffect } from "react";
-import { PartnerButton } from "../conversation/PartnerButton";
-import type { Options } from "../conversation/partners";
 import { call, type Scenario, scenarios } from "../conversation/scenes";
 import { navigation, pages } from "../i18n/messages";
 
@@ -57,24 +55,6 @@ function Row({
       </span>
       <ChevronRight className="trailing" />
     </button>
-  );
-}
-
-export function Today({ start, rehearse, ...partner }: Options & Actions) {
-  return (
-    <div className="today">
-      <section className="hero">
-        <div className="hero-copy">
-          <h1>What do you want to say?</h1>
-          <NewRehearsal open={rehearse} />
-          <PartnerButton {...partner} />
-        </div>
-      </section>
-      <div className="quick">
-        <Row id="quick-call" icon={Phone} title={call.title} choose={() => start(call)} />
-        <Row id="quick-breath" icon={Wind} title="Quick breath" choose={() => start("breath")} />
-      </div>
-    </div>
   );
 }
 
@@ -132,19 +112,5 @@ export function Library({
         />
       </div>
     </>
-  );
-}
-
-export function Offline({ breathe }: { breathe: () => void }) {
-  return (
-    <section className="hero">
-      <div className="hero-copy">
-        <h1>You’re offline</h1>
-        <p className="hint">Reconnect to rehearse.</p>
-        <button type="button" className="primary" onClick={breathe}>
-          <Wind /> Quick breath
-        </button>
-      </div>
-    </section>
   );
 }

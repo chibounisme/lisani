@@ -152,7 +152,11 @@ export function useRecorder(
   useEffect(() => {
     let pressed = false;
     function keydown(event: KeyboardEvent) {
-      if (event.isComposing || event.defaultPrevented || document.querySelector("dialog[open]"))
+      if (
+        event.isComposing ||
+        event.defaultPrevented ||
+        document.querySelector("dialog[open], .popover")
+      )
         return;
       if (event.key === "Escape" && current.current) {
         event.preventDefault();

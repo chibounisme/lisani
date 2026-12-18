@@ -25,15 +25,13 @@
   flex-wrap: wrap;
 }
 .primary {
-  background: var(--strong);
-  color: #fff;
-}
-[data-theme="dark"] .primary {
-  background: var(--honey);
-  color: var(--indigo);
+  background-color: var(--strong);
+  background-image: var(--action);
+  color: var(--on-action);
+  border-radius: 11px;
 }
 .primary:hover {
-  filter: brightness(1.1);
+  filter: brightness(1.04);
 }
 .secondary,
 .play {
@@ -44,8 +42,7 @@
 .play:hover {
   background: var(--tint);
 }
-.primary.danger,
-[data-theme="dark"] .primary.danger {
+.primary.danger {
   color: var(--red);
   background: var(--hover);
 }
@@ -59,7 +56,7 @@ dialog {
   color: inherit;
 }
 dialog::backdrop {
-  background: #11182638;
+  background: #0c1b4338;
 }
 dialog > p {
   margin: 12px 0 24px;
@@ -179,7 +176,7 @@ input[role="switch"] {
 input[role="switch"]::after {
   content: "";
   display: block;
-  background: #fff;
+  background: var(--on-action);
   width: 17px;
   height: 17px;
   border-radius: 50%;

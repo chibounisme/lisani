@@ -7,7 +7,7 @@ test("a manual turn keeps the mic local, waits for Done and leaves coaching unti
   page,
 }) => {
   await ready(page, {}, { model: "missing" });
-  await expect(page.getByText(/OpenAI receives your scene/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "OpenAI", exact: true })).toBeVisible();
   expect(await stored(page, "conversationStarts")).toBeNull();
   await begin(page);
   expect(await stored(page, "micStarts")).toBeNull();
@@ -80,7 +80,7 @@ test("an unreachable partner neither retries nor selects another provider", asyn
   expect(await stored(page, "conversationReplies")).toBe("1");
   expect(await stored(page, "local_voice_status")).toBeNull();
   await press(page, "Back to setup");
-  await expect(page.getByLabel("Conversation partner")).toHaveValue("openai");
+  await expect(page.getByRole("button", { name: "OpenAI", exact: true })).toBeVisible();
   await press(page, "End practice");
   expect(await stored(page, "studio")).toBe("idle");
 });

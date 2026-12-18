@@ -1,33 +1,32 @@
-import { SlidersHorizontal } from "lucide-react";
-import { useState } from "react";
-import { Dialog } from "../ui/Dialog";
-import { PartnerSettings } from "./PartnerSettings";
-import { type Options, providers } from "./partners";
+import { ChevronDown, SlidersHorizontal } from "lucide-react";
+import { Popover } from "../ui/Popover";
+import { PartnerPicker } from "./PartnerSettings";
+import { providers } from "./partners";
+import type { PartnerSetup } from "./usePartnerSetup";
 
-export function PartnerButton(props: Options) {
-  const [open, show] = useState(false);
-  const provider = props.settings.partner.provider;
+type Props = {
+  partner: PartnerSetup;
+  open: boolean;
+  toggle: (value: boolean) => void;
+};
+
+export function PartnerButton({ partner, open, toggle }: Props) {
+  const { provider } = partner;
   return (
-    <>
-      <button
-        type="button"
-        className="quiet partner-button"
-        aria-haspopup="dialog"
-        onClick={() => show(true)}
-      >
-        <SlidersHorizontal />
-        {provider === "off" ? "Set up AI partner" : `${providers[provider]}`}
-      </button>
-      {open && (
-        <Dialog title="Conversation partner" onClose={() => show(false)}>
-          <PartnerSettings {...props} />
-          <div className="actions">
-            <button type="button" className="secondary" onClick={() => show(false)}>
-              Done
-            </button>
-          </div>
-        </Dialog>
-      )}
-    </>
+    <Popover
+      className="quiet partner-button"
+      title="Conversation partner"
+      open={open}
+      toggle={toggle}
+      trigger={
+        <>
+          <SlidersHorizontal />
+          {provider === "off" ? "Set up AI partner" : providers[provider]}
+          <ChevronDown />
+        </>
+      }
+    >
+      <PartnerPicker partner={partner} />
+    </Popover>
   );
 }

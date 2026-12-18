@@ -10,9 +10,10 @@ async function checkScreen(page: Page, name: string) {
   const issues = violations.flatMap((v) => v.nodes.map((n) => [v.id, n.target, n.failureSummary]));
   expect.soft(issues, name).toEqual([]);
   const overflow = await page.evaluate(() =>
-    [document.documentElement, ...document.querySelectorAll("main, dialog[open], .content")].some(
-      (el) => el.scrollWidth > el.clientWidth + 1,
-    ),
+    [
+      document.documentElement,
+      ...document.querySelectorAll("main, dialog[open], .popover, .content"),
+    ].some((el) => el.scrollWidth > el.clientWidth + 1),
   );
   expect.soft(overflow, name).toBe(false);
 }
@@ -30,17 +31,21 @@ test("home, practice, progress and settings work from the keyboard in a small wi
     await page.keyboard.press("Enter");
     await checkScreen(page, screen);
   }
-  const start = page.getByRole("button", { name: "New rehearsal" });
+  const start = page.getByRole("button", { name: "Start rehearsing" });
   await expect(start).toBeInViewport({ ratio: 1 });
   await start.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByLabel("What’s happening?")).toBeFocused();
-  await checkScreen(page, "rehearsal");
+  await expect(page.getByRole("textbox", { name: "What do you want to say?" })).toBeFocused();
+  await press(page, "Listener and goal");
+  await expect(page.getByLabel("Who’s listening?")).toBeFocused();
+  await checkScreen(page, "listener and goal");
   await page.keyboard.press("Escape");
   await press(page, "Set up AI partner");
-  await checkScreen(page, "setup");
-  await page.keyboard.press("Escape");
+  await press(page, "OpenAI");
+  await checkScreen(page, "partner popover");
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "OpenAI", exact: true })).toBeFocused();
 });
 
 test("dialog, speech, review and finish stay usable at maximum type size", async ({ page }) => {
@@ -68,6 +73,7 @@ test("dialog, speech, review and finish stay usable at maximum type size", async
 
 test("usage, updated model, and key controls remain accessible", async ({ page }) => {
   await ready(page);
+  await press(page, "OpenAI");
   await page.getByLabel("Model and voice").click();
   await checkScreen(page, "model");
   await press(page, "Test voice");

@@ -18,10 +18,8 @@ test("the entire library leads to partner setup or Quick breath", async ({ page 
   for (const title of titles) {
     await library.getByRole("button", { name: title }).click();
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
-    await expect(page.getByRole("combobox", { name: "Conversation partner" })).toHaveValue("off");
-    await expect(
-      page.getByRole("button", { name: /Switch to|Start speaking|Start conversation/ }),
-    ).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Set up AI partner" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Switch to|Start speaking/ })).toHaveCount(0);
     await press(page, "End practice");
   }
   await press(page, "Quick breath");
@@ -76,7 +74,7 @@ test("a saved recording remains playable after its exercise leaves the library",
     });
   });
   await command(page, "free");
-  await expect(page.getByRole("button", { name: "New rehearsal" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start rehearsing" })).toBeVisible();
   await press(page, "Progress");
   await page.getByRole("button", { name: /Voice recording/ }).click();
   const entry = page.getByRole("dialog", { name: "Voice recording" });

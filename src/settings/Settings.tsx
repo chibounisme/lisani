@@ -20,7 +20,7 @@ type Props = Options & {
   about: () => void;
   selectSection: (section: SettingsSection) => void;
 };
-type SwitchName = "english" | "captions" | "history" | "largeText";
+type SwitchName = "english" | "captions" | "history" | "largeText" | "waves";
 
 export function Settings({ settings, update, section, about, selectSection }: Props) {
   const { manage } = useKeys();
@@ -73,6 +73,7 @@ export function Settings({ settings, update, section, about, selectSection }: Pr
             <div className="settings-group">
               <Appearance theme={settings.theme} change={(theme) => update({ theme })} />
               {toggle("largeText", "Larger text")}
+              {toggle("waves", "Show waves on Today")}
             </div>
             <div className="settings-group">
               <MicCheck settings={settings} update={update} />

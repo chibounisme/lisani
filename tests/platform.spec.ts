@@ -15,8 +15,8 @@ for (const name of ["macOS", "Windows and Linux"]) {
     await expect(shortcuts.getByText("New practice")).toHaveCount(0);
     await page.keyboard.press("Escape");
     await command(page, "rehearsal");
-    await expect(page.getByLabel("What’s happening?")).toBeFocused();
-    await expect(page.getByRole("combobox", { name: "Conversation partner" })).toHaveValue("off");
+    await expect(page.getByRole("textbox", { name: "What do you want to say?" })).toBeFocused();
+    await expect(page.getByRole("button", { name: "Set up AI partner" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });

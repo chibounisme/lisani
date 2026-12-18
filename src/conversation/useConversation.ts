@@ -32,9 +32,9 @@ export type Response = {
 };
 const typed: Answer = { take: null, pending: false, text: "", segments: [] };
 
-export function useConversation(scene: Scene) {
+export function useConversation() {
   const [phase, show] = useState<Phase>({ kind: "setup" });
-  const [setup, select] = useState<Setup>();
+  const [session, select] = useState<{ setup: Setup; goal: string }>();
   const [answers, keep] = useState<Response[]>([]);
   const [cost, charge] = useState<number | null>(0);
   const current = useRef<ConversationClient | null>(null);
@@ -51,19 +51,34 @@ export function useConversation(scene: Scene) {
     [],
   );
 
-  async function end(destination: "setup" | "review") {
+  async function close(quit = false) {
+    stopSpeaking();
+    await audio.clear(quit);
+    const active = current.current;
+    current.current = null;
+    if (active) void active.close().catch(explain);
+    checking.current = null;
+    pending.current = false;
+    show({ kind: "setup" });
+    select(undefined);
+    keep([]);
+    charge(0);
+  }
+
+  async function end(destination: "setup" | "review" | (() => void)) {
     stopSpeaking();
     const active = current.current;
     current.current = null;
     show({ kind: "closing" });
     try {
       await active?.close();
-      show({ kind: destination });
+      pending.current = false;
+      if (typeof destination === "function") destination();
+      else show({ kind: destination });
     } catch (error) {
+      pending.current = false;
       current.current = active;
       show({ kind: "failed", error: explain(error) });
-    } finally {
-      pending.current = false;
     }
   }
 
@@ -83,7 +98,7 @@ export function useConversation(scene: Scene) {
           ...answers.slice(-5),
           {
             prompt: response.prompt.line,
-            goal: scene.goal.trim(),
+            goal: session?.goal ?? "",
             answer: { ...response.answer, followUp: response.prompt.followUp },
             english: client.setup.language === "English",
             coaching: client.setup.model.startsWith("gpt-"),
@@ -124,11 +139,11 @@ export function useConversation(scene: Scene) {
     }
   }
 
-  function start(config: Setup) {
+  function start(config: Setup, scene: Scene) {
     if (current.current) return;
     const client = new ConversationClient(config, description(scene));
     current.current = client;
-    select(config);
+    select({ setup: config, goal: scene.goal.trim() });
     charge(0);
     void ask(client, { kind: "opening" });
   }
@@ -214,5 +229,18 @@ export function useConversation(scene: Scene) {
     await ask(client, { kind: "text", text }, { answer: approved, prompt });
   }
 
-  return { phase, setup, answers, cost, start, recorded, type, edit, discard, end, mute };
+  return {
+    phase,
+    setup: session?.setup,
+    answers,
+    cost,
+    start,
+    recorded,
+    type,
+    edit,
+    discard,
+    end,
+    close,
+    mute,
+  };
 }

@@ -1,6 +1,6 @@
 # Lisani 0.4.0
 
-Choose **New rehearsal** and describe the situation. A listener and goal are optional. For a prepared scene, open **Practice**.
+Describe the situation on **Today** and choose **Start rehearsing**. A listener and goal are optional. For a prepared scene, open **Practice**.
 
 - Conversations require a connection and your own OpenAI, Gemini or OpenRouter key. Your provider may charge for usage.
 - Select the microphone name to change inputs during a turn. The bars show the signal. Press Esc to discard the take.

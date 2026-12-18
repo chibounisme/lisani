@@ -1,9 +1,9 @@
-import { ChartNoAxesCombined, Compass, Settings, Sun } from "lucide-react";
+import { ChartNoAxesCombined, House, Layers, Settings } from "lucide-react";
 import { navigation, pages } from "../i18n/messages";
 
 const destinations = {
-  today: Sun,
-  practice: Compass,
+  today: House,
+  practice: Layers,
   progress: ChartNoAxesCombined,
   settings: Settings,
 };
