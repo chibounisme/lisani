@@ -3,7 +3,12 @@ import { useLayoutEffect, useState } from "react";
 export const counts = [3, 4, 5] as const;
 export type Rhythm = { pace: (typeof counts)[number]; minutes: 1 | 5 };
 type Clock = Rhythm & { start: number; now: number; paused: boolean };
-const countdown = 4_000;
+export const countdown = 4_000;
+
+export function guidedSeconds({ minutes, pace }: Rhythm) {
+  const seconds = minutes * 60;
+  return seconds - (seconds % (2 * pace));
+}
 
 function cue({ minutes, pace }: Rhythm, elapsed: number) {
   const length = minutes * 60;
@@ -12,7 +17,7 @@ function cue({ minutes, pace }: Rhythm, elapsed: number) {
   if (elapsed < 0) return { phase: "ready", seconds: -elapsed, remaining } as const;
   if (!remaining) return { phase: "finished", seconds: 0, remaining } as const;
   // Leave the last few seconds unguided if a whole breath won't fit.
-  if (elapsed >= length - (length % cycle))
+  if (elapsed >= guidedSeconds({ minutes, pace }))
     return { phase: "free", seconds: 0, remaining } as const;
   return {
     phase: elapsed % cycle < pace ? "in" : "out",

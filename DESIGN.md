@@ -50,7 +50,7 @@ See the [full Practice screen](src/shell/Library.tsx) for keyboard focus and scr
 | Usage | Keep the filters and totals in one surface. | Use a segmented date range and tabular numbers. Offer a filter for multiple models and compare models only when multiple models are visible. |
 | Settings | One surface under the page title | Keep section choices above the fields. Align each label with its control and keep details under the label. |
 | Rehearsal and Review | Use `<PageHeader step … />` to focus and announce a new step. Keep the composer or review in the same column. | Keep the question, meter and captions together. Anchor the call controls at the bottom. Keep the microphone and stop square in the same 44px target across turns. |
-| Quick breath | Same canvas, control colors, cue typography and segmented choices | The wave shows breathing rhythm. Keep the clock, cue, pause control and exit available in the small tray window. |
+| Quick breath | The wind button on Today and Practice opens a full page | Center the four-second countdown. Keep the corner close button available. Bring in the wave, clock, Pause and Stop on the first inhale. Match the bottom controls to the call controls, including in the tray window. |
 
 ## Layout and type
 

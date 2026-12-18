@@ -45,7 +45,7 @@ test("README offline path needs no provider or microphone", async ({ page, conte
   await press(page, "Quick breath");
   await press(page, "Start");
   await expect(page.getByRole("heading", { name: "Get ready" })).toBeVisible();
-  await press(page, "Done");
+  await press(page, "Stop");
   await expect(page.getByRole("button", { name: "Quick breath" })).toBeVisible();
   for (const key of ["micStarts", "conversationStarts", "sceneShared"]) {
     expect(await stored(page, key)).toBeNull();

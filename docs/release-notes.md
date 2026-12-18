@@ -12,4 +12,5 @@ On **Today**, write who you’re speaking to and what you want in one text box, 
 - Open [Conversation benchmark](product.md#feedback-and-progress) to compare completed conversations in Review or Progress. Explore speech time, pauses, English pace and changes in pitch and volume where measurable. Replay up to six answers and choose one recording to keep.
 - Open [Usage](product.md#usage) to compare estimated costs by model and session. Lisani keeps usage statistics on this device separately from anything you save to Progress. Choose **Clear usage** to remove them.
 - **Live captions** uses system speech recognition when available. Lisani no longer downloads speech models. [Remove an old download](engineering.md#local-files) to reclaim space. Saved transcripts stay in Progress.
-- **Quick breath** works offline without a key or microphone. Solo drills, local partners and dictation have been removed. Your earlier saved recordings remain available in **Progress**.
+- **Quick breath** opens from the wind icon on Today and Practice. The countdown appears in the center, then the wave and controls appear on the first inhale. Choose **Stop** to return to your draft. It works offline without a key or microphone.
+- Solo drills, local partners and dictation have been removed. Your earlier saved recordings remain available in **Progress**.

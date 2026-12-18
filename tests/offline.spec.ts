@@ -12,12 +12,13 @@ test("disconnected Today, Practice and menu commands only offer breathing", asyn
   await expect(page.getByRole("heading", { name: "You’re offline" })).toBeVisible();
   for (const route of ["practice", "rehearsal", "call", "today"]) {
     await command(page, route);
-    await expect(page.getByRole("main").getByRole("button")).toHaveText("Quick breath");
+    await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Quick breath" })).toBeEnabled();
   }
   await press(page, "Quick breath");
   await press(page, "Start");
-  await expect(page.getByRole("timer", { name: "Time remaining" })).toBeVisible();
-  await press(page, "Done");
+  await expect(page.getByRole("timer", { name: "Starts in" })).toBeVisible();
+  await press(page, "Stop");
   await press(page, "Progress");
   await expect(page.getByRole("heading", { name: "No saved practices yet" })).toBeVisible();
   await expect(page.getByRole("button", { name: "New rehearsal" })).toHaveCount(0);

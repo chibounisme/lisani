@@ -93,8 +93,10 @@ Open **Activity and token details** for averages, recorded answer time and a bre
 
 ## Quick breath
 
-Choose **Quick breath** from Today, Practice or the tray. Pick a **Rhythm** and **Duration**, then choose **Start**. The four-second countdown comes before your one or five minutes. The rhythm stays fixed for that session.
+Look for the wind icon at the top right of **Today** or **Practice**. Hover over the icon or tab to it to see **Quick breath**. Select it to open the guide in the whole window. The tray opens the same guide in a small window. Both work offline with the microphone off.
 
-Follow the wave up as you breathe in and down as you breathe out. The large number counts down each cue. The clock beside **Pause** shows the time left in the session. Choose **Resume** to continue or **Done** to leave.
+1. Choose a **Rhythm** and **Duration**, then select **Start**. A four-second countdown appears in the center. Use the × in the corner or press **Esc** to cancel.
+2. Your one or five minutes begin on **Breathe in**. The wave, clock and controls appear together. Follow the rising wave as you breathe in and the falling wave as you breathe out. With reduced motion, follow the words and numbers.
+3. **Pause** freezes the wave and both clocks. **Resume** continues where you left off. If there’s too little time for another full breath, the guide says **At your own pace**.
 
-Quick breath works offline without a microphone, key or speech model.
+Select the red square (**Stop**) or press **Esc** to leave. Before you start or after the timer ends, use the close button (**Done**) or **Esc**. You’ll return to your previous page with your draft intact, or the tray window will close.

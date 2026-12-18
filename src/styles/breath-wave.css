@@ -1,19 +1,34 @@
 .breath-wave {
-  --water: #008ccc;
-  --swell: #4264bc;
-  --sun: #cf812a;
-  --crest: #2a5298;
-  width: min(100%, 1080px);
-  height: clamp(88px, 21dvh, 200px);
-  margin-block: clamp(14px, 3dvh, 32px);
+  --water: #008fbc;
+  --indigo: #465acf;
+  --sun: #e1972f;
+  --crest: #364caa;
+  --inhale: #008ca6;
+  --peak: #725bb8;
+  --exhale: #d36432;
+  color: var(--crest);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
   position: relative;
+  overflow-x: clip;
   pointer-events: none;
 }
+/* Keep the halo inside the captured wave so it fades smoothly at the top edge. */
+.breath-page .breath-wave {
+  mask-image: linear-gradient(transparent, black 14%);
+}
+.breath-wave:dir(rtl) {
+  transform: scaleX(-1);
+}
 [data-theme="dark"] .breath-wave {
-  --water: #55ceff;
-  --swell: #90aaff;
-  --sun: #ffc478;
-  --crest: #ffedc0;
+  --water: #55dfff;
+  --indigo: #899fff;
+  --sun: #ffc35a;
+  --crest: #c6dbff;
+  --inhale: #72fff1;
+  --peak: #fff0db;
+  --exhale: #ffab87;
 }
 .breath-wave div,
 .breath-wave svg {
@@ -22,50 +37,70 @@
   width: 100%;
   height: 100%;
 }
-.breath-wake {
-  opacity: 0.55;
+.breath-wave svg {
+  --swell: color-mix(in srgb, var(--indigo) 58%, currentColor);
+  --glint: color-mix(in srgb, var(--sun) 22%, currentColor);
 }
+.breath-wake {
+  opacity: 0.49;
+  transform: translateY(2%) scale(1, 0.94);
+}
+.breath-lift {
+  transform: translateY(8%);
+}
+.breath-spread {
+  transform-origin: 50% 15%;
+  transform: scale(1, 0.84);
+}
+.breath-lift::before,
 .breath-lift::after {
   content: "";
   position: absolute;
-  top: 12.5%;
+  top: 15%;
   left: 50%;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  width: 10px;
-  height: 10px;
-  background: var(--crest);
+}
+.breath-lift::before {
+  width: 68%;
+  height: 94%;
+  background: radial-gradient(
+    ellipse closest-side,
+    color-mix(in srgb, currentColor 18%, transparent),
+    transparent
+  );
+}
+.breath-lift::after {
+  width: 11px;
+  height: 11px;
+  background: radial-gradient(
+    circle at 46% 40%,
+    white,
+    color-mix(in srgb, white 65%, currentColor) 28%,
+    currentColor 68%
+  );
   box-shadow:
-    0 0 0 6px color-mix(in srgb, var(--crest) 12%, transparent),
-    0 0 14px var(--swell),
-    0 0 40px 8px color-mix(in srgb, var(--crest) 28%, transparent);
+    0 0 0 1px currentColor,
+    0 0 0 6px color-mix(in srgb, currentColor 12%, transparent),
+    0 0 14px currentColor,
+    0 0 34px 6px color-mix(in srgb, currentColor 30%, transparent);
 }
-.breath-session .breath-wave {
-  height: clamp(108px, 29dvh, 270px);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .breath-session .breath-lift {
-    transform: translateY(42%);
+@media (prefers-contrast: more) {
+  .breath-wake,
+  .breath-lift::before {
+    display: none;
   }
-  .breath-session .breath-spread {
-    transform-origin: 50% 12.5%;
-    transform: scale(0.86, 0.42);
+  .breath-lift::after {
+    background: var(--color-ink);
+    box-shadow: 0 0 0 2px var(--color-surface);
   }
-  .breath-session .breath-wake {
-    transform: translate(-6%, 15%) scale(0.85, 0.6);
-  }
-}
-@media (max-width: 520px), (max-height: 500px) {
-  .breath-wave {
-    height: clamp(54px, 15dvh, 106px);
-    margin-block: 12px;
-  }
-  .breath-session .breath-wave {
-    height: min(26dvh, 155px);
+  .breath-spread path:first-child {
+    stroke: var(--color-ink);
+    stroke-width: 2px;
   }
 }
 @media (forced-colors: active) {
   .breath-wave {
-    display: none;
+    visibility: hidden;
   }
 }

@@ -1,4 +1,4 @@
-import { Phone, Wind } from "lucide-react";
+import { Phone } from "lucide-react";
 import type { Scene, Setup } from "../conversation/api";
 import type { Options } from "../conversation/partners";
 import { Rehearsal } from "../conversation/Rehearsal";
@@ -11,7 +11,7 @@ type Props = Options & {
   scene: Scene;
   change: (scene: Scene) => void;
   rehearse: (setup: Setup) => void;
-  start: (exercise: Scenario | "breath") => void;
+  start: (exercise: Scenario) => void;
 };
 
 export function Today({ start, rehearse, ...props }: Props) {
@@ -28,22 +28,17 @@ export function Today({ start, rehearse, ...props }: Props) {
         <button type="button" className="shortcut" onClick={() => start(call)}>
           <Phone /> {call.title}
         </button>
-        <button type="button" className="shortcut" onClick={() => start("breath")}>
-          <Wind /> Quick breath
-        </button>
       </div>
     </div>
   );
 }
 
-export function Offline({ breathe }: { breathe: () => void }) {
+export function Offline() {
   return (
     <div className="today">
       <PageHeader title="You’re offline" />
       <p>Reconnect to rehearse.</p>
-      <button type="button" className="primary prominent" onClick={breathe}>
-        <Wind /> Quick breath
-      </button>
+      <p>Quick breath is still available.</p>
     </div>
   );
 }

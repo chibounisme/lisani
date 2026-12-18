@@ -26,6 +26,8 @@ From Today or Practice, [Rehearsal](../src/conversation/Rehearsal.tsx) checks th
 
 ## Quick breath
 
+The [Quick breath button](../src/breath/BreathLauncher.tsx) on Today and Practice opens a full page. The [transition](../src/styles/breath-launcher.css) pairs the background waves with the guide and contracts the whole page on exit. Keep the [wave](../src/breath/BreathWave.tsx) mounted but hidden during the [countdown](../src/styles/breath-countdown.css). The [guide clock](../src/breath/useGuide.ts) starts the wave and controls on the first inhale and keeps motion and color in sync after a pause or a hidden window. Reduced motion keeps the wave still.
+
 The [tray](../src-tauri/src/tray.rs) opens a [Quick breath window](../src-tauri/src/breath.rs) without starting an audio session. During capture, the tray reveals the main window instead. Quick breath has no microphone, history or provider permissions.
 
 [Connectivity changes](../src/ui/useOnline.ts) update Today, Practice and conversation controls. When the system reports a disconnect, keep drafts and leave submission to the speaker. A connected device can still fail to reach a provider. [Conversation state](../src/conversation/useConversation.ts) handles errors without retrying a paid turn.

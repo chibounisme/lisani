@@ -1,37 +1,70 @@
 .breath {
-  display: flex;
-  flex-direction: column;
   height: 100dvh;
+  container-type: size;
   overflow: auto;
   text-align: center;
 }
-.breath-content [role="alert"] {
-  padding: 4px 16px;
-  text-align: center;
+.breath-page .window-drag {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
 }
 .breath-content {
-  margin-block: auto;
-  padding-block: 8px clamp(24px, 7dvh, 90px);
-  display: flex;
-  flex-direction: column;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 18cqh minmax(54px, 1fr) 246px;
+  width: min(100%, 920px);
+  height: 100%;
+  margin-inline: auto;
+  justify-items: center;
   align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.breath-session {
+  grid-template-rows: 37cqh minmax(100px, 1fr) 23cqh;
+}
+.breath-page .breath-content {
+  width: 100%;
+  grid-template-rows: 24cqh minmax(100px, 1fr) clamp(230px, 36cqh, 330px);
+}
+.breath-page .breath-session {
+  grid-template-rows: 35cqh minmax(120px, 1fr) clamp(128px, 20cqh, 210px);
+}
+.breath-content [role="alert"] {
+  padding: 0 16px 8px;
+  text-align: center;
+  font-size: var(--text-caption);
+}
+.breath-cue {
+  align-self: center;
+  max-width: calc(100% - 100px);
+  padding-block-start: 10px;
 }
 .breath-content h1 {
-  font-size: var(--text-display);
+  font-size: clamp(1.5rem, 6.2cqw, 2.7rem);
   font-weight: var(--font-weight-medium);
   text-wrap: balance;
-  max-width: 95%;
+}
+.breath-close {
+  position: absolute;
+  inset-inline-end: 16px;
+  top: 16px;
+  width: 34px;
+  height: 34px;
+  background: var(--color-hover);
 }
 .breath-setup {
-  width: min(92%, 460px);
+  width: min(88%, 24rem);
   display: grid;
+  align-self: start;
   justify-items: center;
-  gap: 16px;
+  gap: 14px;
 }
 .breath-choice {
-  width: min(100%, 24rem);
+  width: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 58%;
+  grid-template-columns: minmax(0, 1fr) 59%;
   column-gap: 8px;
   grid-template-rows: 1fr auto;
   text-align: start;
@@ -68,22 +101,24 @@
 }
 .breath-setup .breath-start {
   min-width: 154px;
-  margin-block-start: 12px;
+  margin-block-start: 10px;
+  border-radius: 24px;
 }
 .breath-note {
   text-align: center;
   font-size: var(--text-caption);
   text-wrap: balance;
 }
-.breath-session {
-  font-variant-numeric: tabular-nums;
+.breath-session .breath-cue {
+  max-width: 96%;
 }
 .breath-count {
-  line-height: 1.15;
-  font-size: clamp(4rem, 10dvh, 6rem);
+  line-height: 1.08;
+  font-size: clamp(3.1rem, 13cqh, 6rem);
   font-weight: 330;
-  min-height: 1.15em;
-  margin-block-start: 8px;
+  min-height: 1.08em;
+  margin-block-start: 6px;
+  letter-spacing: -0.05em;
 }
 .breath-count small {
   color: var(--color-muted);
@@ -92,21 +127,15 @@
   margin-inline-start: 0.1em;
 }
 .breath-clock {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-block-start: 12px;
   font-size: var(--text-reading);
   font-weight: var(--font-weight-medium);
 }
-.breath-clock button {
-  position: relative;
-  height: 44px;
+.breath-clock [role="timer"] {
   width: 44px;
-  background: var(--color-glass-fill);
-  color: var(--color-ink);
-  border: 1px solid var(--color-line);
-  border-radius: 50%;
+  text-align: center;
+}
+.breath-clock .record-button {
+  position: relative;
 }
 .breath-progress {
   position: absolute;
@@ -119,33 +148,29 @@
   stroke: var(--color-accent);
   stroke-width: 1.75;
 }
-.breath-clock button:hover {
-  background: var(--color-surface);
-}
-.breath-clock .lucide,
+.breath-clock :where(.record-button) .lucide,
 .breath-start .lucide {
   width: 15px;
   height: 15px;
   fill: currentColor;
 }
-@media (max-height: 690px) {
-  .breath-content {
-    padding-block: 8px;
-  }
+.breath-stop .lucide {
+  color: var(--color-danger);
 }
-@media (max-width: 520px), (max-height: 520px) {
-  .breath-content {
-    padding-block: 2px 12px;
-  }
-  .breath-content h1 {
-    font-size: var(--text-prompt);
+@container (height < 480px) or (width < 395px) {
+  .breath-content:not(.breath-session) {
+    grid-template-rows: 17cqh minmax(54px, 1fr) 212px;
   }
   .breath-setup {
+    width: min(92%, 24rem);
     gap: 8px;
   }
   .breath-choice {
     font-size: var(--text-control);
-    grid-template-columns: minmax(0, 1fr) 62%;
+    grid-template-columns: minmax(0, 1fr) 61%;
+  }
+  .breath-choice:lang(ar) {
+    grid-template-columns: minmax(0, 1fr) 55%;
   }
   .breath-choice label span {
     font-size: var(--text-caption);
@@ -154,7 +179,27 @@
   .breath-setup .breath-start {
     margin-block-start: 2px;
   }
-  .breath-count {
-    font-size: 3.5rem;
+  .breath-close {
+    top: 12px;
+    inset-inline-end: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .breath-content {
+    transition: grid-template-rows 820ms cubic-bezier(0.22, 0.78, 0.18, 1);
+  }
+  .breath-session .breath-cue,
+  .breath-clock,
+  .breath-setup {
+    animation: breath-arrive 510ms cubic-bezier(0.22, 0.7, 0.15, 1) backwards;
+  }
+  .breath-clock {
+    animation-delay: 160ms;
+  }
+}
+@keyframes breath-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
   }
 }

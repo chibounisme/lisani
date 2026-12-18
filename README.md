@@ -16,7 +16,7 @@ AI calls use your own [OpenAI API key](docs/voice-providers.md). Charges can sta
 
 [Build the desktop app](CONTRIBUTING.md#start-the-app) on macOS, Windows or Ubuntu. Installers stay local.
 
-- **Quick breath** works offline without a key or microphone. Choose **Skip to Today → Quick breath → Start**. Look for a four-second countdown. Choose **Done** to leave.
+- [**Quick breath**](docs/product.md#quick-breath) works offline without a key or microphone. Choose **Skip to Today** and select the wind icon at the top right. Choose **Start** for a four-second countdown. The wave and controls appear on the first inhale. Press **Esc** to return.
 - For a conversation, connect a microphone and go online. Try moving an appointment in the [sample call](docs/product.md#try-a-sample-call) or [describe your own situation](docs/product.md#start-an-ai-conversation).
 
 ## What happens during a call?

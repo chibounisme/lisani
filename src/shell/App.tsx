@@ -1,5 +1,6 @@
 import { Activity, useRef, useState } from "react";
 import { Breath } from "../breath/Breath";
+import { BreathLauncher, changeBreathPage } from "../breath/BreathLauncher";
 import type { Setup } from "../conversation/api";
 import { Conversation } from "../conversation/Conversation";
 import { call, personal, type Scenario } from "../conversation/scenes";
@@ -102,24 +103,29 @@ function Desktop({ settings, update }: ReturnType<typeof useSettings>) {
     if (starting.current) return;
     changeView(() => setRoute("partner-setup"));
   }
-  async function start(exercise: Scenario | "breath", setup?: Setup) {
+  function toggleBreath() {
+    if (starting.current || installing) return;
+    changeBreathPage(() => {
+      if (intro) dismissIntro();
+      setSession(session === "breath" ? null : "breath");
+    });
+  }
+  async function start(exercise: Scenario, setup?: Setup) {
     if (starting.current) return;
-    if (exercise !== "breath" && !online) {
+    if (!online) {
       navigate("today");
       return;
     }
     starting.current = true;
     requestQuit(false);
     try {
-      if (exercise !== "breath") {
-        await audio.begin();
-        notify({ id: "start", message: "" });
-      }
+      await audio.begin();
+      notify({ id: "start", message: "" });
       await changeView(() => {
         if (intro) dismissIntro();
         show(null);
         setSession(exercise);
-        if (exercise === "breath" || !setup) return;
+        if (!setup) return;
         if (intro) setRoute("today");
         else setDraft(personal.scene);
         conversation.start(setup, exercise.scene);
@@ -148,7 +154,7 @@ function Desktop({ settings, update }: ReturnType<typeof useSettings>) {
         navigate(action);
         break;
       case "breath":
-        void start("breath");
+        toggleBreath();
         break;
       case "sidebar":
         if (document.activeElement?.closest(".sidebar")) content.current?.focus();
@@ -172,7 +178,7 @@ function Desktop({ settings, update }: ReturnType<typeof useSettings>) {
         leave={() => navigate("today")}
       />
     );
-  if (session === "breath") return <Breath onExit={() => changeView(() => setSession(null))} />;
+  if (session === "breath") return <Breath onExit={toggleBreath} />;
   if (session)
     return (
       <QuitRequest value={quitRequested ? () => requestQuit(false) : null}>
@@ -202,9 +208,7 @@ function Desktop({ settings, update }: ReturnType<typeof useSettings>) {
         )}
         <Activity mode={help ? "hidden" : "visible"}>
           <div className="page">
-            {!online && (page === "today" || page === "practice") && (
-              <Offline breathe={() => void start("breath")} />
-            )}
+            {!online && (page === "today" || page === "practice") && <Offline />}
             {online && page === "today" && (
               <Today
                 openPartner={openPartner}
@@ -234,6 +238,9 @@ function Desktop({ settings, update }: ReturnType<typeof useSettings>) {
         </Activity>
       </main>
       {!installing && <Notices viewProgress={() => navigate("progress")} />}
+      {!help && (page === "today" || page === "practice") && (
+        <BreathLauncher open={toggleBreath} disabled={installing} />
+      )}
     </div>
   );
 }

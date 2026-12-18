@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, Hand, type LucideIcon, Phone, Wind } from "lucide-react";
+import { BriefcaseBusiness, Hand, type LucideIcon, Phone } from "lucide-react";
 import { useLayoutEffect } from "react";
 import { call, type Scenario, scenarios } from "../conversation/scenes";
 import { navigation, pages } from "../i18n/messages";
@@ -6,7 +6,7 @@ import { ListRow } from "../ui/ListRow";
 import { NewRehearsal } from "../ui/NewRehearsal";
 import { PageHeader } from "../ui/PageHeader";
 
-type Actions = { start: (exercise: Scenario | "breath") => void; rehearse: () => void };
+type Actions = { start: (exercise: Scenario) => void; rehearse: () => void };
 
 const icons: Record<string, LucideIcon> = {
   [call.id]: Phone,
@@ -35,7 +35,7 @@ export function Library({
     button.scrollIntoView({ block: "nearest" });
   }, [view]);
 
-  function begin(choice: Scenario | "breath", button: HTMLButtonElement) {
+  function begin(choice: Scenario, button: HTMLButtonElement) {
     update({ id: button.id, scroll: button.closest("main")?.scrollTop ?? 0 });
     start(choice);
   }
@@ -56,14 +56,6 @@ export function Library({
       </section>
       <div className="shortcuts-row">
         <NewRehearsal open={rehearse} />
-        <button
-          id="exercise-breath"
-          type="button"
-          className="shortcut"
-          onClick={(event) => begin("breath", event.currentTarget)}
-        >
-          <Wind /> Quick breath
-        </button>
       </div>
     </>
   );

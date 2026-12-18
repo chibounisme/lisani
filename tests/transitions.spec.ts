@@ -164,11 +164,11 @@ test("setup and Quick breath animate without starting a recording", async ({ pag
   await press(page, "Skip to Today");
   await expectTransition(page, "today");
   await press(page, "Quick breath");
-  await expectTransition(page, "session");
+  await expect(page.locator("main.breath")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Quick breath" })).toBeFocused();
   await press(page, "Done");
   await expectTransition(page, "today");
-  await expect(page.getByRole("button", { name: "Quick breath" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Quick breath" })).toBeFocused();
   expect(await stored(page, "micStarts")).toBeNull();
 });
 

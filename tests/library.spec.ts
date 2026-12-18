@@ -7,7 +7,7 @@ test("the entire library leads to partner setup or Quick breath", async ({ page 
   await press(page, "Practice");
   const titles = ["Practice call", "Job interview", "Say no to a friend"];
   const library = page.getByRole("main");
-  await expect(library.getByRole("button")).toHaveCount(titles.length + 2);
+  await expect(library.getByRole("button")).toHaveCount(titles.length + 1);
   for (const title of titles) {
     await library.getByRole("button", { name: title }).click();
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
@@ -17,7 +17,7 @@ test("the entire library leads to partner setup or Quick breath", async ({ page 
   }
   await press(page, "Quick breath");
   await press(page, "Start");
-  await expect(page.getByRole("timer", { name: "Time remaining" })).toBeVisible();
+  await expect(page.getByRole("timer", { name: "Starts in" })).toBeVisible();
   await expect(
     page.getByRole("button", { name: /Practice|Switch|Start speaking|Rest your hands/ }),
   ).toHaveCount(0);

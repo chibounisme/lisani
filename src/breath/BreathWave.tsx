@@ -1,27 +1,27 @@
 import { useLayoutEffect, useRef } from "react";
+import { guidedSeconds, type useGuide } from "./useGuide";
 
-// The brightest strand passes through the marker at (500, 30).
-function strands(id: string, curve: (t: number) => string) {
+function strands(id: string, count: number, curve: (t: number) => string) {
   return (
     <svg viewBox="0 0 1000 240" preserveAspectRatio="none" fill="none" aria-hidden="true">
       <linearGradient id={id} gradientUnits="userSpaceOnUse" x2="1000">
         <stop stopColor="var(--water)" stopOpacity="0" />
-        <stop offset=".16" stopColor="var(--water)" />
-        <stop offset=".4" stopColor="var(--swell)" />
-        <stop offset=".5" stopColor="var(--crest)" />
-        <stop offset=".65" stopColor="var(--swell)" />
-        <stop offset=".84" stopColor="var(--sun)" />
+        <stop offset=".14" stopColor="var(--water)" />
+        <stop offset=".32" stopColor="var(--swell)" />
+        <stop offset=".5" stopColor="currentColor" />
+        <stop offset=".68" stopColor="var(--glint)" />
+        <stop offset=".86" stopColor="var(--sun)" />
         <stop offset="1" stopColor="var(--sun)" stopOpacity="0" />
       </linearGradient>
       <g stroke={`url(#${id})`}>
-        {Array.from({ length: 21 }, (_, i) => {
-          const t = i / 20;
+        {Array.from({ length: count }, (_, i) => {
+          const t = i / (count - 1);
           return (
             <path
               key={t}
               d={curve(t)}
-              strokeWidth={t === 0 ? 1.6 : 1}
-              strokeOpacity={t === 0 ? 0.92 : 0.4 - 0.28 * t}
+              strokeWidth={i === 0 ? 1.65 : 0.95}
+              strokeOpacity={i === 0 ? 1 : 0.43 - 0.32 * t}
               vectorEffect="non-scaling-stroke"
             />
           );
@@ -31,31 +31,65 @@ function strands(id: string, curve: (t: number) => string) {
   );
 }
 
+// The first strand peaks at (500, 36). Scaling around that point keeps it on the marker.
 const crest = strands(
   "breath-crest",
-  (t) => `M0 ${106 - 48 * t}
-    C100 ${91 + 154 * t} 143 ${195 + 16 * t} 240 ${195 - 64 * t}
-    C338 ${195 - 144 * t} 391 ${30 + 132 * t} 500 ${30 + 132 * t}
-    C609 ${30 + 132 * t} 662 ${195 + 40 * t} 760 ${195 - 44 * t}
-    C857 ${195 - 128 * t} 900 ${91 - 44 * t} 1000 ${106 + 98 * t}`,
+  17,
+  (t) => `M0 ${108 - 40 * t}
+    C90 ${86 + 158 * t} 142 ${190 + 10 * t} 240 ${190 - 71 * t}
+    C338 ${190 - 152 * t} 392 ${36 + 112 * t} 500 ${36 + 132 * t}
+    C608 ${36 + 152 * t} 662 ${190 + 44 * t} 760 ${190 - 46 * t}
+    C858 ${190 - 136 * t} 910 ${86 - 36 * t} 1000 ${108 + 96 * t}`,
 );
 const wake = strands(
   "breath-wake",
-  (t) => `M0 ${140 + 72 * t}
-    C171 ${242 - 188 * t} 204 ${24 + 8 * t} 373 ${134 + 50 * t}
-    S605 ${216 - 175 * t} 735 ${116 + 40 * t}
-    S875 ${96 + 180 * t} 1000 ${148 - 68 * t}`,
+  13,
+  (t) => `M0 ${144 + 65 * t}
+    C138 ${228 - 171 * t} 196 ${8 + 12 * t} 365 ${127 + 53 * t}
+    S594 ${226 - 182 * t} 735 ${117 + 35 * t}
+    S882 ${79 + 190 * t} 1000 ${152 - 80 * t}`,
 );
 
-type Props = { pace?: number; start?: number; pausedAt?: number };
+const layers = [
+  [".breath-lift", "translateY(46%)", "translateY(0%)"],
+  [".breath-spread", "scale(.91, .4)", "scale(1, 1)"],
+  [".breath-wake", "translateY(13%) scale(.9, .61)", "translateY(-3%) scale(1, 1)"],
+] as const;
 
-export function BreathWave({ pace, start, pausedAt }: Props) {
+const sunlight = [
+  { color: "var(--crest)" },
+  { color: "var(--inhale)", offset: 0.13 },
+  { color: "var(--inhale)", offset: 0.42 },
+  { color: "var(--peak)", offset: 0.5 },
+  { color: "var(--exhale)", offset: 0.58 },
+  { color: "var(--exhale)", offset: 0.87 },
+  { color: "var(--crest)" },
+];
+
+// Let the wake drift sideways through each change in direction.
+const drift = [
+  { transform: "translateX(0%)", easing: "ease-out" },
+  { transform: "translateX(5%)", offset: 0.25, easing: "ease-in-out" },
+  { transform: "translateX(-5%)", offset: 0.75, easing: "ease-in" },
+  { transform: "translateX(0%)" },
+];
+
+const settle = 1_100;
+type Props = { guide?: ReturnType<typeof useGuide>["guide"] };
+
+export function BreathWave({ guide }: Props) {
   const wave = useRef<HTMLDivElement>(null);
+  const start = guide?.start;
+  const pausedAt = guide?.paused ? guide.now : undefined;
+  const beat = guide && guide.pace * 1_000;
+  const end = guide && guidedSeconds(guide) * 1_000;
+  const phase = guide?.phase;
+  const repeating = phase === "in" || phase === "out";
+
   useLayoutEffect(() => {
     const surface = wave.current;
-    if (!surface || start === undefined || !pace) return;
+    if (!surface || start === undefined || !beat || !end) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
-    const layers = surface.querySelectorAll(".breath-lift, .breath-spread, .breath-wake");
     const animations: Animation[] = [];
     function stop() {
       for (const animation of animations) animation.cancel();
@@ -64,17 +98,47 @@ export function BreathWave({ pace, start, pausedAt }: Props) {
     const sync = () => {
       stop();
       if (still.matches || document.hidden) return;
-      const offset = (pausedAt ?? performance.now()) - start;
-      for (const layer of layers) {
-        const animation = layer.animate([{}, { transform: "none" }], {
-          duration: pace * 1_000,
-          easing: "ease-in-out",
-          direction: "alternate",
-          iterations: Infinity,
-        });
+      const origin = repeating ? start : start + end;
+      const offset = (pausedAt ?? performance.now()) - origin;
+      if (!repeating && offset >= settle) return;
+
+      for (const [selector, low, high] of layers) {
+        const layer = surface.querySelector(selector);
+        if (!layer) continue;
+        // Settle from the bottom of the last complete breath into the resting curve.
+        const frames = repeating
+          ? [{ transform: low }, { transform: high }]
+          : [{}, { transform: low }];
+        animations.push(
+          layer.animate(frames, {
+            duration: repeating ? beat : settle,
+            easing: "cubic-bezier(.37, 0, .63, 1)",
+            direction: repeating ? "alternate" : "reverse",
+            iterations: repeating ? Infinity : 1,
+          }),
+        );
+      }
+      if (repeating) {
+        // Open the strands once on the first inhale, on the same clock as their rise.
+        if (offset < 800) {
+          animations.push(
+            surface.animate(
+              [
+                { opacity: 0, scale: ".45 .12" },
+                { opacity: 1, scale: "1 1" },
+              ],
+              { duration: 800, easing: "cubic-bezier(.18,.65,.2,1)" },
+            ),
+          );
+        }
+        const cycle = { duration: beat * 2, iterations: Infinity };
+        animations.push(surface.animate(sunlight, cycle));
+        const current = surface.querySelector(".breath-wake svg");
+        if (current) animations.push(current.animate(drift, cycle));
+      }
+      for (const animation of animations) {
         if (pausedAt !== undefined) animation.pause();
         animation.currentTime = offset;
-        animations.push(animation);
       }
     };
     sync();
@@ -85,7 +149,7 @@ export function BreathWave({ pace, start, pausedAt }: Props) {
       still.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", sync);
     };
-  }, [start, pace, pausedAt]);
+  }, [start, beat, end, repeating, pausedAt]);
 
   return (
     <div className="breath-wave" aria-hidden="true" ref={wave}>
