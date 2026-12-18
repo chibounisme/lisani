@@ -1,4 +1,5 @@
 import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { format } from "../i18n/format";
 import { AnswerReview } from "../practice/AnswerReview";
 import { useTranscripts } from "../practice/useAnswers";
@@ -77,14 +78,10 @@ export function ConversationReview({
     };
   });
   function jump(i: number) {
-    changeView(
-      () => select(i),
-      () => {
-        const tab = answerGroup.current?.querySelector<HTMLButtonElement>("[aria-pressed=true]");
-        tab?.focus({ preventScroll: true });
-        (tab ?? session.current?.querySelector(".player"))?.scrollIntoView({ block: "center" });
-      },
-    );
+    flushSync(() => select(i));
+    const tab = answerGroup.current?.querySelector<HTMLButtonElement>("[aria-pressed=true]");
+    tab?.focus({ preventScroll: true });
+    (tab ?? session.current?.querySelector(".player"))?.scrollIntoView({ block: "center" });
   }
   return (
     <>
@@ -148,9 +145,7 @@ export function ConversationReview({
                   key={label}
                   type="button"
                   aria-pressed={index === i}
-                  onClick={() => {
-                    if (index !== i) changeView(() => select(i));
-                  }}
+                  onClick={() => select(i)}
                 >
                   {label}
                 </button>

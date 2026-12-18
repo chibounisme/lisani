@@ -109,6 +109,8 @@ changeView(() => show(null), restoreOpener);
 - Fade the outgoing page over 100ms. Bring the next page in over 200ms with 8px of travel. Navigation stays available during the animation. A second choice can interrupt the first.
 - Keep clock ticks, audio capture and streaming updates independent of animation timing. When motion is reduced or the API is unavailable, change the view immediately and restore focus the same way.
 
+For tabs within a page, update the selection directly. The [shared tab indicator](src/styles/layout.css) follows the pressed button, even when labels wrap. Slide the pill in [Settings](src/styles/settings.css) and the underline in Review. Keep the heading and tab labels still. Reserve space for the usual Settings fields and let expanded controls grow the panel. With reduced motion or without CSS anchor positioning, show the selection immediately.
+
 ## Choose a component
 
 - [ListRow](src/ui/ListRow.tsx) is one button with a title, optional detail, icon and status indicators. Keep nested actions outside the button.

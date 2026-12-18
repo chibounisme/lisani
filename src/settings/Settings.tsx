@@ -3,7 +3,6 @@ import { useState } from "react";
 import { PartnerSettings } from "../conversation/PartnerSettings";
 import type { Options } from "../conversation/partners";
 import { pages } from "../i18n/messages";
-import { changeView } from "../ui/changeView";
 import { PageHeader } from "../ui/PageHeader";
 import { SettingSwitch } from "../ui/SettingSwitch";
 import { useEscape } from "../ui/useEscape";
@@ -41,9 +40,7 @@ export function Settings({ settings, update, about, onSetup, backToToday }: Prop
               type="button"
               aria-pressed={id === section}
               aria-controls="settings-panel"
-              onClick={() => {
-                if (id !== section) changeView(() => selectSection(id));
-              }}
+              onClick={() => selectSection(id)}
             >
               {label}
             </button>

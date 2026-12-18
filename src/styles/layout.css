@@ -107,11 +107,15 @@ button.setting .lucide-chevron-right {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
+  position: relative;
+  isolation: isolate;
+  anchor-scope: --active-tab;
 }
 .tabs button {
   color: var(--color-muted);
   padding: 6px 2px;
   font-size: var(--text-control);
+  font-weight: var(--font-weight-medium);
   border-radius: 0;
   border-block-end: 2px solid transparent;
 }
@@ -119,9 +123,41 @@ button.setting .lucide-chevron-right {
   color: var(--color-ink);
 }
 .tabs button[aria-pressed="true"] {
+  anchor-name: --active-tab;
   color: var(--color-ink);
-  border-color: var(--color-accent);
-  font-weight: var(--font-weight-semibold);
+}
+@supports (inset: anchor(inside)) {
+  .tabs::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    /* WebKit animates the inset when the anchor name is set separately. */
+    position-anchor: --active-tab;
+    inset: anchor(inside);
+    border-block-end: 2px solid var(--color-accent);
+  }
+}
+@supports not (inset: anchor(inside)) {
+  .tabs button[aria-pressed="true"] {
+    border-color: var(--color-accent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tabs::after {
+    transition: inset 200ms cubic-bezier(0.22, 0.75, 0.25, 1);
+  }
+}
+@media (forced-colors: active) {
+  .tabs::after {
+    display: none;
+  }
+  .tabs button {
+    border: 0;
+  }
+  .tabs button[aria-pressed="true"] {
+    text-decoration: underline;
+  }
 }
 .hint {
   font-size: var(--text-caption);

@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { begin, ready, reply } from "./conversation";
 import { openDesktop, press } from "./desktop";
-import { command, stored } from "./features";
+import { command, enlargeText, stored } from "./features";
 
 async function watchTransitions(page: Page) {
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -71,6 +71,55 @@ test("sidebar navigation animates the incoming page and help restores keyboard f
   await expectTransition(page, "today");
 });
 
+test("Settings moves the pill while the heading, card and tabs stay put", async ({ page }) => {
+  await watchTransitions(page);
+  await page.setViewportSize({ width: 760, height: 580 });
+  await openDesktop(page);
+  await enlargeText(page);
+  await page.locator("html").evaluate((root) => root.setAttribute("dir", "rtl"));
+  await press(page, "Settings");
+  await expectTransition(page, "settings");
+  const tabs = page.getByRole("group", { name: "Settings sections" });
+  const layout = () =>
+    page
+      .locator(".page-header, .settings, .tabs button")
+      .evaluateAll((elements) => elements.map((el) => el.getBoundingClientRect().toJSON()));
+  const before = await layout();
+  await tabs.evaluate((group) => {
+    document.addEventListener("transitionrun", (event) => {
+      if (event.target === group && event.pseudoElement === "::after")
+        sessionStorage.setItem("movingPill", "yes");
+    });
+  });
+  await press(page, "Providers");
+  await expect(page.getByRole("region", { name: "Providers" })).toBeVisible();
+  expect(await layout()).toEqual(before);
+  await expect.poll(() => stored(page, "movingPill")).toBe("yes");
+
+  const conversation = tabs.getByRole("button", { name: "Conversation" });
+  await conversation.press("Enter");
+  await expect(conversation).toBeFocused();
+  await expect(page.getByRole("region", { name: "Conversation" })).toBeVisible();
+  const pill = await tabs.evaluate(async (group) => {
+    await Promise.all(group.getAnimations({ subtree: true }).map((a) => a.finished));
+    const style = getComputedStyle(group, "::after");
+    return {
+      x: group.getBoundingClientRect().x + Number.parseFloat(style.left),
+      width: Number.parseFloat(style.width),
+    };
+  });
+  const button = await conversation.boundingBox();
+  expect(button?.x).toBeCloseTo(pill.x, 1);
+  expect(button?.width).toBeCloseTo(pill.width, 1);
+  expect(await layout()).toEqual(before);
+  expect(await stored(page, "animatedPage")).toBeNull();
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await press(page, "General");
+  await expect(page.getByRole("region", { name: "General" })).toBeVisible();
+  expect(await tabs.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+});
+
 test("an interview animates through review and Finish, then returns to its library row", async ({
   page,
 }) => {
@@ -81,9 +130,16 @@ test("an interview animates through review and Finish, then returns to its libra
   await begin(page);
   await expectTransition(page, "session");
   await reply(page);
+  await reply(page);
   await press(page, "End conversation");
   await expectTransition(page, "session");
   await expect(page.getByRole("heading", { name: "Review" })).toBeFocused();
+  await press(page, "Go to answer 1");
+  await expect(page.getByRole("button", { name: "Answer 1", pressed: true })).toBeFocused();
+  await press(page, "Answer 2");
+  await expect(page.getByRole("button", { name: "Answer 2", pressed: true })).toBeVisible();
+  await page.evaluate(() => document.activeViewTransition?.finished);
+  expect(await stored(page, "animatedPage")).toBeNull();
   await press(page, "Finish");
   await expectTransition(page, "session");
   await expect(page.getByRole("heading", { name: "Finish practice" })).toBeFocused();
