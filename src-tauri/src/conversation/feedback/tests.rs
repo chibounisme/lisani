@@ -15,10 +15,10 @@ fn sample() -> Value {
     })
 }
 
-fn parse_raw(text: String, goal: &str) -> Result<Value, &'static str> {
+fn parse_raw(text: String, scene: Value) -> Result<Value, &'static str> {
     let mut partner = partner();
     partner.answers = 2;
-    partner.scene.as_mut().unwrap().goal = goal.into();
+    partner.scene = Some(serde_json::from_value(scene).unwrap());
     let reply = check(
         Reply {
             text,
@@ -30,7 +30,10 @@ fn parse_raw(text: String, goal: &str) -> Result<Value, &'static str> {
 }
 
 fn parse(value: Value) -> Result<Value, &'static str> {
-    parse_raw(value.to_string(), "Move an appointment.")
+    parse_raw(
+        value.to_string(),
+        json!({"situation":"Move an appointment."}),
+    )
 }
 
 #[test]
@@ -43,11 +46,29 @@ fn returns_the_action_separately_and_withholds_a_generic_goal() {
     let mut partial = data.clone();
     partial["assessment"]["answers"] = json!(1);
     assert_eq!(parse(partial), Err(COVERAGE));
-    let reply = parse_raw(data.to_string(), "Practise this conversation").unwrap();
+    let scene = json!({
+        "situation":"Move an appointment.", "listener":"A receptionist",
+        "goal":"Practise this conversation"
+    });
+    let reply = parse_raw(data.to_string(), scene).unwrap();
     let goal = &reply["assessment"]["goal"];
     assert_eq!(goal["rating"], "insufficient");
     assert_eq!(goal["evidence"], json!([]));
     assert_eq!(goal["reason"], "No specific outcome was set.");
+}
+
+#[test]
+fn personal_scene_allows_an_explicit_goal_but_withholds_a_generic_one() {
+    for (situation, rating) in [
+        (
+            "Ask the receptionist to move my appointment and confirm the time.",
+            "partly",
+        ),
+        ("Practise this conversation.", "insufficient"),
+    ] {
+        let reply = parse_raw(sample().to_string(), json!({ "situation": situation })).unwrap();
+        assert_eq!(reply["assessment"]["goal"]["rating"], rating);
+    }
 }
 
 #[test]
@@ -62,7 +83,10 @@ fn reject_missing_duplicate_unknown_and_positional_fields() {
         format!("{input} Before you go"),
         "Try making it clearer.".to_owned(),
     ] {
-        assert_eq!(parse_raw(raw, "Speak clearly."), Err(INVALID));
+        assert_eq!(
+            parse_raw(raw, json!({"situation":"Speak clearly."})),
+            Err(INVALID)
+        );
     }
     for invalid in [json!(null), json!(["yes", "A clear correction.", [1]])] {
         let mut data = sample();

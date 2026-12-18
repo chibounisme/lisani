@@ -9,6 +9,7 @@ test("a missing partner opens Settings, and Enter in a draft never submits it", 
   page,
 }) => {
   await openDesktop(page, { denied: true });
+  await expect(page.locator(".composer").getByRole("button")).toHaveText(["Start rehearsing"]);
   const draft = page.getByRole("textbox", { name: question });
   await draft.fill("Move the meeting.");
   await draft.press("Enter");
@@ -43,42 +44,30 @@ test("a missing partner opens Settings, and Enter in a draft never submits it", 
   await expect(draft).toHaveValue("");
 });
 
-test("OpenAI settings keeps the full draft private and returns without sending", async ({
-  page,
-}) => {
+test("sidebar provider settings preserve the draft without sending it", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
   await ready(page);
   await press(page, "End practice");
   await press(page, "Today");
   const draft = page.getByRole("textbox", { name: question });
-  await draft.fill("Change a meeting.");
-  await press(page, "Listener and goal");
-  await expect(page.getByRole("region", { name: "Listener and goal" })).toBeVisible();
-  await expect(page.getByText("Listener and goal", { exact: true })).toHaveCount(1);
-  await page.getByLabel("Who’s listening?").fill("A colleague");
-  await page.getByLabel("Your goal").fill("Pick a date");
-  const settings = page.getByRole("button", { name: "OpenAI settings" });
-  await expect(settings).not.toHaveAttribute("aria-expanded");
+  const text = "I want to pick a new meeting date with a colleague.";
+  await draft.fill(text);
+  await expect(page.getByRole("textbox")).toHaveCount(1);
+  await expect(page.locator(".composer").getByRole("button")).toHaveText(["Start rehearsing"]);
+  const settings = page.getByRole("button", { name: "Settings", exact: true });
   await settings.press("Enter");
-  await expect(page.getByRole("heading", { name: "Settings" })).toBeFocused();
-  await expect(page.getByRole("button", { name: "Settings" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  await expect(settings).toHaveAttribute("aria-current", "page");
+  await press(page, "Providers");
   await expect(page.getByRole("button", { name: "Providers", pressed: true })).toBeVisible();
   await expect(draft).toHaveCount(0);
   const model = page.getByLabel("Conversation model");
   await model.selectOption("gpt-realtime-2.1");
   await press(page, "General");
   await expect(page.getByRole("group", { name: "Theme" })).toBeVisible();
-  await press(page, "Back to Today");
-  await expect(draft).toBeFocused();
-  await expect(draft).toHaveValue("Change a meeting.");
+  await press(page, "Today");
+  await expect(draft).toHaveValue(text);
   await expect(model).toHaveCount(0);
   await expect(page.getByRole("switch", { name: "Use OpenAI" })).toHaveCount(0);
-  await press(page, "Listener and goal");
-  await expect(page.getByLabel("Who’s listening?")).toHaveValue("A colleague");
-  await expect(page.getByLabel("Your goal")).toHaveValue("Pick a date");
   expect(await stored(page, "conversationStarts")).toBeNull();
   expect(await stored(page, "sceneShared")).toBeNull();
   await press(page, "Start rehearsing");
@@ -127,9 +116,7 @@ test("a break or a lost connection preserves the draft for the New Rehearsal com
   expect(await stored(page, "sceneShared")).toBeNull();
 });
 
-test("the waves move only on Today and pause while writing or editing details", async ({
-  page,
-}) => {
+test("the waves move only on Today and pause while writing", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference", contrast: "no-preference" });
   await openDesktop(page);
   const backdrop = page.locator(".waves");
@@ -140,9 +127,7 @@ test("the waves move only on Today and pause while writing or editing details", 
   await expect.poll(motion).toEqual(["running", "running"]);
   await page.getByRole("textbox", { name: question }).focus();
   await expect.poll(motion).toEqual(["paused", "paused"]);
-  await press(page, "Listener and goal");
-  await expect.poll(motion).toEqual(["paused", "paused"]);
-  await press(page, "Done");
+  await page.getByRole("button", { name: "Start rehearsing" }).focus();
   await expect.poll(motion).toEqual(["running", "running"]);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(motion).toEqual([]);

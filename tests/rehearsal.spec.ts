@@ -17,9 +17,10 @@ test("Start rehearsing sends one scene from Today with no intervening setup", as
   const logo = page.getByRole("img", { name: "Lisani" });
   const icon = await logo.getAttribute("src");
   expect(icon).toContain("lisani");
+  await draft.fill("  \n");
   await press(page, "Start rehearsing");
   await expect(draft).toBeFocused();
-  await draft.fill("  Ask for a later deadline.  ");
+  await draft.fill("  Ask my manager to extend the deadline by one day.  ");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText(/API charges|OpenAI receives your scene/)).toHaveCount(0);
   expect(await stored(page, "conversationStarts")).toBeNull();
@@ -31,9 +32,7 @@ test("Start rehearsing sends one scene from Today with no intervening setup", as
   await expect(page.getByRole("button", { name: "Start conversation" })).toHaveCount(0);
   expect(await stored(page, "conversationStarts")).toBe("1");
   expect(JSON.parse((await stored(page, "sceneShared")) ?? "null")).toEqual({
-    situation: "Ask for a later deadline.",
-    listener: "The person I’m speaking to in this situation",
-    goal: "Practise this conversation",
+    situation: "Ask my manager to extend the deadline by one day.",
   });
   expect(await stored(page, "micStarts")).toBeNull();
   await press(page, "End conversation");
@@ -41,38 +40,53 @@ test("Start rehearsing sends one scene from Today with no intervening setup", as
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("deadline");
 });
 
-test("a secret in optional details blocks starting and the corrected scene stays private until Start", async ({
+test("a multiline rehearsal grows with its context and sends the whole draft", async ({ page }) => {
+  await page.setViewportSize({ width: 760, height: 580 });
+  const draft = await personal(page);
+  const height = () => draft.evaluate((field) => field.clientHeight);
+  const emptyHeight = await height();
+  const situation = [
+    "I'm meeting with my manager.",
+    "Our report is due on Thursday.",
+    "I'm still waiting on two figures.",
+    "I'd like to ask for one more day.",
+  ].join("\n");
+  await draft.fill(situation);
+  expect(await height()).toBeGreaterThan(emptyHeight);
+  const full = `${situation}\n${"Here is more background. ".repeat(20)}`.slice(0, 600);
+  await draft.fill(full);
+  await expect(page.getByRole("button", { name: "Start rehearsing" })).toBeInViewport({ ratio: 1 });
+  await press(page, "Start rehearsing");
+  await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
+  expect(JSON.parse((await stored(page, "sceneShared")) ?? "null")).toEqual({ situation: full });
+});
+
+test("a secret blocks the whole prompt and cancelling an edit keeps the original scene", async ({
   page,
 }) => {
   const draft = await personal(page);
-  await draft.fill("My loan ends tomorrow");
-  await press(page, "Listener and goal");
-  await page.getByLabel("Who’s listening?").fill("A librarian");
-  await page.getByLabel("Your goal").fill("sk-fictional-key");
+  const situation = "My loan ends tomorrow.\nI need to ask the librarian to renew it.";
+  await draft.fill(`${situation}\nsk-fictional-key`);
   await expect(page.getByRole("alert")).toContainText("Remove API keys");
   await expect(page.getByRole("button", { name: "Start rehearsing" })).toBeDisabled();
-  await page.getByLabel("Your goal").fill("Renew my loan");
-  const done = page.getByRole("button", { name: "Done", exact: true });
-  const fieldsEnd = await page
-    .getByLabel("Your goal")
-    .evaluate((el) => el.getBoundingClientRect().bottom);
-  expect(await done.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(fieldsEnd);
-  await done.press("Enter");
-  await expect(page.getByRole("button", { name: "Listener and goal" })).toBeFocused();
-  await press(page, "OpenAI settings");
-  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(draft).toBeFocused();
-  await expect(draft).toHaveValue("My loan ends tomorrow");
+  await draft.fill(situation);
+  await expect(page.getByRole("alert")).toHaveCount(0);
   expect(await stored(page, "sceneShared")).toBeNull();
   await press(page, "Start rehearsing");
-  await expect(page.getByRole("button", { name: "OpenAI settings" })).toBeVisible();
-  expect(await stored(page, "sceneShared")).toContain("A librarian");
-  expect(await stored(page, "sceneShared")).toContain("Renew my loan");
-  await page.getByRole("button", { name: "OpenAI settings" }).click();
+  await press(page, "OpenAI settings");
   await page.getByText("Review scene").click();
-  await expect(draft).toHaveValue("My loan ends tomorrow");
+  await expect(page.getByRole("textbox")).toHaveCount(1);
+  await expect(draft).toHaveValue(situation);
+  await draft.fill("sk-fictional-key");
+  await expect(page.getByRole("button", { name: "Start conversation" })).toBeDisabled();
+  await draft.fill("A different conversation.");
   await press(page, "Cancel");
+  await press(page, "OpenAI settings");
+  await page.getByText("Review scene").click();
+  await expect(draft).toHaveValue(situation);
+  await press(page, "Cancel");
+  expect(await stored(page, "conversationStarts")).toBe("1");
+  expect(JSON.parse((await stored(page, "sceneShared")) ?? "null")).toEqual({ situation });
   await press(page, "End conversation");
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("librarian");
 });
@@ -87,14 +101,20 @@ test("choosing a partner for a prepared scene only changes the default on Start"
   await press(page, "Add key");
   await press(page, "Done");
   await press(page, "End practice");
-  await expect(page.getByRole("button", { name: "Set up AI partner" })).toBeVisible();
+  await press(page, "Settings");
+  await press(page, "Providers");
+  const enabled = page.getByRole("switch", { name: "Use OpenAI" });
+  await expect(enabled).not.toBeChecked();
+  await press(page, "Today");
   await press(page, "Practice call");
   await press(page, "Set up AI partner");
   await page.getByRole("switch", { name: "Use OpenAI" }).check();
   await press(page, "Done");
   await begin(page);
   await press(page, "End conversation");
-  await expect(page.getByRole("button", { name: "OpenAI settings" })).toBeVisible();
+  await press(page, "Settings");
+  await press(page, "Providers");
+  await expect(enabled).toBeChecked();
 });
 
 test("a busy studio keeps the draft and waits for an explicit retry", async ({ page }) => {
@@ -112,26 +132,40 @@ test("a busy studio keeps the draft and waits for an explicit retry", async ({ p
   expect(await stored(page, "micStarts")).toBeNull();
 });
 
-test("review shows the goal in effect for each answer after switching partners", async ({
+test("review shows each prompt in effect when the answer was recorded", async ({ page }) => {
+  const draft = await personal(page);
+  const initial = "Ask the receptionist to move my appointment to Thursday.";
+  const next = "Confirm the new time with my dentist.";
+  await draft.fill(initial);
+  await press(page, "Start rehearsing");
+  await reply(page);
+  await press(page, "OpenAI settings");
+  await page.getByText("Review scene").click();
+  await draft.fill(next);
+  await press(page, "Start conversation");
+  await reply(page);
+  await press(page, "End conversation");
+  await expect(page.getByText(next)).toBeVisible();
+  await expect(page.getByText(/Your scene ·/)).toContainText(next);
+  await expect(page.getByRole("region", { name: "Partner feedback" })).toContainText("Partly");
+  await press(page, "Answer 1");
+  await expect(page.getByText(initial)).toBeVisible();
+  await expect(page.getByText(next)).toHaveCount(0);
+});
+
+test("rewriting a sample before restarting replaces its original listener and goal", async ({
   page,
 }) => {
-  const draft = await personal(page);
-  await draft.fill("Change an appointment.");
-  for (const goal of ["Move to Thursday", "Confirm the time"]) {
-    const first = goal === "Move to Thursday";
-    if (first) await press(page, "Listener and goal");
-    else {
-      await page.getByRole("button", { name: "OpenAI settings" }).click();
-      await page.getByText("Review scene").click();
-    }
-    await page.getByLabel("Your goal").fill(goal);
-    if (first) await press(page, "Done");
-    await press(page, first ? "Start rehearsing" : "Start conversation");
-    await reply(page);
-  }
-  await press(page, "End conversation");
-  await expect(page.getByText("Confirm the time")).toBeVisible();
-  await press(page, "Answer 1");
-  await expect(page.getByText("Move to Thursday")).toBeVisible();
-  await expect(page.getByText("Confirm the time")).toHaveCount(0);
+  await openDesktop(page, { firstRun: true });
+  await press(page, "Add key");
+  await press(page, "Use OpenAI");
+  await press(page, "Done");
+  await press(page, "Start sample call");
+  await press(page, "OpenAI settings");
+  await page.getByText("Review scene").click();
+  const situation = "Ask my neighbour to water the plants.";
+  await page.getByRole("textbox").fill(situation);
+  await press(page, "Start conversation");
+  await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
+  expect(JSON.parse((await stored(page, "sceneShared")) ?? "null")).toEqual({ situation });
 });

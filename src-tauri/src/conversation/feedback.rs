@@ -3,7 +3,7 @@ mod prompt;
 mod tests;
 mod wording;
 
-use super::{Partner, Reply};
+use super::{Partner, Reply, Scene};
 pub(super) use prompt::{format, prompt};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -96,8 +96,11 @@ pub(super) fn check(mut reply: Reply, partner: &Partner) -> Result<Reply, &'stat
     for item in [&assessment.clarity, &assessment.relevance, &assessment.goal] {
         item.validate(language, partner.answers)?;
     }
-    let goal = &partner.scene.as_ref().ok_or(INVALID)?.goal;
-    if goal
+    let task = match partner.scene.as_ref().ok_or(INVALID)? {
+        Scene::Prepared { goal, .. } => goal,
+        Scene::Personal { situation } => situation,
+    };
+    if task
         .trim()
         .trim_end_matches('.')
         .eq_ignore_ascii_case("Practise this conversation")

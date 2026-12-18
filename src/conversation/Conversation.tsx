@@ -1,5 +1,6 @@
 import { Square } from "lucide-react";
 import { useRef, useState } from "react";
+import { rehearsal } from "../i18n/messages";
 import { PracticeSession } from "../practice/PracticeSession";
 import { useTranscripts } from "../practice/useAnswers";
 import { useSpeech } from "../settings/useSpeech";
@@ -91,7 +92,7 @@ export function Conversation({
             <Rehearsal
               intro={
                 <>
-                  <PageHeader step title={personal ? "What do you want to say?" : scenario.title} />
+                  <PageHeader step title={personal ? rehearsal.question : scenario.title} />
                   {hasAnswers && (
                     <p role="status">
                       Only the scene is shared again. Earlier answers stay in Review.

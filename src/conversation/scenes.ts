@@ -1,6 +1,6 @@
 import type { Scene } from "./api";
 
-export const situationLimit = 400;
+export const situationLimit = 600;
 
 export type Scenario = {
   id: string;
@@ -8,7 +8,7 @@ export type Scenario = {
   scene: Scene;
 };
 
-export const call: Scenario = {
+export const call = {
   id: "drill-call",
   title: "Practice call",
   scene: {
@@ -17,9 +17,9 @@ export const call: Scenario = {
     listener: "A dental receptionist",
     goal: "Move an appointment and confirm the new time.",
   },
-};
+} satisfies Scenario;
 
-export const scenarios: Scenario[] = [
+export const scenarios = [
   call,
   {
     id: "interview",
@@ -39,18 +39,10 @@ export const scenarios: Scenario[] = [
       goal: "Decline a request to help with a move.",
     },
   },
-];
+] satisfies Scenario[];
 
 export const personal: Scenario = {
   id: "personal",
   title: "New rehearsal",
-  scene: { situation: "", listener: "", goal: "" },
+  scene: { situation: "" },
 };
-
-export function description(scene: Scene): Scene {
-  return {
-    situation: scene.situation.trim(),
-    listener: scene.listener.trim() || "The person I’m speaking to in this situation",
-    goal: scene.goal.trim() || "Practise this conversation",
-  };
-}

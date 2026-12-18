@@ -2,10 +2,10 @@
 
 You need an internet connection, a microphone and an OpenAI project key for conversations. [API billing is separate from ChatGPT](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform).
 
-1. On **Today**, choose **Set up AI partner** or **OpenAI settings**. Under **Providers**, turn on **Use OpenAI**.
+1. Open **Settings → Providers** from the sidebar and turn on **Use OpenAI**.
 2. If you need a key, choose **Get an API key** to open [OpenAI project keys](https://platform.openai.com/api-keys). Choose **Add key** in Lisani and paste your key into the system prompt. On Windows, use the **Password** field. **Key saved** means the key is in this device’s credential manager. Saving it makes no request to OpenAI.
 3. Choose a [Conversation model](#choose-what-to-share). Open the **Conversation** tab to set the voice, speaking speed, difficulty and turn-taking.
-4. Choose **Back to Today**. Check your draft before choosing **Start rehearsing**. Starting sends your scene to OpenAI and can incur charges before you speak.
+4. Choose **Today** in the sidebar. Check your draft before choosing **Start rehearsing**. Starting sends your scene to OpenAI and can incur charges before you speak.
 
 To hear a voice before starting, choose **Test voice** in **Settings → Conversation**. **Cancel** closes the prompt. Choose **Run paid test** to hear your partner ask about a fictional appointment. Your microphone stays off. If you choose **Stop test**, a request already sent can still cost money.
 
@@ -35,7 +35,7 @@ If you previously selected Gemini or OpenRouter, **Use OpenAI** starts off, even
 
 ## Change or stop a conversation
 
-Between turns, select the **OpenAI settings** gear beside the microphone. Choose a model, adjust **Voice and practice** or open **Review scene** to check the details. **Cancel** keeps the current conversation. **Start conversation** closes it and sends the scene again without the previous dialogue. The new opening reply can cost money. Your last six answers remain available for review until you leave practice.
+Between turns, select the **OpenAI settings** gear beside the microphone. Choose a model, adjust **Voice and practice** or open **Review scene**. You can rewrite a personal rehearsal in the same text box. Editing a sample replaces its original listener and goal with what you write. **Cancel** keeps the current conversation. **Start conversation** closes it and sends the scene again without the previous dialogue. The new opening reply can cost money. Your last six answers remain available for review until you leave practice.
 
 **Stop reply** ends the conversation and returns to setup. If you recorded an answer, choose **Review my answers** to listen back. After a failed request, **Back to setup** lets you start again. Lisani never repeats a failed paid request automatically.
 

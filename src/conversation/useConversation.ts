@@ -6,7 +6,6 @@ import { stopSpeaking } from "../ui/ReadAloud";
 import { ConversationClient, type Scene, type Setup, type Turn, transcriptIssue } from "./api";
 import { appendTurn, assess, type Feedback } from "./benchmark";
 import { type Partner, usesTranscript } from "./partners";
-import { description } from "./scenes";
 
 type Prompt = {
   kind: "ready";
@@ -29,7 +28,7 @@ type Phase =
 
 export function useConversation(onExit: () => void) {
   const [phase, show] = useState<Phase>({ kind: "setup" });
-  const [session, select] = useState<{ setup: Setup; goal: string }>();
+  const [session, select] = useState<{ setup: Setup; scene: Scene }>();
   const { responses: answers, keep, complete, patchAnswer, transcribe } = useAnswers();
   const current = useRef<ConversationClient | null>(null);
   const draft = useRef<Take | null>(null);
@@ -111,7 +110,7 @@ export function useConversation(onExit: () => void) {
         keep((list) =>
           appendTurn(list, {
             prompt: response.prompt.line,
-            goal: session?.goal ?? "",
+            scene: session?.scene,
             answer: { ...response.answer, followUp: response.prompt.followUp },
             model,
             difficulty,
@@ -151,11 +150,12 @@ export function useConversation(onExit: () => void) {
     }
   }
 
-  function start(config: Setup, scene: Scene) {
+  function start(config: Setup, draft: Scene) {
     if (current.current) return;
-    const client = new ConversationClient(config, description(scene));
+    const scene = { ...draft, situation: draft.situation.trim() };
+    const client = new ConversationClient(config, scene);
     current.current = client;
-    select({ setup: config, goal: scene.goal.trim() });
+    select({ setup: config, scene });
     void ask(client);
   }
 

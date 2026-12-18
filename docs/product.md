@@ -17,16 +17,18 @@ To try Lisani offline, choose **Skip to Today** at any setup step and open [Quic
 
 ## Start an AI conversation
 
-On **Today**, write one sentence under **What do you want to say?** Try “I need to ask my manager for more time.” **Enter** adds a line. To add details, open **Listener and goal**, fill in either field and choose **Done**. Leave out names, keys and anything you don’t want to send.
+On **Today**, describe the conversation under **What do you want to say?** You can include who you’re speaking to and what you want in one sentence, like “I need to ask my manager for one more day.” **Enter** adds a line. Leave out names, keys and anything you don’t want to send.
 
-If you see **Set up AI partner**, [connect OpenAI](voice-providers.md). When **Use OpenAI** is on, choose **OpenAI settings** to change the model. **Back to Today** or **Esc** returns to your draft without sending it.
+To change the model, open **Settings → Providers** from the sidebar. Choose **Today** to return to your draft.
 
-![Today with OpenAI enabled. Start rehearsing appears below the situation field beside OpenAI settings and Listener and goal.](assets/today.jpg)
+![Today shows one text box with an example request and a Start rehearsing button.](assets/today.jpg)
 
 Starting a conversation sends the scene to OpenAI and can cost money.
 
 - For your own scene, choose **Start rehearsing**.
 - For a prepared scene, open **Practice** and choose **Practice call**, **Job interview** or **Say no to a friend**. You can also open **Practice call** from Today. Check the listener and goal, then choose **Start conversation**.
+
+If **Start rehearsing** opens **Providers**, [connect OpenAI](voice-providers.md). Choose **Back to Today** or press **Esc** to return without sending your draft. When you’re ready, choose **Start rehearsing** again.
 
 If **Set up your microphone** appears, allow access and select a connected input. If the list is empty, connect a microphone and choose **Check again**. Choose **Done** to return to your scene, then start again. **Cancel** returns without starting the conversation.
 
@@ -50,13 +52,13 @@ Between turns, select the phone icon (**End conversation**) or press **Esc**. Af
 
 Turning off **Show review when I finish** in **Settings → Conversation** opens **Finish practice** first. It still requests feedback. Choose **Back to review** to read it.
 
-**AI assessment** gives separate judgments for **Message clarity**, **Relevance** and **Goal achieved**. Look for a reason and the answers behind each judgment, then **Try this next**. The [same rubric](conversation-review.md#use-the-same-questions-in-every-scene) applies in every scene. If you leave your goal blank, **Goal achieved** shows **Insufficient evidence**. If the partner loses part of the conversation, you still get local review.
+**AI assessment** gives separate judgments for **Message clarity**, **Relevance** and **Goal achieved**. Look for a reason and the answers behind each judgment, then **Try this next**. The [same rubric](conversation-review.md#use-the-same-questions-in-every-scene) applies in every scene. A topic like “A meeting with my manager” gives the partner a starting point. Without a specific outcome to check, **Goal achieved** should show **Insufficient evidence**. If the partner loses part of the conversation, you still get local review.
 
 Open **Conversation benchmark** for the totals across all your completed answers with this partner. A new partner starts a separate conversation. Compare speech time, pauses and, when available, English pace and changes in pitch and volume at the ends of your answers. Rates exclude silence before the first and after the last detected speech in each answer. The counts beside ending estimates show how many answers could be measured. A pause can be deliberate. [These measurements](conversation-review.md#measure-delivery-on-the-device) cannot diagnose stuttering or identify mispronounced words.
 
 Save a summary, then repeat the scene. **Previous** shows the last conversation with the same scene, language, model, difficulty, turn-taking mode and benchmark version. For a personal rehearsal, check **Same task and goal** only if the earlier attempt matches.
 
-**Review** keeps the last six recordings for replay. Select an answer to see the partner’s question. Open **Timing and delivery** to hear a gap or an ending and compare the individual recording with a saved answer. This comparison uses the full recording, including quiet time, and matches the scene, language and first answer or follow-up.
+**Review** keeps the last six recordings for replay. Select an answer to see the partner’s question and the scene or goal you used for that answer. Open **Timing and delivery** to hear a gap or an ending and compare the individual recording with a saved answer. This comparison uses the full recording, including quiet time, and matches the scene, language and first answer or follow-up.
 
 If your computer supports on-device English speech recognition, turn on **Settings → General → Live captions** for English conversations. With **Show review when I finish** on, Lisani can transcribe completed answers as you go. Choose **Hide live transcript** beside the signal to hide draft words for one turn. [GPT-6 Luna](voice-providers.md#choose-what-to-share) always needs your approval of the words before sending.
 
@@ -79,7 +81,7 @@ To leave without saving, clear **Save a summary on this device** and choose **Fi
 
 Open a practice in **Progress** to revisit it. **Back to Progress** or **Esc** returns to your place in the list. Choose **Delete → Delete practice** to remove one entry or **Clear history → Delete all practices** to remove them all.
 
-Open **Conversation benchmark** to compare whole conversations or **Measurements** to compare individual answers. Older summaries stay readable. Only summaries with conversation totals enter the whole-conversation comparison. **Your rehearsal** groups personal scenes together. The situation, listener and goal stay out of history, so the topics may differ. [Local storage](engineering.md#local-files) and OpenAI retention are separate.
+Open **Conversation benchmark** to compare whole conversations or **Measurements** to compare individual answers. Older summaries stay readable. Only summaries with conversation totals enter the whole-conversation comparison. **Your rehearsal** groups personal scenes together. Your scene stays out of history, so the topics may differ. [Local storage](engineering.md#local-files) and OpenAI retention are separate.
 
 ## Usage
 

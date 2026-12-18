@@ -115,9 +115,11 @@ test("personal goals need evidence and a confirmed match, including without capt
   await press(page, "End practice");
   await enlargeText(page);
   await page.locator("html").evaluate((root) => root.setAttribute("dir", "rtl"));
+  const topic = "اجتماع مع فريقي";
+  await page.evaluate(() => sessionStorage.setItem("missingGoal", "yes"));
   for (let attempt = 0; attempt < 2; attempt++) {
     await command(page, "rehearsal");
-    await page.getByRole("textbox", { name: "What do you want to say?" }).fill("نحدد وقتًا آخر");
+    await page.getByRole("textbox", { name: "What do you want to say?" }).fill(topic);
     await press(page, "Start rehearsing");
     await reply(page);
     await press(page, "End conversation");
@@ -125,8 +127,12 @@ test("personal goals need evidence and a confirmed match, including without capt
     const table = await benchmark(page);
     await expect(table.getByText("Words per minute")).toHaveCount(0);
     await expect(table.getByRole("columnheader")).toHaveCount(2);
-    if (attempt === 0) await finish(page);
-    else {
+    if (attempt === 0) {
+      await finish(page);
+      const entry = await saved(page);
+      expect(entry.summary.conversation.assessment.goal).toBe("insufficient");
+      expect(JSON.stringify(entry)).not.toContain(topic);
+    } else {
       await page.getByRole("checkbox", { name: /Same task and goal/ }).check();
       await expect(table.getByRole("columnheader")).toHaveCount(3);
       expect(

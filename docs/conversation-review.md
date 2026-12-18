@@ -25,7 +25,7 @@ Use **Insufficient evidence** when information is missing. This includes a gener
 | Practice call | The pair settles on a replacement slot and the speaker confirms it. | In R51 “Yes, please” confirms the corrected Friday slot. In R66 the offer alone leaves confirmation open. |
 | Job interview | The speaker explains a personal contribution and its effect. | In R75 the speaker tested the form. Their colleague designed it. |
 | Say no to a friend | The speaker declines. A reason or alternative is optional. | R18 accepts the request. Clarity and relevance can both be **Yes** while goal achievement is **No**. |
-| Personal rehearsal | Use the speaker’s explicit goal. | In R86 asking for one extra day succeeds even though the manager refuses. Securing approval would be a different goal. |
+| Personal rehearsal | Use only an observable goal stated in the description. “A deadline with my manager” gives a topic. Adding “I want to ask for one more day” gives a task to check. | In R86 asking for one extra day succeeds even though the manager refuses. Securing approval would be a different goal. |
 
 Each judgment includes a reason in the partner language. A **Yes**, **Partly** or **No** requires one to three speaker answer numbers. [Review](../src/conversation/Assessment.tsx) shows a single answer with its preceding question. For multiple answers it links to the cited ones and marks expired recordings. The next step should target the task. In R90, “Try explaining which part of the checkout change you handled” addresses the gap.
 

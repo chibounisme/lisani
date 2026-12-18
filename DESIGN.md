@@ -44,7 +44,7 @@ See the [full Practice screen](src/shell/Library.tsx) for keyboard focus and scr
 
 | Screen | What stays consistent | What changes with the task |
 | --- | --- | --- |
-| Today and offline | Centered mark, display heading and primary action | Center vertically with space below for the waves. Keep the draft and its controls together. |
+| Today and offline | Centered mark, display heading and primary action | Center vertically with space below for the waves. Use one growing text box for a personal rehearsal. Show an example until the speaker types. Keep **Start rehearsing** as the only action in the box and **Settings** in the sidebar. |
 | First launch | Keep the centered header and prominent action for each step. | Keep Back and Skip to Today below the content and preserve the draft when leaving setup. |
 | Practice and Progress | The same column, row titles, details, dividers and chevrons | Practice has scene icons. Progress shows saved content indicators and a distinct empty state. |
 | Usage | Keep the filters and totals in one surface. | Use a segmented date range and tabular numbers. Offer a filter for multiple models and compare models only when multiple models are visible. |

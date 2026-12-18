@@ -93,9 +93,17 @@ export function ConversationReview({
           <PageHeader step title="Review" subtitle={scenario.title} />
         )}
         <div className="surface review">
-          {response.goal && (
+          {response.scene && (
             <p className="reflection">
-              Your goal · <bdi>{response.goal}</bdi>
+              {"goal" in response.scene ? (
+                <>
+                  Your goal · <bdi>{response.scene.goal}</bdi>
+                </>
+              ) : (
+                <>
+                  Your scene · <bdi>{response.scene.situation}</bdi>
+                </>
+              )}
             </p>
           )}
           {summary?.totals && (

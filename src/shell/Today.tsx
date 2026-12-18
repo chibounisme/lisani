@@ -3,6 +3,7 @@ import type { Scene, Setup } from "../conversation/api";
 import type { Options } from "../conversation/partners";
 import { Rehearsal } from "../conversation/Rehearsal";
 import { call, type Scenario } from "../conversation/scenes";
+import { rehearsal } from "../i18n/messages";
 import { PageHeader } from "../ui/PageHeader";
 
 type Props = Options & {
@@ -16,7 +17,7 @@ type Props = Options & {
 export function Today({ start, rehearse, ...props }: Props) {
   return (
     <div className="today">
-      <PageHeader title="What do you want to say?" />
+      <PageHeader title={rehearsal.question} />
       <Rehearsal
         {...props}
         start={rehearse}

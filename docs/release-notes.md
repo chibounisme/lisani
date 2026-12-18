@@ -1,6 +1,6 @@
 # Lisani 0.4.0
 
-Describe the situation on **Today** and choose **Start rehearsing**. A listener and goal are optional. For a prepared scene, open **Practice**.
+On **Today**, write who you’re speaking to and what you want in one text box, then choose **Start rehearsing**. You can also start with just a topic. For a prepared scene, open **Practice**.
 
 - Set up OpenAI and your microphone, then choose a situation and goal for a [sample call](product.md#try-a-sample-call). **Start sample call** sends the scene to OpenAI and may cost money. Choose **Skip to Today** at any step. Reopen **Sample call and setup** in **Settings → General**.
 - AI conversations require an internet connection and your own OpenAI API key. Usage may cost money. If you used another provider, [set up OpenAI or remove an old key](voice-providers.md#keys-from-earlier-versions).

@@ -32,7 +32,7 @@ test("declining system speech access keeps the scene private and leaves voice mo
   await page.evaluate(() => sessionStorage.setItem("denySpeech", "yes"));
   const draft = page.getByRole("textbox", { name: "What do you want to say?" });
   await draft.fill("Change a meeting.");
-  await press(page, "Set up AI partner");
+  await press(page, "Start rehearsing");
   await expect(page.getByRole("region", { name: "Providers", exact: true })).toBeVisible();
   await page.getByRole("switch", { name: "Use OpenAI" }).check();
   await press(page, "Add key");

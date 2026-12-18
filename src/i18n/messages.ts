@@ -14,6 +14,11 @@ export const navigation = {
   conversations: "AI conversations",
 };
 
+export const rehearsal = {
+  question: "What do you want to say?",
+  example: "Try “I need to ask my manager for one more day.”",
+};
+
 export const actions = {
   cancel: "Cancel",
   continue: "Continue",

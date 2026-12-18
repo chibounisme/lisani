@@ -179,8 +179,6 @@ export function conversationBridge(durationMs: number) {
       const answers = rows.filter(
         (r) => r.sessionId === session.usageId && r.kind === "answer",
       ).length;
-      const generic =
-        JSON.parse(storage.getItem("sceneShared") ?? "null")?.goal === "Practise this conversation";
       const assessment = {
         answers,
         clarity: { rating: "yes", reason: "The final choice was clear.", evidence: [1] },
@@ -189,7 +187,7 @@ export function conversationBridge(durationMs: number) {
           reason: "The response addressed the question.",
           evidence: [answers],
         },
-        goal: generic
+        goal: storage.getItem("missingGoal")
           ? { rating: "insufficient", reason: "A specific goal was missing.", evidence: [] }
           : {
               rating: "partly",

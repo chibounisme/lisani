@@ -1,4 +1,4 @@
-import type { Scene } from "../conversation/api";
+import type { PreparedScene } from "../conversation/api";
 
 export type Sample = {
   purpose: string;
@@ -39,7 +39,7 @@ export const samples: [Sample, ...Sample[]] = [
   },
 ];
 
-export function sampleScene(sample: Sample, goal: string): Scene {
+export function sampleScene(sample: Sample, goal: string): PreparedScene {
   return {
     situation: `I want to ${sample.purpose} so that I can ${goal}.`,
     listener: sample.caller,

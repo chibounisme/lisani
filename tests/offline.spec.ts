@@ -43,9 +43,10 @@ test("reconnecting preserves a draft and never submits it automatically", async 
   await expect(page.getByRole("button", { name: "Start rehearsing" })).toHaveCount(0);
   await context.setOffline(false);
   await expect(draft).toHaveValue("Change the date.");
-  await press(page, "OpenAI settings");
+  await press(page, "Settings");
+  await press(page, "Providers");
   await expect(page.getByLabel("Conversation model")).toHaveValue("gpt-6-luna");
-  await press(page, "Back to Today");
+  await command(page, "rehearsal");
   await expect(draft).toBeFocused();
   await expect(draft).toHaveValue("Change the date.");
   expect(await stored(page, "micStarts")).toBeNull();

@@ -25,7 +25,7 @@ function submit(
     difficulty: "gentle",
     mode: "hold",
     prompt: "Which time?",
-    goal: "Confirm the time.",
+    scene: { situation: "Confirm the time." },
     answer: {
       take: { id, durationMs: 10000, waveform: [], interrupted: false },
       followUp,

@@ -194,7 +194,8 @@ test("an inspection failure is distinct from an empty list and can be retried", 
 
 test("a late key check cannot restore a key after switching OpenAI off", async ({ page }) => {
   await openDesktop(page);
-  await press(page, "Set up AI partner");
+  await press(page, "Settings");
+  await press(page, "Providers");
   await page.evaluate(() => {
     sessionStorage.setItem("openaiSaved", "yes");
     sessionStorage.setItem("delayKeyCheck", "yes");
@@ -217,7 +218,7 @@ test("Manage keeps Providers open when cancelling or confirming key removal", as
   await openDesktop(page);
   const draft = page.getByRole("textbox", { name: "What do you want to say?" });
   await draft.fill("Ask for a later call.");
-  await press(page, "Set up AI partner");
+  await press(page, "Start rehearsing");
   const setup = page.getByRole("region", { name: "Providers", exact: true });
   await setup.getByRole("switch", { name: "Use OpenAI" }).check();
   await press(page, "Add key");

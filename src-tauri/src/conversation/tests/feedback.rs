@@ -65,8 +65,8 @@ fn feedback_only_after_a_successful_answer_and_only_once() {
         panic!()
     };
     assert_eq!(answers, 1);
-    assert_eq!(scene["goal"], partner.scene.as_ref().unwrap().goal);
-    assert!(!prompt.contains(&partner.scene.as_ref().unwrap().goal));
+    assert_eq!(scene, json!(partner.scene));
+    assert!(!prompt.contains(scene["goal"].as_str().unwrap()));
     assert!(!prompt.contains("publish"));
     assert!(!session.can_record());
     assert!(session.take(FINAL, None).is_err());
@@ -88,6 +88,31 @@ async fn a_cancelled_final_reply_cannot_change_a_new_partner() {
     let next = practice(&mut studio);
     assert!(Session::complete(&mut studio, id, FINAL, old, Ok(Reply::default())).is_err());
     assert!(Session::current(&mut studio, next).unwrap().can_record());
+}
+
+#[test]
+fn personal_scene_reaches_review_as_data_with_or_without_an_explicit_goal() {
+    for situation in [
+        "A deadline with my manager.",
+        "A deadline with my manager. I want to ask for one more day.",
+    ] {
+        let mut studio = Studio::default();
+        let id = practice(&mut studio);
+        let description = json!({"situation": situation});
+        let session = Session::current(&mut studio, id).unwrap();
+        session.partner.as_mut().unwrap().scene =
+            Some(serde_json::from_value(description.clone()).unwrap());
+        answer(&mut studio, id, Ok(Reply::default()));
+        let session = Session::current(&mut studio, id).unwrap();
+        let (_, _, Input::Feedback { scene, prompt, .. }) = session.take(FINAL, None).unwrap()
+        else {
+            panic!()
+        };
+        assert_eq!(scene, description);
+        assert!(!prompt.contains(situation));
+        assert!(prompt.contains("explicitly states in the situation"));
+        assert!(prompt.contains("If no such outcome is stated, use insufficient"));
+    }
 }
 
 #[test]

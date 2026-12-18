@@ -1,6 +1,6 @@
 import { countWords, gapRate, pace } from "../practice/feedback";
 import type { Answer } from "../practice/useAnswers";
-import type { ConversationClient, Setup } from "./api";
+import type { ConversationClient, Scene, Setup } from "./api";
 import type { Partner } from "./partners";
 
 export const dimensions = ["clarity", "relevance", "goal"] as const;
@@ -30,7 +30,7 @@ export type Benchmark = Conditions & {
 export type Response = Conditions & {
   answer: Answer;
   language: Setup["language"];
-  goal: string;
+  scene?: Scene;
   prompt: string;
   number: number;
   offset: number;

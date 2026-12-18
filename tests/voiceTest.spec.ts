@@ -60,7 +60,7 @@ test("returning to Today stops the sample without sending the draft", async ({ p
   await openDesktop(page);
   const draft = page.getByRole("textbox", { name: "What do you want to say?" });
   await draft.fill("Reschedule a call.");
-  await press(page, "Set up AI partner");
+  await press(page, "Start rehearsing");
   await page.getByRole("switch", { name: "Use OpenAI" }).check();
   await press(page, "Add key");
   await press(page, "Conversation");

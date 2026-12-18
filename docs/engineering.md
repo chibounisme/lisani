@@ -8,6 +8,8 @@
 
 [Microphone setup](../src/ui/MicrophoneSetup.tsx) requests permission on macOS without opening a stream. On Windows and Linux, **Check microphone** briefly opens the selected input. [Sample call setup](../src/onboarding/useCallInput.ts) checks it again before the call. Neither check saves or sends audio. The [native commands](../src-tauri/src/studio/input.rs) open a fixed microphone settings page on macOS and Windows. Returning to Lisani refreshes the checks without starting a conversation.
 
+The [Today draft](../src/shell/App.tsx) contains one description. [Prepared scenes](../src/conversation/scenes.ts) and the sample call also supply a listener and goal. Editing the sample in [Review scene](../src/conversation/ChangePartner.tsx) replaces all three fields with the new description. [Native validation](../src-tauri/src/conversation/setup.rs) accepts only these two scene formats. Review keeps the scene with each answer in memory and leaves it out of saved summaries.
+
 From Today or Practice, [Rehearsal](../src/conversation/Rehearsal.tsx) checks that the selected input is available. On macOS, pending, denied or restricted access also blocks the opening request. On Windows and Linux, the app can only confirm access when recording starts. If microphone setup opens, **Done** returns to the scene. The speaker must [start again](../tests/mic.spec.ts) to send it.
 
 ## Follow a recording

@@ -2,7 +2,8 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 import type { Assessment } from "./benchmark";
 import type { setupFor } from "./partners";
 
-export type Scene = { situation: string; listener: string; goal: string };
+export type PreparedScene = { situation: string; listener: string; goal: string };
+export type Scene = { situation: string } | PreparedScene;
 export type Setup = ReturnType<typeof setupFor>;
 export type Turn = { kind: "opening" | "feedback" } | { kind: "audio"; id: number };
 export type Progress = { kind: "audio" } | { kind: "caption"; text: string };

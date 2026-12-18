@@ -45,8 +45,15 @@
     0 0 0 3px var(--color-hover),
     var(--shadow);
 }
-.composer textarea {
+.composer textarea,
+.partner-options > textarea {
   display: block;
+  field-sizing: content;
+  max-block-size: min(7lh, 26dvh);
+  scrollbar-width: thin;
+}
+.composer textarea {
+  min-block-size: calc(2lh + 8px);
   resize: none;
   font-size: var(--text-reading);
   line-height: var(--leading-reading);
@@ -54,7 +61,6 @@
   background: transparent;
   border: 0;
   border-radius: 0;
-  scrollbar-width: thin;
 }
 .composer textarea:focus-visible {
   outline: none;
@@ -74,11 +80,6 @@
 .composer > .bar > .quiet .lucide {
   width: 16px;
   height: 16px;
-}
-.composer > .bar > .scene-details.filled,
-.composer > .bar > .quiet[aria-expanded="true"] {
-  background: var(--color-tint);
-  color: var(--color-accent);
 }
 .composer > .bar > .primary {
   margin-inline-start: auto;
@@ -107,13 +108,4 @@
   margin-block-start: 14px;
   padding: 12px 6px 0;
   border-block-start: 1px solid var(--color-line);
-}
-.listener-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
-  gap: 16px;
-}
-.listener-fields .field {
-  margin-block: 8px 4px;
-  min-width: 0;
 }

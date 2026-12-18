@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { containsKey, type Scene, type Setup } from "./api";
 import { PartnerPage } from "./PartnerPage";
-import { ListenerAndGoal, SceneSummary } from "./Rehearsal";
-import { situationLimit } from "./scenes";
+import { SceneField } from "./Rehearsal";
 import { type Selection, usePartnerSetup } from "./usePartnerSetup";
 
 type Props = {
@@ -30,23 +29,7 @@ export function ChangePartner({ personal, scene: original, settings, restart, cl
       >
         <details className="partner-options mt-2">
           <summary>Review scene</summary>
-          {personal ? (
-            <>
-              <label className="field">
-                What do you want to say?
-                <textarea
-                  dir="auto"
-                  rows={3}
-                  value={scene.situation}
-                  maxLength={situationLimit}
-                  onChange={(e) => change({ ...scene, situation: e.target.value })}
-                />
-              </label>
-              <ListenerAndGoal scene={scene} change={change} />
-            </>
-          ) : (
-            <SceneSummary scene={scene} />
-          )}
+          <SceneField scene={scene} change={personal ? change : undefined} />
         </details>
         {secret && <p role="alert">Remove API keys from the scene before starting.</p>}
         <p className="hint mt-2">

@@ -11,8 +11,8 @@ test("skipping the sample goes straight to the rehearsal form without recording"
   await expect(page.locator("main .primary")).toHaveText("Start rehearsing");
   await press(page, "Start rehearsing");
   await expect(page.getByRole("textbox", { name: "What do you want to say?" })).toBeFocused();
-  await expect(page.getByLabel("Who’s listening?")).toBeHidden();
-  await expect(page.getByRole("button", { name: "Set up AI partner" })).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Set up AI partner" })).toHaveCount(0);
   await expect(page.getByRole("switch", { name: "Use OpenAI" })).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: /Start speaking|Start conversation|Record/ }),
@@ -60,7 +60,6 @@ for (const provider of ["gemini", "openrouter"]) {
       );
     }, provider);
     await openDesktop(page);
-    await expect(page.getByRole("button", { name: "Set up AI partner" })).toBeVisible();
     const draft = page.getByRole("textbox", { name: "What do you want to say?" });
     await draft.fill("Ask to move a meeting.");
     await press(page, "Start rehearsing");
@@ -83,7 +82,6 @@ for (const provider of ["gemini", "openrouter"]) {
     await press(page, "Back to Today");
     await expect(draft).toBeFocused();
     await expect(draft).toHaveValue("Ask to move a meeting.");
-    await expect(page.getByRole("button", { name: "OpenAI settings" })).toBeVisible();
     expect(await stored(page, "sceneShared")).toBeNull();
     await press(page, "Start rehearsing");
     await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();

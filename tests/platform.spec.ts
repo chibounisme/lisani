@@ -31,7 +31,7 @@ for (const name of ["macOS", "Windows and Linux"]) {
     await expect(page.getByRole("heading", { name: "Usage", exact: true })).toBeVisible();
     await command(page, "rehearsal");
     await expect(page.getByRole("textbox", { name: "What do you want to say?" })).toBeFocused();
-    await expect(page.getByRole("button", { name: "Set up AI partner" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Start rehearsing" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });

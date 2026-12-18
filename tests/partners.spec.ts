@@ -37,7 +37,7 @@ test("switching OpenAI off and on keeps the model and never retries a failed pai
   page,
 }) => {
   await openDesktop(page, { mac: true });
-  await press(page, "Set up AI partner");
+  await openProviders(page);
   const panel = page.getByRole("region", { name: "Providers", exact: true });
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   const enabled = panel.getByRole("switch", { name: "Use OpenAI" });
@@ -113,12 +113,15 @@ test("Settings, Today, prepared scenes and partner changes share one configurati
     await expect(difficulty).toHaveValue("challenging");
   };
   await page.reload();
-  await press(page, "OpenAI settings");
+  const draft = page.getByRole("textbox", { name: "What do you want to say?" });
+  await draft.fill("Ask a friend to meet on Friday.");
+  await openProviders(page);
   await expect(page.getByRole("button", { name: "Providers", pressed: true })).toBeVisible();
   await expect(enabled).toBeChecked();
   await checkShared(page.getByRole("button", { name: "Conversation", exact: true }));
-  await press(page, "Back to Today");
-  await expect(page.getByRole("textbox", { name: "What do you want to say?" })).toBeFocused();
+  await press(page, "Today");
+  await expect(draft).toHaveValue("Ask a friend to meet on Friday.");
+  expect(await stored(page, "sceneShared")).toBeNull();
   await press(page, "Practice call");
   await press(page, "OpenAI settings");
   const heading = page.getByRole("heading", { name: "Settings" });
@@ -176,7 +179,7 @@ test("a transcript partner requires system speech recognition before sharing the
   await openDesktop(page, { speech: "permission" });
   const scene = page.getByRole("textbox", { name: "What do you want to say?" });
   await scene.fill("Reschedule a meeting.");
-  await press(page, "Set up AI partner");
+  await press(page, "Start rehearsing");
   await page.getByRole("switch", { name: "Use OpenAI" }).check();
   await page.getByLabel("Conversation model").selectOption("gpt-6-luna");
   await expect(
@@ -207,7 +210,7 @@ test("returning to Today while English is being checked keeps the scene local un
   await openDesktop(page);
   await page.getByRole("textbox").fill("Ask for a different appointment.");
   await page.evaluate(() => sessionStorage.setItem("holdLookup", "yes"));
-  await press(page, "Set up AI partner");
+  await press(page, "Start rehearsing");
   await page.getByRole("switch", { name: "Use OpenAI" }).check();
   await press(page, "Add key");
   await page.getByLabel("Conversation model").selectOption("gpt-6-luna");

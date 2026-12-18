@@ -37,11 +37,9 @@ test("home, practice, progress and settings work from the keyboard in a small wi
   await start.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("textbox", { name: "What do you want to say?" })).toBeFocused();
-  await press(page, "Listener and goal");
-  await expect(page.getByLabel("Who’s listening?")).toBeFocused();
-  await checkScreen(page, "listener and goal");
-  await page.keyboard.press("Escape");
-  await press(page, "Set up AI partner");
+  await page.keyboard.insertText("I need to ask my manager for one more day on the report.");
+  await checkScreen(page, "personal rehearsal");
+  await start.press("Enter");
   await page.getByRole("switch", { name: "Use OpenAI" }).check();
   await checkScreen(page, "partner setup");
   await expect(page.getByRole("dialog")).toHaveCount(0);
