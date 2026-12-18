@@ -49,6 +49,9 @@ def inputs(expected):
 
 
 def practice(pid):
+    skip = wait_for("Skip to Today")
+    inputs(0)
+    skip.do_action(0)
     wait_for("Start rehearsing")
     window = run(
         "xdotool", "search", "--onlyvisible", "--pid", str(pid), "--name", "^Lisani$"
