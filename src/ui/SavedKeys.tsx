@@ -2,19 +2,22 @@ import { ChevronDown, ChevronRight, KeyRound } from "lucide-react";
 import { type KeyboardEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import { actions, keyMessages as messages } from "../i18n/messages";
 import { useOpenAIKey } from "../openai/Access";
+import { useEscape } from "./useEscape";
 
-type Step = "list" | "remove" | null;
+export type KeyStep = "list" | "remove" | null;
+export type KeyPanel = { step: KeyStep; show: (step: KeyStep) => void };
 
-export function SavedKeys({ partner = false }: { partner?: boolean }) {
+export function SavedKeys({ partner = false, keys }: { partner?: boolean; keys?: KeyPanel }) {
   const { status, error, pending, busy, change } = useOpenAIKey();
-  const [step, show] = useState<Step>(null);
+  const [local, setLocal] = useState<KeyStep>(null);
+  const { step, show } = keys ?? { step: local, show: setLocal };
   const [failure, report] = useState("");
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   const remove = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
-  const previous = useRef<Step>(null);
+  const previous = useRef<KeyStep>(null);
   const editing = pending === "replace" || pending === "remove";
   const add = partner && status?.state === "missing";
 
@@ -31,10 +34,14 @@ export function SavedKeys({ partner = false }: { partner?: boolean }) {
     if (failure && document.activeElement === panel.current) cancel.current?.focus();
   }, [failure]);
 
-  function go(next: Step) {
+  function go(next: KeyStep) {
     report("");
     show(next);
   }
+
+  useEscape(!!keys && step === "remove", () => {
+    if (!editing) go("list");
+  });
 
   function toggle() {
     if (step) return go(null);
@@ -132,8 +139,8 @@ export function SavedKeys({ partner = false }: { partner?: boolean }) {
               </div>
             </fieldset>
           ) : (
-            <div className="bar flex-wrap">
-              <strong>OpenAI</strong>
+            <div className="grid gap-2">
+              {!partner && <strong>OpenAI</strong>}
               <div className="actions">
                 <button
                   type="button"

@@ -39,11 +39,6 @@
   display: grid;
   margin-block: 8px;
 }
-.history > .quiet {
-  margin: 16px auto 0;
-  display: flex;
-  color: var(--color-danger);
-}
 .saved {
   @apply grid gap-4 p-5;
   grid-template-columns: minmax(0, 1fr);

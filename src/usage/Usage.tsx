@@ -22,25 +22,27 @@ function Dashboard({ records }: { records: UsageRecord[] }) {
   const models = new Set(records.map((row) => row.model));
   return (
     <>
-      <div className="usage-filters">
-        <SegmentedControl
-          label="Date range"
-          options={ranges}
-          value={range}
-          onSelect={changeRange}
-        />
-        <select
-          aria-label="Filter by model"
-          value={model}
-          onChange={(event) => choose(event.target.value)}
-        >
-          <option value="">All models</option>
-          {Array.from(models, (id) => (
-            <option key={id} value={id}>
-              {modelName(id)}
-            </option>
-          ))}
-        </select>
+      <div className="settings-group">
+        <div className="setting">
+          <span>Date range</span>
+          <SegmentedControl
+            label="Date range"
+            options={ranges}
+            value={range}
+            onSelect={changeRange}
+          />
+        </div>
+        <label className="setting">
+          Filter by model
+          <select value={model} onChange={(event) => choose(event.target.value)}>
+            <option value="">All models</option>
+            {Array.from(models, (id) => (
+              <option key={id} value={id}>
+                {modelName(id)}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
       <Trend report={report} />
       {report.sessions.length ? (
@@ -190,7 +192,7 @@ export function Usage() {
             Estimates in USD cover completed replies on this device. OpenAI may also charge for
             interrupted requests.
           </p>
-          <div className="bar flex-wrap">
+          <div className="actions justify-center">
             <ProviderLink page="openaiUsage">OpenAI usage</ProviderLink>
             {result && ("error" in result || result.records.length > 0) && (
               <ClearUsage cleared={cleared} />

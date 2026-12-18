@@ -40,7 +40,7 @@ export function AnswerReview({
     <>
       <Player ref={player} take={take} mark={(at) => change({ bookmark: at })} />
       {bookmark !== undefined && (
-        <div className="bar">
+        <div className="actions">
           <button type="button" className="link" onClick={() => playMark(bookmark)}>
             <Bookmark />
             Your moment at {format.duration(bookmark)}

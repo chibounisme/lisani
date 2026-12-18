@@ -179,13 +179,13 @@ export function Rehearsal({
             </button>
           </div>
           {panel === "microphone" && (
-            <SetupPanel
-              id={panelId}
-              title="Set up your microphone"
-              closeLabel="Cancel"
-              close={close}
-            >
-              <MicrophoneSetup access={access} select={selectDevice} onContinue={close} />
+            <SetupPanel id={panelId} title="Set up your microphone" close={close}>
+              <MicrophoneSetup
+                access={access}
+                select={selectDevice}
+                onContinue={close}
+                onCancel={close}
+              />
             </SetupPanel>
           )}
           {panel === "details" && change && (
@@ -196,6 +196,11 @@ export function Rehearsal({
               {(containsKey(scene.listener) || containsKey(scene.goal)) && (
                 <p role="alert">Remove API keys from these details.</p>
               )}
+              <div className="actions mt-3 justify-center">
+                <button type="button" className="secondary" onClick={close}>
+                  Done
+                </button>
+              </div>
             </SetupPanel>
           )}
         </div>

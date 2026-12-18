@@ -91,7 +91,9 @@ test("a window close supersedes the inline end choice and can be cancelled", asy
   await review(page);
   await press(page, "End practice");
   await command(page, "quit");
-  await expect(page.getByRole("dialog", { name: "Quit Lisani?" })).toBeVisible();
+  const quit = page.getByRole("dialog", { name: "Quit Lisani?" });
+  await expect(quit.getByRole("button")).toHaveText(["Continue", "Discard and quit"]);
+  await expect(quit.getByRole("button", { name: "Continue" })).toBeFocused();
   await expect(page.getByText("Discard session")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);

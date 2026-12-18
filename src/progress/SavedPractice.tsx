@@ -1,4 +1,4 @@
-import { ArrowLeft, Bookmark } from "lucide-react";
+import { Bookmark } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ConversationStats } from "../conversation/ConversationStats";
 import { audio, explain } from "../desktop";
@@ -18,17 +18,7 @@ import {
   title,
 } from "./history";
 
-export function SavedPractice({
-  entry,
-  entries,
-  close,
-  busy,
-}: {
-  entry: HistoryItem;
-  entries: HistoryItem[];
-  close: () => void;
-  busy: boolean;
-}) {
+export function SavedPractice({ entry, entries }: { entry: HistoryItem; entries: HistoryItem[] }) {
   const [details, show] = useState<Details | null>(null);
   const [error, report] = useState("");
   const player = useRef<Playback>(null);
@@ -63,21 +53,16 @@ export function SavedPractice({
     <>
       <PageHeader title={title(entry)} step />
       <section className="saved surface" aria-label={title(entry)}>
-        <div className="bar flex-wrap">
-          <button type="button" className="link" disabled={busy} onClick={close}>
-            <ArrowLeft /> Back to Progress
-          </button>
-          <p className="hint">
-            <bdi>{format.stamp(entry.createdMs)}</bdi>
-            {summary?.language && (
-              <>
-                {" "}
-                · <bdi>{summary.language}</bdi>
-              </>
-            )}
-            {!summary?.conversation && summary?.followUp && " · Follow-up"}
-          </p>
-        </div>
+        <p className="hint">
+          <bdi>{format.stamp(entry.createdMs)}</bdi>
+          {summary?.language && (
+            <>
+              {" "}
+              · <bdi>{summary.language}</bdi>
+            </>
+          )}
+          {!summary?.conversation && summary?.followUp && " · Follow-up"}
+        </p>
         {error && <p role="alert">{error}</p>}
         {!summary && <p role="alert">This summary could not be read.</p>}
         {summary?.signal && <p>{signalNotes[summary.signal]}</p>}

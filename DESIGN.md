@@ -19,6 +19,10 @@ Keep feature-specific layout in its own stylesheet. If two screens need the same
 
 The [shell](src/shell/App.tsx) supplies navigation, the scroll region and the centered `.page` column. Use [PageHeader](src/ui/PageHeader.tsx) once. Put the content in one `.surface` and group related choices with dividers. Put secondary destinations in a `.shortcuts-row` below it.
 
+Keep page and section headings free of buttons. Group actions below the content they affect, with **Cancel** beside the primary action. Show at most one **Cancel** button per screen. Opening the key removal prompt stops any voice test and hides the conversation actions until the prompt closes.
+
+Show window errors in [Notices](src/ui/Notices.tsx) so the page heading stays in place.
+
 ```tsx
 <PageHeader title={pages.practice} />
 <section className="surface row-list" aria-label={navigation.conversations}>

@@ -9,17 +9,6 @@
 .usage-empty .lucide {
   @apply mb-1 size-8 text-accent;
 }
-.usage-filters {
-  @apply flex items-center justify-between gap-3;
-}
-.usage-filters .segments {
-  flex: auto;
-}
-.usage-filters select {
-  @apply text-control;
-  width: min(38%, 14rem);
-  min-height: var(--spacing-control);
-}
 .usage-metrics {
   @apply mt-4 grid gap-2;
   grid-template-columns: 1.2fr 1fr 1fr 1.2fr;
@@ -169,9 +158,6 @@
 .usage footer {
   @apply mt-3 grid gap-2 pt-4;
   border-block-start: 1px solid var(--color-line);
-}
-.usage footer .bar {
-  margin-inline: -8px;
 }
 @media (prefers-contrast: more), (forced-colors: active) {
   .usage-metrics [aria-pressed="true"] {

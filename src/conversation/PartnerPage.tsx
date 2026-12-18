@@ -1,7 +1,9 @@
 import { ArrowRight } from "lucide-react";
-import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { actions, pages } from "../i18n/messages";
+import { useOpenAIKey } from "../openai/Access";
 import { PageHeader } from "../ui/PageHeader";
+import type { KeyStep } from "../ui/SavedKeys";
 import { useEscape } from "../ui/useEscape";
 import { PartnerPicker } from "./PartnerSettings";
 import type { PartnerSetup } from "./usePartnerSetup";
@@ -15,7 +17,12 @@ type Props = {
 
 export function PartnerPage({ partner, close, restart, children }: Props) {
   const section = useRef<HTMLElement>(null);
-  useEscape(true, close);
+  const [step, show] = useState<KeyStep>(null);
+  const { pending } = useOpenAIKey();
+  const keyDialog = pending === "add" || pending === "replace";
+  useEscape(step !== "remove", () => {
+    if (!keyDialog) close();
+  });
   useLayoutEffect(() => {
     section.current?.closest("main")?.scrollIntoView({ block: "start" });
   }, []);
@@ -29,28 +36,34 @@ export function PartnerPage({ partner, close, restart, children }: Props) {
         className="w-full min-w-0 text-start"
       >
         <div className="settings surface">
-          <PartnerPicker partner={partner} mode={restart ? "active" : "scene"} />
+          <PartnerPicker
+            partner={partner}
+            mode={restart ? "active" : "scene"}
+            keys={{ step, show }}
+          />
           {children}
         </div>
-        <div className="shortcuts-row">
-          <button
-            type="button"
-            className={restart ? "secondary" : "primary prominent"}
-            onClick={close}
-          >
-            {restart ? actions.cancel : "Done"}
-          </button>
-          {restart && (
+        {step !== "remove" && !keyDialog && (
+          <div className="shortcuts-row">
             <button
               type="button"
-              className="primary prominent"
-              disabled={restart.disabled}
-              onClick={restart.start}
+              className={restart ? "secondary" : "primary prominent"}
+              onClick={close}
             >
-              Start conversation <ArrowRight />
+              {restart ? actions.cancel : "Done"}
             </button>
-          )}
-        </div>
+            {restart && (
+              <button
+                type="button"
+                className="primary prominent"
+                disabled={restart.disabled}
+                onClick={restart.start}
+              >
+                Start conversation <ArrowRight />
+              </button>
+            )}
+          </div>
+        )}
       </section>
     </>
   );

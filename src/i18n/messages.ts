@@ -15,7 +15,6 @@ export const navigation = {
 };
 
 export const actions = {
-  close: "Close",
   cancel: "Cancel",
   continue: "Continue",
   end: "End practice",

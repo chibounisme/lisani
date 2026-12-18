@@ -152,6 +152,11 @@ test("filtered estimates show missing data and support keyboard use offline in a
   await expect(nav).toHaveAttribute("aria-keyshortcuts", "Control+4");
   await nav.press("Enter");
   await expect(page.getByText(/Cost and token totals cover 1 of 2 replies/)).toBeVisible();
+  const range = page.getByRole("group", { name: "Date range" });
+  const model = page.getByRole("combobox", { name: "Filter by model" });
+  await expect(model).toBeInViewport({ ratio: 1 });
+  const rangeEnd = await range.evaluate((el) => el.getBoundingClientRect().bottom);
+  expect((await model.boundingBox())?.y).toBeGreaterThanOrEqual(rangeEnd);
   const cost = page.getByRole("button", { name: /Estimated cost/ });
   await expect(cost).toContainText("$0.004 (partial)");
   await page.getByRole("region", { name: "By session" }).locator("summary").click();

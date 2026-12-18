@@ -1,7 +1,35 @@
 import { expect, test } from "@playwright/test";
 import { begin, ready, reply, review } from "./conversation";
 import { press } from "./desktop";
-import { stored } from "./features";
+import { enlargeText, stored } from "./features";
+
+test("transcript actions follow the wording and stay together below the editor", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 760, height: 580 });
+  await review(page);
+  await enlargeText(page);
+  await page.locator("html").evaluate((root) => root.setAttribute("dir", "rtl"));
+  const edit = page.getByRole("button", { name: "Edit transcript" });
+  const words = page.getByText(/checkout is broken/);
+  await expect(words).toBeVisible();
+  const bottom = await words.evaluate((el) => el.getBoundingClientRect().bottom);
+  expect((await edit.boundingBox())?.y).toBeGreaterThanOrEqual(bottom);
+  await edit.click();
+  const draft = page.getByLabel("What you said");
+  const cancel = page.getByRole("button", { name: "Cancel" });
+  const save = page.getByRole("button", { name: "Use correction" });
+  await expect(draft).toBeFocused();
+  const hint = page.getByText(/A correction clears/);
+  const end = await hint.evaluate((el) => el.getBoundingClientRect().bottom);
+  expect((await cancel.boundingBox())?.y).toBeGreaterThanOrEqual(end);
+  expect((await cancel.boundingBox())?.y).toEqual((await save.boundingBox())?.y);
+  await expect(cancel).toBeInViewport({ ratio: 1 });
+  await expect(save).toBeInViewport({ ratio: 1 });
+  await cancel.click();
+  await expect(edit).toBeFocused();
+  await expect(edit).toBeInViewport({ ratio: 1 });
+});
 
 test("review keeps timing out of the way and editing never changes the recording", async ({
   page,

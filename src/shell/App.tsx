@@ -10,7 +10,7 @@ import { ProviderAccess } from "../openai/Access";
 import { Progress } from "../progress/Progress";
 import { Settings } from "../settings/Settings";
 import { changeView } from "../ui/changeView";
-import { NoticeProvider, Notices } from "../ui/Notices";
+import { NoticeProvider, Notices, useNotice } from "../ui/Notices";
 import { useOnline } from "../ui/useOnline";
 import { WindowDrag } from "../ui/WindowDrag";
 import { Usage } from "../usage/Usage";
@@ -24,23 +24,24 @@ import { useSettings } from "./useSettings";
 import { Waves } from "./Waves";
 
 export function App() {
-  const state = useSettings();
   return (
     <NoticeProvider>
-      <ProviderAccess settings={state.settings}>
-        <Desktop {...state} />
-      </ProviderAccess>
+      <MainWindow />
     </NoticeProvider>
   );
 }
 
-function Desktop({
-  settings,
-  update,
-  warning,
-  showWarning,
-  retrySave,
-}: ReturnType<typeof useSettings>) {
+function MainWindow() {
+  const state = useSettings();
+  return (
+    <ProviderAccess settings={state.settings}>
+      <Desktop {...state} />
+    </ProviderAccess>
+  );
+}
+
+function Desktop({ settings, update }: ReturnType<typeof useSettings>) {
+  const notify = useNotice();
   const [route, setRoute] = useState<Page | "partner-setup">("today");
   const page = route === "partner-setup" ? "settings" : route;
   const [draft, setDraft] = useState(personal.scene);
@@ -110,7 +111,10 @@ function Desktop({
     starting.current = true;
     requestQuit(false);
     try {
-      if (exercise !== "breath") await audio.begin();
+      if (exercise !== "breath") {
+        await audio.begin();
+        notify({ id: "start", message: "" });
+      }
       await changeView(() => {
         if (intro) dismissIntro();
         show(null);
@@ -123,7 +127,7 @@ function Desktop({
     } catch (e) {
       if (intro) dismissIntro();
       setSession(null);
-      showWarning(explain(e));
+      notify({ id: "start", error: true, message: explain(e) });
     } finally {
       starting.current = false;
     }
@@ -198,18 +202,6 @@ function Desktop({
         )}
         <Activity mode={help ? "hidden" : "visible"}>
           <div className="page">
-            {warning && (
-              <div className="actions">
-                <p role="alert">{warning}</p>
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={retrySave ?? (() => showWarning(""))}
-                >
-                  {retrySave ? "Retry save" : "Dismiss"}
-                </button>
-              </div>
-            )}
             {!online && (page === "today" || page === "practice") && (
               <Offline breathe={() => void start("breath")} />
             )}

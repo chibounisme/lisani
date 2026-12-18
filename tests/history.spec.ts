@@ -159,6 +159,13 @@ test("Escape cancels deletion first, then returns to the same scrolled practice"
   await rows.last().press("Enter");
   await expect(page.getByRole("heading", { name: "Voice recording" })).toBeFocused();
   expect(await scroll()).toBe(0);
+  const entry = page.getByRole("region", { name: "Voice recording" });
+  const back = page.getByRole("button", { name: "Back to Progress" });
+  const remove = page.getByRole("button", { name: "Delete", exact: true });
+  const bottom = await entry.evaluate((el) => el.getBoundingClientRect().bottom);
+  expect((await back.boundingBox())?.y).toBeGreaterThanOrEqual(bottom);
+  await expect(back).toBeInViewport({ ratio: 1 });
+  await expect(remove).toBeInViewport({ ratio: 1 });
   await press(page, "Delete");
   await expect(page.getByRole("button", { name: "Cancel" })).toBeInViewport({ ratio: 1 });
   await page.keyboard.press("Escape");

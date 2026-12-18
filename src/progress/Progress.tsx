@@ -1,4 +1,4 @@
-import { FileText, History, Trash2, Volume2 } from "lucide-react";
+import { ArrowLeft, FileText, History, Trash2, Volume2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { explain } from "../desktop";
@@ -90,7 +90,7 @@ export function Progress({ rehearse }: { rehearse?: () => void }) {
   return (
     <div className="history" ref={panel}>
       {entry ? (
-        <SavedPractice entry={entry} entries={entries ?? []} close={() => open(null)} busy={busy} />
+        <SavedPractice entry={entry} entries={entries ?? []} />
       ) : (
         <>
           <PageHeader title={pages.progress} />
@@ -144,14 +144,21 @@ export function Progress({ rehearse }: { rehearse?: () => void }) {
         />
       ) : (
         (!!entries?.length || error) && (
-          <button
-            ref={trigger}
-            type="button"
-            className="quiet"
-            onClick={() => setRemoval({ phase: "confirm" })}
-          >
-            <Trash2 /> {entry ? "Delete" : "Clear history"}
-          </button>
+          <div className="shortcuts-row">
+            {entry && (
+              <button type="button" className="shortcut" onClick={() => open(null)}>
+                <ArrowLeft /> Back to Progress
+              </button>
+            )}
+            <button
+              ref={trigger}
+              type="button"
+              className="quiet text-danger"
+              onClick={() => setRemoval({ phase: "confirm" })}
+            >
+              <Trash2 /> {entry ? "Delete" : "Clear history"}
+            </button>
+          </div>
         )
       )}
     </div>

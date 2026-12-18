@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { begin, ready } from "./conversation";
 import { press } from "./desktop";
-import { stored } from "./features";
+import { enlargeText, stored } from "./features";
 
 function input(page: Page) {
   return page.getByRole("combobox", { name: "Microphone", exact: true });
@@ -105,9 +105,20 @@ test("a window Escape event after switching inputs drops only the take", async (
 });
 
 test("a prepared scene waits for permission and a separate start", async ({ page }) => {
+  await page.setViewportSize({ width: 760, height: 580 });
   await ready(page, {}, { micAccess: "prompt" });
+  await enlargeText(page);
+  await page.locator("html").evaluate((root) => root.setAttribute("dir", "rtl"));
   await press(page, "Start conversation");
+  const panel = page.getByRole("region", { name: "Set up your microphone" });
+  const buttons = panel.locator(".actions").getByRole("button");
+  await expect(buttons).toHaveText(["Cancel", "Allow microphone"]);
+  await expect(buttons.last()).toBeFocused();
+  await expect(buttons.first()).toBeInViewport({ ratio: 1 });
   await press(page, "Allow microphone");
+  await expect(buttons).toHaveText(["Cancel", "Done"]);
+  await expect(buttons.first()).toBeInViewport({ ratio: 1 });
+  await expect(buttons.last()).toBeInViewport({ ratio: 1 });
   await press(page, "Done");
   expect(await stored(page, "conversationStarts")).toBeNull();
   await begin(page);

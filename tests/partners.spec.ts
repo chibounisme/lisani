@@ -149,7 +149,12 @@ test("Settings, Today, prepared scenes and partner changes share one configurati
   await press(page, "Manage");
   await press(page, "Remove OpenAI key");
   const keys = page.getByRole("region", { name: "Saved keys" });
-  await keys.getByRole("button", { name: "Cancel" }).click();
+  const cancel = page.getByRole("button", { name: "Cancel", exact: true });
+  await expect(cancel).toHaveCount(1);
+  await expect(keys.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await cancel.click();
+  await expect(keys.getByRole("button", { name: "Remove OpenAI key" })).toBeFocused();
+  await expect(cancel).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Manage" })).toBeFocused();
   expect(await stored(page, "remove_provider_key")).toBeNull();

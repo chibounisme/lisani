@@ -2,9 +2,9 @@ import { Check } from "lucide-react";
 import { ProviderLink } from "../conversation/ProviderLink";
 import { keyMessages as messages } from "../i18n/messages";
 import { useOpenAIKey } from "../openai/Access";
-import { SavedKeys } from "./SavedKeys";
+import { type KeyPanel, SavedKeys } from "./SavedKeys";
 
-export function ProviderKey() {
+export function ProviderKey({ keys }: { keys?: KeyPanel }) {
   const { status, busy, error, change } = useOpenAIKey();
   const saved = status && status.state !== "missing";
   return (
@@ -23,13 +23,20 @@ export function ProviderKey() {
             busy && <p role="status">{messages.checking}</p>
           )}
         </div>
-        {status && <SavedKeys partner />}
+        {status && <SavedKeys partner keys={keys} />}
       </div>
       {error && (
         <div className="actions">
           <p role="alert">{error}</p>
           {(!status || status.state === "saved") && (
-            <button type="button" className="secondary" onClick={() => change("inspect")}>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => {
+                keys?.show(null);
+                void change("inspect");
+              }}
+            >
               {messages.retry}
             </button>
           )}

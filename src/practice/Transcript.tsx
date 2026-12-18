@@ -5,7 +5,8 @@ import { useEscape } from "../ui/useEscape";
 import type { Answer } from "./useAnswers";
 
 function focus(field: HTMLTextAreaElement | null) {
-  field?.focus();
+  field?.focus({ preventScroll: true });
+  field?.closest("section")?.scrollIntoView({ block: "nearest" });
 }
 
 export function Transcript({
@@ -46,16 +47,13 @@ export function Transcript({
   return (
     <section className="transcript">
       <h3>{answer.corrected ? "Your wording" : "English transcript"}</h3>
-      <button ref={opener} className="link" type="button" onClick={editing ? endEdit : begin}>
-        {editing ? actions.cancel : answer.text ? "Edit transcript" : "Enter what you said"}
-      </button>
       {!editing && answer.text && (
         <p key={answer.text} ref={keyboardScroll} className="quotation" dir="auto">
           {answer.text}
         </p>
       )}
       {editing && (
-        <div className="transcript-editor">
+        <>
           <label className="field">
             What you said
             <textarea
@@ -68,17 +66,27 @@ export function Transcript({
               onChange={(e) => setDraft(e.target.value)}
             />
           </label>
-          <div className="bar">
-            <p className="hint" id="correction-hint">
-              A correction clears the AI assessment for this conversation. The recording stays the
-              same.
-            </p>
-            <button type="button" className="primary" onClick={save}>
-              Use correction
-            </button>
-          </div>
-        </div>
+          <p className="hint" id="correction-hint">
+            A correction clears the AI assessment for this conversation. The recording stays the
+            same.
+          </p>
+        </>
       )}
+      <div className="actions justify-end">
+        <button
+          ref={opener}
+          className={editing ? "secondary" : "link"}
+          type="button"
+          onClick={editing ? endEdit : begin}
+        >
+          {editing ? actions.cancel : answer.text ? "Edit transcript" : "Enter what you said"}
+        </button>
+        {editing && (
+          <button type="button" className="primary" onClick={save}>
+            Use correction
+          </button>
+        )}
+      </div>
     </section>
   );
 }

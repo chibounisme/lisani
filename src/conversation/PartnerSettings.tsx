@@ -1,7 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import { ProviderKey } from "../ui/ProviderKey";
-import { SavedKeys } from "../ui/SavedKeys";
+import { type KeyPanel, SavedKeys } from "../ui/SavedKeys";
 import { SettingSwitch } from "../ui/SettingSwitch";
 import type { Setup } from "./api";
 import { Choice, PartnerOptions } from "./PartnerOptions";
@@ -31,9 +31,10 @@ export function PartnerSettings({ settings, update, section }: SettingsProps) {
 type PickerProps = {
   partner: PartnerSetup;
   mode: "providers" | "scene" | "active";
+  keys?: KeyPanel;
 };
 
-export function PartnerPicker({ partner, mode }: PickerProps) {
+export function PartnerPicker({ partner, mode, keys }: PickerProps) {
   return (
     <div className="partner-settings">
       {mode !== "active" && (
@@ -45,15 +46,20 @@ export function PartnerPicker({ partner, mode }: PickerProps) {
               : "Conversations need an OpenAI API key. Usage may cost money."
           }
           checked={!!partner.setup}
-          onChange={(enabled) => partner.setPartner({ provider: enabled ? "openai" : "off" })}
+          onChange={(enabled) => {
+            keys?.show(null);
+            partner.setPartner({ provider: enabled ? "openai" : "off" });
+          }}
         />
       )}
-      {partner.setup && <ModelSettings partner={partner} setup={partner.setup} mode={mode} />}
+      {partner.setup && (
+        <ModelSettings partner={partner} setup={partner.setup} mode={mode} keys={keys} />
+      )}
     </div>
   );
 }
 
-function ModelSettings({ partner, setup, mode }: PickerProps & { setup: Setup }) {
+function ModelSettings({ partner, setup, mode, keys }: PickerProps & { setup: Setup }) {
   const { model } = setup;
   const transcript = usesTranscript(model);
   return (
@@ -67,10 +73,14 @@ function ModelSettings({ partner, setup, mode }: PickerProps & { setup: Setup })
           change={(openai) => partner.setPartner({ openai })}
         />
       </div>
-      <ProviderKey />
+      <ProviderKey keys={keys} />
       {transcript && <SpeechPermission speech={partner.speech} />}
       {mode !== "providers" && (
-        <SceneOptions partner={partner} language={setup.language} mode={mode} />
+        <SceneOptions
+          partner={partner}
+          language={setup.language}
+          canTest={mode === "scene" && keys?.step !== "remove"}
+        />
       )}
       <p className="hint">
         {transcript
@@ -87,11 +97,11 @@ function ModelSettings({ partner, setup, mode }: PickerProps & { setup: Setup })
 function SceneOptions({
   partner,
   language,
-  mode,
+  canTest,
 }: {
   partner: PartnerSetup;
   language: string;
-  mode: "scene" | "active";
+  canTest: boolean;
 }) {
   const [expanded, expand] = useState(false);
   const id = useId();
@@ -108,7 +118,7 @@ function SceneOptions({
       </button>
       {expanded && (
         <div id={id}>
-          <PartnerOptions partner={partner} mode={mode} />
+          <PartnerOptions partner={partner} mode="scene" canTest={canTest} />
         </div>
       )}
     </div>

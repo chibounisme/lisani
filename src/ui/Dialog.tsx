@@ -1,6 +1,4 @@
-import { X } from "lucide-react";
 import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
-import { actions } from "../i18n/messages";
 import { usePauseNotices } from "./Notices";
 
 export function Dialog({
@@ -32,18 +30,7 @@ export function Dialog({
         if (!locked) onClose();
       }}
     >
-      <div className="bar">
-        <h2 id={titleId}>{title}</h2>
-        <button
-          type="button"
-          disabled={locked}
-          className="icon"
-          onClick={onClose}
-          aria-label={actions.close}
-        >
-          <X />
-        </button>
-      </div>
+      <h2 id={titleId}>{title}</h2>
       {children}
     </dialog>
   );

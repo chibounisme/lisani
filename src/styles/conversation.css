@@ -11,6 +11,8 @@
   scroll-margin-block: 12px;
 }
 .setup-panel h2 {
+  margin-block-end: 8px;
+  text-align: center;
   font-size: var(--text-body);
 }
 .setup-panel .setting {

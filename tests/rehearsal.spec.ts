@@ -52,7 +52,13 @@ test("a secret in optional details blocks starting and the corrected scene stays
   await expect(page.getByRole("alert")).toContainText("Remove API keys");
   await expect(page.getByRole("button", { name: "Start rehearsing" })).toBeDisabled();
   await page.getByLabel("Your goal").fill("Renew my loan");
-  await press(page, "Done");
+  const done = page.getByRole("button", { name: "Done", exact: true });
+  const fieldsEnd = await page
+    .getByLabel("Your goal")
+    .evaluate((el) => el.getBoundingClientRect().bottom);
+  expect(await done.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(fieldsEnd);
+  await done.press("Enter");
+  await expect(page.getByRole("button", { name: "Listener and goal" })).toBeFocused();
   await press(page, "OpenAI settings");
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await page.keyboard.press("Escape");

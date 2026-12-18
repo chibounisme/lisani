@@ -65,11 +65,11 @@ function turnHint(p: Partner) {
   return "Take your time. Your turn ends when you choose Done speaking.";
 }
 
-type Props = { partner: PartnerSetup; mode: "conversation" | "scene" | "active" };
+type Props = { partner: PartnerSetup; mode: "conversation" | "scene"; canTest?: boolean };
 
-export function PartnerOptions({ partner, mode }: Props) {
+export function PartnerOptions({ partner, mode, canTest = true }: Props) {
   const { selection, update, setPartner: set, setup } = partner;
-  const canTest = partner.ready && mode !== "active";
+  const testVoice = partner.ready && canTest;
   const showUsage = partner.connected && mode !== "conversation";
   const p = selection.partner;
   return (
@@ -130,9 +130,9 @@ export function PartnerOptions({ partner, mode }: Props) {
         checked={p.review}
         onChange={(review) => set({ review })}
       />
-      {setup && (canTest || showUsage) && (
+      {setup && (testVoice || showUsage) && (
         <div className="actions partner-actions">
-          {canTest && (
+          {testVoice && (
             <TestVoice
               key={JSON.stringify([setup, selection.voice])}
               setup={setup}
