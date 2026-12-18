@@ -20,7 +20,7 @@ Listeners can disagree about how easy a speaker is to understand. In a small [st
 
 ### Breathing and phrasing
 
-**Quick breath** offers a quiet interval. The [NHS exercise](https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/breathing-exercises-for-stress/) describes gentle breathing without forcing a breath. The [Cambridge relaxation guide](https://www.cuh.nhs.uk/patient-information/leaflet-9-relaxation-and-mindfulness-scripts/) includes attending to the shoulders and hands. Lisani offers one or five minutes, with optional spoken cues and three to five seconds in each direction. These are adjustable cues. Neither guide establishes a best speaking rhythm or preparation time for a call.
+**Quick breath** offers a quiet interval. The [NHS exercise](https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/breathing-exercises-for-stress/) describes gentle breathing without forcing a breath. The [Cambridge relaxation guide](https://www.cuh.nhs.uk/patient-information/leaflet-9-relaxation-and-mindfulness-scripts/) includes attending to the shoulders and hands. In [Quick breath](product.md#quick-breath), you choose three, four or five seconds for each inhale and exhale. Neither guide establishes a best speaking rhythm or preparation time for a call.
 
 [Measurements of breathing during reading and spontaneous speech](https://pubmed.ncbi.nlm.nih.gov/20588052/) show differences in where people inhale.
 

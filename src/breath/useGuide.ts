@@ -1,76 +1,63 @@
 import { useLayoutEffect, useState } from "react";
 
 export const counts = [3, 4, 5] as const;
-type Pace = (typeof counts)[number];
-type Phase = "finished" | "paused" | "ready" | "free" | "in" | "out";
-const settle = 4;
+export type Rhythm = { pace: (typeof counts)[number]; minutes: 1 | 5 };
+type Clock = Rhythm & { start: number; now: number; paused: boolean };
+const countdown = 4_000;
 
-function begin(minutes: 1 | 5, pace: Pace = 4) {
-  const now = performance.now();
-  return { minutes, origin: now, now, paused: false, pace, firstBreath: settle };
-}
-
-function stage(time: ReturnType<typeof begin>, elapsed: number, remaining: number): Phase {
-  if (!remaining) return "finished";
-  if (time.paused) return "paused";
-  const cycle = time.pace * 2;
-  const guided = elapsed - time.firstBreath;
-  if (time.firstBreath + cycle > time.minutes * 60) return "free";
-  if (guided < 0) return "ready";
-  const position = guided % cycle;
-  if (cycle - position > remaining) return "free";
-  return position < time.pace ? "in" : "out";
+function cue({ minutes, pace }: Rhythm, elapsed: number) {
+  const length = minutes * 60;
+  const remaining = Math.max(0, length - Math.max(0, elapsed));
+  const cycle = 2 * pace;
+  if (elapsed < 0) return { phase: "ready", seconds: -elapsed, remaining } as const;
+  if (!remaining) return { phase: "finished", seconds: 0, remaining } as const;
+  // Leave the last few seconds unguided if a whole breath won't fit.
+  if (elapsed >= length - (length % cycle))
+    return { phase: "free", seconds: 0, remaining } as const;
+  return {
+    phase: elapsed % cycle < pace ? "in" : "out",
+    seconds: pace - (elapsed % pace),
+    remaining,
+  } as const;
 }
 
 export function useGuide() {
-  const [clock, setClock] = useState(() => begin(1));
-  const { minutes, origin, now, paused, pace, firstBreath } = clock;
-  const elapsed = Math.floor((now - origin) / 1_000);
-  const remaining = Math.max(0, minutes * 60 - elapsed);
-  const phase = stage(clock, elapsed, remaining);
-  const moving = phase === "in" || phase === "out";
-  const offset = (elapsed - firstBreath) % pace;
-  const phaseEnd = moving ? elapsed + pace - offset : firstBreath;
+  const [clock, setClock] = useState<Clock>();
+  const elapsed = clock ? Math.floor((clock.now - clock.start) / 1_000) : 0;
+  const guide = clock && { ...clock, ...cue(clock, elapsed) };
 
-  // Arm the next tick before the new cue becomes visible.
   useLayoutEffect(() => {
-    if (!remaining || paused) return;
+    if (!clock || clock.paused || !guide?.remaining) return;
     const tick = () => {
-      const instant = performance.now();
-      setClock((current) => (current === clock ? { ...current, now: instant } : current));
+      const now = performance.now();
+      setClock((prev) => (prev === clock ? { ...clock, now } : prev));
     };
-    const next = origin + (elapsed + 1) * 1_000;
-    const timer = window.setTimeout(tick, Math.ceil(next - performance.now()));
+    const next = clock.start + (elapsed + 1) * 1_000;
+    const timer = document.hidden
+      ? undefined
+      : window.setTimeout(tick, Math.ceil(next - performance.now()));
     document.addEventListener("visibilitychange", tick);
     return () => {
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [clock, elapsed, remaining, origin, paused]);
+  }, [clock, elapsed, guide?.remaining]);
+
+  function start(rhythm: Rhythm) {
+    const now = performance.now();
+    setClock({ ...rhythm, now, start: now + countdown, paused: false });
+  }
 
   function toggle() {
-    const instant = performance.now();
+    if (!clock || !guide?.remaining) return;
+    const now = performance.now();
     setClock({
       ...clock,
-      paused: !paused,
-      now: instant,
-      origin: paused ? origin + instant - now : origin,
+      now,
+      paused: !clock.paused,
+      start: clock.paused ? clock.start + (now - clock.now) : clock.start,
     });
   }
 
-  return {
-    minutes,
-    remaining,
-    phase,
-    beat: moving ? offset + 1 : 0,
-    cueUntil: moving || phase === "ready" ? origin + phaseEnd * 1_000 : undefined,
-    started: moving ? origin + firstBreath * 1_000 : null,
-    pace,
-    toggle,
-    start: (length: 1 | 5) => setClock(begin(length, pace)),
-    choosePace(value: string) {
-      const choice = counts.find((count) => String(count) === value);
-      if (choice) setClock({ ...clock, pace: choice, firstBreath: elapsed + settle });
-    },
-  };
+  return { start, toggle, guide };
 }

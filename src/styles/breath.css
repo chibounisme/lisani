@@ -1,191 +1,229 @@
 .breath {
+  background:
+    radial-gradient(ellipse 86% 76% at 5% 98%, #d8edff, transparent),
+    radial-gradient(ellipse 72% 76% at 100% 100%, #fff0d5, transparent), #f7f9ff;
   display: flex;
   flex-direction: column;
   height: 100dvh;
   overflow: auto;
-  scroll-padding-block-start: 64px;
-}
-.breath .toolbar,
-.breath > [role="alert"] {
-  position: sticky;
-  z-index: 1;
-  top: 0;
-  flex-shrink: 0;
-  background: var(--pane);
-}
-.breath > p {
-  top: 58px;
-  padding: 6px 18px;
   text-align: center;
+  scroll-padding-block-start: 54px;
 }
-.breath-header button {
-  height: 32px;
-  font-size: 0.86rem;
-  padding-inline: 12px;
+[data-theme="dark"] .breath {
+  background:
+    radial-gradient(ellipse 84% 83% at 10% 103%, #133960, transparent),
+    radial-gradient(ellipse 66% 74% at 97% 104%, #342d42, transparent), #0d142a;
 }
-.breath-voice {
-  margin-inline-start: auto;
-}
-.breath-voice[aria-pressed="true"] {
-  background: var(--tint);
-  color: var(--accent);
-}
-.breath-content {
-  margin: auto;
-  width: min(91%, 780px);
-  padding-block: 16px 44px;
-}
-.breath-panel {
-  background: var(--glass-fill);
-  color: var(--ink);
-  border-radius: 28px;
-  overflow: hidden;
-  padding-block: 20px 24px;
-  text-align: center;
-}
-.breath-panel :focus-visible {
-  outline-color: var(--muted);
-}
-.breath-bar,
-.breath-clock,
-.breath-options {
+.breath-top {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 9px;
+  justify-content: flex-end;
+  padding-inline: var(--window-inset, 16px) 16px;
+  min-height: 54px;
+  flex: none;
 }
-.breath-bar {
-  padding-inline: 28px;
-  justify-content: space-between;
+html[data-mac][dir="rtl"] .breath-top {
+  padding-inline: 16px 96px;
 }
-.breath-clock {
-  font-size: 0.96rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: 530;
-}
-.breath-clock button {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  border: 1px solid var(--outline);
-}
-.breath-clock .lucide {
-  height: 15px;
-  width: 15px;
-  fill: currentColor;
-}
-.breath-duration {
-  border: 1px solid var(--outline);
-  border-radius: 26px;
-  display: flex;
-  padding: 3px;
-  gap: 3px;
-}
-.breath-duration:only-child {
-  margin-inline: auto;
-}
-.breath-duration button,
-.breath-pace select {
-  font-size: 0.85rem;
-  border-radius: 22px;
-  min-height: 30px;
+.breath-top button {
+  min-height: 34px;
+  padding-inline: 12px;
+  font-size: 0.98rem;
   font-weight: 520;
-  padding: 3px 12px;
 }
-.breath-script {
+.breath > [role="alert"] {
+  padding: 4px 16px;
+  text-align: center;
+}
+.breath-content {
+  margin-block: auto;
+  padding-block: 8px clamp(24px, 7dvh, 90px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.breath-content h1 {
+  font-size: clamp(2rem, 4.6vw, 3rem);
+  font-weight: 520;
+  text-wrap: balance;
+  max-width: 95%;
+}
+.breath-setup {
+  width: min(92%, 460px);
   display: grid;
   justify-items: center;
-  gap: 10px;
-  width: min(92%, 640px);
-  margin: 0 auto;
+  gap: 18px;
 }
-.breath-script h1 {
-  font-weight: 530;
-  font-size: clamp(1.8rem, 4vw, 2.55rem);
-  text-wrap: balance;
+.breath-choice {
+  width: min(100%, 24rem);
+  display: grid;
+  grid-template-columns: 1fr 58%;
+  grid-template-rows: 1fr auto;
+  text-align: start;
+  align-items: center;
+  font-size: 1.02rem;
+  font-weight: 510;
 }
-.breath-script p {
-  font-size: 1.07rem;
-  color: inherit;
-  text-align: center;
-  text-wrap: balance;
-}
-.breath-script .breath-note {
-  font-size: 0.88rem;
+.breath-choice small {
   color: var(--muted);
+  font-weight: 400;
+  font-size: 0.88rem;
 }
-.breath-pace {
+.breath-choice fieldset {
+  grid-area: 1 / 2 / 3 / 3;
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  background: var(--hover);
+  border-radius: 13px;
+}
+.breath-choice label {
   position: relative;
+  flex: 1;
 }
-.breath-pace .lucide {
-  height: 15px;
+.breath-choice input {
   position: absolute;
-  inset-inline-end: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  pointer-events: none;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
 }
-.breath-pace select {
-  appearance: none;
-  background: var(--breath-bg);
-  border-color: var(--outline);
-  width: auto;
-  padding-inline-end: 36px;
+.breath-choice label span {
+  display: grid;
+  place-items: center;
+  min-height: 34px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 0.94rem;
+  text-align: center;
 }
-.breath-bar button:hover,
-.breath-pace select:hover {
-  background: var(--wash);
+.breath-choice input:hover + span {
+  background: var(--hover);
 }
-.breath-bar button[aria-pressed="true"] {
-  color: var(--breath-bg);
+.breath-choice input:checked + span {
+  background: var(--surface);
+  box-shadow: 0 1px 5px #0d0d3b1a;
+  color: var(--ink);
+  font-weight: 620;
+}
+.breath-choice input:focus-visible + span {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+[data-theme="dark"] .breath-choice input:checked + span {
   background: var(--ink);
+  color: var(--surface);
 }
-@media (max-height: 680px), (max-width: 800px) {
-  .breath-content {
-    width: min(93%, 740px);
-    padding-block: 8px 20px;
+.breath-setup .breath-start {
+  gap: 9px;
+  min-height: 44px;
+  min-width: 154px;
+  margin-block-start: 12px;
+  border-radius: 24px;
+  font-size: 1.02rem;
+}
+.breath-note {
+  text-align: center;
+  font-size: 0.88rem;
+  text-wrap: balance;
+}
+.breath-session {
+  font-variant-numeric: tabular-nums;
+}
+.breath-count {
+  line-height: 1.15;
+  font-size: clamp(4rem, 10dvh, 6rem);
+  font-weight: 330;
+  min-height: 1.15em;
+  margin-block-start: 10px;
+}
+.breath-count small {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.4em;
+  margin-inline-start: 0.1em;
+}
+.breath-clock {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block-start: 14px;
+  font-size: 1.12rem;
+  font-weight: 500;
+}
+.breath-clock button {
+  position: relative;
+  height: 44px;
+  width: 44px;
+  background: var(--glass-fill);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.breath-progress {
+  position: absolute;
+  inset: -3px;
+  width: 48px;
+  height: 48px;
+  pointer-events: none;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.75;
+}
+.breath-clock button:hover {
+  background: var(--surface);
+}
+.breath-clock .lucide,
+.breath-start .lucide {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  [data-theme] .breath {
+    background: var(--subtle);
   }
-  .breath-panel {
-    padding-block: 14px;
+  .breath-choice fieldset,
+  .breath-choice input:checked + span {
+    border: 1px solid;
   }
-  .breath-script {
-    gap: 7px;
-  }
-  .breath-options {
-    margin-block-start: 14px;
-    gap: 8px;
+  .breath-choice input:checked + span {
+    text-decoration: underline;
   }
 }
-@media (max-width: 520px), (max-height: 524px) {
+@media (max-width: 520px), (max-height: 520px) {
+  .breath-top {
+    min-height: 42px;
+    padding-inline-end: 8px;
+  }
   .breath-content {
-    width: min(93%, 412px);
-    padding-block: 4px;
+    padding-block: 2px 12px;
   }
-  .breath .toolbar {
-    height: 50px;
-    padding-inline: var(--window-inset, 14px) 14px;
+  .breath-content h1 {
+    font-size: 1.65rem;
   }
-  .breath-panel {
-    border-radius: 20px;
-    padding-block: 8px;
+  .breath-setup {
+    gap: 12px;
   }
-  .breath-bar {
-    padding-inline: 14px;
-  }
-  .breath-duration button {
-    padding-inline: 9px;
-  }
-  .breath-script h1 {
-    font-size: 1.3rem;
-  }
-  .breath-script {
-    gap: 5px;
-  }
-  .breath-script p:not(.breath-note) {
+  .breath-choice {
     font-size: 0.95rem;
+    grid-template-columns: 38% 62%;
   }
-  .breath-options {
-    margin-block-start: 6px;
-    gap: 4px;
+  .breath-choice label span {
+    font-size: 0.85rem;
+    min-height: 30px;
+  }
+  .breath-setup .breath-start {
+    min-height: 40px;
+    margin-block-start: 2px;
+  }
+  .breath-note {
+    font-size: 0.8rem;
+  }
+  .breath-count {
+    font-size: 3.5rem;
   }
 }

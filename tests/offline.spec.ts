@@ -15,7 +15,8 @@ test("disconnected Today, Practice and menu commands only offer breathing", asyn
     await expect(page.getByRole("main").getByRole("button")).toHaveText("Quick breath");
   }
   await press(page, "Quick breath");
-  await expect(page.getByRole("timer")).toBeVisible();
+  await press(page, "Start");
+  await expect(page.getByRole("timer", { name: "Time remaining" })).toBeVisible();
   await press(page, "Done");
   await press(page, "Progress");
   await expect(page.getByRole("heading", { name: "No saved practices yet" })).toBeVisible();

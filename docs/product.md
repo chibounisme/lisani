@@ -34,6 +34,8 @@ Choose **Finish**. A recorded answer offers a summary by default. Save one answe
 
 ## Quick breath
 
-Choose **Quick breath** from Today, Practice or the tray. Pick one or five minutes and adjust **Breathing pace**. **Spoken cues** use an installed voice. Choose **Pause**, **Resume** or **Done** at any time.
+Choose **Quick breath** from Today, Practice or the tray. Pick a **Rhythm** and **Duration**, then choose **Start**. The four-second countdown comes before your one or five minutes. The rhythm stays fixed for that session.
+
+Follow the wave up as you breathe in and down as you breathe out. The large number counts down each cue. The clock beside **Pause** shows the time left in the session. Choose **Resume** to continue or **Done** to leave.
 
 This is the only exercise available offline. It uses no microphone, key or speech model. If you lose the connection mid-conversation, reconnect to continue. Lisani won’t send an answer automatically when you reconnect.

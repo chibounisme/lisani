@@ -131,6 +131,9 @@
   await press("Today");
   await press("Quick breath");
   check(!button("Pace a sentence") && !button("AI practice call"), "offline handoff");
+  await press("Start");
+  await press("Pause");
+  await press("Resume");
   pressEscape();
   await press("Practice call");
   await denied("start_recording", { deviceId: "lisani-fixture" });

@@ -1,167 +1,181 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
-import { changeVoices, mockVoices, online, us, voiceState } from "./voices";
+import { mockVoices, us, voiceState } from "./voices";
 
-async function begin(page: Page) {
+async function setup(page: Page) {
   const time = Date.now();
   await page.clock.install({ time });
   await openDesktop(page, { denied: true, model: "missing" });
   await page.clock.pauseAt(time + 10_000);
   await press(page, "Practice");
   await press(page, "Quick breath");
-  return page.getByRole("heading", { level: 1 });
+  return {
+    heading: page.getByRole("heading", { level: 1 }),
+    lead: page.getByRole("timer", { name: "Starts in" }),
+    count: page.getByRole("timer", { name: "Breath remaining" }),
+    remaining: page.getByRole("timer", { name: "Time remaining" }),
+  };
 }
 
-test("a guided minute alternates clear cues even with reduced motion", async ({ page }) => {
-  const heading = await begin(page);
-  await expect(heading).toHaveText("Let your shoulders settle.");
-  await page.clock.fastForward(4_000);
-  await expect(heading).toHaveText("Breathe in");
-  await expect(page.getByRole("timer")).toHaveText("0:56");
+test("setup waits for Start and keeps rhythm and duration fixed until the session ends", async ({
+  page,
+}) => {
+  await mockVoices(page, [us]);
+  const { heading, lead, count, remaining } = await setup(page);
+  await expect(heading).toHaveText("Quick breath");
+  await expect(page.getByRole("radio", { name: "4s in · 4s out" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "1 minute" })).toBeChecked();
+  await expect(page.getByRole("banner")).toHaveCount(0);
+  await expect(page.getByText("Spoken cues")).toHaveCount(0);
+  await page.clock.fastForward(90_000);
+  await expect(page.getByRole("timer")).toHaveCount(0);
+  await page.getByRole("radio", { name: "3s in · 3s out" }).check();
+  await expect(page.getByText("3s in · 3s out")).toBeVisible();
+  await press(page, "Start");
+  await expect(heading).toBeFocused();
+  await expect(heading).toHaveText("Get ready");
+  await expect(page.getByRole("radio")).toHaveCount(0);
+  await expect(lead).toHaveText("4s");
   await page.clock.fastForward(3_999);
+  await expect(lead).toHaveText("1s");
+  await expect(remaining).toHaveText("1:00");
+  await page.clock.runFor(1);
   await expect(heading).toHaveText("Breathe in");
+  await expect(count).toHaveText("3s");
+  await expect(remaining).toHaveText("1:00");
+  await expect(page.getByRole("group")).toHaveCount(0);
+  await page.clock.fastForward(2_999);
+  await expect(count).toHaveText("1s");
   await page.clock.runFor(1);
   await expect(heading).toHaveText("Breathe out");
-  await page.clock.fastForward(4_000);
+  await expect(count).toHaveText("3s");
+  await expect(remaining).toHaveText("0:57");
+  await page.clock.fastForward(3_000);
   await expect(heading).toHaveText("Breathe in");
-  await page.clock.fastForward(47_999);
+  await page.clock.fastForward(53_999);
   await expect(heading).toHaveText("Breathe out");
+  await expect(count).toHaveText("1s");
   await page.clock.runFor(1);
   await expect(heading).toHaveText("A minute has passed.");
-  await press(page, "Another minute");
-  await expect(page.getByRole("timer")).toHaveText("1:00");
-  await page.clock.fastForward(4_000);
-  await expect(heading).toHaveText("Breathe in");
+  await expect(page.getByRole("timer")).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: "3s in · 3s out" })).toBeChecked();
+  expect(await voiceState(page, "utterances")).toBeNull();
 });
 
-test("pause freezes the guide until the speaker chooses to resume", async ({ page }) => {
-  const heading = await begin(page);
+test("keyboard selection changes only setup and Escape stops the countdown", async ({ page }) => {
+  const { heading, remaining } = await setup(page);
+  const rhythm = page.getByRole("radio", { name: "4s in · 4s out" });
+  await rhythm.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("radio", { name: "5s in · 5s out" })).toBeChecked();
+  await page.getByRole("radio", { name: "1 minute" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("radio", { name: "5 minutes" })).toBeChecked();
+  await page.getByRole("button", { name: "Start" }).press("Enter");
+  await expect(heading).toHaveText("Get ready");
+  await expect(remaining).toHaveText("5:00");
+  await page.keyboard.press("Escape");
+  await page.clock.fastForward(5_000);
+  await expect(remaining).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Quick breath" })).toBeFocused();
+});
+
+test("a paused countdown resumes from the same fraction of a second", async ({ page }) => {
+  const { heading, lead, count, remaining } = await setup(page);
+  await press(page, "Start");
+  await page.clock.fastForward(1_500);
+  await press(page, "Pause");
+  await expect(heading).toHaveText("Paused");
+  await expect(page.getByRole("radio")).toHaveCount(0);
+  await page.clock.fastForward(61_000);
+  await expect(remaining).toHaveText("1:00");
+  await press(page, "Resume");
+  await page.clock.fastForward(2_499);
+  await expect(lead).toHaveText("1s");
+  await page.clock.runFor(1);
+  await expect(heading).toHaveText("Breathe in");
+  await expect(count).toHaveText("4s");
+});
+
+test("pause freezes both clocks and resume keeps keyboard focus through the next cue", async ({
+  page,
+}) => {
+  const { heading, count, remaining } = await setup(page);
+  await press(page, "Start");
   await page.clock.fastForward(6_500);
   await press(page, "Pause");
   await expect(heading).toHaveText("Paused");
-  await expect(page.getByText(/Breathe normally/)).toBeVisible();
+  await expect(page.getByRole("radio")).toHaveCount(0);
   await page.clock.fastForward(61_000);
-  await expect(page.getByRole("timer")).toHaveText("0:54");
+  await expect(count).toHaveText("2s");
+  await expect(remaining).toHaveText("0:58");
   await page.getByRole("button", { name: "Resume" }).focus();
   await page.keyboard.press("Enter");
   await page.clock.fastForward(1_499);
   await expect(heading).toHaveText("Breathe in");
+  await expect(count).toHaveText("1s");
   await page.clock.runFor(1);
   await expect(heading).toHaveText("Breathe out");
+  await expect(count).toHaveText("4s");
   await expect(page.getByRole("button", { name: "Pause" })).toBeFocused();
-  await page.clock.fastForward(52_000);
-  await expect(heading).toHaveText("A minute has passed.");
 });
 
-test("changing pace keeps the remaining time and leaves room for whole breaths", async ({
-  page,
-}) => {
-  const heading = await begin(page);
-  await page.clock.fastForward(11_000);
-  const pace = page.getByLabel("Breathing pace");
-  await pace.selectOption("5");
-  await expect(page.getByRole("timer")).toHaveText("0:49");
-  await expect(heading).toHaveText("Let your shoulders settle.");
-  await page.clock.fastForward(4_000);
-  await expect(heading).toHaveText("Breathe in");
-  await page.clock.fastForward(5_000);
-  await expect(heading).toHaveText("Breathe out");
-  await page.clock.fastForward(35_000);
-  await expect(heading).toHaveText("At your own pace");
-  await page.clock.fastForward(5_000);
-  await expect(heading).toHaveText("A minute has passed.");
-  await press(page, "Another minute");
-  await expect(pace).toHaveValue("5");
-  await pace.selectOption("3");
-  await page.clock.fastForward(7_000);
-  await expect(heading).toHaveText("Breathe out");
-});
-
-test("spoken cues follow the guide only by request and stop on pause or exit", async ({ page }) => {
-  await mockVoices(page, [online, us]);
-  await begin(page);
+test("returning to a hidden guide restores the current cue and wave position", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const { heading, count, remaining } = await setup(page);
+  await press(page, "Start");
+  const lift = page.locator(".breath-lift");
+  const height = () => lift.evaluate((element) => element.getBoundingClientRect().top);
+  const resting = await height();
+  await page.clock.fastForward(4_500);
   await page.evaluate(() => {
-    const engine = window.speechSynthesis;
-    const speak = engine.speak.bind(engine);
-    engine.speak = (line) => {
-      sessionStorage.setItem("lastCue", line.text);
-      speak(line);
-    };
+    Object.defineProperty(document, "hidden", { value: true, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
   });
-  await page.clock.fastForward(4_000);
-  expect(await voiceState(page, "speaking")).toBeNull();
-  await press(page, "Spoken cues");
-  await expect.poll(() => voiceState(page, "lastCue")).toBe("Breathe in");
-  expect(await voiceState(page, "lastVoice")).toBe(us.voiceURI);
-  await page.getByLabel("Breathing pace").focus();
-  await page.clock.fastForward(4_000);
-  await expect.poll(() => voiceState(page, "lastCue")).toBe("Breathe out");
-  await expect(page.getByLabel("Breathing pace")).toBeFocused();
-  await press(page, "Pause");
-  await expect.poll(() => voiceState(page, "speaking")).toBeNull();
-  await press(page, "Resume");
-  await expect.poll(() => voiceState(page, "speaking")).toBe("true");
-  await page.keyboard.press("Escape");
-  await expect.poll(() => voiceState(page, "speaking")).toBeNull();
-});
-
-test("an online-only voice stays silent, even if a local voice arrives later", async ({ page }) => {
-  await mockVoices(page, [online]);
-  const heading = await begin(page);
-  await press(page, "Spoken cues");
-  await page.clock.runFor(1_600);
-  await expect(page.getByText(/No English voice installed/)).toBeVisible();
-  await changeVoices(page, [us]);
-  await page.clock.fastForward(3_000);
-  await expect(heading).toHaveText("Breathe in");
-  expect(await voiceState(page, "utterances")).toBeNull();
-});
-
-test("a background break cannot start a late voice or keep talking", async ({ page }) => {
-  await mockVoices(page, []);
-  const heading = await begin(page);
-  const leave = () => page.evaluate(() => window.dispatchEvent(new Event("blur")));
-  await press(page, "Spoken cues");
-  await leave();
-  await changeVoices(page, [us]);
-  await page.clock.fastForward(4_000);
-  await expect(heading).toHaveText("Breathe in");
-  expect(await voiceState(page, "utterances")).toBeNull();
-  await press(page, "Spoken cues");
-  await expect.poll(() => voiceState(page, "speaking")).toBe("true");
-  await leave();
-  await expect.poll(() => voiceState(page, "speaking")).toBeNull();
-  await page.clock.fastForward(4_000);
+  await expect.poll(() => lift.evaluate((element) => element.getAnimations().length)).toBe(0);
+  await page.clock.fastForward(12_000);
+  await page.evaluate(() => {
+    Reflect.deleteProperty(document, "hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
   await expect(heading).toHaveText("Breathe out");
-  expect(await voiceState(page, "utterances")).toBe("1");
+  await expect(count).toHaveText("4s");
+  await expect(remaining).toHaveText("0:48");
+  await press(page, "Pause");
+  expect(await height()).toBeLessThan(resting - 30);
+  await press(page, "Resume");
+  await page.clock.fastForward(3_500);
+  await expect(heading).toHaveText("Breathe in");
+  await press(page, "Pause");
+  expect(await height()).toBeCloseTo(resting, 0);
 });
 
-test("switching pace in the last few seconds skips a cut-off breathing cue", async ({ page }) => {
-  const heading = await begin(page);
-  await page.clock.fastForward(56_000);
-  await page.getByLabel("Breathing pace").selectOption("3");
+test("a minute with four-second cues ends without a partial inhale", async ({ page }) => {
+  const { heading, count, remaining } = await setup(page);
+  await press(page, "Start");
+  await page.clock.fastForward(59_999);
+  await expect(heading).toHaveText("Breathe out");
+  await expect(count).toHaveText("1s");
+  await page.clock.runFor(1);
   await expect(heading).toHaveText("At your own pace");
+  await expect(count).toHaveCount(0);
+  await expect(remaining).toHaveText("0:04");
   await page.clock.fastForward(4_000);
   await expect(heading).toHaveText("A minute has passed.");
-});
-
-test("a late voice waits for the next cue and never speaks after exit", async ({ page }) => {
-  await mockVoices(page, []);
-  const heading = await begin(page);
-  await page.clock.fastForward(6_000);
-  await press(page, "Spoken cues");
-  await page.clock.runFor(1_000);
-  await changeVoices(page, [us]);
-  await page.clock.runFor(999);
-  expect(await voiceState(page, "utterances")).toBeNull();
-  await page.clock.runFor(1);
+  await page.getByRole("radio", { name: "5s in · 5s out" }).check();
+  await page.getByRole("radio", { name: "5 minutes" }).check();
+  await press(page, "Start again");
+  await expect(heading).toHaveText("Get ready");
+  await expect(remaining).toHaveText("5:00");
+  await page.clock.fastForward(9_000);
   await expect(heading).toHaveText("Breathe out");
-  await expect.poll(() => voiceState(page, "utterances")).toBe("1");
-  await press(page, "Done");
-  await expect.poll(() => voiceState(page, "speaking")).toBeNull();
-  await page.clock.fastForward(60_000);
-  expect(await voiceState(page, "utterances")).toBe("1");
+  await expect(count).toHaveText("5s");
+  await expect(remaining).toHaveText("4:55");
+  await page.clock.fastForward(294_999);
+  await expect(count).toHaveText("1s");
+  await page.clock.runFor(1);
+  await expect(heading).toHaveText("Five minutes have passed.");
 });
 
 test("large-text cues and controls stay readable in both themes", async ({ page }) => {
@@ -179,8 +193,8 @@ test("large-text cues and controls stay readable in both themes", async ({ page 
     await page.emulateMedia({ colorScheme, contrast: "more" });
     await expect(page.locator("html")).toHaveClass("large");
     await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
-    await expect(page.getByRole("button", { name: "1 minute" })).toHaveCSS("direction", "ltr");
-    await expect(page.getByRole("button", { name: "Pause" })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText("1 minute", { exact: true })).toHaveCSS("direction", "ltr");
+    await expect(page.getByRole("button", { name: "Start" })).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole("button", { name: "Done" })).toBeInViewport({ ratio: 1 });
     const { violations } = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
@@ -189,4 +203,7 @@ test("large-text cues and controls stay readable in both themes", async ({ page 
       violations.flatMap((issue) => issue.nodes.map((node) => [issue.id, node.target])),
     ).toEqual([]);
   }
+  await press(page, "Start");
+  await expect(page.getByRole("button", { name: "Pause" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("timer", { name: "Time remaining" })).toHaveCSS("direction", "ltr");
 });

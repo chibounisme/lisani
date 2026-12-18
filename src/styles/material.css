@@ -24,9 +24,6 @@ body {
 :root[data-solid] body {
   background: var(--subtle);
 }
-:root[data-solid] .breath-panel {
-  --glass-fill: var(--breath-bg);
-}
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root,
   :root[data-theme] {

@@ -1,11 +1,10 @@
-import { ChevronDown, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { Pause, Play } from "lucide-react";
 import { useLayoutEffect } from "react";
 import { format } from "../i18n/format";
-import { breathPace } from "../i18n/messages";
 import { StepTitle } from "../ui/StepTitle";
-import { Rosette } from "./Rosette";
-import { counts, useGuide } from "./useGuide";
-import { useSpokenCue } from "./useSpokenCue";
+import { BreathSetup } from "./BreathSetup";
+import { BreathWave } from "./BreathWave";
+import { useGuide } from "./useGuide";
 import "../styles/breath.css";
 
 type Props = {
@@ -14,11 +13,15 @@ type Props = {
   error?: string;
 };
 
+const cues = {
+  ready: "Get ready",
+  in: "Breathe in",
+  out: "Breathe out",
+  free: "At your own pace",
+};
+
 export function Breath({ onExit, standalone, error }: Props) {
-  const timer = useGuide();
-  const { minutes, phase, pace } = timer;
-  const finished = phase === "finished";
-  const paused = phase === "paused";
+  const { start, toggle, guide } = useGuide();
 
   useLayoutEffect(() => {
     function closeOnEscape(event: KeyboardEvent) {
@@ -31,119 +34,70 @@ export function Breath({ onExit, standalone, error }: Props) {
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [onExit]);
 
-  const [heading, instruction] = (
-    {
-      finished: [
-        minutes === 1 ? "A minute has passed." : "Five minutes have passed.",
-        "Breathe at your own pace.",
-      ],
-      ready: ["Let your shoulders settle.", "Follow the count if it feels easy."],
-      paused: ["Paused", "Breathe normally."],
-      free: ["At your own pace", "Let your breathing return to normal."],
-      in: ["Breathe in", "Gently through your nose."],
-      out: ["Breathe out", "Softly through your mouth."],
-    } as const
-  )[phase];
-  const cue = paused ? null : finished ? "At your own pace" : heading;
-  const voice = useSpokenCue(cue, timer.cueUntil);
-
   return (
-    <div className="breath">
-      <header
-        className="toolbar breath-header"
-        data-tauri-drag-region={standalone ? undefined : ""}
-      >
-        <button
-          type="button"
-          className="quiet breath-voice"
-          title={voice.active ? "Mute breathing cues" : "Hear each breathing cue"}
-          aria-pressed={voice.active}
-          onClick={voice.toggle}
-        >
-          {voice.active ? <Volume2 /> : <VolumeX />}
-          Spoken cues
-        </button>
-        <button type="button" className="secondary" onClick={onExit}>
+    <main className="breath" aria-label="Quick breath">
+      <div className="breath-top" data-tauri-drag-region={standalone ? undefined : ""}>
+        <button type="button" className="quiet" aria-keyshortcuts="Escape" onClick={onExit}>
           Done
         </button>
-      </header>
+      </div>
       {error && <p role="alert">{error}</p>}
-      {voice.warning && <p role="status">{voice.warning}</p>}
-      <main className="breath-content" aria-label="Quick breath">
-        <div className="breath-panel glass">
-          <div className="breath-bar">
-            {!finished && (
-              <div className="breath-clock">
-                <button
-                  type="button"
-                  onClick={timer.toggle}
-                  aria-label={paused ? "Resume" : "Pause"}
-                  title={paused ? "Resume" : "Pause"}
-                >
-                  {paused ? <Play /> : <Pause />}
-                </button>
-                <span role="timer" aria-label="Time remaining" dir="ltr">
-                  {format.duration(timer.remaining * 1000)}
-                </span>
-              </div>
-            )}
-            <fieldset className="breath-duration" aria-label="Quiet time">
-              {([1, 5] as const).map((length) => (
-                <button
-                  key={length}
-                  type="button"
-                  dir="auto"
-                  aria-pressed={!finished && length === minutes}
-                  onClick={() => {
-                    if (finished || length !== minutes) timer.start(length);
-                  }}
-                >
-                  {length === 1
-                    ? finished
-                      ? "Another minute"
-                      : "1 minute"
-                    : finished
-                      ? "5 more minutes"
-                      : "5 minutes"}
-                </button>
-              ))}
-            </fieldset>
-          </div>
-          <Rosette started={timer.started} pace={pace} />
-          <div className="breath-script">
-            <StepTitle>{heading}</StepTitle>
-            <p>{instruction}</p>
-            {!finished && (
-              <div className="breath-beats" aria-hidden="true">
-                {[1, 2, 3, 4, 5].slice(0, pace).map((beat) => (
-                  <span key={beat} data-lit={beat <= timer.beat} />
-                ))}
-              </div>
-            )}
-            {!finished && (
-              <p className="breath-note">If you feel dizzy or uneasy, stop and breathe normally.</p>
-            )}
-          </div>
-          {!finished && (
-            <div className="breath-options">
-              <div className="breath-pace">
-                <select
-                  aria-label="Breathing pace"
-                  value={pace}
-                  onChange={(event) => timer.choosePace(event.target.value)}
-                >
-                  {counts.map((count) => (
-                    <option key={count} value={count}>
-                      {breathPace(count)}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown aria-hidden="true" />
-              </div>
-            </div>
-          )}
+      {!guide || guide.phase === "finished" ? (
+        <div className="breath-content">
+          <StepTitle>
+            {!guide
+              ? "Quick breath"
+              : guide.minutes === 1
+                ? "A minute has passed."
+                : "Five minutes have passed."}
+          </StepTitle>
+          <BreathWave />
+          <BreathSetup previous={guide} start={start} />
         </div>
-      </main>
-    </div>
+      ) : (
+        <div key="session" className="breath-content breath-session">
+          <StepTitle>{guide.paused ? "Paused" : cues[guide.phase]}</StepTitle>
+          <div className="breath-count">
+            {guide.seconds > 0 && (
+              <span
+                role="timer"
+                aria-label={guide.phase === "ready" ? "Starts in" : "Breath remaining"}
+                dir="ltr"
+              >
+                {format.count(guide.seconds)}
+                <small>s</small>
+              </span>
+            )}
+          </div>
+          <BreathWave
+            pace={guide.pace}
+            start={guide.phase === "in" || guide.phase === "out" ? guide.start : undefined}
+            pausedAt={guide.paused ? guide.now : undefined}
+          />
+          <div className="breath-clock">
+            <button
+              type="button"
+              onClick={toggle}
+              aria-label={guide.paused ? "Resume" : "Pause"}
+              title={guide.paused ? "Resume" : "Pause"}
+            >
+              <svg className="breath-progress" viewBox="0 0 48 48" aria-hidden="true">
+                <circle
+                  cx="24"
+                  cy="24"
+                  r="23"
+                  pathLength={guide.minutes * 60}
+                  strokeDasharray={`${guide.remaining} ${guide.minutes * 60}`}
+                />
+              </svg>
+              {guide.paused ? <Play /> : <Pause />}
+            </button>
+            <span role="timer" aria-label="Time remaining" dir="ltr">
+              {format.duration(guide.remaining * 1_000)}
+            </span>
+          </div>
+        </div>
+      )}
+    </main>
   );
 }

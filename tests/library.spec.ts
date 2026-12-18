@@ -25,7 +25,8 @@ test("the entire library leads to partner setup or Quick breath", async ({ page 
     await press(page, "End practice");
   }
   await press(page, "Quick breath");
-  await expect(page.getByRole("timer")).toBeVisible();
+  await press(page, "Start");
+  await expect(page.getByRole("timer", { name: "Time remaining" })).toBeVisible();
   await expect(
     page.getByRole("button", { name: /Practice|Switch|Start speaking|Rest your hands/ }),
   ).toHaveCount(0);

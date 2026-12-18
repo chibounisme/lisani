@@ -67,6 +67,7 @@ def practice(pid):
     inputs(0)
     wait_for("End practice").do_action(0)
     wait_for("Quick breath").do_action(0)
+    wait_for("Start").do_action(0)
     wait_for("Pause").do_action(0)
     inputs(0)
     wait_for("Resume").do_action(0)
