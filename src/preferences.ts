@@ -11,7 +11,6 @@ export type Preferences = {
   voice: string | null;
   history: boolean;
   largeText: boolean;
-  waves: boolean;
 };
 
 export const defaults: Preferences = {
@@ -25,7 +24,6 @@ export const defaults: Preferences = {
   voice: null,
   history: true,
   largeText: false,
-  waves: true,
 };
 
 const key = "lisani.preferences.v1";
@@ -36,14 +34,7 @@ export function preferences(): Preferences {
     const settings = JSON.parse(stored ?? "{}");
     const value = { ...defaults };
     value.firstRun = stored === null || settings.firstRun === true;
-    for (const name of [
-      "english",
-      "captions",
-      "provider",
-      "history",
-      "largeText",
-      "waves",
-    ] as const) {
+    for (const name of ["english", "captions", "provider", "history", "largeText"] as const) {
       if (typeof settings[name] === "boolean") value[name] = settings[name];
     }
     value.partner = readPartner(settings.partner);

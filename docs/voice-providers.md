@@ -1,14 +1,14 @@
 # Choose a conversation partner
 
-On **Today**, choose **Set up AI partner** or your current partner’s settings to open **Settings → Conversation**. Select a partner, then choose **Back to Today** to return to the draft. Changes you make in a prepared scene or between turns apply when you choose **Start conversation**. All partners require internet access and a provider key.
+On **Today**, choose **Set up AI partner** or your current partner’s settings to open **Settings → Providers**. Select a partner, then choose **Back to Today** to return to the draft. Changes you make in a prepared scene or between turns apply when you choose **Start conversation**. All partners require internet access and a provider key.
 
-Open **Model and voice** to change language, voice, difficulty or turn-taking. Voice models accept recordings or typed replies. Text models accept words you approve. For those models you can type in English or download the English speech model to transcribe your answer on this device. An installed system voice can read the reply aloud.
+In **Settings → Providers**, choose a **Conversation partner**. If the provider offers more than one model, select a **Conversation model**. Use **Settings → Conversation** for language, voice, speed, difficulty and turn-taking. Voice models accept recordings or typed replies. Text models accept words you approve. For those models you can type in English or download the English speech model to transcribe your answer on this device. An installed system voice can read the reply aloud.
 
 ## Try OpenAI
 
-1. Choose **OpenAI**. The default model is **GPT-Realtime 2.1 mini**. You can speak without downloading English. [API billing is separate from ChatGPT](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform).
+1. In **Settings → Providers**, choose **OpenAI**. The default model is **GPT-Realtime 2.1 mini**. You can speak without downloading English. [API billing is separate from ChatGPT](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform).
 2. Choose **Get an API key** to open [OpenAI project keys](https://platform.openai.com/api-keys). Choose **Add key** and paste it into the system prompt. On Windows, use the **Password** field. Adding a key alone makes no provider request.
-3. To hear a sample, choose **Model and voice → Test voice → Run paid test**. The test uses a fictional scene with the microphone off.
+3. To hear a sample, choose **Settings → Conversation → Test voice → Run paid test**. The test uses a fictional scene with the microphone off.
 4. Write a situation on **Today** and choose **Start rehearsing**. OpenAI receives the scene and each submitted recording or typed reply. [OpenAI’s data controls](https://developers.openai.com/api/docs/guides/your-data) describe default abuse monitoring and exceptions.
 
 **GPT-Realtime 2.1** offers the same controls. With **GPT-6 Luna · Text**, your audio stays on this computer. Check or edit the English transcript before **Send reply**. The text model receives the scene, approved words and recent dialogue. Lisani requests no stored response and [disables prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching).
@@ -28,7 +28,7 @@ Choose **End conversation** to review your answers. **Finish** lets you choose o
 
 ## Check costs
 
-**View usage** opens your provider’s records. Lisani shows an estimate when it can account for the reported usage. An interrupted or failed request can still incur a charge. Check model access, billing and usage limits before retrying.
+**Settings → Providers → View usage** opens your provider’s records. Lisani shows an estimate when it can account for the reported usage. An interrupted or failed request can still incur a charge. Check model access, billing and usage limits before retrying.
 
 Check the provider’s rates for your selected model. [Previous turns, cached inputs, text and reasoning](https://developers.openai.com/api/docs/guides/voice-latency-cost) can change the total.
 

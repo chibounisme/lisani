@@ -61,7 +61,7 @@ export function Onboarding({ settings, update, leave, start }: Props) {
 
   return (
     <div className="shell onboarding">
-      {settings.waves && <Waves still={step !== "choose"} />}
+      <Waves still={step !== "choose"} />
       <WindowDrag />
       <main className="content" data-page="onboarding" key={step}>
         <div className="intro-body">

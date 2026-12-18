@@ -28,6 +28,7 @@ test("one native action saves a key without a request and turning coaching off k
   await toggle.uncheck();
   await page.reload();
   await press(page, "Settings");
+  await press(page, "Providers");
   await press(page, "Saved keys");
   await expect(page.getByRole("button", { name: "Replace OpenAI key" })).toBeVisible();
   expect(await stored(page, "openaiRestores")).toBe("1");
@@ -46,9 +47,9 @@ test("opening Manage does not retry a locked key shared by coaching and conversa
   await openDesktop(page);
   await enableCoaching(page);
   await press(page, "Add key");
-  await press(page, "Conversation");
+  await press(page, "Providers");
   await page.getByLabel("Conversation partner").selectOption("openai");
-  await page.getByLabel("Model and voice").click();
+  await press(page, "Conversation");
   const voice = page.getByRole("button", { name: "Test voice" });
   await expect(voice).toBeEnabled();
   await page.evaluate(() => sessionStorage.setItem("locked", "yes"));
@@ -59,13 +60,15 @@ test("opening Manage does not retry a locked key shared by coaching and conversa
   await press(page, "Manage");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Manage" })).toBeFocused();
-  await press(page, "Conversation");
+  await press(page, "Providers");
   await expect(page.getByRole("alert")).toContainText("Allow access");
+  await press(page, "Conversation");
   await expect(voice).toHaveCount(0);
   expect(await stored(page, "openaiRestores")).toBe("1");
+  await press(page, "Providers");
   await page.evaluate(() => sessionStorage.removeItem("locked"));
   await press(page, "Try again");
-  await page.getByLabel("Model and voice").click();
+  await press(page, "Conversation");
   await expect(voice).toBeEnabled();
   await press(page, "Coaching");
   await expect(page.getByText("Check access")).toBeVisible();
@@ -137,7 +140,7 @@ test("cancelling or failing a replacement keeps the previous key usable", async 
   await expect(page.getByText("OpenAI key replaced.")).toBeVisible();
 });
 
-test("General finds previously disconnected keys without switching partners or loading them", async ({
+test("Providers lists disconnected keys without switching partners or loading them", async ({
   page,
 }) => {
   await openDesktop(page, { mac: false });
@@ -155,6 +158,9 @@ test("General finds previously disconnected keys without switching partners or l
   });
   await page.reload();
   await press(page, "Settings");
+  await expect(page.getByRole("button", { name: "Saved keys" })).toHaveCount(0);
+  await press(page, "Providers");
+  expect(await stored(page, "provider_status")).toBeNull();
   await press(page, "Saved keys");
   const keys = page.getByRole("region", { name: "Saved keys" });
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -182,7 +188,6 @@ test("General finds previously disconnected keys without switching partners or l
   await expect(keys).toHaveCount(0);
   expect(await stored(page, "openaiSaved")).toBeNull();
   expect(await stored(page, "geminiSaved")).toBe("yes");
-  await press(page, "Conversation");
   await expect(page.getByLabel("Conversation partner")).toHaveValue("off");
   await press(page, "Coaching");
   await expect(page.getByRole("switch", { name: "Use OpenAI" })).not.toBeChecked();
@@ -200,6 +205,7 @@ test("an inspection failure is distinct from an empty list and can be retried", 
   await openDesktop(page);
   await page.evaluate(() => sessionStorage.setItem("keyCheckError", "gemini"));
   await press(page, "Settings");
+  await press(page, "Providers");
   await press(page, "Saved keys");
   await expect(page.getByRole("alert")).toContainText("Couldn’t check");
   await expect(page.getByText("No saved keys")).toHaveCount(0);
@@ -236,7 +242,7 @@ test("a late key check cannot activate a provider after leaving the provider uns
   await expect(page.getByText("Key saved")).toHaveCount(0);
   expect(await stored(page, "openrouterRestores")).toBeNull();
   await partner.selectOption("openrouter");
-  await page.getByLabel("Model and voice").click();
+  await press(page, "Conversation");
   await expect(page.getByRole("button", { name: "Test voice" })).toBeVisible();
   expect(await stored(page, "openrouterRestores")).toBe("1");
 });

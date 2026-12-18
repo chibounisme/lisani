@@ -141,6 +141,7 @@ test("Escape cancels deletion first, then returns to the same scrolled practice"
   await page.setViewportSize({ width: 760, height: 580 });
   await openDesktop(page);
   await press(page, "Settings");
+  await press(page, "Theme");
   await page.getByRole("switch", { name: "Larger text" }).check();
   await page.evaluate(async () => {
     document.documentElement.dir = "rtl";

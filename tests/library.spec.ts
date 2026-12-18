@@ -36,6 +36,7 @@ test("leaving an exercise restores the scrolled library", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 420 });
   await openDesktop(page);
   await press(page, "Settings");
+  await press(page, "Theme");
   await page.getByRole("switch", { name: "Larger text" }).check();
   await press(page, "Practice");
   const last = page.getByRole("button", { name: "Say what works for you" });

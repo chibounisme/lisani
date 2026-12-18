@@ -57,10 +57,12 @@ button.setting:hover {
 }
 .setting p:not([role="alert"]),
 .setting .sub {
-  display: block;
   color: var(--color-muted);
   font-size: var(--text-caption);
   margin-block-start: 4px;
+}
+.setting .sub {
+  display: block;
 }
 .voice-picker .sub:last-child {
   /* Reserve the preview button's space while the system loads its voices. */

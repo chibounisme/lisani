@@ -1,10 +1,12 @@
 import { ArrowLeft, ChevronRight } from "lucide-react";
+import { useState } from "react";
 import { PartnerSettings } from "../conversation/PartnerSettings";
 import type { Options } from "../conversation/partners";
 import { pages } from "../i18n/messages";
 import { OpenAISettings } from "../openai/OpenAISettings";
+import { changeView } from "../ui/changeView";
 import { PageHeader } from "../ui/PageHeader";
-import { SavedKeys } from "../ui/SavedKeys";
+import { SettingSwitch } from "../ui/SettingSwitch";
 import { useEscape } from "../ui/useEscape";
 import { Appearance } from "./Appearance";
 import { EnglishDownloadNotice, EnglishModel } from "./EnglishModel";
@@ -12,53 +14,22 @@ import { MicCheck } from "./MicCheck";
 
 const sections = [
   ["general", "General"],
+  ["providers", "Providers"],
   ["conversation", "Conversation"],
   ["coaching", "Coaching"],
+  ["theme", "Theme"],
 ] as const;
 
-export type SettingsSection = (typeof sections)[number][0];
+type SettingsSection = (typeof sections)[number][0];
 type Props = Options & {
-  section: SettingsSection;
+  backToToday?: () => void;
   onSetup: () => void;
   about: (button: HTMLButtonElement) => void;
-  backToToday?: () => void;
-  selectSection: (section: SettingsSection) => void;
 };
-type SwitchName = "english" | "captions" | "history" | "largeText" | "waves";
 
-export function Settings({
-  settings,
-  update,
-  section,
-  about,
-  onSetup,
-  backToToday,
-  selectSection,
-}: Props) {
+export function Settings({ settings, update, about, onSetup, backToToday }: Props) {
+  const [section, selectSection] = useState<SettingsSection>(backToToday ? "providers" : "general");
   useEscape(!!backToToday, () => backToToday?.());
-  function toggle(name: SwitchName, label: string, detail?: string) {
-    return (
-      <label className="setting">
-        <span>
-          {label}
-          {detail && (
-            <span className="sub" id={`${name}-hint`}>
-              {detail}
-            </span>
-          )}
-        </span>
-        <input
-          type="checkbox"
-          role="switch"
-          aria-checked={settings[name]}
-          aria-label={label}
-          aria-describedby={detail ? `${name}-hint` : undefined}
-          checked={settings[name]}
-          onChange={(event) => update({ [name]: event.target.checked })}
-        />
-      </label>
-    );
-  }
 
   return (
     <>
@@ -73,7 +44,7 @@ export function Settings({
               aria-pressed={id === section}
               aria-controls="settings-panel"
               onClick={() => {
-                if (id !== section) selectSection(id);
+                if (id !== section) changeView(() => selectSection(id));
               }}
             >
               {label}
@@ -84,24 +55,30 @@ export function Settings({
           {section === "general" && (
             <>
               <div className="settings-group">
-                <Appearance theme={settings.theme} change={(theme) => update({ theme })} />
-                {toggle("largeText", "Larger text")}
-                {toggle("waves", "Show background waves")}
-              </div>
-              <div className="settings-group">
                 <MicCheck settings={settings} update={update} />
-                {toggle("english", "English transcripts")}
+                <SettingSwitch
+                  label="English transcripts"
+                  checked={settings.english}
+                  onChange={(english) => update({ english })}
+                />
                 {settings.english ? (
                   <>
                     <EnglishModel />
-                    {toggle("captions", "Live transcript")}
+                    <SettingSwitch
+                      label="Live transcript"
+                      checked={settings.captions}
+                      onChange={(captions) => update({ captions })}
+                    />
                   </>
                 ) : (
                   <EnglishDownloadNotice />
                 )}
-                {toggle("history", "Offer to save a summary")}
+                <SettingSwitch
+                  label="Offer to save a summary"
+                  checked={settings.history}
+                  onChange={(history) => update({ history })}
+                />
               </div>
-              <SavedKeys />
               <button
                 type="button"
                 className="setting about-button"
@@ -114,10 +91,22 @@ export function Settings({
               </button>
             </>
           )}
-          {section === "conversation" && <PartnerSettings settings={settings} update={update} />}
+          {(section === "providers" || section === "conversation") && (
+            <PartnerSettings section={section} settings={settings} update={update} />
+          )}
           {section === "coaching" && (
             <div className="settings-group">
               <OpenAISettings settings={settings} update={update} />
+            </div>
+          )}
+          {section === "theme" && (
+            <div className="settings-group">
+              <Appearance theme={settings.theme} change={(theme) => update({ theme })} />
+              <SettingSwitch
+                label="Larger text"
+                checked={settings.largeText}
+                onChange={(largeText) => update({ largeText })}
+              />
             </div>
           )}
         </section>

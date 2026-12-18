@@ -12,6 +12,7 @@ test("retrying a preferences failure saves the latest choices", async ({ page })
       save.call(this, key, value);
     };
   });
+  await press(page, "Theme");
   await page.getByRole("switch", { name: "Larger text" }).check();
   await press(page, "Dark");
   await press(page, "Today");

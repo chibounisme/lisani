@@ -15,7 +15,7 @@ test("a missing partner opens Settings, and Enter in a draft never submits it", 
   await page.keyboard.insertText("Ask for Friday.");
   await expect(draft).toHaveValue("Move the meeting.\nAsk for Friday.");
   await press(page, "Start rehearsing");
-  const panel = page.getByRole("region", { name: "Conversation", exact: true });
+  const panel = page.getByRole("region", { name: "Providers", exact: true });
   await expect(panel).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await panel.getByLabel("Conversation partner").selectOption("openai");
@@ -54,11 +54,12 @@ test("OpenAI settings keeps the full draft private and returns without sending",
     "aria-current",
     "page",
   );
-  await expect(page.getByRole("button", { name: "Conversation", pressed: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Providers", pressed: true })).toBeVisible();
   await expect(draft).toHaveCount(0);
-  await page.getByLabel("Model and voice").click();
   const model = page.getByLabel("Conversation model");
   await model.selectOption("gpt-realtime-2.1");
+  await press(page, "Theme");
+  await expect(page.getByRole("switch", { name: "Larger text" })).toBeVisible();
   await press(page, "Back to Today");
   await expect(draft).toBeFocused();
   await expect(draft).toHaveValue("Change a meeting.");
@@ -145,21 +146,24 @@ test("the waves move only on Today and pause while writing or editing details", 
   await expect.poll(motion).toEqual(["running", "running"]);
 });
 
-test("hiding waves keeps the gradient and survives a restart without saving the draft", async ({
-  page,
-}) => {
+test("an old preference cannot hide waves on Today or in setup", async ({ page }) => {
   await openDesktop(page);
+  await page.evaluate(() =>
+    localStorage.setItem("lisani.preferences.v1", JSON.stringify({ waves: false })),
+  );
+  await page.reload();
+  await expect(page.locator(".waves")).toBeVisible();
+  await expect(page.locator(".shell")).toHaveCSS("background-image", /gradient/);
   const draft = page.getByRole("textbox", { name: question });
   await draft.fill("Ask for an extension.");
   await press(page, "Settings");
-  await page.getByRole("switch", { name: "Show background waves" }).uncheck();
-  await expect(page.locator(".waves")).toHaveCount(0);
-  await press(page, "Today");
+  await press(page, "Sample call and setup");
+  await expect(page.locator(".onboarding .waves")).toBeVisible();
+  await press(page, "Skip to Today");
   await expect(draft).toHaveValue("Ask for an extension.");
   await page.reload();
   await expect(draft).toHaveValue("");
-  await expect(page.locator(".waves")).toHaveCount(0);
-  await expect(page.locator(".shell")).toHaveCSS("background-image", /gradient/);
+  await expect(page.locator(".waves")).toBeVisible();
 });
 
 test("the transition starts once and a late opening cannot replace the next rehearsal", async ({

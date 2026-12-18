@@ -24,11 +24,53 @@ async function watchUpdates(page: Page, delay: "check_update" | "install_update"
   }, delay);
 }
 
+test("appearance, provider setup and conversation defaults have separate tabs", async ({
+  page,
+}) => {
+  await openDesktop(page);
+  await press(page, "Settings");
+  const microphone = page.getByRole("combobox", { name: "Microphone" });
+  const large = page.getByRole("switch", { name: "Larger text" });
+  const keys = page.getByRole("button", { name: "Saved keys" });
+  const language = page.getByLabel("Partner language");
+  await expect(microphone).toBeVisible();
+  await expect(large).toHaveCount(0);
+  await expect(keys).toHaveCount(0);
+
+  await press(page, "Theme");
+  await expect(microphone).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "System", pressed: true })).toBeVisible();
+  await press(page, "Dark");
+  await large.check();
+  await expect(page.getByRole("switch")).toHaveCount(1);
+
+  await press(page, "Providers");
+  await expect(keys).toBeVisible();
+  await expect(language).toHaveCount(0);
+  await expect(large).toHaveCount(0);
+  await press(page, "Conversation");
+  await expect(keys).toHaveCount(0);
+  await expect(page.getByLabel("Conversation partner")).toHaveCount(0);
+  await language.selectOption("French");
+  await expect(page.getByRole("button", { name: "Test voice" })).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await press(page, "Settings");
+  await expect(microphone).toBeVisible();
+  await press(page, "Theme");
+  await expect(large).toBeChecked();
+  await press(page, "Conversation");
+  await expect(language).toHaveValue("French");
+  expect(await page.evaluate(() => sessionStorage.getItem("provider_status"))).toBeNull();
+});
+
 test("About Lisani shows only the installed version on a local build", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
   await openDesktop(page);
   await press(page, "Settings");
+  await press(page, "Theme");
   await page.getByRole("switch", { name: "Larger text" }).check();
+  await press(page, "General");
   await expect(page.getByRole("button", { name: "Privacy" })).toHaveCount(0);
   await expect(page.getByRole("switch", { name: "Offer to save a summary" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Updates" })).toHaveCount(0);

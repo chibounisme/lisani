@@ -56,9 +56,11 @@ test("sidebar pages keep headings aligned and list titles consistent as appearan
 }) => {
   await openDesktop(page, { damagedEntry: true });
   await press(page, "Settings");
+  await press(page, "Theme");
   await press(page, "Light");
   const normal = await checkPages(page);
 
+  await press(page, "Theme");
   await press(page, "Dark");
   await page.getByRole("switch", { name: "Larger text" }).check();
   const large = await checkPages(page);

@@ -50,6 +50,7 @@ test("mirroring keeps Mac controls clear and elapsed time aligned with the wavef
   await press(page, "End practice");
   await page.locator("html").evaluate((root) => root.setAttribute("dir", "rtl"));
   await press(page, "Settings");
+  await press(page, "Theme");
   const text = page.getByRole("switch", { name: "Larger text" });
   await text.check();
   await press(page, "Today");
@@ -84,6 +85,7 @@ test("long labels and mixed-direction content fit the minimum window", async ({ 
   await page.setViewportSize({ width: 760, height: 580 });
   await openDesktop(page);
   await press(page, "Settings");
+  await press(page, "Theme");
   await page.getByRole("switch", { name: "Larger text" }).check();
   await press(page, "Today");
   for (const dir of ["ltr", "rtl"]) {

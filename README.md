@@ -8,7 +8,7 @@
 
 On first launch, [set up OpenAI and your microphone](docs/product.md#try-a-sample-call) to try a sample call. You can choose **Skip to Today** at any step.
 
-Describe a situation on **Today** and choose a [conversation partner](docs/voice-providers.md). Conversations require internet access and your own API key. Provider charges may apply.
+Choose a [conversation partner](docs/voice-providers.md) in **Settings → Providers**, then describe a situation on **Today**. Conversations require internet access and your own API key. Provider charges may apply.
 
 ![Today with a situation field, Start rehearsing, Practice call and Quick breath](docs/assets/today.jpg)
 

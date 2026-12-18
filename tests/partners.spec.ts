@@ -2,9 +2,9 @@ import { expect, type Page, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
 import { stored } from "./features";
 
-async function settings(page: Page) {
+async function openProviders(page: Page) {
   await press(page, "Settings");
-  await press(page, "Conversation");
+  await press(page, "Providers");
 }
 
 function choose(page: Page, provider: string) {
@@ -15,10 +15,14 @@ function choose(page: Page, provider: string) {
 
 test("the paid voice check sends one fictional scene only after confirmation", async ({ page }) => {
   await openDesktop(page);
-  await settings(page);
+  await openProviders(page);
   await choose(page, "openai");
   await press(page, "Add key");
-  await page.getByLabel("Model and voice").click();
+  await expect(page.getByLabel("Partner voice")).toHaveCount(0);
+  await press(page, "Conversation");
+  await expect(page.getByLabel("Partner voice")).toBeVisible();
+  await expect(page.getByLabel("Conversation model")).toHaveCount(0);
+  await expect(page.getByLabel("Conversation partner")).toHaveCount(0);
   await press(page, "Test voice");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
@@ -34,6 +38,7 @@ test("the paid voice check sends one fictional scene only after confirmation", a
   expect(await stored(page, "conversationReplies")).toBe("1");
   expect(await stored(page, "micStarts")).toBeNull();
   await press(page, "Close sample");
+  await press(page, "Providers");
   await press(page, "View usage");
   expect(await stored(page, "providerPage")).toBe("openaiUsage");
 });
@@ -43,29 +48,28 @@ test("changing partners keeps the chosen model and never retries a failed paid c
 }) => {
   await openDesktop(page, { mac: true });
   await press(page, "Set up AI partner");
-  const panel = page.getByRole("region", { name: "Conversation", exact: true });
+  const panel = page.getByRole("region", { name: "Providers", exact: true });
+  await expect(panel).toBeVisible();
   await choose(page, "openai");
   await expect(panel.getByText(/OpenAI receives your scene|separate from ChatGPT/)).toHaveCount(0);
   const model = page.getByLabel("Conversation model");
-  await page.getByLabel("Model and voice").click();
   await model.selectOption("gpt-realtime-2.1");
   await press(page, "Add key");
   await expect(page.getByText(/Key saved/)).toBeVisible();
   await choose(page, "openrouter");
-  await page.getByLabel("Model and voice").click();
   await model.selectOption("google/gemini-3.1-flash-lite");
   await expect(page.getByText(/Key saved/)).toHaveCount(0);
   await choose(page, "openai");
-  await page.getByLabel("Model and voice").click();
   await expect(model).toHaveValue("gpt-realtime-2.1");
   await expect(page.getByText(/Key saved/)).toBeVisible();
+  await press(page, "Conversation");
   await page.evaluate(() => sessionStorage.setItem("conversationFailure", "reply"));
   await press(page, "Test voice");
   await press(page, "Run paid test");
   await expect(page.getByRole("alert")).toContainText("could not reply");
   await press(page, "Cancel");
+  await press(page, "Providers");
   await choose(page, "openrouter");
-  await page.getByLabel("Model and voice").click();
   await expect(model).toHaveValue("google/gemini-3.1-flash-lite");
   expect(await stored(page, "conversationStarts")).toBe("1");
   expect(await stored(page, "conversationReplies")).toBe("1");
@@ -77,7 +81,7 @@ test("returning to Today keeps the draft when Manage closes or removes a key", a
   const draft = page.getByRole("textbox", { name: "What do you want to say?" });
   await draft.fill("Ask for a later call.");
   await press(page, "Set up AI partner");
-  const setup = page.getByRole("region", { name: "Conversation", exact: true });
+  const setup = page.getByRole("region", { name: "Providers", exact: true });
   await choose(page, "openrouter");
   await press(page, "Add key");
   await press(page, "Manage");
@@ -102,21 +106,25 @@ test("changing providers invalidates Gemini consent and a pending paid confirmat
   page,
 }) => {
   await openDesktop(page);
-  await settings(page);
+  await openProviders(page);
   await choose(page, "gemini");
+  await expect(page.getByText("Gemini 4 Live", { exact: true })).toBeVisible();
   await press(page, "Add key");
-  await page.getByLabel("Model and voice").click();
+  await press(page, "Conversation");
   const testVoice = page.getByRole("button", { name: "Test voice" });
   await expect(testVoice).toHaveCount(0);
+  await press(page, "Providers");
   const consent = page.getByRole("checkbox", { name: /I’m 18/ });
   await consent.check();
+  await press(page, "Conversation");
   await testVoice.click();
   await expect(page.getByRole("region", { name: "Test Google Gemini" })).toBeVisible();
+  await press(page, "Providers");
   await choose(page, "openai");
-  await expect(page.getByRole("button", { name: "Run paid test" })).toHaveCount(0);
   await choose(page, "gemini");
   await expect(consent).not.toBeChecked();
-  await page.getByLabel("Model and voice").click();
+  await press(page, "Conversation");
+  await expect(page.getByRole("button", { name: "Run paid test" })).toHaveCount(0);
   await expect(testVoice).toHaveCount(0);
   expect(await stored(page, "conversationStarts")).toBeNull();
 });

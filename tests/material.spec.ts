@@ -8,8 +8,9 @@ test("increased contrast keeps the keyboard ring on selected tabs and buttons", 
   await page.emulateMedia({ contrast: "more" });
   await openDesktop(page, { mac: true });
   await press(page, "Settings");
+  await press(page, "Providers");
   await page.keyboard.press("Tab");
-  for (const name of ["General", "Saved keys"]) {
+  for (const name of ["Providers", "Saved keys"]) {
     const control = page.getByRole("button", { name, exact: true });
     await control.focus();
     await expect(control).toBeFocused();

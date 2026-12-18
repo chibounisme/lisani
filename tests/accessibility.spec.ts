@@ -24,8 +24,18 @@ test("home, practice, progress and settings work from the keyboard in a small wi
   await page.setViewportSize({ width: 760, height: 580 });
   await openDesktop(page, { mac: true });
   await press(page, "Settings");
+  await page.getByRole("button", { name: "Theme" }).press("Enter");
   await page.getByRole("switch", { name: "Larger text" }).check();
-  for (const screen of ["General", "Conversation", "Coaching", "Progress", "Practice", "Today"]) {
+  await checkScreen(page, "Theme");
+  for (const screen of [
+    "General",
+    "Providers",
+    "Conversation",
+    "Coaching",
+    "Progress",
+    "Practice",
+    "Today",
+  ]) {
     const button = page.getByRole("button", { name: screen, exact: true });
     await button.focus();
     await page.keyboard.press("Enter");

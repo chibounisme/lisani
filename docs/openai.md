@@ -28,7 +28,7 @@ Turn on **Use OpenAI** in Settings. **Compare with OpenAI** lets you replay one 
 
 ## Change or remove a key
 
-Open **Settings → General → Saved keys**, or choose **Manage** next to **Key saved**. The list opens below the button and keeps the key values hidden. Switching partners, turning off coaching or quitting keeps your keys on this device.
+Open **Settings → Providers** and choose **Saved keys**. If you see **Key saved** next to your partner, choose **Manage** instead. The list opens below the button and keeps the key values hidden. Switching partners, turning off coaching or quitting keeps your keys on this device.
 
 ![Saved keys with Replace and Remove buttons for OpenAI, Google Gemini and OpenRouter](assets/saved-keys.png)
 

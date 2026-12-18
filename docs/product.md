@@ -15,11 +15,11 @@ The sample call is a real OpenAI conversation. You’ll need an internet connect
 
 On **Today**, write one sentence about the situation, such as “I need to ask my manager for more time.” **Enter** adds a line. Open **Listener and goal** if you want to add details. Leave out names, keys and anything you don’t want to send.
 
-Choose **Set up AI partner** to open **Settings → Conversation**. Select a [conversation partner](voice-providers.md) and add your API key. Choose **Back to Today** or press **Esc** to return to your draft. **Start rehearsing** sends the scene to your partner and starts the conversation. Your provider may charge for the session. The microphone stays off until you choose **Start speaking**.
+Choose **Set up AI partner** to open **Settings → Providers**. Select a [conversation partner](voice-providers.md) and add your API key. Choose **Back to Today** or press **Esc** to return to your draft. **Start rehearsing** sends the scene to your partner and starts the conversation. Your provider may charge for the session. The microphone stays off until you choose **Start speaking**.
 
 For a ready-made scene, choose **Practice call** to move an appointment or open **Practice** for all six scenes. Review the scene, then choose **Start conversation**. Your partner plays the other person.
 
-The background waves move only on Today. They pause while you type and stay still when you turn on reduced motion. To hide them, turn off **Settings → General → Show background waves**.
+In **Settings → Theme**, choose **System**, **Light** or **Dark** and turn on **Larger text** if needed. The background waves pause while you type and stay still when you turn on reduced motion.
 
 ## Answer in your own time
 
@@ -31,7 +31,7 @@ Choose **Start speaking**. The bars show the microphone signal. Select the micro
 - Press **Esc** while recording to discard the current take. To start or finish from the keyboard, press Command Return on Mac or Ctrl Enter on Windows and Linux.
 - Choose **Type a reply** to answer without a microphone. You can edit it until you send it.
 
-Under **Model and voice**, **Hold to talk** finishes when you release the shortcut. **Natural conversation** finishes after the selected silence. Use **Keep talking** for more time. Changing the microphone during a turn puts you back in control of when it ends.
+Set **Turn-taking** in **Settings → Conversation**. **Hold to talk** finishes when you release the shortcut. **Natural conversation** finishes after the selected silence. Use **Keep talking** for more time. Changing the microphone during a turn puts you back in control of when it ends.
 
 ## Feedback and progress
 

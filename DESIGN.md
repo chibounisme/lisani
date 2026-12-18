@@ -55,7 +55,7 @@ See the [full Practice screen](src/shell/Library.tsx) for keyboard focus and scr
 - The column is at most 624px wide with 32px side gutters. On macOS, leave [36px at the top](src/styles/shell.css) for window controls and dragging. Keep practice actions with the current task. Below 691px in height, tighten rows and heading gaps. Let long content scroll vertically.
 - Use `rounded-small` for quiet controls, `rounded-control` for fields, `rounded-panel` for grouped choices and `rounded-surface` for the composer and page panels. Use the shared shadow once per surface.
 
-Use the system font. **Settings → General → Larger text** changes the root from 14px to 17px. The display and prompt sizes combine viewport width with rem units.
+Use the system font. **Settings → Theme → Larger text** changes the root from 14px to 17px. The display and prompt sizes combine viewport width with rem units.
 
 | Tailwind role | Use |
 | --- | --- |
@@ -89,7 +89,7 @@ Use semantic names from the [light and dark palettes](src/styles/theme.css). Tai
 
 [Appearance](src/ui/useAppearance.ts) resolves System, Light and Dark to `data-theme` for both windows. Preserve the [contrast and transparency rules](src/styles/material.css). Pair a state color with text, an icon or a visible selection indicator.
 
-The [background waves](src/shell/Waves.tsx) move on Today and the sample call sentence. Pause them while typing or choosing options. Respect **Settings → General → Show background waves**. Keep them still and quieter behind lists. With reduced motion, keep them still everywhere. Hide them when increased contrast or forced colors are active. Keep [Quick breath](src/breath/BreathWave.tsx) synchronized with its own timer.
+The [background waves](src/shell/Waves.tsx) move on Today and the sample call sentence. Pause them while typing or choosing options. Keep them still and quieter behind lists. With reduced motion, keep them still everywhere. Hide them when increased contrast or forced colors are active. Keep [Quick breath](src/breath/BreathWave.tsx) synchronized with its own timer.
 
 ## Move between pages
 

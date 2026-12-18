@@ -8,7 +8,7 @@ import { audio, explain } from "../desktop";
 import { Onboarding } from "../onboarding/Onboarding";
 import { ProviderAccess } from "../openai/Access";
 import { Progress } from "../progress/Progress";
-import { Settings, type SettingsSection } from "../settings/Settings";
+import { Settings } from "../settings/Settings";
 import { changeView } from "../ui/changeView";
 import { NoticeProvider, Notices } from "../ui/Notices";
 import { useOnline } from "../ui/useOnline";
@@ -39,8 +39,8 @@ function Desktop({
   showWarning,
   retrySave,
 }: ReturnType<typeof useSettings>) {
-  const [settingsSection, setSettingsSection] = useState<SettingsSection | "from-today">("general");
-  const [page, setPage] = useState<Page>("today");
+  const [route, setRoute] = useState<Page | "partner-setup">("today");
+  const page = route === "partner-setup" ? "settings" : route;
   const [draft, setDraft] = useState(personal.scene);
   const [intro, showIntro] = useState(settings.firstRun);
   const [library, setLibrary] = useState<LibraryView>(null);
@@ -86,9 +86,8 @@ function Desktop({
     changeView(() => {
       if (intro) dismissIntro();
       show(null);
-      if (to !== "settings") setSettingsSection("general");
       setLibrary(null);
-      setPage(to);
+      setRoute(to);
     }, after);
   }
   function rehearse() {
@@ -96,10 +95,7 @@ function Desktop({
   }
   function openPartner() {
     if (starting.current) return;
-    changeView(() => {
-      setSettingsSection("from-today");
-      setPage("settings");
-    });
+    changeView(() => setRoute("partner-setup"));
   }
   async function start(exercise: Scenario | "breath", setup?: Setup) {
     if (starting.current) return;
@@ -115,7 +111,7 @@ function Desktop({
         show(null);
         setSession(exercise);
         if (exercise === "breath" || !setup) return;
-        if (intro) setPage("today");
+        if (intro) setRoute("today");
         else setDraft(personal.scene);
         conversation.start(setup, exercise.scene);
       });
@@ -176,7 +172,7 @@ function Desktop({
     );
   return (
     <div className="shell">
-      {settings.waves && <Waves still={page !== "today" || !!help} />}
+      <Waves still={page !== "today" || !!help} />
       <WindowDrag />
       {!collapsed && <Sidebar page={page} navigate={navigate} disabled={installing} />}
       <main className="content" ref={content} tabIndex={-1} key={page} data-page={help ?? page}>
@@ -225,10 +221,8 @@ function Desktop({
             {page === "settings" && (
               <Settings
                 onSetup={() => changeView(() => showIntro(true))}
-                section={settingsSection === "from-today" ? "conversation" : settingsSection}
-                backToToday={settingsSection === "from-today" ? rehearse : undefined}
+                backToToday={route === "partner-setup" ? rehearse : undefined}
                 about={(button) => openHelp("about", button)}
-                selectSection={(next) => changeView(() => setSettingsSection(next))}
                 settings={settings}
                 update={update}
               />

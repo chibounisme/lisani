@@ -8,11 +8,11 @@ async function testSystemVoice(page: Page) {
   await mockVoices(page, [online, other]);
   await openDesktop(page);
   await press(page, "Settings");
-  await press(page, "Conversation");
+  await press(page, "Providers");
   await page.getByLabel("Conversation partner", { exact: true }).selectOption("openai");
-  await page.getByLabel("Model and voice").click();
   await page.getByLabel("Conversation model").selectOption("gpt-6-luna");
   await press(page, "Add key");
+  await press(page, "Conversation");
   await press(page, "Test voice");
   await press(page, "Run paid test");
 }
@@ -41,16 +41,14 @@ test("stopping while the voice list loads prevents a late paid request", async (
   expect(await stored(page, "conversationStarts")).toBeNull();
 });
 
-test("closing Model and voice while checking voices discards the confirmation", async ({
-  page,
-}) => {
+test("leaving Conversation while checking voices discards the confirmation", async ({ page }) => {
   await testSystemVoice(page);
   await expect(page.getByRole("region", { name: "Test OpenAI" })).toContainText(
     "Checking for an English voice",
   );
-  await page.getByLabel("Model and voice").click();
+  await press(page, "Providers");
   await changeVoices(page, [us]);
-  await page.getByLabel("Model and voice").click();
+  await press(page, "Conversation");
   await expect(page.getByRole("button", { name: "Test voice" })).toHaveAttribute(
     "aria-expanded",
     "false",
@@ -65,7 +63,7 @@ test("returning to Today stops the sample without sending the draft", async ({ p
   await press(page, "Set up AI partner");
   await page.getByLabel("Conversation partner", { exact: true }).selectOption("openai");
   await press(page, "Add key");
-  await page.getByLabel("Model and voice").click();
+  await press(page, "Conversation");
   await press(page, "Test voice");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Test voice" })).toBeFocused();
@@ -143,14 +141,15 @@ test("a spoken sample must include audio to report success", async ({ page }) =>
   await page.setViewportSize({ width: 760, height: 580 });
   await openDesktop(page);
   await press(page, "Settings");
+  await press(page, "Theme");
   await page.getByRole("switch", { name: "Larger text" }).check();
   await page.evaluate(() => {
     document.documentElement.dir = "rtl";
   });
-  await press(page, "Conversation");
+  await press(page, "Providers");
   await page.getByLabel("Conversation partner", { exact: true }).selectOption("openai");
   await press(page, "Add key");
-  await page.getByLabel("Model and voice").click();
+  await press(page, "Conversation");
   await page.evaluate(() => sessionStorage.setItem("conversationSilent", "yes"));
   await press(page, "Test voice");
   await press(page, "Run paid test");
