@@ -1,15 +1,21 @@
 ---
 name: lisani-review-feedback
-description: Review a proposed Lisani speech marker, coaching suggestion, transcript correction or adaptive follow-up for evidence and possible misinterpretation. Use for changes to what Lisani says about an answer, including model or rule changes that affect feedback.
+description: Review changes to Lisani speech markers, transcript corrections, coaching, follow-ups or whole-conversation assessments. Use for changes to rules, prompts or models that affect what Lisani tells a speaker.
 ---
 
 # Review speech feedback
 
-Use the [practice guide](../../../docs/product.md#feedback-and-progress) for intended behavior. For a detector or model change, use the [evaluation plan](../../../docs/research.md#how-to-test-a-change).
+Use the [speaker’s controls](../../../docs/product.md#feedback-and-progress) to reproduce the claim. A review alone authorizes no edit, model download or external request. Use fictional examples in the repository. Keep personal material out of reports.
 
-1. Identify the exact claim and its source. Separate a measured signal, a transcript, an interpretation and a speaker’s own report. Require a playable range for a sound claim or exact words for a language claim. A transcript alone cannot prove emphasis, timing or effort.
-2. Find the strongest ordinary explanation that would make the claim wrong. Try a deliberate pause, corrected date, negation, rhetorical repetition, dialect, quiet speech or lost frames as appropriate. Check that the follow-up preserves the speaker’s final meaning and leaves the answer to them.
-3. Specify the smallest pair of examples that should produce different outcomes. Include the case where Lisani should stay silent, ask a neutral question or fall back to a prepared prompt. If the speaker edits the text, identify which results expire and which audio evidence stays valid.
-4. For changed analysis, compare the same permitted examples before and after. Identify rule or model revisions, false positives, misses and abstentions. Try an installation completing during the next answer. Check that a correction invalidates a simulated reply and that a new take clears the previous listener’s words. Run the same quoted-text cases in the renderer and the native response parser. Report unrun checks explicitly. Use synthetic examples in the repository. Keep personal material local and out of reports.
+1. Identify the exact claim and its source. Separate measurements, transcript text, interpretation and the speaker’s own report. Require a playable range for a sound claim or exact words for a language claim. A transcript alone cannot prove emphasis, timing or effort.
+2. Find an ordinary explanation that could make the claim wrong. Try a deliberate pause, a corrected date, negation, rhetorical repetition, dialect, quiet speech or lost frames. Check that the follow-up preserves the speaker’s final meaning and leaves the answer to them.
+3. Give two examples that differ in one detail. Include when to withhold a suggestion, ask a neutral question or use **Insufficient evidence**. Compare the same permitted examples before and after the change.
 
-Return the strongest finding first with its evidence, the harmful or misleading behavior, a proposed correction and a regression case. If no issue is found, name what was checked and the biggest remaining uncertainty. A review alone authorizes no model download, external send or edit.
+## Choose the regression case
+
+- **Speech or transcript rules.** Follow the [evaluation plan](../../../docs/research.md#how-to-test-a-change). Identify the rule or model revision, false positives, misses and abstentions. Deliver a [late transcript](../../../tests/recover.spec.ts) after a correction and a [late caption](../../../tests/live.spec.ts) during a new take. Neither may replace the speaker’s current words.
+- **Live follow-up.** Compare “Tuesday works” with “Tuesday works. Actually, I can’t do Tuesday. Can we do Thursday?” The [partner](../../../src-tauri/src/conversation/setup.rs) should follow the correction and ask at most one question. The [local text test](../../../src-tauri/src/conversation/text/tests.rs) checks which words are sent. It cannot establish how a live model will answer.
+- **Final assessment.** Check the [whole conversation](../../../docs/conversation-review.md#use-the-same-questions-in-every-scene), including the first answer. Compare the [paired cases](../../../docs/conversation-review.md#calibrate-the-reviewer). Compare a topic like “a deadline” with the explicit goal “ask for one more day”. A topic alone calls for **Insufficient evidence**. Asking can succeed even if the listener refuses. [Lost dialogue coverage](../../../docs/conversation-review.md#preserve-the-complete-exchange) must stop the assessment and preserve local measurements. Check that the [native parser](../../../src-tauri/src/conversation/feedback/tests.rs) rejects quoted advice and questions. Simulate a failed or stopped request and verify that [Review](../../../tests/feedback.spec.ts) still offers replay without retrying.
+- **Corrections.** Check that a [speaker edit](../../../tests/conversationBenchmark.spec.ts) clears the whole assessment and the edited answer’s [phrase markers](../../../src/practice/Transcript.tsx). Check that [replay and duration](../../../tests/review.spec.ts) remain available. The correction stays local.
+
+Lead with the strongest finding, its evidence, how it could mislead the speaker, a proposed correction and a regression case. If no issue is found, state what you checked and the largest remaining uncertainty. Report skipped checks. For implementation, [update the affected guidance](../../../CONTRIBUTING.md#keep-documentation-in-sync) with the change.

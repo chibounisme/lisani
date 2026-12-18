@@ -2,44 +2,53 @@
 
 ## Try a sample call
 
-The sample call is a real OpenAI conversation. You’ll need an internet connection, an OpenAI API key and a microphone. Choose **Skip to Today** at any step. To return later, open **Settings → General → Sample call and setup**.
+On first launch, practise moving an appointment to fit around work. The sample call uses OpenAI and can cost money. You’ll need an internet connection, an [OpenAI API key](voice-providers.md) and a microphone.
 
-1. On **Set up OpenAI**, open **I need an API key** for help creating one. Choose **Add key** and paste your key into the system prompt. Once the key is saved, choose **Use OpenAI**.
-2. On **Set up your microphone**, select a connected input and check access. Choose **Done** when ready.
-   - On Mac, choose **Allow microphone** if asked. This grants permission without recording. If access was denied, choose **Open System Settings**, allow Lisani and return.
-   - On Windows and Linux, choose **Check microphone**. Lisani briefly opens the input locally without saving or sending audio.
-3. Finish the sentence “I want to **move an appointment** so that I can **fit it around work**.” Scroll over either highlighted phrase or select it and use the arrow keys. The second phrase offers goals for the situation you chose.
-4. Choose **Start sample call** to send the scene to OpenAI. API charges can begin here. When your partner replies, choose **Start speaking** to [answer in your own time](#answer-in-your-own-time).
+To try Lisani offline, choose **Skip to Today** at any setup step and open [Quick breath](#quick-breath). To return later, open **Settings → General → Sample call and setup**.
+
+1. On **Set up OpenAI**, open **I need an API key** for help creating one. Choose **Add key** and paste your key into the system prompt. On Windows, use the **Password** field. When you see **Key saved**, choose **Use OpenAI**.
+2. On **Set up your microphone**, check access and choose **Done**.
+   - On Mac, choose **Allow microphone** if asked, then select your input. This grants permission without recording. If access was denied, choose **Open System Settings**, allow Lisani and return.
+   - On Windows and Linux, select your input and choose **Check microphone**. Lisani briefly opens the input during setup and again before the call. Neither check saves or sends audio.
+3. Try “I want to **move an appointment** so that I can **fit it around work**.” To change either phrase, scroll over it or select it and use the up and down arrow keys.
+4. Choose **Start sample call**. Once the microphone check passes, Lisani sends the scene to OpenAI. Charges can begin before you speak.
+5. When your partner replies, choose **Start speaking**. Try “Could we move my Tuesday appointment to Thursday morning?” Press **Esc** to discard the take or choose **Done speaking** to [finish your turn](#answer-in-your-own-time).
+6. After the reply, choose **End conversation** for local review or [request paid feedback](#feedback-and-progress). Choose **Play answer** beside the waveform to listen back. [Choose what to keep](#choose-what-to-keep) when you finish.
 
 ## Start an AI conversation
 
-On **Today**, write one sentence about the situation, such as “I need to ask my manager for more time.” **Enter** adds a line. Open **Listener and goal** if you want to add details. Leave out names, keys and anything you don’t want to send.
+On **Today**, write one sentence under **What do you want to say?** Try “I need to ask my manager for more time.” **Enter** adds a line. To add details, open **Listener and goal**, fill in either field and choose **Done**. Leave out names, keys and anything you don’t want to send.
 
-Choose **Set up AI partner** or **OpenAI settings** to open **Settings → Providers**. Turn on **Use OpenAI**, [add your API key](voice-providers.md) and choose a model. Select the **Conversation** tab to change your partner’s voice or speaking speed. **Back to Today** or **Esc** returns to your draft without sending it.
+If you see **Set up AI partner**, [connect OpenAI](voice-providers.md). When **Use OpenAI** is on, choose **OpenAI settings** to change the model. **Back to Today** or **Esc** returns to your draft without sending it.
 
-Choose **Start rehearsing** for your own scene. For a ready-made AI conversation, open **Practice** and choose **Practice call**, **Job interview** or **Say no to a friend**. Check the listener and goal, then choose **Start conversation**. You can also start **Practice call** from Today.
+![Today with OpenAI enabled. Start rehearsing appears below the situation field beside OpenAI settings and Listener and goal.](assets/today.jpg)
 
-To change the model for a prepared scene, open **OpenAI settings** and choose **Done** to return. Your choice becomes the default when you start.
+Starting a conversation sends the scene to OpenAI and can cost money.
 
-If microphone setup appears, check access and select a connected input. Choose **Done** to return to your scene. Start again to send the scene to OpenAI. This may cost money.
+- For your own scene, choose **Start rehearsing**.
+- For a prepared scene, open **Practice** and choose **Practice call**, **Job interview** or **Say no to a friend**. You can also open **Practice call** from Today. Check the listener and goal, then choose **Start conversation**.
+
+If **Set up your microphone** appears, allow access and select a connected input. If the list is empty, connect a microphone and choose **Check again**. Choose **Done** to return to your scene, then start again. **Cancel** returns without starting the conversation.
 
 In **Settings → General → Theme**, choose **System**, **Light** or **Dark**. The background waves pause while you type and stay still when you turn on reduced motion.
 
 ## Answer in your own time
 
-Every answer starts with your voice. Choose **Start speaking** and answer aloud. The bars show the microphone signal. Select the microphone name to change inputs before or during your answer. The change applies to this conversation. Set your usual input in **Settings → General**.
+Choose **Start speaking** and answer aloud. The bars show the microphone signal. Select the microphone name to change inputs before or during your answer. The change lasts until you leave practice. Set your usual input in **Settings → General → Microphone**.
 
-![A sample conversation with Done speaking, the input selector, signal and live words](assets/recorder.jpg)
-
-- With **Take your time**, pause within the two-minute turn limit. Choose **Done speaking** to finish. Realtime models receive the recording. With GPT-6 Luna, listen back and check the words before choosing **Send transcript**. If the words are wrong, choose **Discard recording** and speak again.
-- Press **Esc** while recording to discard the current take. To start or finish from the keyboard, press Command Return on Mac or Ctrl Enter on Windows and Linux.
+- With **Take your time**, choose **Done speaking** before the two-minute limit. If time runs out, Lisani discards the take without sending it.
+- For [Realtime models](voice-providers.md#choose-what-to-share), Lisani checks the audio before sending it. With GPT-6 Luna, listen back and check the words before choosing **Send transcript**. If the words are wrong, choose **Discard recording** and speak again.
+- Press **Esc** while recording to discard the current take. With **Take your time** or **Natural conversation**, start or finish with Command Return on Mac or Ctrl Enter on Windows and Linux.
 - If the microphone is unavailable, check the selected input and microphone permissions, then choose **Start speaking** again. You can also end the conversation.
+- If you see **Reconnect to reply**, reconnect before starting your turn. Lisani won’t send an answer automatically when you reconnect.
 
-Set **Turn-taking** in **Settings → Conversation**. **Hold to talk** finishes when you release the shortcut. **Natural conversation** finishes after the selected silence. Use **Keep talking** for more time. Changing the microphone during a turn puts you back in control of when it ends.
+Set **Turn-taking** in **Settings → Conversation**. With **Hold to talk**, hold the shortcut to speak and release it to finish. **Natural conversation** finishes after the silence you set in **Wait after speech**. If you choose **Keep talking** or open the microphone picker while recording, choose **Done speaking** to finish that turn.
 
 ## Feedback and progress
 
-Choose **End conversation** for local review without another request. After your first completed exchange, **End with feedback** asks the same partner to assess the whole conversation in [one extra paid reply](voice-providers.md#change-or-stop-a-conversation). **Stop waiting** goes straight to Review. The request may still cost money.
+Between turns, choose **End conversation** or press **Esc** to finish without sending another request. After a completed exchange with this partner, **End with feedback** requests [one more paid reply](voice-providers.md#change-or-stop-a-conversation) if you’re online. **Stop waiting** or **Esc** skips the assessment. The request may still cost money.
+
+With **Show review when I finish** turned off in **Settings → Conversation**, an ordinary ending opens **Finish practice** first. Choose **Back to review** to listen back. If you request feedback and it arrives, Lisani opens Review directly.
 
 **AI assessment** gives separate judgments for **Message clarity**, **Relevance** and **Goal achieved**. Look for a reason and the answers behind each judgment, then **Try this next**. The [same rubric](conversation-review.md#use-the-same-questions-in-every-scene) applies in every scene. If you leave your goal blank, **Goal achieved** shows **Insufficient evidence**. If the partner loses part of the conversation, you still get local review.
 
@@ -49,17 +58,24 @@ Save a summary, then repeat the scene. **Previous** shows the last conversation 
 
 **Review** keeps the last six recordings for replay. Select an answer to see the partner’s question. Open **Timing and delivery** to hear a gap or an ending and compare the individual recording with a saved answer. This comparison uses the full recording, including quiet time, and matches the scene, language and first answer or follow-up.
 
-If your computer supports on-device English speech recognition, **Settings → General → Live captions** controls live words and local transcripts for Realtime models. With automatic review on, Lisani can transcribe each completed answer as you go. Conversation pace needs words for every answer. You can hide live words beside the signal for one turn. [GPT-6 Luna](voice-providers.md#choose-what-to-share) always needs your approval of the words before sending.
+If your computer supports on-device English speech recognition, turn on **Settings → General → Live captions** for English conversations. With **Show review when I finish** on, Lisani can transcribe completed answers as you go. Choose **Hide live transcript** beside the signal to hide draft words for one turn. [GPT-6 Luna](voice-providers.md#choose-what-to-share) always needs your approval of the words before sending.
 
-An approved English transcript keeps its phrase markers and pace estimate even with captions off. **Edit transcript** changes the words in Review, clears the phrase markers for that answer and removes feedback for that conversation. Your recording and the answer already sent stay the same.
+An approved English transcript keeps its phrase markers and any pace estimate even with captions off. In Review, choose **Edit transcript**, change the words and choose **Use correction**. This clears the phrase markers for that answer and removes the AI assessment for that conversation. Your recording and the answer already sent stay the same.
 
 ### Choose what to keep
 
-Choose **Finish** to pick what to save. Pick a completed answer to save its timing along with the conversation totals, partner settings and any AI labels. The summary leaves out the dialogue, AI reasons and suggestion. Under **Your ratings and note**, you can rate how clearly you made your point, how easily you found the words and how comfortable you felt. You can skip any rating. Recording, text and a private note are optional. **Back to review** returns to the same answer and drops the unsaved choices.
+In **Review**, choose **Finish**.
 
-Choose **Save and finish** to keep one answer. To leave without a summary, clear the save option and choose **Finish without saving**. To discard everything from Review, choose **End practice** beside **Finish**, then **Discard session**. **Continue** keeps your answers open.
+1. Check **Save a summary on this device**. If you recorded several answers, choose one under **Answer to keep**. The summary includes its timing. For a completed exchange, it also includes conversation totals, model, difficulty, turn-taking mode and any AI ratings. It leaves out the dialogue, AI reasons and suggestion.
+2. **Keep this recording** and **Keep answer text** are off by default. Each applies only to the selected answer. The text option appears only when there’s a transcript.
+3. Under **Your ratings and note**, you can rate how clearly you made your point, how easily you found the words and how comfortable you felt. Each rating and the private note are optional.
+4. Choose **Save and finish**. When **Saved to Progress** appears, choose **View** to open Progress.
 
 ![Saved to Progress with a View button](assets/save-notice.png)
+
+To leave without saving, clear **Save a summary on this device** and choose **Finish without saving**. **Settings → General → Offer to save a summary** controls whether the box starts checked.
+
+**Back to review** returns to the answer you were reviewing and drops unsaved choices. To discard the session from Review, choose **End practice → Discard session**. **Continue** keeps your answers open.
 
 Open a practice in **Progress** to revisit it. **Back to Progress** or **Esc** returns to your place in the list. Choose **Delete → Delete practice** to remove one entry or **Clear history → Delete all practices** to remove them all.
 
@@ -67,9 +83,9 @@ Open **Conversation benchmark** to compare whole conversations or **Measurements
 
 ## Usage
 
-Choose **Usage** in the sidebar or press Command 4 on Mac or Ctrl 4 on Windows and Linux. Pick a date range and model. Select **Estimated cost**, **Sessions**, **Replies** or **Tokens** to change the chart. Point to a bar or use the arrow keys to read its value.
+Choose **Usage** in the sidebar or press Command 4 on Mac or Ctrl 4 on Windows and Linux. Set **Date range** and **Filter by model**. The **By model** table shows the totals for each model in the results. Select **Estimated cost**, **Sessions**, **Replies** or **Tokens** to change the chart. Point to a bar or use the arrow keys to read its value.
 
-Open **Activity and token details** for averages, recorded answer time and a breakdown by reply type. Under **By session**, expand a row to see each reply. Lisani groups replies by the local date of the first completed reply. Changing partners starts another session. Each paid voice test also counts as a session.
+Open **Activity and token details** for averages, recorded answer time and a breakdown by reply type. Under **By session**, expand a row to see each reply. Lisani groups replies by the local date of the first completed reply. Changing partners starts another session. Each completed voice test also counts as a session.
 
 [Usage statistics](voice-providers.md#check-costs) stay on this device even when you choose **Finish without saving**. They exclude keys, scenes, recordings and text. **Clear usage → Delete usage** removes every date and model, including any hidden by filters. Saved practices in Progress stay in place.
 
@@ -79,4 +95,4 @@ Choose **Quick breath** from Today, Practice or the tray. Pick a **Rhythm** and 
 
 Follow the wave up as you breathe in and down as you breathe out. The large number counts down each cue. The clock beside **Pause** shows the time left in the session. Choose **Resume** to continue or **Done** to leave.
 
-Quick breath works offline without a microphone, key or speech model. If you lose the connection mid-conversation, reconnect to continue. Lisani won’t send an answer automatically when you reconnect.
+Quick breath works offline without a microphone, key or speech model.

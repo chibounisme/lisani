@@ -13,6 +13,7 @@
 - Tested commit and platform
 - Commands and results
 - Checks left out
+- Guides, agent instructions and skills checked or updated, and why
 
 ## Risk
 

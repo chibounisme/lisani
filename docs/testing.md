@@ -9,6 +9,7 @@ Start with the [platform setup](../CONTRIBUTING.md#start-the-app). Pick a case t
 | Review | [Speech estimates](../src/practice/feedback.test.ts) and [review](../tests/review.spec.ts) | Check that a correction clears outdated timings for individual phrases. |
 | Whole conversations | [Shared rubric](conversation-review.md), [dialogue coverage](../src-tauri/src/conversation/text/tests/archive.rs), [delivery arithmetic](../src/conversation/benchmark.test.ts) and [Review through Progress](../tests/conversationBenchmark.spec.ts) | Finish seven answers, check six recordings and seven measured answers, then save. Edit an earlier answer in the next attempt. Check that the current AI labels disappear and local timing remains. |
 | Answer comparisons | [Shared measures](../src/practice/benchmark.test.ts) and [Review and Progress](../tests/benchmark.spec.ts) | Switch partner languages, then save the earlier answer. Check that its comparison stays in its original language. Delete the earlier match and reopen the summary. |
+| Usage | [Totals](../src/usage/totals.test.ts), [Usage and Progress](../tests/usage.spec.ts), [native window](../tests/native-usage.mjs) and [storage](../src-tauri/src/history/usage/tests.rs) | Choose **Finish without saving** and reload. Completed replies still count in Usage. A late reply after **Stop waiting** adds no estimate. Clearing usage keeps saved practices. |
 | Audio or storage | [Capture](../src-tauri/src/capture.rs), [studio](../src-tauri/src/studio/tests.rs) and [history](../src-tauri/src/history/tests.rs) | A late permission grant reaches a different practice. One damaged row hides the remaining recordings. |
 | First launch | [Sample and setup](../tests/onboarding.spec.ts), [Settings](../tests/setup.spec.ts) and [native setup](../tests/native-onboarding.mjs) | Skip while microphone permission is pending. A late grant must leave Today open. Reopen setup, change both phrases and verify that only **Start sample call** sends the scene to the local provider fixture. |
 | Captions | [Rehearsal](../tests/rehearsal.spec.ts), [microphone](../tests/mic.spec.ts), [live input](../tests/live.spec.ts) and [recovery](../tests/recover.spec.ts) | Stop before words arrive. Deny [speech access](../tests/speech.spec.ts) in setup. Keep the current recording and the speaker’s edits intact. |
@@ -20,11 +21,31 @@ Start with the [platform setup](../CONTRIBUTING.md#start-the-app). Pick a case t
 | Conversation partners | [Setup](../tests/partners.spec.ts), [voice tests](../tests/voiceTest.spec.ts), [turns](../tests/voiceControl.spec.ts), [review](../tests/turnReview.spec.ts) and [switching](../tests/conversation.spec.ts) | Cancel a test, change models and deliver the old reply late. Check that the new conversation stays unchanged. Load an [obsolete selection](../tests/setup.spec.ts) and check that OpenAI stays off. Use fictional keys and local responses. |
 | Screen layout and motion | [Design checks](../DESIGN.md#verify-a-change) and [page transitions](../tests/transitions.spec.ts) | Compare the new page with Today. Interrupt a transition, return to the previous step and check focus. |
 | Language and accessibility | [Direction](../tests/direction.spec.ts) and [accessibility](../tests/accessibility.spec.ts) | Try an Arabic answer, a Hebrew note and Latin identifiers. Check focus after scrolling and changing steps. |
-| Native bridge | [Native window test](../tests/native-smoke.mjs) with [disposable storage](../src-tauri/src/smoke.rs) | A second webview tries to start capture. A reload leaves a session behind. |
-| Feedback and keys | [Final turn](../tests/feedback.spec.ts), [key storage](../tests/keyAccess.spec.ts) and [native feedback](../src-tauri/src/conversation/tests/feedback.rs) | Change partners and try to request feedback before answering. Stop waiting and deliver the old reply late. Use fictional keys and local replies. |
+| Native bridge | [Window permissions](../tests/native-access.mjs) and [native smoke test](../tests/native-smoke.mjs) with [disposable storage](../src-tauri/src/smoke.rs) | Neither Quick breath nor an untrusted webview can start capture. Reloading the main window must release the session. |
+| Feedback and keys | [Final turn](../tests/feedback.spec.ts), [key storage](../tests/keyAccess.spec.ts) and [native feedback](../src-tauri/src/conversation/tests/feedback.rs) | After a completed exchange, compare **End conversation** with **End with feedback**. Only the latter should request one more reply. A new partner must have an exchange of its own before offering feedback. Choose **Stop waiting** and deliver a late reply. Replay must remain available. Use fictional keys and local replies. |
 | Updates and packaging | [Signature tests](../src-tauri/src/updates/tests.rs) and [Mac ZIP](../scripts/check-app.sh) and [installer checks](../scripts/check-installer.mjs) | Alter the archive, change the version, start a practice or add an unexpected file. |
 
-Run `npm run check` for code, local integrations and repository checks. Run `npm run verify` for those checks plus both browsers, system recognition and both native window checks. See [fixture setup](../CONTRIBUTING.md#set-up-the-checks) before the first run. Security checks refresh advisories with `npm run security`.
+See [fixture setup](../CONTRIBUTING.md#set-up-the-checks) before the first run. Run `npm run check` for code, local integrations and repository checks. [`npm run verify`](../scripts/check.sh) adds both browsers, both native window checks and a [speech check](#know-what-ran) that can skip system recognition. Run `npm run security` to refresh advisories and scan for secrets.
+
+## Check documentation
+
+Run `npm run check:docs` from the repository root. The [checker](../scripts/check-docs.mjs) reads Markdown, including nested agent instructions, [skills](../.agents/skills) and [GitHub templates](../.github/pull_request_template.md). It also scans `.mdc`, `.cursorrules`, `.windsurfrules` and `.rules` files. The [regression tests](../scripts/test-docs.mjs) use temporary files.
+
+- Follow a local link to its file and heading. Keep [Contributing](../CONTRIBUTING.md) accessible from the README and each guide under `docs/` reachable from the README or [AGENTS.md](../AGENTS.md).
+- Check each skill’s directory name, description, instructions and link from AGENTS.md. Check documented npm tasks and commands that call scripts directly.
+- Compare [bold interface labels](../CONTRIBUTING.md#write-for-the-next-reader) with the TypeScript source. A match only confirms that the words occur somewhere. Verify the control in the right screen and state.
+
+The command names guides that link directly to tracked files changed since `HEAD`. For example, editing [the capture callback](../src-tauri/src/capture.rs) should flag [engineering](engineering.md#follow-a-recording). The [pre-commit hook](../.githooks/pre-commit) checks only the staged snapshot. Review indirect effects, screenshots, external sources and any harness configuration separately.
+
+### Refresh the README screenshot
+
+After [setting up Playwright](../CONTRIBUTING.md#set-up-the-checks), run the [README walkthroughs](../tests/readme.spec.ts). They use a fictional appointment and simulated microphone, key and partner. The offline test skips setup and leaves Quick breath without starting a call.
+
+```sh
+npm run e2e -- --project=webkit --output=.local/playwright/readme tests/readme.spec.ts
+```
+
+Open `recorder.jpg` in the sample call’s results folder under `.local/playwright/readme`. Check that the prompt, live words, signal and **Done speaking** button fit the full 760 × 580 window. If the view has changed, replace [the screenshot](assets/recorder.jpg) and check the [README](../README.md) text and image description together. The test never overwrites the published image.
 
 ## Run Playwright in parallel
 
@@ -39,28 +60,33 @@ Both runs should start together. Set `DEBUG=pw:webserver` to see the two local U
 
 ## Know what ran
 
-The [browser fixture](../tests/desktop.ts) stands in for the native bridge. Use `openDesktop(page, { firstRun: true })` for a fresh profile. By default, the fixture opens Today with existing preferences. It can delay a command, deny permission or interrupt a recording. A browser pass alone says nothing about the microphone or file permissions on a real device.
+| Command | What it exercises | What to check |
+| --- | --- | --- |
+| `npm run e2e` | WebKit and Chromium with a [simulated native bridge](../tests/desktop.ts) | The fixture can delay a command, deny permission or interrupt a recording. Use `openDesktop(page, { firstRun: true })` for a fresh profile. Otherwise it opens Today with existing preferences. |
+| `npm run test:window` | [Native window](../tests/native-smoke.mjs) with synthetic silence and recognition unavailable | Look for **Nothing sent** after a silent turn. |
+| `npm run test:native` | Native window with a synthetic voice and [simulated recognition](../src-tauri/src/speech.rs) | Check captions, transcript approval, feedback, saving and deletion. |
+| `npm run test:speech` | Synthetic voice and the [installed recognizer](../src-tauri/src/capture/tests/captions.rs) when available | Look for `System recognition passed`. If you see `Skipped system recognition`, report the skip even if the test passes. The test never requests permission. |
+| `npm run test:playback` | Silent sample on the [default audio output](../src-tauri/src/studio/tests.rs) | Stopping the previous player leaves the new one playing. |
 
-The native window tests substitute [synthetic input](../src-tauri/src/capture/recording.rs) for a hardware stream and use a fictional partner in a private webview. They open Quick breath, deny recording outside a conversation, switch microphones, reject a late request, discard a turn and confirm that reloading releases capture.
-
-- `npm run test:window` supplies silence with recognition unavailable. Expect an explanation of the missing speech and no submitted audio.
-- `npm run test:native` uses a system voice with simulated recognition and a fictional partner. It checks captions, feedback, saving, deletion and transcript approval.
-- `npm run test:playback` opens a default output, plays silence and checks ownership when switching players.
-- `npm run test:speech` sends a synthetic voice to the installed system recognizer when available. Check the output for a skip if recognition is unavailable. The test never requests permission.
+Both native window checks exercise Tauri command permissions with [synthetic input](../src-tauri/src/capture/recording.rs) and a fictional partner. They switch inputs, discard a turn and confirm that reloading releases capture. Test microphone access and denial separately on the target device. Report whether you used a physical microphone, a [virtual audio device](platforms/linux.md#check-capture-without-a-microphone) or simulated input. Identify virtual displays and cross-builds.
 
 For a visual change, inspect the affected screen at 760 × 580 and at the normal window size. Check both appearances, larger text, reduced motion and increased contrast. Follow the focus ring through the entire task. Compare a shortcut’s menu label, [`aria-keyshortcuts`](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-keyshortcuts) and actual behavior on each platform. [Automated accessibility checks](https://playwright.dev/docs/accessibility-testing) miss problems a screen reader user can hear. Test the system screen reader and the physical microphone on the [release candidate](releases.md#decide-whether-to-ship).
 
 ## Run the desktop job
 
-From a clean commit with [dependencies installed](../CONTRIBUTING.md#set-up-the-checks), run `npm run ci`. It runs the code checks, both browsers, the native window with simulated silence, then packages and inspects the app. Look for a successful package checksum at the end. The job discards its copy. Use [local release packaging](releases.md#prepare-a-candidate) to keep an installer.
+Keep hosted jobs disabled for private repositories. Run `npm run ci` locally from a clean commit with [dependencies installed](../CONTRIBUTING.md#set-up-the-checks). It runs the code checks, both browsers and the native window with simulated silence, then packages and inspects the app. Look for a successful package checksum at the end. The job discards its copy. Use [local release packaging](releases.md#prepare-a-candidate) to keep an installer.
 
-The [workflow](../.github/workflows/ci.yml) runs on pushes to main, pull requests, merge groups and manual dispatches in both public and private repositories. Private runs count toward the repository owner’s [GitHub Actions allowance](https://docs.github.com/en/billing/concepts/product-billing/github-actions). Usage beyond the allowance can incur charges.
+In the [pull request](../.github/pull_request_template.md), record local results under **Verification**. Include the commit from `git rev-parse HEAD`, OS, architecture, input and skipped checks.
 
-On a pull request, compare **Desktop checks** on the latest commit with the [expected tests](#check-which-tests-a-pull-request-runs). Check all three platforms for each selected browser or native job. A skipped job provides no test result. Record local checks separately in **Verification**, including the commit from `git rev-parse HEAD`, the platform and any checks you skipped.
+### Read hosted results
+
+The [workflow](../.github/workflows/ci.yml) declares triggers for pushes to main, pull requests, merge groups and manual dispatches. It has no repository visibility check. Verify the status of hosted runs in the repository settings.
+
+When hosted checks run, compare **Desktop checks** on the latest commit with the [expected tests](#check-which-tests-a-pull-request-runs). Check all three platforms for each selected browser or native job. A skipped job provides no test result. Report hosted results separately from local checks.
 
 The workflow runs lint, type checks and selected unit tests once on Ubuntu. After they pass, the browser, native and security jobs can run in parallel. If a browser test fails, rerun the matching browser job without rebuilding its installer. The security job checks the workflow, shell scripts, secrets and dependency advisories.
 
-The browser and native jobs each cover Apple silicon, Windows x64 with MSVC and Ubuntu x64. Browser tests use WebKit and Chromium on each host. Native checks exercise the window and inspect the package. Ubuntu also tests the packaged app for [keyboard access, capture and replay](platforms/linux.md#check-capture-without-a-microphone). On machines without a display, use the [Ubuntu instructions](platforms/linux.md#check-the-window). CI has no signing keys, speech downloads, paid provider calls or artifact uploads.
+The browser and native jobs each cover Apple silicon, Windows x64 with MSVC and Ubuntu x64. Browser tests use WebKit and Chromium on each host. Native checks exercise the window and inspect the package. Ubuntu also tests the packaged app for [keyboard access, capture and replay](platforms/linux.md#check-capture-without-a-microphone). On machines without a display, use the [Ubuntu instructions](platforms/linux.md#check-the-window). [Signature tests](../scripts/test-update.sh) generate temporary keys. CI uses no release credentials, downloads no speech models, makes no paid provider calls and uploads no artifacts.
 
 ### Check which tests a pull request runs
 
@@ -68,7 +94,7 @@ Run `node scripts/ci-scope.mjs origin/main` on the committed branch. The [select
 
 | Changed files | Tests in addition to shared checks |
 | --- | --- |
-| Guides and documentation images | None |
+| Additions or edits to `README.md`, `AGENTS.md`, `CONTRIBUTING.md` or Markdown, PNG, JPG and SVG files under `docs/` | None |
 | Unit tests or browser specs | Vitest or Playwright runs the affected tests. A shared browser fixture runs all journeys. |
 | App TypeScript | Related unit tests, all browser journeys, native window and package |
 | Styles or the HTML entry point | All browser journeys, native window and package |

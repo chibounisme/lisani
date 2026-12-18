@@ -24,7 +24,7 @@ function fail(file, reason) {
 for (const file of files) {
   const ext = extname(file);
   if (ext && !(names[ext] ?? scriptOrStyle).test(basename(file))) {
-    fail(file, "Check the filename against AGENTS.md.");
+    fail(file, "Check the filename against CONTRIBUTING.md#code-layout.");
   }
   const content = readFileSync(file, "utf8");
   const lines = content.split("\n").length - Number(content.endsWith("\n"));

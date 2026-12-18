@@ -9,7 +9,8 @@
       "index.html",
       "package.json",
       "tsconfig.json",
-      "biome.json"
+      "biome.json",
+      "!!.local"
     ]
   },
   "formatter": {
