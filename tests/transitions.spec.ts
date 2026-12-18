@@ -62,8 +62,10 @@ test("sidebar navigation animates the incoming page and About restores keyboard 
   }
   const about = page.getByRole("button", { name: "About Lisani" });
   await about.press("Enter");
-  await expect(page.getByRole("dialog", { name: "About Lisani" })).toBeVisible();
+  await expectTransition(page, "about");
+  await expect(page.getByRole("heading", { name: "About Lisani" })).toBeVisible();
   await page.keyboard.press("Escape");
+  await expectTransition(page, "settings");
   await expect(about).toBeFocused();
   await press(page, "Today");
   await expectTransition(page, "today");
@@ -84,7 +86,7 @@ test("a conversation animates through review, then returns to its library row", 
   await expect(page.getByRole("heading", { name: "Review" })).toBeFocused();
   const finish = page.getByRole("button", { name: "Finish", exact: true });
   await finish.press("Enter");
-  await expect(page.getByRole("dialog", { name: "Finish practice" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Finish practice" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(finish).toBeFocused();
   await finish.press("Enter");

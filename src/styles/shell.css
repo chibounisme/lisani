@@ -3,20 +3,24 @@
   height: 100dvh;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: var(--spacing-toolbar) minmax(0, 1fr);
+  grid-template-rows: var(--window-drag-height, 0px) minmax(0, 1fr);
   position: relative;
   isolation: isolate;
   overflow: clip;
 }
-.topbar {
+.window-drag {
+  height: var(--window-drag-height, 0px);
+  flex: none;
+  user-select: none;
+}
+.shell > .window-drag {
   grid-area: 1 / 1 / 2 / -1;
   z-index: 1;
-  user-select: none;
 }
 .sidebar {
   grid-area: 1 / 1 / -1 / 2;
   width: var(--rail-width);
-  padding: var(--spacing-toolbar) 10px 16px;
+  padding: calc(var(--window-drag-height, 0px) + 16px) 10px 16px;
   overflow: auto;
   user-select: none;
 }
@@ -71,22 +75,11 @@
   padding-inline-end: clamp(0px, 100% - var(--page-space), var(--rail-width));
 }
 html[data-mac] {
-  --window-inset: 96px;
+  --window-drag-height: 36px;
 }
 html[dir="rtl"]
   :is(.lucide-arrow-left, .lucide-arrow-right, .lucide-arrow-up-right, .lucide-chevron-right) {
   transform: scaleX(-1);
-}
-.toolbar {
-  min-height: var(--spacing-toolbar);
-  flex: none;
-  padding-inline: var(--window-inset, 16px) 16px;
-  justify-content: flex-end;
-  user-select: none;
-  font-size: var(--text-control);
-}
-html[data-mac][dir="rtl"] .toolbar {
-  padding-inline: 16px var(--window-inset);
 }
 @media (prefers-contrast: more), (forced-colors: active) {
   .sidebar [aria-current="page"] {

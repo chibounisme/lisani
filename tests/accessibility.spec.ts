@@ -12,7 +12,7 @@ async function checkScreen(page: Page, name: string) {
   const overflow = await page.evaluate(() =>
     [
       document.documentElement,
-      ...document.querySelectorAll("main, dialog[open], .popover, .content"),
+      ...document.querySelectorAll("main, dialog[open], .setup-panel, .content, .session-content"),
     ].some((el) => el.scrollWidth > el.clientWidth + 1),
   );
   expect.soft(overflow, name).toBe(false);
@@ -41,20 +41,24 @@ test("home, practice, progress and settings work from the keyboard in a small wi
   await checkScreen(page, "listener and goal");
   await page.keyboard.press("Escape");
   await press(page, "Set up AI partner");
-  await press(page, "OpenAI");
-  await checkScreen(page, "partner popover");
+  await page.getByRole("combobox", { name: "Conversation partner" }).selectOption("openai");
+  await checkScreen(page, "partner setup");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "OpenAI", exact: true })).toBeFocused();
+  await expect(page.getByRole("textbox", { name: "What do you want to say?" })).toBeFocused();
 });
 
-test("dialog, speech, review and finish stay usable at maximum type size", async ({ page }) => {
+test("setup, speech, review and finish stay usable at maximum type size", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
   await ready(page);
   await page.evaluate(() => document.documentElement.classList.add("large"));
   await checkScreen(page, "scenario");
   await begin(page);
   await checkScreen(page, "turn");
+  await press(page, "Conversation settings");
+  await checkScreen(page, "active conversation settings");
+  await press(page, "Cancel");
+  await expect(page.getByRole("button", { name: "Conversation settings" })).toBeFocused();
   await press(page, "Start speaking");
   await expect(page.getByRole("log")).toContainText("Thursday");
   await checkScreen(page, "live");
@@ -64,7 +68,9 @@ test("dialog, speech, review and finish stay usable at maximum type size", async
   const button = page.getByRole("button", { name: "Finish", exact: true });
   await button.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Finish practice" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Save options" })).toBeVisible();
   await checkScreen(page, "finish");
   await page.keyboard.press("Escape");
   await expect(button).toBeFocused();
@@ -73,14 +79,19 @@ test("dialog, speech, review and finish stay usable at maximum type size", async
 
 test("usage, updated model, and key controls remain accessible", async ({ page }) => {
   await ready(page);
-  await press(page, "OpenAI");
-  await page.getByLabel("Model and voice").click();
+  await press(page, "OpenAI settings");
+  await page.getByRole("button", { name: /Model and voice/ }).click();
   await checkScreen(page, "model");
   await press(page, "Test voice");
   await checkScreen(page, "paid preview");
   await press(page, "Cancel");
   await press(page, "Manage");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Saved keys" })).toBeVisible();
   await checkScreen(page, "key settings");
+  await press(page, "Remove OpenAI key");
+  await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await checkScreen(page, "remove key");
 });
 
 test("onboarding keeps both phrases and skip actions accessible at large text size", async ({

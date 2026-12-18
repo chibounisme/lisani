@@ -33,7 +33,7 @@
   .waves:not([data-still]) svg:first-child {
     animation: drift 18s ease-in-out -12s infinite alternate;
   }
-  .shell:has(dialog[open], .popover, .composer textarea:focus) .waves svg {
+  .shell:has(dialog[open], .setup-panel, .composer textarea:focus) .waves svg {
     animation-play-state: paused;
   }
 }

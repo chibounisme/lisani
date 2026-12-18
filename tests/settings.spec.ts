@@ -35,26 +35,55 @@ test("About Lisani shows only the installed version on a local build", async ({ 
   const about = page.getByRole("button", { name: "About Lisani" });
   await expect(about).toBeInViewport({ ratio: 1 });
   await about.press("Enter");
-  const dialog = page.getByRole("dialog", { name: "About Lisani" });
-  await expect(dialog.getByRole("heading")).toHaveCount(1);
-  await expect(dialog.getByText("0.1.0", { exact: true })).toBeVisible();
-  await expect(dialog).not.toContainText(/local build|install a newer build/i);
-  await expect(dialog.getByRole("button")).toHaveCount(1);
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { name: "About Lisani" })).toBeFocused();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(main.getByRole("heading")).toHaveCount(1);
+  await expect(main.getByText("0.1.0", { exact: true })).toBeVisible();
+  await expect(main).not.toContainText(/local build|install a newer build/i);
+  await expect(main.getByRole("button")).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(about).toBeFocused();
   await expect(page.getByRole("button", { name: "General", pressed: true })).toBeVisible();
 });
 
-test("the application menu opens the same About dialog with a hidden sidebar", async ({ page }) => {
+test("the application menu opens the same About page with a hidden sidebar", async ({ page }) => {
   await openDesktop(page, { mac: true });
   await command(page, "sidebar");
   await command(page, "about");
-  const dialog = page.getByRole("dialog", { name: "About Lisani" });
-  await expect(dialog.getByText("0.1.0", { exact: true })).toBeVisible();
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { name: "About Lisani" })).toBeFocused();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(main.getByText("0.1.0", { exact: true })).toBeVisible();
   await command(page, "about");
-  await expect(dialog).toHaveCount(1);
-  await press(page, "Close");
+  await expect(main.getByRole("heading", { name: "About Lisani" })).toHaveCount(1);
+  await press(page, "Back to Today");
   await expect(page.getByRole("navigation")).toHaveCount(0);
+});
+
+test("returning from help restores the open fields, scroll and keyboard focus", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 760, height: 580 });
+  await openDesktop(page);
+  await press(page, "Listener and goal");
+  const goal = page.getByLabel("Your goal");
+  await goal.fill("Move the appointment to Thursday.");
+  const main = page.getByRole("main");
+  const scroll = await main.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+    return el.scrollTop;
+  });
+  expect(scroll).toBeGreaterThan(0);
+  await command(page, "shortcuts");
+  await expect(page.getByRole("heading", { name: "Keyboard shortcuts" })).toBeFocused();
+  await command(page, "about");
+  await press(page, "Back to Today");
+  await expect(goal).toBeFocused();
+  await expect(goal).toHaveValue("Move the appointment to Thursday.");
+  expect(await main.evaluate((el) => el.scrollTop)).toBe(scroll);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Listener and goal" })).toBeFocused();
 });
 
 test("review notes, decline an update and retry after verification fails", async ({ page }) => {
@@ -65,7 +94,7 @@ test("review notes, decline an update and retry after verification fails", async
   await expect(page.getByRole("button", { name: "Check for updates" })).toBeEnabled();
   expect(await page.evaluate(() => sessionStorage.getItem("check_update"))).toBeNull();
   await press(page, "Check for updates");
-  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText("Fixes microphone selection.")).toBeVisible();
   await press(page, "Later");
   await expect(page.getByText("Fixes microphone selection.")).toHaveCount(0);
@@ -73,14 +102,16 @@ test("review notes, decline an update and retry after verification fails", async
   await press(page, "Check for updates");
   await press(page, "Install and restart");
   await expect(page.getByRole("progressbar", { name: "Installing update" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Close" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Back to Settings" })).toBeDisabled();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await command(page, "rehearsal");
+  await expect(page.getByRole("button", { name: "Today" })).toBeDisabled();
+  await expect(page.getByRole("progressbar", { name: "Installing update" })).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem("installing"))).toBe("0.1.1");
   expect(await page.evaluate(() => sessionStorage.getItem("install_update"))).toBe("1");
   await page.evaluate(() => window.dispatchEvent(new Event("finish-update")));
   await expect(page.getByRole("alert")).toContainText("verify the update");
-  await expect(page.getByRole("button", { name: "Close" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Back to Settings" })).toBeEnabled();
   await press(page, "Check for updates");
   await expect(page.getByText("Fixes microphone selection.")).toBeVisible();
 });
@@ -93,7 +124,7 @@ test("reopening About cannot start two concurrent checks", async ({ page }) => {
   await expect(page.getByText(/up to date/)).toHaveCount(0);
   await press(page, "Check for updates");
   await expect(page.getByRole("button", { name: "Checking…" })).toBeDisabled();
-  await press(page, "Close");
+  await press(page, "Back to Settings");
   await press(page, "About Lisani");
   await press(page, "Check for updates");
   await expect(page.getByRole("button", { name: "Checking…" })).toBeDisabled();

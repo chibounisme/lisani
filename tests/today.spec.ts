@@ -2,11 +2,12 @@ import { expect, test } from "@playwright/test";
 import { begin, ready } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { command, stored } from "./features";
-import { mockVoices, uk, us } from "./voices";
 
 const question = "What do you want to say?";
 
-test("a missing partner opens a popup, and Enter in a draft never submits it", async ({ page }) => {
+test("a missing partner opens Settings, and Enter in a draft never submits it", async ({
+  page,
+}) => {
   await openDesktop(page, { denied: true });
   const draft = page.getByRole("textbox", { name: question });
   await draft.fill("Move the meeting.");
@@ -14,14 +15,14 @@ test("a missing partner opens a popup, and Enter in a draft never submits it", a
   await page.keyboard.insertText("Ask for Friday.");
   await expect(draft).toHaveValue("Move the meeting.\nAsk for Friday.");
   await press(page, "Start rehearsing");
-  const popup = page.getByRole("region", { name: "Conversation partner" });
-  await expect(popup).toBeVisible();
+  const panel = page.getByRole("region", { name: "Conversation", exact: true });
+  await expect(panel).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await press(page, "OpenAI");
+  await panel.getByLabel("Conversation partner").selectOption("openai");
   await press(page, "Add key");
   await page.keyboard.press("Escape");
-  await expect(popup).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "OpenAI", exact: true })).toBeFocused();
+  await expect(panel).toHaveCount(0);
+  await expect(draft).toBeFocused();
   await expect(draft).toHaveValue("Move the meeting.\nAsk for Friday.");
   expect(await stored(page, "studio")).toBeNull();
   expect(await stored(page, "conversationStarts")).toBeNull();
@@ -33,20 +34,46 @@ test("a missing partner opens a popup, and Enter in a draft never submits it", a
   await expect(draft).toHaveValue("");
 });
 
-test("the provider popup leaves the draft visible when there is room below it", async ({
+test("OpenAI settings keeps the full draft private and returns without sending", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 760, height: 580 });
   await ready(page);
   await press(page, "End practice");
   await press(page, "Today");
-  await press(page, "OpenAI");
-  const panel = page.getByRole("region", { name: "Conversation partner" });
-  await expect(panel).toBeInViewport({ ratio: 1 });
-  const draft = await page.getByRole("textbox", { name: question }).boundingBox();
-  expect((await panel.boundingBox())?.y).toBeGreaterThan((draft?.y ?? 0) + (draft?.height ?? 0));
-  await page.setViewportSize({ width: 760, height: 580 });
-  await expect(panel).toBeInViewport({ ratio: 1 });
-  await expect(panel.getByRole("button", { name: "Done" })).toBeInViewport({ ratio: 1 });
+  const draft = page.getByRole("textbox", { name: question });
+  await draft.fill("Change a meeting.");
+  await press(page, "Listener and goal");
+  await page.getByLabel("Who’s listening?").fill("A colleague");
+  await page.getByLabel("Your goal").fill("Pick a date");
+  const settings = page.getByRole("button", { name: "OpenAI settings" });
+  await expect(settings).not.toHaveAttribute("aria-expanded");
+  await settings.press("Enter");
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Settings" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(page.getByRole("button", { name: "Conversation", pressed: true })).toBeVisible();
+  await expect(draft).toHaveCount(0);
+  await page.getByLabel("Model and voice").click();
+  const model = page.getByLabel("Conversation model");
+  await model.selectOption("gpt-realtime-2.1");
+  await press(page, "Back to Today");
+  await expect(draft).toBeFocused();
+  await expect(draft).toHaveValue("Change a meeting.");
+  await expect(model).toHaveCount(0);
+  await expect(page.getByRole("switch", { name: "Use OpenAI" })).toHaveCount(0);
+  await press(page, "Listener and goal");
+  await expect(page.getByLabel("Who’s listening?")).toHaveValue("A colleague");
+  await expect(page.getByLabel("Your goal")).toHaveValue("Pick a date");
+  expect(await stored(page, "conversationStarts")).toBeNull();
+  expect(await stored(page, "sceneShared")).toBeNull();
+  await press(page, "Start rehearsing");
+  await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
+  expect(JSON.parse((await stored(page, "conversationSetup")) ?? "null").model).toBe(
+    "gpt-realtime-2.1",
+  );
 });
 
 test("a practice call leaves the draft on Today and shares only the prepared scene", async ({
@@ -88,7 +115,7 @@ test("a break or a lost connection preserves the draft for the New Rehearsal com
   expect(await stored(page, "sceneShared")).toBeNull();
 });
 
-test("the waves move only on Today and pause while writing or choosing a partner", async ({
+test("the waves move only on Today and pause while writing or editing details", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference", contrast: "no-preference" });
@@ -101,7 +128,7 @@ test("the waves move only on Today and pause while writing or choosing a partner
   await expect.poll(motion).toEqual(["running", "running"]);
   await page.getByRole("textbox", { name: question }).focus();
   await expect.poll(motion).toEqual(["paused", "paused"]);
-  await press(page, "Set up AI partner");
+  await press(page, "Listener and goal");
   await expect.poll(motion).toEqual(["paused", "paused"]);
   await press(page, "Done");
   await expect.poll(motion).toEqual(["running", "running"]);
@@ -175,65 +202,18 @@ test("the transition starts once and a late opening cannot replace the next rehe
   expect(await stored(page, "micStarts")).toBeNull();
 });
 
-test("cancelling a partner change discards the selected local voice", async ({ page }) => {
-  await mockVoices(page, [us, uk]);
-  await ready(page);
-  await begin(page);
-  async function chooseText() {
-    await press(page, "Change partner · OpenAI");
-    await page.getByLabel("Model and voice").click();
-    await page.getByLabel("Conversation model").selectOption("gpt-6-luna");
-    return page.getByLabel("English voice");
-  }
-  const voice = await chooseText();
-  await voice.selectOption(uk.voiceURI);
-  await press(page, "Cancel");
-  await expect(await chooseText()).toHaveValue("");
-});
-
-test("closing a partner change keeps the active conversation, its provider and its microphone state", async ({
-  page,
-}) => {
-  await ready(page);
-  await begin(page);
-  const trigger = page.getByRole("button", { name: "Change partner · OpenAI" });
-  await trigger.click();
-  const panel = page.getByRole("region", { name: "Change partner" });
-  await panel.getByRole("button", { name: "Google Gemini" }).click();
-  await expect(panel.getByRole("button", { name: "Start conversation" })).toBeDisabled();
-  await page.keyboard.press("ControlOrMeta+Enter");
-  await page.keyboard.press("Escape");
-  await expect(trigger).toBeFocused();
-  await expect(panel).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
-  expect(await stored(page, "micStarts")).toBeNull();
-  expect(await stored(page, "conversationEnds")).toBeNull();
-  expect(await stored(page, "conversationStarts")).toBe("1");
-  await trigger.click();
-  await page.getByRole("heading", { name: "Does Tuesday work for you?" }).click();
-  await expect(panel).toHaveCount(0);
-  await press(page, "Type a reply");
-  await page.getByLabel("Your reply").fill("Could we meet on Thursday?");
-  await press(page, "Send reply");
-  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
-  expect(await stored(page, "conversationStarts")).toBe("1");
-});
-
 test("a Gemini choice requires confirmation and cannot start on its own", async ({ page }) => {
   await openDesktop(page);
   await page.getByRole("textbox", { name: question }).fill("Present our work schedule.");
   await press(page, "Set up AI partner");
-  const panel = page.getByRole("region", { name: "Conversation partner" });
-  await panel.getByRole("button", { name: "Google Gemini" }).click();
+  await page.getByLabel("Conversation partner").selectOption("gemini");
   await press(page, "Add key");
-  await press(page, "Done");
-  await press(page, "Start rehearsing");
-  await expect(panel).toBeVisible();
-  await panel.getByRole("checkbox", { name: /18 or older/ }).check();
-  await press(page, "Done");
+  await press(page, "Back to Today");
+  await expect(page.getByRole("button", { name: "Start rehearsing" })).toBeDisabled();
+  await page.getByRole("checkbox", { name: /18 or older/ }).check();
   expect(await stored(page, "conversationStarts")).toBeNull();
   await press(page, "Start rehearsing");
-  await expect(page.getByRole("button", { name: "Change partner · Google Gemini" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Conversation settings" })).toBeVisible();
   expect(JSON.parse((await stored(page, "conversationSetup")) ?? "null")).toMatchObject({
     professional: true,
     model: "gemini-4-live",

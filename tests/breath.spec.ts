@@ -158,6 +158,7 @@ test("the tray window keeps Done available if the desktop refuses to close", asy
   await page.evaluate(() => sessionStorage.setItem("refuse", "1"));
   await press(page, "Done");
   await expect(page.getByRole("alert")).toBeInViewport();
+  await expect(page.getByRole("button", { name: "Done" })).toBeInViewport({ ratio: 1 });
   await page.evaluate(() => sessionStorage.removeItem("refuse"));
   await press(page, "Done");
   expect(await page.evaluate(() => sessionStorage.getItem("requests"))).toBe(
@@ -171,10 +172,16 @@ test("the smallest tray window shows the whole breathing note with larger text",
   await openBreakWindow(page);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect(page.locator(".breath-note")).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole("button", { name: "Start" })).toBeInViewport({
-    ratio: 1,
-  });
+  const done = page.getByRole("button", { name: "Done" });
+  const start = page.getByRole("button", { name: "Start" });
+  await expect(start).toBeInViewport({ ratio: 1 });
+  await expect(done).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button")).toHaveText(["Start", "Done"]);
   await expect(page.getByRole("group", { name: "Rhythm" })).toBeInViewport({ ratio: 1 });
+  await start.click();
+  await expect(done).toBeInViewport({ ratio: 1 });
+  await done.press("Enter");
+  expect(await page.evaluate(() => sessionStorage.getItem("requests"))).toBe("finish_breath");
 });
 
 test("a large-text break fits the tray window with the visual guide available", async ({

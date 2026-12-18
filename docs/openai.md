@@ -28,12 +28,12 @@ Turn on **Use OpenAI** in Settings. **Compare with OpenAI** lets you replay one 
 
 ## Change or remove a key
 
-Open **Settings → General → Saved keys**, or choose **Manage** next to **Key saved**. Lisani lists the providers and keeps the key values hidden. Switching partners, turning off coaching or quitting keeps your keys on this device.
+Open **Settings → General → Saved keys**, or choose **Manage** next to **Key saved**. The list opens below the button and keeps the key values hidden. Switching partners, turning off coaching or quitting keeps your keys on this device.
 
 ![Saved keys with Replace and Remove buttons for OpenAI, Google Gemini and OpenRouter](assets/saved-keys.png)
 
 - **Replace** opens a blank prompt for a new key. **Cancel** keeps the current one.
-- **Remove → Remove key** removes that provider’s key from Lisani on this device. Other providers keep their keys. To revoke the key everywhere, visit the provider’s website.
+- **Remove** shows a confirmation in the list. **Remove key** removes that provider’s key from Lisani on this device. Other providers keep their keys. To revoke the key everywhere, visit the provider’s website.
 
 If Lisani can’t access a saved key, allow access when prompted and choose **Try again**.
 

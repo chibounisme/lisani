@@ -1,3 +1,5 @@
+import { ChevronDown } from "lucide-react";
+import { useId, useState } from "react";
 import { EnglishModel } from "../settings/EnglishModel";
 import { ProviderKey } from "../ui/ProviderKey";
 import { SegmentedControl } from "../ui/SegmentedControl";
@@ -48,7 +50,9 @@ export function PartnerPicker({
 }
 
 function ProviderSettings({ partner, active }: { partner: PartnerSetup; active?: boolean }) {
-  const { settings, update, provider, agree, setup, ready, connected } = partner;
+  const [expanded, expand] = useState(false);
+  const id = useId();
+  const { settings, update, provider, setup, ready, connected } = partner;
   if (provider === "off" || !setup)
     return <p className="hint">Choose a partner and add your API key. Usage may cost money.</p>;
   const { model } = setup;
@@ -57,43 +61,38 @@ function ProviderSettings({ partner, active }: { partner: PartnerSetup; active?:
   const p = settings.partner;
   return (
     <div className="settings-group">
-      {provider === "gemini" && (
-        <>
-          <p className="hint">
-            Google limits Gemini to professional or business use. Use a paid project and avoid
-            personal details.
-            <ProviderLink page="geminiTerms">Google’s terms</ProviderLink>
-          </p>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={setup.professional}
-              onChange={(event) => agree(event.target.checked)}
-            />
-            I’m 18 or older and using a paid project for work in an eligible region.
-          </label>
-        </>
-      )}
+      {provider === "gemini" && <GeminiConsent partner={partner} />}
       <ProviderKey provider={provider} />
-      <details className="partner-options">
-        <summary aria-label={`Model and voice · ${names[model]} · ${setup.language}`}>
-          <bdi>{names[model]}</bdi> · <bdi>{setup.language}</bdi>
-        </summary>
-        <PartnerOptions settings={settings} update={update} provider={provider} model={model} />
-        {connected && (
-          <div className="actions partner-actions">
-            {ready && !active && (
-              <TestVoice
-                key={JSON.stringify(setup)}
-                setup={setup}
-                provider={provider}
-                voice={settings.voice}
-              />
+      <div className="partner-options">
+        <button
+          type="button"
+          className="details-toggle w-full justify-start py-2.5 font-medium text-accent"
+          aria-label={`Model and voice · ${names[model]} · ${setup.language}`}
+          aria-expanded={expanded}
+          aria-controls={expanded ? id : undefined}
+          onClick={() => expand(!expanded)}
+        >
+          <ChevronDown /> <bdi>{names[model]}</bdi> · <bdi>{setup.language}</bdi>
+        </button>
+        {expanded && (
+          <div id={id}>
+            <PartnerOptions settings={settings} update={update} provider={provider} model={model} />
+            {connected && (
+              <div className="actions partner-actions">
+                {ready && !active && (
+                  <TestVoice
+                    key={JSON.stringify([setup, settings.voice])}
+                    setup={setup}
+                    provider={provider}
+                    voice={settings.voice}
+                  />
+                )}
+                <ProviderLink page={`${provider}Usage`}>View usage</ProviderLink>
+              </div>
             )}
-            <ProviderLink page={`${provider}Usage`}>View usage</ProviderLink>
           </div>
         )}
-      </details>
+      </div>
       {text && <EnglishModel compact />}
       {notice && (
         <p className="hint">
@@ -109,5 +108,27 @@ function ProviderSettings({ partner, active }: { partner: PartnerSetup; active?:
         Two minutes per turn.
       </p>
     </div>
+  );
+}
+
+export function GeminiConsent({ partner }: { partner: PartnerSetup }) {
+  const { setup, agree } = partner;
+  if (!setup) return null;
+  return (
+    <>
+      <p className="hint">
+        Google limits Gemini to professional or business use. Use a paid project and avoid personal
+        details.
+        <ProviderLink page="geminiTerms">Google’s terms</ProviderLink>
+      </p>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={setup.professional}
+          onChange={(event) => agree(event.target.checked)}
+        />
+        I’m 18 or older and using a paid project for work in an eligible region.
+      </label>
+    </>
   );
 }

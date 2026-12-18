@@ -1,5 +1,5 @@
 .content,
-.session {
+.session-content {
   scrollbar-gutter: stable both-edges;
 }
 .page {
@@ -92,7 +92,6 @@ button.setting .lucide-chevron-right {
   color: var(--color-muted);
 }
 .bar,
-.toolbar,
 .chips,
 .actions {
   @apply flex items-center gap-2;

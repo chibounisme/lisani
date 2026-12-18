@@ -1,9 +1,12 @@
-import { ArrowRight, UserRound } from "lucide-react";
-import { useRef, useState } from "react";
-import { Popover } from "../ui/Popover";
+import { ArrowRight, Settings, UserRound } from "lucide-react";
+import { type ReactNode, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { changeView } from "../ui/changeView";
 import { containsKey, type Scene, type Setup } from "./api";
-import { PartnerButton } from "./PartnerButton";
-import type { Options } from "./partners";
+import { PartnerPage } from "./PartnerPage";
+import { GeminiConsent } from "./PartnerSettings";
+import { type Options, providers } from "./partners";
+import { SetupPanel } from "./SetupPanel";
 import { situationLimit } from "./scenes";
 import { usePartnerSetup } from "./usePartnerSetup";
 
@@ -13,7 +16,7 @@ export function ListenerAndGoal({ scene, change }: Fields) {
   return (
     <>
       <label className="field">
-        Who’s listening?
+        <bdi>Who’s listening?</bdi>
         <input
           dir="auto"
           type="text"
@@ -53,16 +56,48 @@ export function SceneSummary({ scene }: { scene: Scene }) {
 }
 
 type Props = Options & {
+  intro?: ReactNode;
+  children?: ReactNode;
+  openPartner?: () => void;
   scene: Scene;
   change?: Fields["change"];
   start: (setup: Setup) => void;
   temporary?: boolean;
 };
 
-export function Rehearsal({ scene, change, start, temporary, ...options }: Props) {
+export function Rehearsal({
+  intro,
+  children,
+  scene,
+  change,
+  start,
+  openPartner,
+  temporary,
+  ...options
+}: Props) {
   const partner = usePartnerSetup(options, temporary);
   const [panel, show] = useState<"partner" | "details" | null>(null);
+  const consent = openPartner && partner.provider === "gemini" && partner.connected;
   const field = useRef<HTMLTextAreaElement>(null);
+  const partnerButton = useRef<HTMLButtonElement>(null);
+  const detailsButton = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+  function configure() {
+    if (openPartner) openPartner();
+    else changeView(() => show("partner"));
+  }
+
+  function close() {
+    if (panel === "partner") {
+      changeView(
+        () => show(null),
+        () => partnerButton.current?.focus(),
+      );
+      return;
+    }
+    flushSync(() => show(null));
+    detailsButton.current?.focus();
+  }
   const secret = Object.values(scene).some(containsKey);
   const details = !!(scene.listener.trim() || scene.goal.trim());
 
@@ -72,70 +107,82 @@ export function Rehearsal({ scene, change, start, temporary, ...options }: Props
       field.current?.focus();
       return;
     }
-    if (!partner.ready || !partner.setup) {
-      show("partner");
-      return;
-    }
+    if (!partner.ready || !partner.setup) return configure();
     start(partner.setup);
   }
 
+  if (panel === "partner") return <PartnerPage partner={partner} close={close} />;
+
   return (
-    <div className="rehearsal">
-      <div className="composer surface">
-        {change ? (
-          <textarea
-            ref={field}
-            aria-label="What do you want to say?"
-            dir="auto"
-            rows={2}
-            maxLength={situationLimit}
-            required
-            value={scene.situation}
-            placeholder="Describe the conversation you want to practise…"
-            onChange={(event) => change({ ...scene, situation: event.target.value })}
-          />
-        ) : (
-          <SceneSummary scene={scene} />
-        )}
-        <div className="bar">
-          <PartnerButton
-            partner={partner}
-            open={panel === "partner"}
-            toggle={(open) => show(open ? "partner" : null)}
-          />
-          {change && (
-            <Popover
-              className={details ? "quiet scene-details filled" : "quiet scene-details"}
-              title="Listener and goal"
-              open={panel === "details"}
-              toggle={(open) => show(open ? "details" : null)}
-              trigger={
-                <>
-                  <UserRound />
-                  Listener and goal
-                </>
-              }
+    <>
+      {intro}
+      <div className="rehearsal">
+        <div className="composer surface">
+          {change ? (
+            <textarea
+              ref={field}
+              aria-label="What do you want to say?"
+              dir="auto"
+              rows={2}
+              maxLength={situationLimit}
+              required
+              value={scene.situation}
+              placeholder="Describe the conversation you want to practise…"
+              onChange={(event) => change({ ...scene, situation: event.target.value })}
+            />
+          ) : (
+            <SceneSummary scene={scene} />
+          )}
+          <div className="bar">
+            <button type="button" ref={partnerButton} className="quiet" onClick={configure}>
+              <Settings />
+              {partner.provider === "off"
+                ? "Set up AI partner"
+                : `${providers[partner.provider]} settings`}
+            </button>
+            {change && (
+              <button
+                type="button"
+                ref={detailsButton}
+                className={details ? "quiet scene-details filled" : "quiet scene-details"}
+                aria-expanded={panel === "details"}
+                aria-controls={panel === "details" ? panelId : undefined}
+                onClick={() => show(panel === "details" ? null : "details")}
+              >
+                <UserRound /> Listener and goal
+              </button>
+            )}
+            <button
+              type="button"
+              className="primary prominent"
+              onClick={begin}
+              disabled={secret || !partner.online || (consent && !partner.ready)}
             >
-              <ListenerAndGoal scene={scene} change={change} />
+              {change ? "Start rehearsing" : "Start conversation"} <ArrowRight />
+            </button>
+          </div>
+          {panel === "details" && change && (
+            <SetupPanel id={panelId} title="Listener and goal" close={close}>
+              <div className="listener-fields">
+                <ListenerAndGoal scene={scene} change={change} />
+              </div>
               {(containsKey(scene.listener) || containsKey(scene.goal)) && (
                 <p role="alert">Remove API keys from these details.</p>
               )}
-            </Popover>
+            </SetupPanel>
           )}
-          <button
-            type="button"
-            className="primary prominent"
-            onClick={begin}
-            disabled={secret || !partner.online}
-          >
-            {change ? "Start rehearsing" : "Start conversation"} <ArrowRight />
-          </button>
         </div>
+        {secret && panel !== "details" && (
+          <p role="alert">Remove API keys from the scene before starting.</p>
+        )}
+        {consent && (
+          <div className="partner-settings text-start">
+            <GeminiConsent partner={partner} />
+          </div>
+        )}
+        {!partner.online && <p role="status">Reconnect to start the conversation.</p>}
       </div>
-      {secret && panel !== "details" && (
-        <p role="alert">Remove API keys from the scene before starting.</p>
-      )}
-      {!partner.online && <p role="status">Reconnect to start the conversation.</p>}
-    </div>
+      {children}
+    </>
   );
 }

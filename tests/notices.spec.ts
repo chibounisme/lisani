@@ -15,6 +15,7 @@ test("retrying a preferences failure saves the latest choices", async ({ page })
   await page.getByRole("switch", { name: "Larger text" }).check();
   await press(page, "Dark");
   await press(page, "Today");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("alert")).toContainText("Couldn’t save your preferences");
   await page.evaluate(() => sessionStorage.setItem("writable", "yes"));
   await press(page, "Retry save");
@@ -22,4 +23,17 @@ test("retrying a preferences failure saves the latest choices", async ({ page })
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/large/);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+test("clearing history shows the result on Progress", async ({ page }) => {
+  await openDesktop(page, { damagedEntry: true });
+  await press(page, "Progress");
+  await press(page, "Clear history");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Clear your entire history?" })).toBeVisible();
+  await press(page, "Delete all practices");
+  await expect(page.getByText("No saved practices yet")).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("History cleared.");
+  await press(page, "Dismiss notification");
+  await expect(page.getByText("History cleared.")).toHaveCount(0);
 });

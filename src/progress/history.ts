@@ -74,12 +74,32 @@ export type HistoryItem = {
 };
 export type Entry = HistoryItem & { summary: Save["summary"] };
 export type Details = Pick<Save, "transcript" | "reflection" | "markMs"> & { take: Take | null };
+
+// A confirmed deletion can outlive Progress when the speaker starts another practice.
+let pendingRemoval: Promise<void> | undefined;
+
 export const history = {
-  all: () => invoke<HistoryItem[]>("history"),
+  async all() {
+    if (pendingRemoval) await Promise.allSettled([pendingRemoval]);
+    return invoke<HistoryItem[]>("history");
+  },
   details: (id: number) => invoke<Details>("session_details", { id }),
-  save: (request: Save) => invoke<number>("save_session", { request }),
-  remove: (id: number) => invoke<void>("delete_session", { id }),
-  clear: () => invoke<void>("delete_history", { confirmed: true }),
+  async save(request: Save) {
+    if (pendingRemoval) await Promise.allSettled([pendingRemoval]);
+    return invoke<number>("save_session", { request });
+  },
+  async remove(id: number | "all") {
+    if (pendingRemoval) return pendingRemoval;
+    pendingRemoval =
+      id === "all"
+        ? invoke<void>("delete_history", { confirmed: true })
+        : invoke<void>("delete_session", { id });
+    try {
+      await pendingRemoval;
+    } finally {
+      pendingRemoval = undefined;
+    }
+  },
 };
 
 export function title(entry: HistoryItem) {

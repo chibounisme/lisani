@@ -42,6 +42,20 @@ test("a late missing-file reply recovers when English finished installing first"
   expect(await stored(page, "micStarts")).toBe("1");
 });
 
+test("a late transcript leaves the draft alone and appears after Cancel", async ({ page }) => {
+  await review(page, { delayed: "words" });
+  await expect(page.getByText("Transcribing…")).toBeVisible();
+  await press(page, "Enter what you said");
+  const draft = page.getByLabel("What you said");
+  await draft.fill("Please keep this draft.");
+  await page.evaluate(() => window.dispatchEvent(new Event("finish-analysis")));
+  await expect(page.getByText("Transcribing…")).toHaveCount(0);
+  await expect(draft).toHaveValue("Please keep this draft.");
+  await press(page, "Cancel");
+  await expect(page.getByRole("button", { name: "Edit transcript" })).toBeFocused();
+  await expect(page.getByText(/checkout is broken/)).toBeVisible();
+});
+
 test("late transcription cannot replace a correction during review", async ({ page }) => {
   await review(page, { delayed: "words" });
   await expect(page.getByText("Transcribing…")).toBeVisible();

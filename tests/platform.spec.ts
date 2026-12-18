@@ -7,13 +7,22 @@ for (const name of ["macOS", "Windows and Linux"]) {
   test(`the primary File command starts a private rehearsal on ${name}`, async ({ page }) => {
     const mac = name === "macOS";
     await openDesktop(page, { mac });
+    const draft = page.getByRole("textbox", { name: "What do you want to say?" });
+    await draft.fill("Reschedule a library visit.");
     await command(page, "shortcuts");
-    const shortcuts = page.getByRole("dialog");
+    const shortcuts = page.getByRole("main");
+    await expect(shortcuts.getByRole("heading", { name: "Keyboard shortcuts" })).toBeFocused();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(shortcuts.getByText("New rehearsal").locator("..")).toContainText(
       mac ? "⌘ N" : "Ctrl N",
     );
+    await expect(shortcuts.getByText("Today, Practice, Progress").locator("..")).toContainText(
+      mac ? "⌘ 1, 2, 3" : "Ctrl 1, 2, 3",
+    );
     await expect(shortcuts.getByText("New practice")).toHaveCount(0);
     await page.keyboard.press("Escape");
+    await expect(draft).toBeFocused();
+    await expect(draft).toHaveValue("Reschedule a library visit.");
     await command(page, "rehearsal");
     await expect(page.getByRole("textbox", { name: "What do you want to say?" })).toBeFocused();
     await expect(page.getByRole("button", { name: "Set up AI partner" })).toBeVisible();

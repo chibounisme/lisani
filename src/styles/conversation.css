@@ -11,11 +11,19 @@
 .partner-settings .check {
   @apply my-2 flex items-start gap-2 text-control;
 }
-.popover-content > .primary {
-  width: 100%;
-  margin-block-start: 12px;
+.setup-panel {
+  min-width: 0;
+  text-align: start;
+  scroll-margin-block: 12px;
 }
-.popover-content > p {
+.setup-panel h2 {
+  font-size: var(--text-body);
+}
+.setup-panel .setting {
+  min-height: 40px;
+  padding-block: 6px;
+}
+.setup-panel > p {
   margin-block-start: 8px;
 }
 .partner-options > summary {
@@ -31,7 +39,7 @@
 .conversation-words {
   overflow-wrap: anywhere;
   margin: auto;
-  padding-block: 24px var(--spacing-toolbar);
+  padding-block: 24px 48px;
 }
 .scene-preview {
   display: flex;
@@ -39,8 +47,7 @@
   align-items: center;
   text-align: center;
 }
-.scene-preview > p,
-.scene-preview > .quiet {
+.scene-preview > p {
   margin-block: 12px;
 }
 .scene-summary {
@@ -71,10 +78,7 @@
   margin-block-start: 16px;
   justify-content: flex-end;
 }
-.partner-controls {
-  @apply me-auto flex items-center gap-2;
-}
-.conversation:has(.scene-preview, .conversation-words) {
+.session-content:has(.scene-preview, .conversation-words) {
   display: flex;
   flex-direction: column;
 }

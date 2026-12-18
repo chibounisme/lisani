@@ -12,10 +12,8 @@ test("skipping the sample goes straight to the rehearsal form without recording"
   await press(page, "Start rehearsing");
   await expect(page.getByRole("textbox", { name: "What do you want to say?" })).toBeFocused();
   await expect(page.getByLabel("Who’s listening?")).toBeHidden();
-  await expect(page.getByRole("button", { name: "Set up AI partner" })).toHaveAttribute(
-    "aria-expanded",
-    "false",
-  );
+  await expect(page.getByRole("button", { name: "Set up AI partner" })).toBeVisible();
+  await expect(page.getByLabel("Conversation model")).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: /Start speaking|Start conversation|Record/ }),
   ).toHaveCount(0);

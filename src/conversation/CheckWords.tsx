@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Answer } from "../practice/useAnswers";
 import { PageHeader } from "../ui/PageHeader";
 import { Player } from "../ui/Player";
@@ -6,10 +6,12 @@ import { useOnline } from "../ui/useOnline";
 import { replyIssue } from "./api";
 
 export function CheckWords({
+  children,
   answer,
   note,
   submit,
 }: {
+  children: ReactNode;
   answer: Answer;
   note?: string;
   submit: (text?: string) => Promise<void>;
@@ -75,6 +77,7 @@ export function CheckWords({
           </button>
         </div>
       </div>
+      <div className="actions mt-3 justify-center">{children}</div>
     </main>
   );
 }

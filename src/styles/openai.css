@@ -25,9 +25,16 @@
   height: 15px;
   color: var(--color-accent);
 }
-.saved-keys {
-  margin-block-start: 12px;
-  min-width: min(72vw, 370px);
+.saved-keys,
+.voice-test {
+  @apply grid flex-auto gap-2 rounded-control bg-hover p-3 text-control;
+  flex-basis: 100%;
+  text-align: start;
+  min-width: 0;
+}
+.saved-keys legend {
+  @apply mb-2 font-medium;
+  padding: 0;
 }
 .saved-key + .saved-key {
   border-block-start: 1px solid var(--color-line);
@@ -44,6 +51,16 @@
 .provider-key .actions,
 .openai-check .actions {
   justify-content: flex-start;
+}
+.saved-keys .actions,
+.voice-test .actions {
+  justify-content: flex-end;
+}
+.voice-test {
+  order: 1;
+}
+.voice-test > .quiet {
+  justify-self: start;
 }
 .model-check summary {
   padding-block: 4px;

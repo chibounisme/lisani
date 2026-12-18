@@ -58,6 +58,20 @@
   grid-column: 1 / -1;
   font-size: var(--text-reading);
 }
+.transcript-editor {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+.transcript-editor .field {
+  margin-block: 0 12px;
+}
+.transcript-editor textarea {
+  @apply text-reading font-normal;
+  line-height: var(--leading-reading);
+}
+.transcript-editor .primary {
+  flex-shrink: 0;
+}
 .optional-transcript > .chips {
   grid-area: auto;
   justify-self: start;

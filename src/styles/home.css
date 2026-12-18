@@ -75,9 +75,6 @@
   width: 16px;
   height: 16px;
 }
-.composer > .bar > .quiet .lucide-chevron-down {
-  width: 13px;
-}
 .composer > .bar > .scene-details.filled,
 .composer > .bar > .quiet[aria-expanded="true"] {
   background: var(--color-tint);
@@ -104,4 +101,19 @@
   .composer:has(> textarea:focus) {
     outline: 3px solid Highlight;
   }
+}
+
+.composer > .setup-panel {
+  margin-block-start: 14px;
+  padding: 12px 6px 0;
+  border-block-start: 1px solid var(--color-line);
+}
+.listener-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 16px;
+}
+.listener-fields .field {
+  margin-block: 8px 4px;
+  min-width: 0;
 }

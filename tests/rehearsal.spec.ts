@@ -54,9 +54,9 @@ test("a secret in optional details blocks starting and the corrected scene stays
   await press(page, "Done");
   expect(await stored(page, "sceneShared")).toBeNull();
   await press(page, "Start rehearsing");
-  await expect(page.getByRole("button", { name: /Change partner/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Conversation settings" })).toBeVisible();
   expect(await stored(page, "sceneShared")).toContain("A librarian");
-  await page.getByRole("button", { name: /Change partner/ }).click();
+  await page.getByRole("button", { name: "Conversation settings" }).click();
   await page.getByText("Review scene").click();
   await expect(draft).toHaveValue("My loan ends tomorrow");
   await press(page, "Cancel");
@@ -81,7 +81,7 @@ test("choosing a partner for a prepared scene only changes the default on Start"
   await press(page, "Done");
   await begin(page);
   await press(page, "End conversation");
-  await expect(page.getByRole("button", { name: "OpenAI", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "OpenAI settings", exact: true })).toBeVisible();
 });
 
 test("a busy studio keeps the draft and waits for an explicit retry", async ({ page }) => {
@@ -108,7 +108,7 @@ test("review shows the goal in effect for each answer after switching partners",
     const first = goal === "Move to Thursday";
     if (first) await press(page, "Listener and goal");
     else {
-      await page.getByRole("button", { name: /Change partner/ }).click();
+      await page.getByRole("button", { name: "Conversation settings" }).click();
       await page.getByText("Review scene").click();
     }
     await page.getByLabel("Your goal").fill(goal);

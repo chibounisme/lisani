@@ -1,8 +1,8 @@
 import { Volume2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import { explain } from "../desktop";
 import { format } from "../i18n/format";
-import { Dialog } from "../ui/Dialog";
+import { useNotice } from "../ui/Notices";
 import { ReadAloud, stopSpeaking } from "../ui/ReadAloud";
 import { prepareVoice } from "../ui/voices";
 import { ConversationClient, type Reply, type Setup } from "./api";
@@ -16,43 +16,49 @@ type Result =
 
 type Trial = { controller: AbortController; client?: ConversationClient };
 
-export function TestVoice({
-  setup,
-  provider,
-  voice,
-}: {
-  setup: Setup;
-  provider: Provider;
-  voice: string | null;
-}) {
+type Props = { setup: Setup; voice: string | null; provider: Provider };
+
+export function TestVoice({ setup, voice, provider }: Props) {
+  const notice = useNotice();
+  const id = useId();
   const current = useRef<Trial | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
   const [state, set] = useState<Result>();
   const active =
     state?.phase === "checking" || state?.phase === "waiting" || state?.phase === "speaking";
+  const open = !!state;
 
-  function stop() {
+  useLayoutEffect(() => {
+    if (open) cancel.current?.focus();
+  }, [open]);
+
+  const reset = useCallback(() => {
     const existing = current.current;
     current.current = null;
     existing?.controller.abort();
-    stopSpeaking();
-    set(undefined);
     if (existing?.client)
-      void existing.client.close().catch((error) => {
-        if (!current.current) set({ phase: "failed", message: explain(error) });
-      });
+      void existing.client
+        .close()
+        .catch((error) => notice({ error: true, message: explain(error) }));
+    set(undefined);
+  }, [notice]);
+  useLayoutEffect(() => reset, [reset]);
+
+  function stop() {
+    reset();
+    trigger.current?.focus();
   }
-  useEffect(
-    () => () => {
-      const existing = current.current;
-      current.current = null;
-      existing?.controller.abort();
-      if (existing?.client) void existing.client.close().catch(explain);
-    },
-    [],
-  );
+
+  function handleEscape(event: KeyboardEvent) {
+    if (!open || event.key !== "Escape" || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    if (!event.repeat) stop();
+  }
 
   async function run() {
     if (current.current) return;
+    cancel.current?.focus();
     stopSpeaking();
     const trial: Trial = { controller: new AbortController() };
     current.current = trial;
@@ -97,11 +103,24 @@ export function TestVoice({
 
   return (
     <>
-      <button type="button" className="secondary" onClick={() => set({ phase: "confirm" })}>
+      <button
+        ref={trigger}
+        type="button"
+        className="secondary"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onKeyDown={handleEscape}
+        onClick={() => (open ? stop() : set({ phase: "confirm" }))}
+      >
         <Volume2 /> Test voice
       </button>
       {state && (
-        <Dialog title={`Test ${providers[provider]}`} onClose={stop}>
+        <section
+          id={id}
+          className="voice-test"
+          aria-label={`Test ${providers[provider]}`}
+          onKeyDown={handleEscape}
+        >
           <p>
             <bdi>{names[setup.model]}</bdi> will ask about a fictional appointment. Your microphone
             stays off. The sample may incur API charges.
@@ -131,8 +150,8 @@ export function TestVoice({
             </>
           )}
           <div className="actions">
-            <button type="button" className="secondary" onClick={stop}>
-              {active ? "Stop test" : state.phase === "done" ? "Done" : "Cancel"}
+            <button ref={cancel} type="button" className="secondary" onClick={stop}>
+              {active ? "Stop test" : state.phase === "done" ? "Close sample" : "Cancel"}
             </button>
             {!active && state.phase !== "done" && (
               <button type="button" className="primary" onClick={run}>
@@ -140,7 +159,7 @@ export function TestVoice({
               </button>
             )}
           </div>
-        </Dialog>
+        </section>
       )}
     </>
   );

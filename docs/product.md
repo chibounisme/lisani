@@ -15,7 +15,7 @@ The sample call is a real OpenAI conversation. You’ll need an internet connect
 
 On **Today**, write one sentence about the situation, such as “I need to ask my manager for more time.” **Enter** adds a line. Open **Listener and goal** if you want to add details. Leave out names, keys and anything you don’t want to send.
 
-Choose **Set up AI partner** to select a [conversation partner](voice-providers.md) and add your API key. Choose **Done** to close the popover. **Start rehearsing** sends the scene to your partner and starts the conversation. Your provider may charge for the session. The microphone stays off until you choose **Start speaking**.
+Choose **Set up AI partner** to open **Settings → Conversation**. Select a [conversation partner](voice-providers.md) and add your API key. Choose **Back to Today** or press **Esc** to return to your draft. **Start rehearsing** sends the scene to your partner and starts the conversation. Your provider may charge for the session. The microphone stays off until you choose **Start speaking**.
 
 For a ready-made scene, choose **Practice call** to move an appointment or open **Practice** for all six scenes. Review the scene, then choose **Start conversation**. Your partner plays the other person.
 
@@ -41,11 +41,11 @@ For English captions and local transcripts, choose **Settings → General → En
 
 ### Choose what to keep
 
-Choose **Finish**. A recorded answer offers a summary by default. Save one answer with **Save and finish** or clear the save option and choose **Finish without saving**. Recording, text, ratings and a private note are optional. A typed answer needs text, a rating or a note to create an entry.
+Choose **Finish** to see the save options. **Back to review** returns to your answers. A recorded answer offers a summary by default. Save one answer with **Save and finish** or clear the save option and choose **Finish without saving**. Recording, text, ratings and a private note are optional. A typed answer needs text, a rating or a note to create an entry.
 
 ![Saved to Progress with a View button](assets/save-notice.png)
 
-**Progress** lets you revisit and delete entries, including recordings from older exercises. A personal scene is listed as **Your rehearsal**. Its setup details stay out of history. [Local storage](engineering.md#local-files) and provider retention are separate.
+In **Progress**, open a saved practice to review or delete it. Confirm deletion beside the entry or choose **Cancel** to keep it. A personal scene is listed as **Your rehearsal**. Its setup details stay out of history. [Local storage](engineering.md#local-files) and provider retention are separate.
 
 ## Quick breath
 

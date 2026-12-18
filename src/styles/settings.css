@@ -73,7 +73,8 @@ button.setting:hover {
 label.setting:has(input[role="switch"]:enabled) {
   cursor: pointer;
 }
-.settings-group > :is(.setting, .model, details) + :is(.setting, .model, details) {
+.settings-group > :is(.setting, .model, details) + :is(.setting, .model, details),
+.partner-settings .partner-options {
   border-block-start: 1px solid var(--color-line);
 }
 .settings-group > .hint,

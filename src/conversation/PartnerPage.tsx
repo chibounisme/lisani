@@ -1,0 +1,57 @@
+import { ArrowRight } from "lucide-react";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { actions, pages } from "../i18n/messages";
+import { PageHeader } from "../ui/PageHeader";
+import { useEscape } from "../ui/useEscape";
+import { PartnerPicker } from "./PartnerSettings";
+import type { PartnerSetup } from "./usePartnerSetup";
+
+type Props = {
+  partner: PartnerSetup;
+  close: () => void;
+  restart?: { disabled: boolean; start: () => void };
+  children?: ReactNode;
+};
+
+export function PartnerPage({ partner, close, restart, children }: Props) {
+  const section = useRef<HTMLElement>(null);
+  useEscape(true, close);
+  useLayoutEffect(() => {
+    section.current?.closest("main")?.scrollIntoView({ block: "start" });
+  }, []);
+
+  return (
+    <>
+      <PageHeader step title={pages.settings} />
+      <section
+        ref={section}
+        aria-label={restart ? "Change partner" : "Conversation partner"}
+        className="w-full min-w-0 text-start"
+      >
+        <div className="settings surface">
+          <PartnerPicker partner={partner} active={!!restart} />
+          {children}
+        </div>
+        <div className="shortcuts-row">
+          <button
+            type="button"
+            className={restart ? "secondary" : "primary prominent"}
+            onClick={close}
+          >
+            {restart ? actions.cancel : "Done"}
+          </button>
+          {restart && (
+            <button
+              type="button"
+              className="primary prominent"
+              disabled={restart.disabled}
+              onClick={restart.start}
+            >
+              Start conversation <ArrowRight />
+            </button>
+          )}
+        </div>
+      </section>
+    </>
+  );
+}

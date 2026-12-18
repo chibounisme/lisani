@@ -1,10 +1,9 @@
-import { Bookmark, Trash2 } from "lucide-react";
+import { ArrowLeft, Bookmark } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { audio, explain } from "../desktop";
 import { format } from "../i18n/format";
-import { Dialog } from "../ui/Dialog";
+import { PageHeader } from "../ui/PageHeader";
 import { type Playback, Player } from "../ui/Player";
-import { DeleteHistory } from "./DeleteHistory";
 import {
   areas,
   type Details,
@@ -19,14 +18,13 @@ import {
 export function SavedPractice({
   entry,
   close,
-  removed,
+  busy,
 }: {
   entry: HistoryItem;
   close: () => void;
-  removed: () => void;
+  busy: boolean;
 }) {
   const [details, show] = useState<Details | null>(null);
-  const [confirm, ask] = useState(false);
   const [error, report] = useState("");
   const player = useRef<Playback>(null);
   const summary = entry.summary;
@@ -53,18 +51,21 @@ export function SavedPractice({
       if (takeId !== undefined) release(takeId);
     };
   }, [entry]);
-  if (confirm) {
-    return <DeleteHistory target={entry} cancel={() => ask(false)} removed={removed} />;
-  }
   const mark = details?.markMs;
   const ratings = areas.filter((area) => summary?.[area]);
   return (
-    <Dialog title={title(entry)} onClose={close}>
-      <div className="saved saved-practice">
-        <p className="hint">
-          <bdi>{format.stamp(entry.createdMs)}</bdi>
-          {summary?.followUp && " · Follow-up"}
-        </p>
+    <>
+      <PageHeader title={title(entry)} step />
+      <section className="saved surface" aria-label={title(entry)}>
+        <div className="bar flex-wrap">
+          <button type="button" className="link" disabled={busy} onClick={close}>
+            <ArrowLeft /> Back to Progress
+          </button>
+          <p className="hint">
+            <bdi>{format.stamp(entry.createdMs)}</bdi>
+            {summary?.followUp && " · Follow-up"}
+          </p>
+        </div>
         {error && <p role="alert">{error}</p>}
         {!summary && <p role="alert">This summary could not be read.</p>}
         {summary?.signal && <p>{signalNotes[summary.signal]}</p>}
@@ -84,7 +85,7 @@ export function SavedPractice({
         )}
         {details?.transcript && (
           <div>
-            <h3>Answer</h3>
+            <h2>Answer</h2>
             <p className="quotation" dir="auto">
               {details.transcript}
             </p>
@@ -92,7 +93,7 @@ export function SavedPractice({
         )}
         {details?.reflection && (
           <div>
-            <h3>Your note</h3>
+            <h2>Your note</h2>
             <p className="quotation" dir="auto">
               {details.reflection}
             </p>
@@ -100,7 +101,7 @@ export function SavedPractice({
         )}
         {summary && ratings.length > 0 && (
           <section>
-            <h3>Your ratings</h3>
+            <h2>Your ratings</h2>
             <dl className="saved-ratings">
               {ratings.map((area) => (
                 <div key={area}>
@@ -143,13 +144,7 @@ export function SavedPractice({
         {summary && !entry.hasAudio && !entry.hasText && (
           <p className="hint">Only the summary was saved.</p>
         )}
-        <div className="bar saved-actions">
-          <button type="button" className="quiet" onClick={() => ask(true)}>
-            <Trash2 />
-            Delete
-          </button>
-        </div>
-      </div>
-    </Dialog>
+      </section>
+    </>
   );
 }

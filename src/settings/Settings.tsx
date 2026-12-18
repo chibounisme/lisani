@@ -1,10 +1,11 @@
-import { ChevronRight } from "lucide-react";
+import { ArrowLeft, ChevronRight } from "lucide-react";
 import { PartnerSettings } from "../conversation/PartnerSettings";
 import type { Options } from "../conversation/partners";
-import { keyMessages, pages } from "../i18n/messages";
-import { useKeys } from "../openai/Access";
+import { pages } from "../i18n/messages";
 import { OpenAISettings } from "../openai/OpenAISettings";
 import { PageHeader } from "../ui/PageHeader";
+import { SavedKeys } from "../ui/SavedKeys";
+import { useEscape } from "../ui/useEscape";
 import { Appearance } from "./Appearance";
 import { EnglishDownloadNotice, EnglishModel } from "./EnglishModel";
 import { MicCheck } from "./MicCheck";
@@ -19,13 +20,22 @@ export type SettingsSection = (typeof sections)[number][0];
 type Props = Options & {
   section: SettingsSection;
   onSetup: () => void;
-  about: () => void;
+  about: (button: HTMLButtonElement) => void;
+  backToToday?: () => void;
   selectSection: (section: SettingsSection) => void;
 };
 type SwitchName = "english" | "captions" | "history" | "largeText" | "waves";
 
-export function Settings({ settings, update, section, about, onSetup, selectSection }: Props) {
-  const { manage } = useKeys();
+export function Settings({
+  settings,
+  update,
+  section,
+  about,
+  onSetup,
+  backToToday,
+  selectSection,
+}: Props) {
+  useEscape(!!backToToday, () => backToToday?.());
   function toggle(name: SwitchName, label: string, detail?: string) {
     return (
       <label className="setting">
@@ -52,7 +62,7 @@ export function Settings({ settings, update, section, about, onSetup, selectSect
 
   return (
     <>
-      <PageHeader title={pages.settings} />
+      <PageHeader title={pages.settings} step={!!backToToday} />
       <div className="settings surface">
         <fieldset className="tabs" aria-label="Settings sections">
           {sections.map(([id, label]) => (
@@ -62,7 +72,9 @@ export function Settings({ settings, update, section, about, onSetup, selectSect
               type="button"
               aria-pressed={id === section}
               aria-controls="settings-panel"
-              onClick={() => selectSection(id)}
+              onClick={() => {
+                if (id !== section) selectSection(id);
+              }}
             >
               {label}
             </button>
@@ -89,19 +101,11 @@ export function Settings({ settings, update, section, about, onSetup, selectSect
                 )}
                 {toggle("history", "Offer to save a summary")}
               </div>
+              <SavedKeys />
               <button
                 type="button"
                 className="setting about-button"
-                aria-haspopup="dialog"
-                onClick={() => manage()}
-              >
-                {keyMessages.title} <ChevronRight />
-              </button>
-              <button
-                type="button"
-                className="setting about-button"
-                aria-haspopup="dialog"
-                onClick={about}
+                onClick={(event) => about(event.currentTarget)}
               >
                 About Lisani <ChevronRight />
               </button>
@@ -118,6 +122,13 @@ export function Settings({ settings, update, section, about, onSetup, selectSect
           )}
         </section>
       </div>
+      {backToToday && (
+        <div className="shortcuts-row">
+          <button type="button" className="shortcut" onClick={backToToday}>
+            <ArrowLeft /> Back to Today
+          </button>
+        </div>
+      )}
     </>
   );
 }

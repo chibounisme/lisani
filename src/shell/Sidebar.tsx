@@ -12,15 +12,17 @@ export type Page = keyof typeof destinations;
 
 type Props = {
   page: Page;
+  disabled: boolean;
   navigate: (page: Page) => void;
 };
 
-export function Sidebar({ page, navigate }: Props) {
+export function Sidebar({ page, navigate, disabled }: Props) {
   function item(name: Page) {
     const Icon = destinations[name];
     return (
       <button
         type="button"
+        disabled={disabled}
         aria-current={name === page ? "page" : undefined}
         onClick={() => navigate(name)}
       >

@@ -52,7 +52,7 @@ See the [full Practice screen](src/shell/Library.tsx) for keyboard focus and scr
 
 - Use 4px for closely related details, 8px between controls, 12px between a row icon and its label, 16–20px inside a surface and 24px between a heading and its surface.
 - Use `min-h-control` for regular buttons, `min-h-action` for prominent actions and `min-h-row` for list rows. Let labels wrap and rows grow. Use logical padding and margins so the leading edge follows the window direction.
-- The column is at most 624px wide with 32px side gutters. Keep the 54px [title bar](src/styles/shell.css) clear for dragging and system window controls. Below 691px in height, tighten rows and heading gaps. Let long content scroll vertically.
+- The column is at most 624px wide with 32px side gutters. On macOS, leave [36px at the top](src/styles/shell.css) for window controls and dragging. Keep practice actions with the current task. Below 691px in height, tighten rows and heading gaps. Let long content scroll vertically.
 - Use `rounded-small` for quiet controls, `rounded-control` for fields, `rounded-panel` for grouped choices and `rounded-surface` for the composer and page panels. Use the shared shadow once per surface.
 
 Use the system font. **Settings → General → Larger text** changes the root from 14px to 17px. The display and prompt sizes combine viewport width with rem units.
@@ -108,7 +108,7 @@ changeView(() => setPage("today"), () => content.current?.querySelector("textare
 - [ListRow](src/ui/ListRow.tsx) is one button with a title, optional detail, icon and status indicators. Keep nested actions outside the button.
 - [NewRehearsal](src/ui/NewRehearsal.tsx) opens the same Today draft from Practice and Progress. Use [the button styles](src/styles/controls.css) on native buttons. Use `primary prominent` for the main task, `primary` for a local confirmation, `secondary` for an alternative, `quiet` or `link` for a lighter action and `primary danger` for a destructive confirmation.
 - [SegmentedControl](src/ui/SegmentedControl.tsx) shows a short set of choices. Use a labeled native select for longer lists and a switch for an independent preference. Use [field styles](src/styles/forms.css) with real labels. Keep the choice visible in forced colors.
-- Use [Popover](src/ui/Popover.tsx) for temporary choices beside the composer. Use [Dialog](src/ui/Dialog.tsx) for a task that needs its own focus, such as confirming a deletion. Escape should cancel the innermost task and return focus to the opener.
+- Expand [Listener and goal](src/conversation/SetupPanel.tsx) inside the composer and [confirm deletions](src/ui/ConfirmDelete.tsx) beside the entry. Use a [dialog](src/ui/Dialog.tsx) when closing the window would discard a practice. Escape should cancel the innermost task and return focus to the opener.
 - Use [Lucide](https://lucide.dev/guide/packages/lucide-react) for interface icons. Give icon-only buttons accessible names. Mirror directional navigation icons and keep the [Lisani mark](src/ui/AppLogo.tsx) upright.
 
 ## Tailwind and browser support

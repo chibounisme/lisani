@@ -41,6 +41,12 @@ async function checkPages(page: Page) {
   const row = await rowTitle(page, "Practice call");
   expect.soft(await heading(page, "Progress")).toEqual(practice);
   expect.soft(await rowTitle(page, "Unreadable summary")).toEqual(row);
+  const saved = page.getByRole("button", { name: /Unreadable summary/ });
+  await saved.click();
+  await expect(page.getByRole("heading", { name: "Unreadable summary" })).toBeFocused();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await press(page, "Back to Progress");
+  await expect(saved).toBeFocused();
   expect.soft(await heading(page, "Settings")).toEqual(practice);
   return practice;
 }

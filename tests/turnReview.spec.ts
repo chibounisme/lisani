@@ -116,7 +116,7 @@ test("a new partner starts a distinct conversation and preserves only the select
     await page.getByLabel("Your reply").fill("Would Friday work?");
     await press(page, "Send reply");
     if (number === 1) {
-      await page.getByRole("button", { name: /Change partner/ }).click();
+      await press(page, "Conversation settings");
       await begin(page);
     }
   }

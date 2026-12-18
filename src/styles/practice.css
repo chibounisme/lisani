@@ -1,14 +1,12 @@
 .session {
   height: 100dvh;
-  overflow: auto;
-  scroll-padding-block: 64px;
+  display: flex;
+  flex-direction: column;
 }
-.session .toolbar {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background: var(--color-pane);
-  backdrop-filter: var(--frost);
+.session-content {
+  flex: 1;
+  overflow: auto;
+  scroll-padding-block: 12px;
 }
 .focus,
 .scene-preview,
@@ -16,7 +14,7 @@
   width: min(100% - 2 * var(--spacing-gutter), var(--container-page));
 }
 .focus {
-  min-height: calc(100dvh - var(--spacing-toolbar));
+  min-height: 100%;
   padding-block: 24px 48px;
   margin-inline: auto;
   text-align: center;

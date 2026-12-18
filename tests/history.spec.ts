@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { begin, ready, reply, review } from "./conversation";
-import { press } from "./desktop";
+import { openDesktop, press } from "./desktop";
 import { stored } from "./features";
 
 async function history(page: Page) {
@@ -11,8 +11,9 @@ test("the summary excludes text, audio and marks unless expressly selected", asy
   await review(page);
   await press(page, "Mark this moment");
   await press(page, "Finish");
-  const dialog = page.getByRole("dialog");
-  await expect(dialog.getByText(/checkout is broken/)).toHaveCount(0);
+  const options = page.getByRole("group", { name: "Save options" });
+  await expect(options).toBeVisible();
+  await expect(options.getByText(/checkout is broken/)).toHaveCount(0);
   await expect(page.getByLabel(/Keep this recording/)).not.toBeChecked();
   await expect(page.getByLabel("Keep answer text")).not.toBeChecked();
   await press(page, "Save and finish");
@@ -35,13 +36,17 @@ test("the summary excludes text, audio and marks unless expressly selected", asy
   });
   await press(page, "Progress");
   await page.getByRole("button", { name: /Ship or wait/ }).click();
-  await expect(dialog).toContainText("Only the summary was saved.");
-  await expect(dialog.getByRole("button", { name: "Play answer" })).toHaveCount(0);
+  const entry = page.getByRole("region", { name: /Ship or wait/ });
+  await expect(entry).toContainText("Only the summary was saved.");
+  await expect(entry.getByRole("button", { name: "Play answer" })).toHaveCount(0);
   await page.getByText("Measurements", { exact: true }).click();
-  await expect(dialog.getByText("13.2 s")).toBeVisible();
+  await expect(entry.getByText("13.2 s")).toBeVisible();
   await press(page, "Delete");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
   await press(page, "Cancel");
-  await expect(dialog).toContainText("Only the summary was saved.");
+  await expect(page.getByRole("button", { name: "Delete" })).toBeFocused();
+  await expect(entry.getByText("13.2 s")).toBeVisible();
   await press(page, "Delete");
   await press(page, "Delete practice");
   await expect(page.getByText("No saved practices yet")).toBeVisible();
@@ -70,12 +75,12 @@ test("choosing to keep a recording, a mark, text, and a note persists each", asy
   await press(page, "Save and finish");
   await press(page, "Progress");
   await page.getByRole("button", { name: /Ship or wait/ }).click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Start with Thursday.");
-  await expect(dialog).toContainText("checkout is broken");
-  await expect(dialog.getByText("Yes", { exact: true })).toBeVisible();
+  const entry = page.getByRole("region", { name: /Ship or wait/ });
+  await expect(entry).toContainText("Start with Thursday.");
+  await expect(entry).toContainText("checkout is broken");
+  await expect(entry.getByText("Yes", { exact: true })).toBeVisible();
   await press(page, "Marked at 0:00");
-  await expect(dialog.getByRole("button", { name: "Pause playback" })).toBeVisible();
+  await expect(entry.getByRole("button", { name: "Pause playback" })).toBeVisible();
 });
 
 test("answer-specific checkboxes, rating and note never transfer to a different turn", async ({
@@ -126,6 +131,98 @@ test("an unreadable entry can be deleted without affecting the rest of history",
   await page.getByRole("button", { name: /Unreadable summary/ }).click();
   await press(page, "Delete");
   await press(page, "Delete practice");
-  await expect(page.getByRole("button", { name: /Ship or wait/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Ship or wait/ })).toBeFocused();
   await expect(page.getByRole("button", { name: /Unreadable/ })).toHaveCount(0);
+});
+
+test("Escape cancels deletion first, then returns to the same scrolled practice", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 760, height: 580 });
+  await openDesktop(page);
+  await press(page, "Settings");
+  await page.getByRole("switch", { name: "Larger text" }).check();
+  await page.evaluate(async () => {
+    document.documentElement.dir = "rtl";
+    const bridge = Reflect.get(window, "__TAURI_INTERNALS__");
+    for (let i = 0; i < 15; i++) {
+      await bridge.invoke("save_session", { request: { summary: { exercise: "free" } } });
+    }
+  });
+  await press(page, "Progress");
+  const rows = page.getByRole("button", { name: /Voice recording/ });
+  const scroll = () => page.getByRole("main").evaluate((el) => el.scrollTop);
+  await rows.last().scrollIntoViewIfNeeded();
+  const offset = await scroll();
+  expect(offset).toBeGreaterThan(0);
+  await rows.last().press("Enter");
+  await expect(page.getByRole("heading", { name: "Voice recording" })).toBeFocused();
+  expect(await scroll()).toBe(0);
+  await press(page, "Delete");
+  await expect(page.getByRole("button", { name: "Cancel" })).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Delete" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(rows.last()).toBeFocused();
+  expect(await scroll()).toBe(offset);
+  await press(page, "Clear history");
+  await expect(rows).toHaveCount(15);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Clear history" })).toBeFocused();
+  expect(await history(page)).toHaveLength(15);
+});
+
+test("a delayed clear cannot leave stale practices after returning to Progress", async ({
+  page,
+}) => {
+  await openDesktop(page, { damagedEntry: true });
+  await page.evaluate(() => {
+    const bridge = Reflect.get(window, "__TAURI_INTERNALS__");
+    const invoke = bridge.invoke.bind(bridge);
+    bridge.invoke = async (command: string, args: unknown) => {
+      if (command === "delete_history") {
+        await new Promise<void>((resolve) =>
+          window.addEventListener("finish-clear", () => resolve(), { once: true }),
+        );
+      }
+      return invoke(command, args);
+    };
+  });
+  await press(page, "Progress");
+  await press(page, "Clear history");
+  await press(page, "Delete all practices");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Delete all practices" })).toBeDisabled();
+  await press(page, "Today");
+  await press(page, "Progress");
+  await page.evaluate(() => window.dispatchEvent(new Event("finish-clear")));
+  await expect(page.getByText("No saved practices yet")).toBeVisible();
+  expect(await history(page)).toHaveLength(0);
+});
+
+test("a failed deletion keeps the saved practice and lets Escape cancel the retry", async ({
+  page,
+}) => {
+  await openDesktop(page, { damagedEntry: true });
+  await page.evaluate(() => {
+    const bridge = Reflect.get(window, "__TAURI_INTERNALS__");
+    const invoke = bridge.invoke.bind(bridge);
+    bridge.invoke = async (command: string, args: unknown) => {
+      if (command === "delete_session") throw "Couldn’t delete this practice.";
+      return invoke(command, args);
+    };
+  });
+  await press(page, "Progress");
+  await page.getByRole("button", { name: /Unreadable summary/ }).click();
+  await press(page, "Delete");
+  await press(page, "Delete practice");
+  const confirmation = page.getByRole("region", { name: "Delete this practice?" });
+  await expect(confirmation.getByRole("alert")).toContainText("Couldn’t delete");
+  await expect(confirmation.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(confirmation).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Delete" })).toBeFocused();
+  expect(await history(page)).toHaveLength(1);
 });

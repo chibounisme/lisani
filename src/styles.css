@@ -23,7 +23,6 @@
 @import "./styles/signal-bars.css" layer(components);
 @import "./styles/conversation.css" layer(components);
 @import "./styles/about.css" layer(components);
-@import "./styles/popover.css" layer(components);
 @import "./styles/notices.css" layer(components);
 @import "./styles/breath.css" layer(components);
 @import "./styles/breath-wave.css" layer(components);

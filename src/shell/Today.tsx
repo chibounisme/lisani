@@ -6,6 +6,7 @@ import { call, type Scenario } from "../conversation/scenes";
 import { PageHeader } from "../ui/PageHeader";
 
 type Props = Options & {
+  openPartner: () => void;
   scene: Scene;
   change: (scene: Scene) => void;
   rehearse: (setup: Setup) => void;

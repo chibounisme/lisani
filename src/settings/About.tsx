@@ -1,9 +1,7 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
-import logo from "../assets/lisani.png";
 import { explain } from "../desktop";
 import { format } from "../i18n/format";
-import { Dialog } from "../ui/Dialog";
 
 type Build = { version: string; enabled: boolean };
 type Release = { version: string; notes: string };
@@ -16,7 +14,7 @@ type Update =
 // A dismissed check still owns the native updater until it settles.
 let pendingCheck: Promise<Release | null> | undefined;
 
-export function About({ close }: { close: () => void }) {
+export function About({ onInstall }: { onInstall: (installing: boolean) => void }) {
   const [build, setBuild] = useState<Build>();
   const [update, setUpdate] = useState<Update>({ phase: "ready" });
   const active = useRef(false);
@@ -57,6 +55,7 @@ export function About({ close }: { close: () => void }) {
 
   async function install() {
     if (update.phase !== "available" || installer.current) return;
+    onInstall(true);
     setUpdate({ phase: "installing", bytes: 0 });
     try {
       const progress = new Channel<number>();
@@ -68,76 +67,73 @@ export function About({ close }: { close: () => void }) {
       await invoke("install_update", { version: update.release.version, progress });
     } catch (error) {
       installer.current = null;
+      onInstall(false);
       if (active.current) setUpdate({ phase: "failed", message: explain(error) });
     }
   }
 
   return (
-    <Dialog title="About Lisani" onClose={close} locked={update.phase === "installing"}>
-      <div className="about">
-        <img src={logo} width="80" height="80" alt="" draggable={false} />
-        <bdi lang="ar" dir="rtl" className="arabic-name">
-          لساني
-        </bdi>
-        {build && (
+    <div className="about surface p-5">
+      <bdi lang="ar" dir="rtl" className="arabic-name">
+        لساني
+      </bdi>
+      {build && (
+        <p>
+          Version <bdi>{build.version}</bdi>
+        </p>
+      )}
+      {update.phase === "failed" && <p role="alert">{update.message}</p>}
+      {update.phase === "installing" ? (
+        <>
+          <progress aria-label="Installing update" />
           <p>
-            Version <bdi>{build.version}</bdi>
+            Downloading and verifying the update. {format.decimal(update.bytes / 1e6)} MB received.
           </p>
-        )}
-        {update.phase === "failed" && <p role="alert">{update.message}</p>}
-        {update.phase === "installing" ? (
-          <>
-            <progress aria-label="Installing update" />
-            <p>
-              Downloading and verifying the update. {format.decimal(update.bytes / 1e6)} MB
-              received.
+        </>
+      ) : update.phase === "available" ? (
+        <div className="about-release">
+          <h2>
+            Version <bdi>{update.release.version}</bdi> is available
+          </h2>
+          {update.release.notes && (
+            <p className="quotation" dir="auto">
+              {update.release.notes}
             </p>
-          </>
-        ) : update.phase === "available" ? (
-          <div className="about-release">
-            <h3>
-              Version <bdi>{update.release.version}</bdi> is available
-            </h3>
-            {update.release.notes && (
-              <p className="quotation" dir="auto">
-                {update.release.notes}
-              </p>
-            )}
-            <p>
-              Lisani will download the update, verify its signature and version, then restart. Your
-              practices and models stay on this device.
-            </p>
-            <div className="actions">
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => setUpdate({ phase: "ready" })}
-              >
-                Later
-              </button>
-              <button type="button" className="primary" onClick={install}>
-                Install and restart
-              </button>
-            </div>
-          </div>
-        ) : build?.enabled ? (
-          <>
-            <p role="status" className="hint">
-              {update.phase === "current"
-                ? "Lisani is up to date."
-                : "Checks GitHub only when you ask."}
-            </p>
+          )}
+          <p>
+            Lisani will download the update, verify its signature and version, then restart. Your
+            practices and models stay on this device.
+          </p>
+          <div className="actions">
             <button
               type="button"
               className="secondary"
-              onClick={check}
-              disabled={update.phase === "checking"}
+              onClick={() => setUpdate({ phase: "ready" })}
             >
-              {update.phase === "checking" ? "Checking…" : "Check for updates"}
+              Later
             </button>
-          </>
-        ) : null}
-      </div>
-    </Dialog>
+            <button type="button" className="primary" onClick={install}>
+              Install and restart
+            </button>
+          </div>
+        </div>
+      ) : build?.enabled ? (
+        <>
+          <p role="status" className="hint">
+            {update.phase === "current"
+              ? "Lisani is up to date."
+              : "Checks GitHub only when you ask."}
+          </p>
+          <button
+            type="button"
+            className="secondary"
+            onClick={check}
+            disabled={update.phase === "checking"}
+          >
+            {update.phase === "checking" ? "Checking…" : "Check for updates"}
+          </button>
+        </>
+      ) : null}
+    </div>
   );
 }

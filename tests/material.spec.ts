@@ -27,7 +27,7 @@ test("the installed name reads right to left without changing the window directi
   await expect(name).toBeVisible();
   await expect(name).toHaveCSS("direction", "rtl");
   await expect(page.locator("html")).toHaveCSS("direction", "ltr");
-  await press(page, "Close");
+  await press(page, "Back to Settings");
   await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
 });
 
@@ -73,7 +73,10 @@ test("the View menu hides and restores navigation with the title bar clear", asy
     for (const dir of ["ltr", "rtl"]) {
       await page.locator("html").evaluate((root, value) => root.setAttribute("dir", value), dir);
       const nav = page.getByRole("navigation");
-      const title = page.getByRole("banner");
+      await expect(page.getByRole("banner")).toHaveCount(0);
+      const title = page.locator(".window-drag");
+      await expect(title).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      await expect(title).toHaveCSS("height", "36px");
       await expect(title.getByRole("button")).toHaveCount(0);
       await expect(title).toHaveAttribute("data-tauri-drag-region", "");
       const today = nav.getByRole("button", { name: "Today" });

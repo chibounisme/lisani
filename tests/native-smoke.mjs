@@ -41,11 +41,11 @@
   await press("Settings");
   await press("About Lisani");
   await waitFor(
-    () => document.querySelector("dialog[open] .about")?.textContent.includes(build.version),
+    () => document.querySelector(".about")?.textContent.includes(build.version),
     "missing installed version",
   );
   check(!button("Check for updates"), "local build offered online updates");
-  await press("Close");
+  await press("Back to Settings");
   await press("Today");
   check(
     (await invoke("model_status")) === (window.testModel ? "installed" : "missing"),
@@ -140,7 +140,7 @@
   draft.setRangeText("Move my appointment.");
   draft.dispatchEvent(new Event("input", { bubbles: true }));
   await press("Start rehearsing");
-  check(document.querySelector(".popover") && !document.querySelector("dialog"), "partner popup");
+  await waitFor(() => button("Back to Today"), "partner settings did not open");
   await denied("start_recording", { deviceId: "lisani-fixture" });
   await denied("begin_conversation", {
     setup: {
@@ -154,9 +154,9 @@
     scene: null,
   });
   window.lisaniCheck = "isolated partner";
-  await press("OpenAI");
+  change(document.querySelector('select[aria-label="Conversation partner"]'), "openai");
   await press("Add key");
-  await press("Done");
+  await press("Back to Today");
   await window.checkOnboarding({ button, check, denied, invoke, press, waitFor });
   await press("Start rehearsing");
   await press("Start speaking");

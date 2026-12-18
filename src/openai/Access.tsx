@@ -13,7 +13,6 @@ import { explain } from "../desktop";
 import { keyMessages } from "../i18n/messages";
 import type { Preferences } from "../preferences";
 import { useNotice } from "../ui/Notices";
-import { SavedKeys } from "../ui/SavedKeys";
 
 export type Status = { state: "missing" | "saved" | "ready"; revision: number };
 type Action = "inspect" | "restore" | "add" | "replace" | "remove";
@@ -21,7 +20,6 @@ type State = { status?: Status; pending?: Action; error?: string };
 export type KeyAccess = ReturnType<typeof useKey>;
 type Access = {
   keys: Record<Hosted, KeyAccess>;
-  manage: (provider?: Hosted) => void;
   preview: (provider: Hosted | null) => void;
 };
 const context = createContext<Access | null>(null);
@@ -99,7 +97,6 @@ export function ProviderAccess({
   settings,
   children,
 }: PropsWithChildren<{ settings: Preferences }>) {
-  const [managing, show] = useState<Hosted | "all" | null>(null);
   const [previewing, preview] = useState<Hosted | null>(null);
   const selected = previewing ?? (settings.firstRun ? "off" : settings.partner.provider);
   const keys = {
@@ -107,17 +104,5 @@ export function ProviderAccess({
     gemini: useKey("gemini", selected === "gemini"),
     openrouter: useKey("openrouter", selected === "openrouter"),
   };
-  function manage(provider?: Hosted) {
-    for (const key of Object.values(keys)) {
-      if (key.status?.state === "ready" || (key.status?.state === "saved" && key.error)) continue;
-      void key.change("inspect");
-    }
-    show(provider ?? "all");
-  }
-  return (
-    <context.Provider value={{ keys, manage, preview }}>
-      {children}
-      {managing && <SavedKeys keys={keys} selected={managing} close={() => show(null)} />}
-    </context.Provider>
-  );
+  return <context.Provider value={{ keys, preview }}>{children}</context.Provider>;
 }

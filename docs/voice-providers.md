@@ -1,6 +1,6 @@
 # Choose a conversation partner
 
-On **Today**, choose **Set up AI partner** or the current partner’s name. Select a partner in the popover, then choose **Done**. You can also set the default under **Settings → Conversation**. Changes you make in a prepared scene or between turns apply when you choose **Start conversation**. All partners require internet access and a provider key.
+On **Today**, choose **Set up AI partner** or your current partner’s settings to open **Settings → Conversation**. Select a partner, then choose **Back to Today** to return to the draft. Changes you make in a prepared scene or between turns apply when you choose **Start conversation**. All partners require internet access and a provider key.
 
 Open **Model and voice** to change language, voice, difficulty or turn-taking. Voice models accept recordings or typed replies. Text models accept words you approve. For those models you can type in English or download the English speech model to transcribe your answer on this device. An installed system voice can read the reply aloud.
 
@@ -22,7 +22,7 @@ OpenAI conversations and [coaching](openai.md) share one key. Other providers ha
 
 ## Change or stop a conversation
 
-Between turns, select the partner’s name in the toolbar. Choose a partner and open **Review scene** to check the details. **Cancel** keeps the current conversation. **Start conversation** closes it and shares the scene with the new partner. The previous dialogue stays out of the next request. Your last six answers remain available for review until you leave practice. **Stop reply** ends the connection. It cannot recall a submitted turn. A failure never switches providers or repeats a paid request.
+Between turns, choose **Conversation settings** beside **End conversation**. Choose a partner and open **Review scene** to check the details. **Cancel** keeps the current conversation. **Start conversation** closes it and shares the scene with the new partner. The previous dialogue stays out of the next request. Your last six answers remain available for review until you leave practice. **Stop reply** ends the connection. It cannot recall a submitted turn. A failure never switches providers or repeats a paid request.
 
 Choose **End conversation** to review your answers. **Finish** lets you choose one answer to save.
 

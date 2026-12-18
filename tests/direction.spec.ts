@@ -55,9 +55,9 @@ test("mirroring keeps Mac controls clear and elapsed time aligned with the wavef
   await press(page, "Today");
   const sidebar = await page.getByRole("complementary").boundingBox();
   expect(sidebar?.x).toBeGreaterThan(500);
-  await expect(page.getByRole("banner").getByRole("button")).toHaveCount(0);
+  await expect(page.getByRole("banner")).toHaveCount(0);
   const start = page.getByRole("button", { name: "Start rehearsing" });
-  const partner = page.getByRole("button", { name: "OpenAI", exact: true });
+  const partner = page.getByRole("button", { name: "OpenAI settings", exact: true });
   const action = await start.boundingBox();
   const selector = await partner.boundingBox();
   if (!action || !selector) throw new Error("Missing practice controls");

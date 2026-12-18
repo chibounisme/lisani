@@ -1,3 +1,4 @@
+.turn,
 .recorder {
   display: grid;
   justify-items: center;
@@ -6,6 +7,8 @@
   gap: 8px;
   width: min(100%, 520px);
   margin-inline: auto;
+}
+.turn {
   /* Reserve space for the signal and two lines so speaking controls stay under the pointer. */
   min-height: calc(138px + 3.2rem);
 }

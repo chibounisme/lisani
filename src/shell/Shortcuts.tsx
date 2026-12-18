@@ -1,5 +1,4 @@
 import { mac, recordKeys } from "../platform";
-import { Dialog } from "../ui/Dialog";
 
 const shortcuts = [
   ["Start or finish recording", recordKeys],
@@ -9,20 +8,20 @@ const shortcuts = [
   ["Toggle sidebar", mac ? "⌃ ⌘ S" : "Ctrl Shift S"],
   ["Settings", mac ? "⌘ ," : "Ctrl ,"],
   ["Keyboard shortcuts", mac ? "⌘ /" : "Ctrl /"],
-  ["Close a dialog or end practice", "Esc"],
+  ["Go back, cancel or end practice", "Esc"],
 ];
 
-export function Shortcuts({ close }: { close: () => void }) {
+export function Shortcuts() {
   return (
-    <Dialog title="Keyboard shortcuts" onClose={close}>
-      <dl className="shortcuts">
-        {shortcuts.map(([label, keys]) => (
-          <div key={label} className="bar">
-            <dt>{label}</dt>
-            <dd>{keys}</dd>
-          </div>
-        ))}
-      </dl>
-    </Dialog>
+    <dl className="shortcuts surface m-0 px-5 py-3">
+      {shortcuts.map(([label, keys]) => (
+        <div key={label} className="bar">
+          <dt>{label}</dt>
+          <dd>
+            <kbd>{keys}</kbd>
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }

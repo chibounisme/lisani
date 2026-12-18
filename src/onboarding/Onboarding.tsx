@@ -10,6 +10,7 @@ import { changeView } from "../ui/changeView";
 import { MicrophoneSetup } from "../ui/MicrophoneSetup";
 import { PageHeader } from "../ui/PageHeader";
 import { useEscape } from "../ui/useEscape";
+import { WindowDrag } from "../ui/WindowDrag";
 import { KeySetup } from "./KeySetup";
 import { PhraseWheel } from "./PhraseWheel";
 import { sampleScene, samples } from "./samples";
@@ -61,7 +62,7 @@ export function Onboarding({ settings, update, leave, start }: Props) {
   return (
     <div className="shell onboarding">
       {settings.waves && <Waves still={step !== "choose"} />}
-      <header className="topbar" data-tauri-drag-region="" />
+      <WindowDrag />
       <main className="content" data-page="onboarding" key={step}>
         <div className="intro-body">
           <div className="page intro-step">

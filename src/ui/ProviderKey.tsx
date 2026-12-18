@@ -1,11 +1,12 @@
-import { Check, KeyRound } from "lucide-react";
+import { Check } from "lucide-react";
 import { ProviderLink } from "../conversation/ProviderLink";
 import { type Hosted, providers } from "../conversation/partners";
 import { keyMessages as messages } from "../i18n/messages";
 import { useKeys } from "../openai/Access";
+import { SavedKeys } from "./SavedKeys";
 
 export function ProviderKey({ provider }: { provider: Hosted }) {
-  const { keys, manage } = useKeys();
+  const { keys } = useKeys();
   const { status, busy, error, change } = keys[provider];
   const saved = status && status.state !== "missing";
   return (
@@ -24,18 +25,7 @@ export function ProviderKey({ provider }: { provider: Hosted }) {
             busy && <p role="status">{messages.checking}</p>
           )}
         </div>
-        {status && (
-          <button
-            type="button"
-            className={saved ? "link" : "secondary"}
-            aria-haspopup="dialog"
-            disabled={busy}
-            onClick={() => (saved ? manage(provider) : change("add"))}
-          >
-            {!saved && <KeyRound />}
-            {saved ? messages.manage : messages.add}
-          </button>
-        )}
+        {status && <SavedKeys selected={provider} />}
       </div>
       {error && (
         <div className="actions">

@@ -1,7 +1,7 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { format } from "../i18n/format";
 import { AnswerReview } from "../practice/AnswerReview";
-import { PracticeBar } from "../practice/PracticeBar";
+import { PracticeSession } from "../practice/PracticeSession";
 import { useAnswers } from "../practice/useAnswers";
 import type { Preferences } from "../preferences";
 import { Finish } from "../progress/Finish";
@@ -19,7 +19,22 @@ type Props = {
 };
 
 export function ConversationReview({ responses, settings, scenario, close }: Props) {
-  const [finish, setFinish] = useState(!settings.partner.review);
+  const [step, setStep] = useState<"review" | "edit" | "finish">(
+    settings.partner.review ? "review" : "finish",
+  );
+  const finish = step === "finish";
+  const session = useRef<HTMLDivElement>(null);
+  const finishButton = useRef<HTMLButtonElement>(null);
+  const [reviewScroll, rememberScroll] = useState<number>();
+  useLayoutEffect(() => {
+    if (!session.current) return;
+    if (finish) session.current.scrollTop = 0;
+    else if (reviewScroll !== undefined) {
+      session.current.scrollTop = reviewScroll;
+      finishButton.current?.focus({ preventScroll: true });
+      finishButton.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [finish, reviewScroll]);
   const online = useOnline();
   const [index, select] = useState(responses.length - 1);
   const { answers, change, transcribe } = useAnswers(
@@ -52,58 +67,79 @@ export function ConversationReview({ responses, settings, scenario, close }: Pro
     english: settings.english && item.english,
   }));
   return (
-    <div className="session">
-      <PracticeBar busy={finish} hasAnswers close={close} />
-      <main className="page">
-        <PageHeader step title="Review" subtitle={scenario.title} />
-        <div className="surface review">
-          {turns.length > 1 && (
-            <fieldset className="tabs" aria-label="Your answers">
-              {turns.map(({ label }, i) => (
+    <PracticeSession ref={session} busy={step !== "review"} hasAnswers close={close}>
+      {(exit) => (
+        <>
+          <main className="page" hidden={finish}>
+            {(!finish || reviewScroll !== undefined) && (
+              <PageHeader step title="Review" subtitle={scenario.title} />
+            )}
+            <div className="surface review">
+              {turns.length > 1 && (
+                <fieldset className="tabs" aria-label="Your answers" disabled={step === "edit"}>
+                  {turns.map(({ label }, i) => (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-pressed={index === i}
+                      onClick={() => {
+                        if (index !== i) changeView(() => select(i));
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </fieldset>
+              )}
+              {response.prompt && (
+                <p className="partner-question" dir="auto">
+                  {response.prompt}
+                </p>
+              )}
+              <AnswerReview
+                key={index}
+                answer={answer}
+                goal={scenario.id === "personal" ? response.goal : undefined}
+                english={settings.english && response.english}
+                provider={online && settings.provider && response.coaching}
+                editing={step === "edit"}
+                edit={(active) => setStep(active ? "edit" : "review")}
+                change={(patch) => change(index, patch)}
+                task={
+                  scenario.id === "personal" ? scenario.title : response.prompt || scenario.title
+                }
+              />
+              <div className="actions review-actions">
+                {exit}
                 <button
-                  key={label}
                   type="button"
-                  aria-pressed={index === i}
-                  onClick={() => {
-                    if (index !== i) changeView(() => select(i));
-                  }}
+                  ref={finishButton}
+                  className="primary prominent"
+                  disabled={step === "edit"}
+                  onClick={() =>
+                    changeView(() => {
+                      rememberScroll(session.current?.scrollTop ?? 0);
+                      setStep("finish");
+                    })
+                  }
                 >
-                  {label}
+                  Finish
                 </button>
-              ))}
-            </fieldset>
+              </div>
+            </div>
+          </main>
+          {finish && (
+            <Finish
+              answers={answers}
+              turns={turns}
+              initial={index}
+              summaryByDefault={settings.history}
+              goBack={() => changeView(() => setStep("review"))}
+              close={close}
+            />
           )}
-          {response.prompt && (
-            <p className="partner-question" dir="auto">
-              {response.prompt}
-            </p>
-          )}
-          <AnswerReview
-            key={index}
-            answer={answer}
-            goal={scenario.id === "personal" ? response.goal : undefined}
-            english={settings.english && response.english}
-            provider={online && settings.provider && response.coaching}
-            change={(patch) => change(index, patch)}
-            task={scenario.id === "personal" ? scenario.title : response.prompt || scenario.title}
-          />
-          <div className="actions review-actions">
-            <button type="button" className="primary prominent" onClick={() => setFinish(true)}>
-              Finish
-            </button>
-          </div>
-        </div>
-      </main>
-      {finish && (
-        <Finish
-          answers={answers}
-          turns={turns}
-          initial={index}
-          summaryByDefault={settings.history}
-          goBack={() => setFinish(false)}
-          close={close}
-        />
+        </>
       )}
-    </div>
+    </PracticeSession>
   );
 }

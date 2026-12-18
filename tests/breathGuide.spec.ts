@@ -182,7 +182,7 @@ test("large-text cues and controls stay readable in both themes", async ({ page 
   await page.addInitScript(() =>
     localStorage.setItem("lisani.preferences.v1", JSON.stringify({ largeText: true })),
   );
-  await openDesktop(page);
+  await openDesktop(page, { mac: true });
   await press(page, "Practice");
   await press(page, "Quick breath");
   await page.evaluate(() => {
@@ -205,5 +205,6 @@ test("large-text cues and controls stay readable in both themes", async ({ page 
   }
   await press(page, "Start");
   await expect(page.getByRole("button", { name: "Pause" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Done" })).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("timer", { name: "Time remaining" })).toHaveCSS("direction", "ltr");
 });

@@ -16,9 +16,20 @@ type Props = {
   task: string;
   english: boolean;
   provider: boolean;
+  editing: boolean;
+  edit: (active: boolean) => void;
 };
 
-export function AnswerReview({ answer, change, goal, task, english, provider }: Props) {
+export function AnswerReview({
+  answer,
+  change,
+  goal,
+  task,
+  english,
+  provider,
+  editing,
+  edit,
+}: Props) {
   const player = useRef<Playback>(null);
   const [expanded, toggle] = useState(false);
   const { delivery, take, text, bookmark } = answer;
@@ -60,8 +71,15 @@ export function AnswerReview({ answer, change, goal, task, english, provider }: 
         </p>
       )}
       {answer.message && <p role="status">{answer.message}</p>}
-      {(english || !take || !!text) && (
-        <Transcript key={take?.id} answer={answer} change={change} provider={provider && english} />
+      {(english || !take || !!text || editing) && (
+        <Transcript
+          key={take?.id}
+          answer={answer}
+          change={change}
+          provider={provider && english}
+          editing={editing}
+          edit={edit}
+        />
       )}
       <div className="review-tools">
         {provider &&
@@ -70,13 +88,15 @@ export function AnswerReview({ answer, change, goal, task, english, provider }: 
           text.trim() &&
           !hasNonLatinText(text) &&
           (!take || delivery) && (
-            <Coach
-              key={JSON.stringify([take?.id, answer.source, task, text])}
-              text={text}
-              task={task}
-              play={play}
-              timing={timing}
-            />
+            <div className={editing ? "hidden" : "contents"}>
+              <Coach
+                key={JSON.stringify([take?.id, answer.source, task, text])}
+                text={text}
+                task={task}
+                play={play}
+                timing={timing}
+              />
+            </div>
           )}
         {(delivery || answer.segments.length > 0) && (
           <button
