@@ -19,7 +19,7 @@ import { Help, type Topic } from "./Help";
 import { Library, type LibraryView } from "./Library";
 import { type Page, Sidebar } from "./Sidebar";
 import { Offline, Today } from "./Today";
-import { useMenu } from "./useMenu";
+import { QuitRequest, useMenu } from "./useMenu";
 import { useSettings } from "./useSettings";
 import { Waves } from "./Waves";
 
@@ -53,6 +53,7 @@ function Desktop({
   const opener = useRef<{ element: Element | null; scroll: number }>(null);
   const [help, show] = useState<Topic | null>(null);
   const [session, setSession] = useState<Scenario | "breath" | null>(null);
+  const [quitRequested, requestQuit] = useState(false);
   const conversation = useConversation(() => setSession(null));
   const starting = useRef(false);
   const online = useOnline();
@@ -107,6 +108,7 @@ function Desktop({
       return;
     }
     starting.current = true;
+    requestQuit(false);
     try {
       if (exercise !== "breath") await audio.begin();
       await changeView(() => {
@@ -127,6 +129,8 @@ function Desktop({
     }
   }
   useMenu((action) => {
+    // Native practice can start before the view transition mounts PracticeSession.
+    if (action === "quit" && (starting.current || session)) requestQuit(true);
     if (session || starting.current || installing) return;
     switch (action) {
       case "call":
@@ -167,12 +171,14 @@ function Desktop({
   if (session === "breath") return <Breath onExit={() => changeView(() => setSession(null))} />;
   if (session)
     return (
-      <Conversation
-        scenario={session}
-        conversation={conversation}
-        settings={settings}
-        update={update}
-      />
+      <QuitRequest value={quitRequested ? () => requestQuit(false) : null}>
+        <Conversation
+          scenario={session}
+          conversation={conversation}
+          settings={settings}
+          update={update}
+        />
+      </QuitRequest>
     );
   return (
     <div className="shell">

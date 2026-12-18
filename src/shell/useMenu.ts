@@ -1,6 +1,8 @@
 import { isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { useEffect, useEffectEvent } from "react";
+import { createContext, useEffect, useEffectEvent } from "react";
+
+export const QuitRequest = createContext<(() => void) | null>(null);
 
 export function useMenu(handle: (id: string) => void) {
   const act = useEffectEvent(handle);

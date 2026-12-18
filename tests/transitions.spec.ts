@@ -116,6 +116,29 @@ test("setup and Quick breath animate without starting a recording", async ({ pag
   expect(await stored(page, "micStarts")).toBeNull();
 });
 
+test("closing the window while a practice opens still asks before quitting", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await openDesktop(page);
+  await expect.poll(() => stored(page, "menu")).toBe("ready");
+  await page.evaluate(() => {
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = (update) => {
+      document.startViewTransition = start;
+      window.dispatchEvent(new CustomEvent("test-command", { detail: "quit" }));
+      return start(update);
+    };
+  });
+  await press(page, "Practice call");
+  const quit = page.getByRole("dialog", { name: "Quit Lisani?" });
+  await expect(quit).toBeVisible();
+  await press(page, "Continue");
+  expect(await stored(page, "studio")).toBe("busy");
+  await press(page, "End practice");
+  await press(page, "Practice call");
+  await expect(page.getByRole("button", { name: "End practice" })).toBeVisible();
+  await expect(quit).toHaveCount(0);
+});
+
 test("rapid menu commands leave the last destination active and the draft intact", async ({
   page,
 }) => {

@@ -1,6 +1,7 @@
 import {
   type ReactNode,
   type Ref,
+  useContext,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -10,7 +11,7 @@ import {
 import { flushSync } from "react-dom";
 import { explain } from "../desktop";
 import { actions } from "../i18n/messages";
-import { useMenu } from "../shell/useMenu";
+import { QuitRequest } from "../shell/useMenu";
 import { Dialog } from "../ui/Dialog";
 import { stopSpeaking } from "../ui/ReadAloud";
 import { WindowDrag } from "../ui/WindowDrag";
@@ -89,8 +90,11 @@ export function PracticeSession({ ref, busy, hasAnswers, children, review, close
     return () => window.removeEventListener("keydown", keyDown);
   }, []);
 
-  useMenu((action) => {
-    if (action !== "quit" || closing) return;
+  const acknowledgeQuit = useContext(QuitRequest);
+  useLayoutEffect(() => {
+    if (!acknowledgeQuit) return;
+    acknowledgeQuit();
+    if (closing) return;
     if (busy) {
       report("Finish the current step before quitting.");
       return;
@@ -98,7 +102,7 @@ export function PracticeSession({ ref, busy, hasAnswers, children, review, close
     stopSpeaking();
     report("");
     ask("quit");
-  });
+  }, [acknowledgeQuit, busy, closing]);
 
   const exit =
     confirm === "end" ? (

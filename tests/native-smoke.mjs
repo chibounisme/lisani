@@ -221,6 +221,7 @@
   }
   await window.verifyUsage({ check, denied, invoke, press, waitFor });
   await press("Practice call");
+  await waitFor(() => button("Start conversation"), "practice call did not open");
   window.lisaniCheck = "close";
   await waitFor(() => button("Discard and quit"), "no window close confirmation");
   await press("Continue");
