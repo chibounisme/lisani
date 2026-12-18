@@ -6,7 +6,6 @@ export default defineConfig({
   expect: { timeout: 4_000 },
   workers: 2,
   use: {
-    baseURL: "http://127.0.0.1:4173",
     viewport: { width: 1136, height: 782 },
     reducedMotion: "reduce",
     screenshot: "only-on-failure",
@@ -16,8 +15,7 @@ export default defineConfig({
     { name: "chromium", use: { browserName: "chromium" } },
   ],
   webServer: {
-    command: "npm run dev -- --port 4173",
-    url: "http://127.0.0.1:4173",
-    reuseExistingServer: false,
+    command: "npm run dev -- --port 0 --bypass-lock",
+    wait: { stdout: /Local:\s+(?<PLAYWRIGHT_TEST_BASE_URL>http:\/\/127\.0\.0\.1:\d+\/)/ },
   },
 });

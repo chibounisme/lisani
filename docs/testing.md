@@ -22,6 +22,17 @@ Start with the [platform setup](../CONTRIBUTING.md#start-the-app). Pick a case t
 
 Run `npm run check` for code, local integrations and repository checks. Run `npm run verify` for those checks plus both browsers, local transcription and the native window. See [fixture setup](../CONTRIBUTING.md#set-up-the-checks) before the first run. The model download is a separate choice. Security checks refresh advisories with `npm run security`.
 
+## Run Playwright in parallel
+
+Each `npm run e2e` starts Vite on a free local port. In a shared checkout, give each task its own output directory so Playwright only clears that task’s results. For example, run these commands in separate terminals.
+
+```sh
+npm run e2e -- --output=.local/playwright/breath tests/breathGuide.spec.ts
+npm run e2e -- --output=.local/playwright/offline tests/offline.spec.ts
+```
+
+Both runs should start together. Set `DEBUG=pw:webserver` to see the two local URLs.
+
 ## Know what ran
 
 The [browser fixture](../tests/desktop.ts) stands in for the native bridge. It can delay a command, deny permission or interrupt a recording. A browser pass alone says nothing about the microphone or file permissions on a real device.

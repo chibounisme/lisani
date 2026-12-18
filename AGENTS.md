@@ -11,7 +11,7 @@ Work on one observable outcome per change. Name a case where it should work and 
 ## Work in parallel
 
 1. Check `git worktree list` before editing. Use the worktree and branch assigned to this thread. If none exists, create a separate worktree on a unique `work/<topic>` branch from the latest `origin/main`. For dependent work, agree on a base commit with its owner. Keep edits, tests and staging in your worktree. Leave the shared checkout and other threads’ changes alone.
-2. Tell active peers which branch, files and tests you own. Agree on who edits overlapping sections and in what order changes land. Reserve port 4173 before running Playwright and announce its release. Continue independent work while waiting.
+2. Tell active peers which branch, files and tests you own. Agree on who edits overlapping sections and in what order changes land. Continue independent work while waiting. Run [Playwright in parallel](docs/testing.md#run-playwright-in-parallel) with a separate output directory per task. Each run gets its own port automatically.
 3. After the change lands, stop your processes and send the merged commit to dependents. Settle the thread once reviews, checks and handoffs are complete.
 
 In T3, use `cd "$T3CODE_PROJECT_ROOT" && node scripts/finish-worktree.mjs` as the project’s **On settle** action. Outside T3, run `node scripts/finish-worktree.mjs <worktree-path>` from the primary checkout for your own finished worktree. [Cleanup](scripts/finish-worktree.mjs) removes a clean, unlocked worktree and its local `work/` or `t3/` branch once all commits have reached main. Verify with `git worktree list` and `git branch --list`. Report what remains and why. Never force removal or delete remote branches.
