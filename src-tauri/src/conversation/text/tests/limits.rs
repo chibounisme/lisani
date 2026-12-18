@@ -1,23 +1,15 @@
 use super::*;
 
 #[tokio::test]
-async fn refuses_audio_untrusted_urls_foreign_keys_and_accidental_pastes_before_any_request() {
+async fn refuses_audio_foreign_keys_and_accidental_pastes_before_any_request() {
     let mut dialogue = Dialogue::default();
-    let a = key();
-    let b = router_key();
-    for (model, key) in [
-        ("http://127.0.0.1:5000/api", None),
-        ("qwen3:4b-cloud", None),
-        ("qwen3:4b", None),
-        ("qwen3:4b-instruct", Some(a.as_str())),
-        (LUNA, None),
-        (LUNA, Some(&b)),
-        ("openai/gpt-6-luna", Some(&a)),
-        ("google/gemini-3.1-flash-lite:free", Some(&b)),
-    ] {
+    let openai = key();
+    let router = router_key();
+    let foreign = format!("AQ.{}", "fiction".repeat(2));
+    for secret in ["", &router, &foreign] {
         assert!(
             dialogue
-                .respond(model, key, SCENE, Input::Opening, &mut Output::test())
+                .respond(secret, SCENE, Input::Opening, &mut Output::test())
                 .await
                 .is_err()
         );
@@ -26,9 +18,9 @@ async fn refuses_audio_untrusted_urls_foreign_keys_and_accidental_pastes_before_
         Input::Audio(&[0.0]),
         Input::Text(" "),
         Input::Text(&"x".repeat(8193)),
-        Input::Text(&a),
-        Input::Text(&b),
-        Input::Text(&format!("AQ.{}", "fiction".repeat(2))),
+        Input::Text(&openai),
+        Input::Text(&router),
+        Input::Text(&foreign),
     ] {
         assert!(dialogue.luna(input).await.is_err());
     }
@@ -36,7 +28,7 @@ async fn refuses_audio_untrusted_urls_foreign_keys_and_accidental_pastes_before_
 }
 
 #[tokio::test]
-async fn old_history_expires_in_complete_turns_and_never_moves_to_a_different_provider() {
+async fn old_history_expires_in_complete_turns_and_never_uses_a_foreign_key() {
     let mut dialogue = Dialogue::default();
     for index in 0..10 {
         dialogue.queue(response("What about next week?"));
@@ -50,8 +42,7 @@ async fn old_history_expires_in_complete_turns_and_never_moves_to_a_different_pr
     assert!(
         dialogue
             .respond(
-                "openai/gpt-6-luna",
-                Some(&router_key()),
+                &router_key(),
                 SCENE,
                 Input::Text("Can we chat?"),
                 &mut Output::test()
@@ -81,17 +72,17 @@ async fn interrupted_requests_and_closed_channels_do_not_add_a_turn() {
     assert_eq!(dialogue.mock.requests.len(), 1);
     assert!(dialogue.turns.is_empty());
     dialogue.queue(response(PROMPT));
-    let mut closed = Output::new(Channel::new(
-        |_| Err(std::io::Error::other("closed").into()),
-    ));
+    let mut closed = Output::new(Some(Channel::new(|_| {
+        Err(std::io::Error::other("closed").into())
+    })));
     assert!(
         dialogue
-            .respond(LUNA, Some(&key()), SCENE, Input::Opening, &mut closed)
+            .respond(&key(), SCENE, Input::Opening, &mut closed)
             .await
             .is_err()
     );
     assert!(dialogue.turns.is_empty());
-    assert!(dialogue.session.is_none());
+    assert!(dialogue.client.is_none());
 }
 
 #[tokio::test]
@@ -116,7 +107,6 @@ async fn errors_never_echo_provider_bodies_retry_or_change_history() {
 #[test]
 fn partial_unsafe_or_unexpected_replies_cannot_reach_the_captions_or_the_voice() {
     let secret = key();
-    let endpoint = Endpoint::Openai(&secret);
     for invalid in [
         " ",
         "Assistant: Hello",
@@ -129,7 +119,7 @@ fn partial_unsafe_or_unexpected_replies_cannot_reach_the_captions_or_the_voice()
         &"no ".repeat(71),
         &"x".repeat(421),
     ] {
-        assert!(endpoint.parse(&response(invalid)).is_err());
+        assert!(reply::parse(&response(invalid), &secret, false).is_err());
     }
     for (field, value) in [
         ("status", json!("incomplete")),
@@ -143,25 +133,49 @@ fn partial_unsafe_or_unexpected_replies_cannot_reach_the_captions_or_the_voice()
     ] {
         let mut bad = response(PROMPT);
         bad[field] = value;
-        assert!(endpoint.parse(&bad).is_err());
+        assert!(reply::parse(&bad, &secret, false).is_err());
     }
-    let mut reply = response(PROMPT);
-    reply["usage"]["total_tokens"] = json!(4);
-    assert_eq!(endpoint.parse(&reply).unwrap().cost_usd, None);
 }
 
 #[test]
-fn router_requires_complete_assistant_messages_without_tools() {
-    let secret = router_key();
-    let router = Endpoint::select("openai/gpt-6-luna", Some(&secret)).unwrap();
-    for message in [
-        json!({"role":"system","content":"Hello"}),
-        json!({"role":"assistant","content":"Hello","tool_calls":[{}]}),
-        json!({"role":"assistant","content":"Hello","refusal":"No"}),
+fn valid_replies_survive_unknown_or_inconsistent_usage_without_a_false_estimate() {
+    let mut data = response(PROMPT);
+    data["usage"]["input_tokens_details"] = json!({"cached_tokens": 50});
+    let reply = reply::parse(&data, &key(), false).unwrap();
+    assert_eq!(reply.tokens.unwrap().cached, 50);
+    assert_eq!(reply.cost_usd, None);
+    for usage in [
+        Value::Null,
+        json!({"input_tokens":200, "output_tokens":20, "total_tokens":4}),
+        json!({"input_tokens":200, "output_tokens":-2}),
+        json!({"input_tokens":200, "output_tokens":20, "input_tokens_details":{"cached_tokens":201}}),
+        json!({"input_tokens":u64::MAX, "output_tokens":20}),
     ] {
-        let hosted = json!({"choices":[{"finish_reason":"stop","message":message}]});
-        assert!(router.parse(&hosted).is_err());
+        data["usage"] = usage;
+        let reply = reply::parse(&data, &key(), false).unwrap();
+        assert_eq!(reply.text, PROMPT);
+        assert_eq!(reply.tokens, None);
+        assert_eq!(reply.cost_usd, None);
     }
-    let partial = json!({"choices":[{"finish_reason":"length","message":chat(PROMPT)}]});
-    assert!(router.parse(&partial).is_err());
+}
+
+#[tokio::test]
+async fn context_overflow_reports_no_provider_text_and_does_not_retry() {
+    let mut dialogue = Dialogue::default();
+    dialogue.remember(OPENING, PROMPT);
+    dialogue.remember("Thursday.", "What time?");
+    dialogue.mock.replies.push_back((
+        400,
+        serde_json::to_vec(&json!({
+            "error":{"code":"context_length_exceeded","message":"private error details"}
+        }))
+        .unwrap(),
+    ));
+    let review = Input::Feedback {
+        prompt: "Assess this exchange.".into(),
+        scene: json!({}),
+        answers: 1,
+    };
+    assert_eq!(dialogue.luna(review).await.err(), Some(feedback::TOO_LONG));
+    assert_eq!(dialogue.mock.requests.len(), 1);
 }

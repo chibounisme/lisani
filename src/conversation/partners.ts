@@ -1,35 +1,19 @@
 import type { Preferences } from "../preferences";
 
-export const providers = {
-  openai: "OpenAI",
-  gemini: "Google Gemini",
-  openrouter: "OpenRouter",
-};
-export type Provider = keyof typeof providers;
-export type Hosted = Provider;
 export type Options = {
   settings: Preferences;
   update: (patch: Partial<Preferences>) => void;
 };
 
-const openai = ["gpt-realtime-2.1-mini", "gpt-realtime-2.1", "gpt-6-luna"] as const;
-const openrouter = ["openai/gpt-6-luna", "google/gemini-3.1-flash-lite"] as const;
-export const models = { openai, gemini: ["gemini-4-live"], openrouter } as const;
-export type Model = (typeof models)[Provider][number];
-
+export const models = ["gpt-realtime-2.1-mini", "gpt-realtime-2.1", "gpt-6-luna"] as const;
+export type Model = (typeof models)[number];
 export const names: Record<Model, string> = {
   "gpt-realtime-2.1-mini": "GPT-Realtime 2.1 mini",
   "gpt-realtime-2.1": "GPT-Realtime 2.1",
-  "gpt-6-luna": "GPT-6 Luna · Text",
-  "gemini-4-live": "Gemini 4 Live",
-  "openai/gpt-6-luna": "GPT-6 Luna · OpenAI",
-  "google/gemini-3.1-flash-lite": "Gemini 3.1 Flash Lite · Google Vertex AI",
+  "gpt-6-luna": "GPT-6 Luna",
 };
 
-export const voices = {
-  openai: ["marin", "cedar", "alloy", "coral", "sage", "shimmer", "verse"],
-  gemini: ["Kore", "Puck", "Aoede", "Charon"],
-} as const;
+export const voices = ["marin", "cedar", "alloy", "coral", "sage", "shimmer", "verse"] as const;
 export const languages = ["English", "Arabic", "French", "Spanish"] as const;
 export const levels = ["gentle", "everyday", "challenging"] as const;
 export const modes = ["manual", "natural", "hold"] as const;
@@ -37,11 +21,9 @@ const patience = [6, 3, 10] as const;
 const speed = [1, 0.8, 1.2] as const;
 
 export type Partner = {
-  provider: Provider | "off";
-  openai: (typeof openai)[number];
-  openrouter: (typeof openrouter)[number];
-  openaiVoice: (typeof voices.openai)[number];
-  geminiVoice: (typeof voices.gemini)[number];
+  provider: "openai" | "off";
+  openai: Model;
+  openaiVoice: (typeof voices)[number];
   language: (typeof languages)[number];
   speed: (typeof speed)[number];
   difficulty: (typeof levels)[number];
@@ -59,12 +41,13 @@ export function readPartner(data: unknown): Partner {
   function field(name: keyof Partner) {
     return Object.hasOwn(p, name) ? Reflect.get(p, name) : undefined;
   }
+  const saved = field("openai");
+  const model = pick(models, saved);
+  const enabled = field("provider") === "openai" && (saved === undefined || saved === model);
   return {
-    provider: pick(["off", "openai", "gemini", "openrouter"] as const, field("provider")),
-    openai: pick(openai, field("openai")),
-    openrouter: pick(openrouter, field("openrouter")),
-    openaiVoice: pick(voices.openai, field("openaiVoice")),
-    geminiVoice: pick(voices.gemini, field("geminiVoice")),
+    provider: enabled ? "openai" : "off",
+    openai: model,
+    openaiVoice: pick(voices, field("openaiVoice")),
     language: pick(languages, field("language")),
     speed: pick(speed, field("speed")),
     difficulty: pick(["everyday", "gentle", "challenging"] as const, field("difficulty")),
@@ -74,38 +57,18 @@ export function readPartner(data: unknown): Partner {
   };
 }
 
-export function modelFor(p: Partner, provider: Provider): Model {
-  return provider === "gemini" ? "gemini-4-live" : p[provider];
+export function usesTranscript(model: Model) {
+  return model === "gpt-6-luna";
 }
 
-export function usesText(model: Model) {
-  return model === "gpt-6-luna" || model.includes("/");
-}
-
-export function setupFor(p: Partner, provider: Provider, revision?: number) {
-  const model = modelFor(p, provider);
-  const text = usesText(model);
+export function setupFor(p: Partner, revision?: number) {
+  const transcript = usesTranscript(p.openai);
   return {
-    model,
-    voice: text ? "system" : provider === "gemini" ? p.geminiVoice : p.openaiVoice,
+    model: p.openai,
+    voice: transcript ? "system" : p.openaiVoice,
     revision,
-    language: text ? "English" : p.language,
+    language: transcript ? "English" : p.language,
     difficulty: p.difficulty,
     speed: p.speed,
   };
-}
-
-export function sharing(model: Model) {
-  switch (model) {
-    case "gpt-6-luna":
-      return "OpenAI receives your scene and the words you approve. Audio stays on this device.";
-    case "openai/gpt-6-luna":
-      return "OpenRouter and OpenAI receive your scene and approved words. Audio stays on this device.";
-    case "google/gemini-3.1-flash-lite":
-      return "OpenRouter and Google Vertex AI receive your scene and approved words. Audio stays on this device.";
-    case "gemini-4-live":
-      return "Google receives your scene and each submitted recording or typed reply.";
-    default:
-      return null;
-  }
 }

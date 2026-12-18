@@ -2,7 +2,6 @@ use super::{Abort, Recognizer, Segment, UNAVAILABLE};
 use crate::{audio::FRAME_MS, capture::Window};
 use serde::Serialize;
 use std::{
-    path::Path,
     sync::{
         Mutex, TryLockError,
         atomic::{AtomicBool, Ordering},
@@ -14,18 +13,6 @@ use std::{
 pub struct Caption {
     pub text: String,
     pub stable: String,
-}
-
-#[cfg(test)]
-impl Caption {
-    pub(crate) fn settled(&self) -> Option<&str> {
-        // A decoder pause can mark an unfinished last token stable. Wait for a following word.
-        match self.text.strip_prefix(&self.stable)? {
-            "" => self.stable.rsplit_once(' ').map(|(words, _)| words),
-            rest if rest.starts_with(' ') => Some(self.stable.as_str()),
-            _ => None,
-        }
-    }
 }
 
 #[derive(Default)]
@@ -47,7 +34,6 @@ impl Preview {
     pub fn poll(
         &self,
         engine: &Recognizer,
-        path: &Path,
         snapshot: impl FnOnce(usize, usize) -> Result<Option<Window>, &'static str>,
     ) -> Result<Caption, &'static str> {
         let mut progress = self.progress.lock().map_err(|_| UNAVAILABLE)?;
@@ -58,7 +44,7 @@ impl Preview {
         let Some(window) = snapshot(progress.start, progress.last)? else {
             return Ok(progress.shown.clone());
         };
-        let mut model = match engine.context.try_lock() {
+        let guard = match engine.busy.try_lock() {
             Ok(guard) => guard,
             Err(TryLockError::WouldBlock) => return Ok(progress.shown.clone()),
             Err(TryLockError::Poisoned(_)) => return Err(UNAVAILABLE),
@@ -69,8 +55,8 @@ impl Preview {
             cancelled: &self.cancelled,
             preview: Some((&engine.waiting, Instant::now())),
         };
-        let result = Recognizer::decode(&mut model, path, &window.samples, &abort);
-        drop(model);
+        let result = Recognizer::decode(&window.samples, &abort);
+        drop(guard);
         let mut progress = self.progress.lock().map_err(|_| UNAVAILABLE)?;
         progress.busy = false;
         self.check()?;

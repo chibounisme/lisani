@@ -1,27 +1,65 @@
-import type { Span } from "../desktop";
+import type { Partner } from "../conversation/partners";
+import type { Answer } from "./useAnswers";
 
-export function longestGap(gaps: Span[]) {
-  return gaps.reduce<Span | undefined>(
-    (best, current) =>
-      !best || current.endMs - current.startMs > best.endMs - best.startMs ? current : best,
-    undefined,
-  );
+const minimumRateMs = 5000;
+
+export function countWords(text: string) {
+  if (/[^\p{Script=Latin}\P{Letter}]/u.test(text)) return null;
+  return text.match(/[\p{L}\d]+(?:['’-][\p{L}\d]+)*/gu)?.length ?? 0;
 }
-
-export function hasNonLatinText(text: string) {
-  return /[^\p{Script=Latin}\P{Letter}]/u.test(text);
-}
-
-export function afterRepair(text: string) {
-  const parts = text.split(
-    /\b(?:sorry|actually|i mean|let me rephrase|i meant|rather(?=,))\b[, .…]*/i,
-  );
-  return parts.at(-1)?.trim() ?? "";
-}
-
 export function wordsPerMinute(text: string, durationMs: number): number | null {
-  if (hasNonLatinText(text)) return null;
-  const words = text.match(/[\p{L}\d]+(?:['’-][\p{L}\d]+)*/gu)?.length ?? 0;
-  if (words < 8 || durationMs < 5000 || !Number.isFinite(durationMs)) return null;
+  return pace(countWords(text), durationMs);
+}
+
+export function pace(words: number | null, durationMs: number): number | null {
+  if (words == null || words < 8 || durationMs < minimumRateMs || !Number.isFinite(durationMs))
+    return null;
   return Math.round((words * 60_000) / durationMs);
+}
+
+export function gapRate(gaps: number, durationMs: number) {
+  return durationMs < minimumRateMs ? null : (gaps * 60_000) / durationMs;
+}
+
+export function summarize(exercise: string, language: Partner["language"], answer: Answer) {
+  const { take, delivery, text } = answer;
+  const signal = take.interrupted ? "interrupted" : (answer.signal ?? delivery?.signal);
+  const usable = signal === "usable" && delivery?.signal === "usable";
+  return {
+    exercise,
+    language,
+    followUp: !!answer.followUp,
+    durationMs: take.durationMs,
+    ...(signal && signal !== "usable" ? { signal } : {}),
+    speechMs: usable ? delivery.speechMs : null,
+    gaps: usable ? delivery.gaps.length : null,
+    wpm: usable && language === "English" ? wordsPerMinute(text, take.durationMs) : null,
+  };
+}
+
+export type Summary = Omit<ReturnType<typeof summarize>, "durationMs" | "language"> & {
+  durationMs: number | null;
+  language?: Partner["language"];
+};
+
+export function rates({ durationMs, speechMs, gaps, signal }: Summary) {
+  if (
+    signal ||
+    durationMs == null ||
+    !Number.isFinite(durationMs) ||
+    durationMs <= 0 ||
+    speechMs == null ||
+    !Number.isFinite(speechMs) ||
+    speechMs <= 0 ||
+    speechMs > durationMs ||
+    gaps == null ||
+    !Number.isInteger(gaps) ||
+    gaps < 0 ||
+    gaps * 400 > durationMs - speechMs
+  )
+    return null;
+  return {
+    speechShare: speechMs / durationMs,
+    gapsPerMinute: gapRate(gaps, durationMs),
+  };
 }

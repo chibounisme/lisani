@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { useEffect, useEffectEvent, useRef } from "react";
-import { type Model, usesText } from "../conversation/partners";
-import { useKeys } from "../openai/Access";
+import { type Model, usesTranscript } from "../conversation/partners";
+import { useOpenAIKey } from "../openai/Access";
 import { windows } from "../platform";
 import { ProviderKey } from "../ui/ProviderKey";
 import { useOnline } from "../ui/useOnline";
@@ -9,7 +9,7 @@ import { useOnline } from "../ui/useOnline";
 type Props = { model: Model; next: () => void };
 
 export function KeySetup({ next, model }: Props) {
-  const { status, busy, change } = useKeys().keys.openai;
+  const { status, busy, change } = useOpenAIKey();
   const online = useOnline();
   const button = useRef<HTMLButtonElement>(null);
   const inspect = useEffectEvent(() => {
@@ -30,7 +30,7 @@ export function KeySetup({ next, model }: Props) {
         access. API usage is billed separately from ChatGPT.
       </p>
       <div className="key-setup surface">
-        <ProviderKey provider="openai" />
+        <ProviderKey />
         {status?.state === "missing" ? (
           <>
             <details>
@@ -57,7 +57,7 @@ export function KeySetup({ next, model }: Props) {
         ) : status ? (
           <p>
             When you start a call, OpenAI receives your scene.{" "}
-            {usesText(model)
+            {usesTranscript(model)
               ? "Only the transcript you approve is sent for each answer. Your audio stays on this device."
               : "Each recording you submit goes to OpenAI."}
           </p>

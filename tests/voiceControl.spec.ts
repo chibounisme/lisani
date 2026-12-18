@@ -123,7 +123,7 @@ test("releasing the shortcut before the microphone opens discards the late captu
 }) => {
   await begin(page, "hold", { mac: false, delayed: "opening" });
   await page.keyboard.press("Control+Enter");
-  await expect(page.getByRole("button", { name: "Type a reply" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
   await press(page, "Start speaking");
   await expect(page.getByText("Connecting…")).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("allow-opening")));
@@ -153,7 +153,7 @@ test("a shortcut release delivered before start cancels only its own take", asyn
   await page.keyboard.press("Control+Enter");
   await expect(page.getByText("Discarding…")).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("start-late")));
-  await expect(page.getByRole("button", { name: "Type a reply" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
   await press(page, "Start speaking");
   await expect(page.getByRole("meter")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -173,7 +173,7 @@ test("losing focus during a hold discards the recording before key release", asy
   expect(await stored(page, "conversationReplies")).toBe("1");
 });
 
-test("text conversations stop for the speaker to check their words", async ({ page }) => {
+test("natural turns stop for transcript review before sharing words", async ({ page }) => {
   await begin(page, "natural", { text: true });
   await press(page, "Start speaking");
   await silence(page);
@@ -183,7 +183,7 @@ test("text conversations stop for the speaker to check their words", async ({ pa
   expect(await stored(page, "conversationReplies")).toBe("1");
 });
 
-test("releasing a held text turn opens review before sending", async ({ page }) => {
+test("releasing a held turn opens transcript review before sending", async ({ page }) => {
   await begin(page, "hold", { text: true, mac: false });
   await expect(page.getByText(/Release to review/)).toBeVisible();
   await page.keyboard.down("Control");
@@ -199,10 +199,10 @@ test("a pending microphone start can be cancelled before permission returns", as
   await begin(page, "natural", { delayed: "opening" });
   await press(page, "Start speaking");
   await page.keyboard.press("Escape");
-  await press(page, "Type a reply");
+  await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
+  expect(await stored(page, "canceled")).toBe("yes");
   await page.evaluate(() => window.dispatchEvent(new Event("allow-opening")));
-  await expect(page.getByLabel("Your reply")).toBeVisible();
-  await press(page, "Cancel");
+  await expect(page.getByRole("meter")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
   expect(await stored(page, "finished")).toBeNull();
   expect(await stored(page, "conversationReplies")).toBe("1");

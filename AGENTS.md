@@ -1,6 +1,6 @@
 # Working on Lisani
 
-Start with the setup for [macOS](docs/platforms/macos.md), [Windows](docs/platforms/windows.md) or [Ubuntu](docs/platforms/linux.md). Use the local [desktop job](docs/testing.md#run-the-desktop-job). Release files stay local until the maintainer requests publication.
+Start with the setup for [macOS](docs/platforms/macos.md), [Windows](docs/platforms/windows.md) or [Ubuntu](docs/platforms/linux.md). Use the local [desktop job](docs/testing.md#run-the-desktop-job). Keep hosted jobs disabled for private repositories. Release files stay local until the maintainer requests publication.
 
 ## Pick the change
 
@@ -10,7 +10,9 @@ Work on one observable outcome per change. Name a case where it should work and 
 
 ## Work in parallel
 
-1. Check `git worktree list` before editing. Use the worktree and branch assigned to this thread. If none exists, create a separate worktree on a unique `work/<topic>` branch from the latest `origin/main`. For dependent work, agree on a base commit with its owner. Keep edits, tests and staging in your worktree. Leave the shared checkout and other threads’ changes alone.
+Use **Local** in T3. Start and resume threads in the existing checkout. Never create or restore a branch or worktree automatically. Create one only when the user explicitly requests it for implementation.
+
+1. Check `git worktree list` before editing. Use the current branch unless the user specifies another. Base a requested `work/<topic>` branch on the latest `origin/main`. For dependent work, agree on a base commit with its owner. Keep edits, tests and staging in the assigned checkout. Preserve other threads’ changes.
 2. Tell active peers which branch, files and tests you own. Agree on who edits overlapping sections and in what order changes land. Continue independent work while waiting. Run [Playwright in parallel](docs/testing.md#run-playwright-in-parallel) with a separate output directory per task. Each run gets its own port automatically.
 3. After the change lands, stop your processes and send the merged commit to dependents. Settle the thread once reviews, checks and handoffs are complete.
 

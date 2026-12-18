@@ -5,12 +5,6 @@
 .partner-settings .setting > button {
   flex-shrink: 0;
 }
-.partner-settings > .segments {
-  margin-block-end: 8px;
-}
-.partner-settings .check {
-  @apply my-2 flex items-start gap-2 text-control;
-}
 .setup-panel {
   min-width: 0;
   text-align: start;
@@ -25,6 +19,17 @@
 }
 .setup-panel > p {
   margin-block-start: 8px;
+}
+.model-choice .setting {
+  gap: 8px;
+}
+.model-choice .setting select {
+  max-width: min(58%, 216px);
+}
+.partner-settings > .setting + .settings-group,
+.model-choice + .provider-key,
+.partner-settings .partner-options {
+  border-block-start: 1px solid var(--color-line);
 }
 .partner-options > summary {
   border-block-end: 1px solid var(--color-line);
@@ -74,6 +79,20 @@
 .conversation-scene dd {
   margin: 0;
 }
+.conversation-words p {
+  margin-block-start: 12px;
+}
+.conversation-words .quotation {
+  overflow: auto;
+  max-block-size: min(12lh, 35dvh);
+  padding: 16px;
+  border-radius: var(--radius-control);
+  background: var(--color-subtle);
+  font-size: var(--text-reading);
+}
+.conversation-words > .actions {
+  margin-block-start: 12px;
+}
 .conversation-words .surface > .actions {
   margin-block-start: 16px;
   justify-content: flex-end;
@@ -97,4 +116,21 @@
   .conversation-words {
     padding-block: 12px 16px;
   }
+}
+.feedback-choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+.partner-feedback {
+  background: var(--color-tint);
+  border-radius: var(--radius-panel);
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.partner-feedback h2 {
+  font-size: var(--text-control);
+  margin-block-end: 4px;
 }

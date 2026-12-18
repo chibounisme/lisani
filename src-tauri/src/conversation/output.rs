@@ -3,7 +3,8 @@ use crate::{
     studio::playback::{OUTPUT_ERROR, Speaker},
 };
 use rodio::buffer::SamplesBuffer;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::{num::NonZero, time::Duration};
 use tauri::ipc::Channel;
 
@@ -27,6 +28,43 @@ pub(super) fn pcm(samples: &[f32], rate: u32) -> Result<Vec<u8>, &'static str> {
         .collect())
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Tokens {
+    pub input: u32,
+    pub output: u32,
+    pub cached: u32,
+    pub audio_input: u32,
+    pub audio_output: u32,
+}
+
+impl Tokens {
+    pub(super) fn totals(usage: &Value) -> Option<Self> {
+        let input = u32::try_from(usage["input_tokens"].as_u64()?).ok()?;
+        let output = u32::try_from(usage["output_tokens"].as_u64()?).ok()?;
+        if let Some(total) = usage.get("total_tokens")
+            && total.as_u64()? != u64::from(input.checked_add(output)?)
+        {
+            return None;
+        }
+        Some(Self {
+            input,
+            output,
+            ..Self::default()
+        })
+    }
+}
+
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Reply {
+    pub text: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub assessment: Option<super::feedback::Assessment>,
+    pub cost_usd: Option<f64>,
+    pub tokens: Option<Tokens>,
+}
+
 #[derive(Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Event {
@@ -44,9 +82,9 @@ pub(super) struct Output {
 }
 
 impl Output {
-    pub fn new(channel: Channel<Event>) -> Self {
+    pub fn new(channel: Option<Channel<Event>>) -> Self {
         Self {
-            channel: Some(channel),
+            channel,
             #[cfg(test)]
             first_audio: None,
             speaker: None,
@@ -57,13 +95,7 @@ impl Output {
 
     #[cfg(test)]
     pub fn test() -> Self {
-        Self {
-            channel: None,
-            first_audio: None,
-            speaker: None,
-            audio_bytes: 0,
-            rate: None,
-        }
+        Self::new(None)
     }
 
     pub fn caption(&mut self, text: &str) -> Result<(), &'static str> {

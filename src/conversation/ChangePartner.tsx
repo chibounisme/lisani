@@ -1,14 +1,12 @@
 import { useState } from "react";
-import type { Preferences } from "../preferences";
 import { containsKey, type Scene, type Setup } from "./api";
 import { PartnerPage } from "./PartnerPage";
 import { ListenerAndGoal, SceneSummary } from "./Rehearsal";
 import { situationLimit } from "./scenes";
-import { usePartnerSetup } from "./usePartnerSetup";
+import { type Selection, usePartnerSetup } from "./usePartnerSetup";
 
-type Selection = Pick<Preferences, "partner" | "voice">;
 type Props = {
-  settings: Preferences;
+  settings: Selection;
   scene: Scene;
   personal: boolean;
   close: () => void;
@@ -17,14 +15,7 @@ type Props = {
 
 export function ChangePartner({ personal, scene: original, settings, restart, close }: Props) {
   const [scene, change] = useState(original);
-  const [selection, select] = useState({ partner: settings.partner, voice: settings.voice });
-  const partner = usePartnerSetup(
-    {
-      settings: { ...settings, ...selection },
-      update: (patch) => select((previous) => ({ ...previous, ...patch })),
-    },
-    true,
-  );
+  const partner = usePartnerSetup(settings);
   const secret = Object.values(scene).some(containsKey);
   const { setup } = partner;
   return (
@@ -34,7 +25,7 @@ export function ChangePartner({ personal, scene: original, settings, restart, cl
         close={close}
         restart={{
           disabled: secret || !partner.ready || !scene.situation.trim(),
-          start: () => setup && restart(setup, scene, selection),
+          start: () => setup && restart(setup, scene, partner.selection),
         }}
       >
         <details className="partner-options mt-2">

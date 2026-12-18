@@ -1,18 +1,15 @@
 # Run Lisani on Windows
 
-Use Windows 11 x64 with an AVX2 processor. Lisani uses WebView2 for the window and WASAPI for recording. The [NSIS installer](../../src-tauri/tauri.windows.conf.json) installs for the current user. Keep the [WebView2 Runtime](../../DESIGN.md#tailwind-and-browser-support) up to date.
+Use Windows 11 x64. Lisani uses WebView2 for the window and WASAPI for recording. The [NSIS installer](../../src-tauri/tauri.windows.conf.json) installs for the current user. Keep the [WebView2 Runtime](../../DESIGN.md#tailwind-and-browser-support) up to date.
 
 ## Build from source
 
-Install [Git for Windows](https://gitforwindows.org/), [Microsoft C++ Build Tools and WebView2](https://v2.tauri.app/start/prerequisites/), CMake and [LLVM](https://rust-lang.github.io/rust-bindgen/requirements.html). In Build Tools, select **Desktop development with C++** and a Windows SDK. Include 7-Zip on your PATH for installer checks.
+Install [Git for Windows](https://gitforwindows.org/) and [Microsoft C++ Build Tools and WebView2](https://v2.tauri.app/start/prerequisites/). In Build Tools, select **Desktop development with C++** and a Windows SDK. Include 7-Zip on your PATH for installer checks.
 
-Use Git Bash from the repository root. These settings apply to the current shell. Adjust the LLVM folder if you installed it elsewhere.
+Use Git Bash from the repository root. These settings apply to the current shell.
 
 ```sh
 export npm_config_script_shell="$(cygpath -w "$(command -v bash)")"
-export LIBCLANG_PATH='C:\Program Files\LLVM\bin'
-test -f "/c/Program Files/LLVM/bin/libclang.dll"
-cmake --version
 7z i
 ```
 
@@ -22,9 +19,11 @@ Follow the [shared build steps](../../CONTRIBUTING.md#start-the-app). Check that
 
 Select **Settings → General → Microphone**. In a conversation, press Ctrl Enter to start, check that the bars respond and press Esc to discard. If the input stays silent, check **Settings → Privacy & security → Microphone**. Windows has a [separate control for desktop apps](https://support.microsoft.com/en-us/windows/privacy/turn-on-app-permissions-for-your-microphone-in-windows).
 
+For **Live captions** and GPT-6 Luna, Lisani looks for an installed Microsoft desktop recognizer for US or UK English. If neither is available, choose an audio model under **Settings → Providers → Conversation model**. Check with `npm run test:speech`.
+
 Try the keyboard journey with [Narrator](https://support.microsoft.com/en-us/accessibility/copilot/introduction-to-microsoft-narrator). Check the title bar, the File and View menus, and 150% display scaling. The [speech fixture](../../scripts/speech-fixture.ps1) uses a locally installed English voice available to Windows PowerShell. Without one, use `npm run test:window`.
 
-Try **Quick Breath** in the notification area. Check that it works without a network connection or microphone. For [optional OpenAI access](../openai.md), the native credential dialog takes the project key in the Password field.
+Try **Quick Breath** in the notification area. Check that it works without a network connection or microphone. For [partner setup](../voice-providers.md), the native credential dialog takes the project key in the Password field.
 
 ## Test a package
 

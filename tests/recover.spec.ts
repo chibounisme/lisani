@@ -1,46 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { begin, ready, reply, review } from "./conversation";
+import { review } from "./conversation";
 import { press } from "./desktop";
-import { stored } from "./features";
-
-test("a model installed after speaking transcribes the same answer", async ({ page }) => {
-  await review(page, { model: "missing" });
-  await expect(page.getByRole("button", { name: "Download English" })).toHaveCount(0);
-  await press(page, "Play answer");
-  await press(page, "Pause playback");
-  await press(page, "Add a transcript");
-  await press(page, "Download English");
-  await expect(page.getByText(/checkout is broken/)).toBeVisible();
-  expect(await stored(page, "micStarts")).toBe("1");
-  expect(await stored(page, "conversationReplies")).toBe("2");
-});
-
-test("a late missing-file reply recovers when English finished installing first", async ({
-  page,
-}) => {
-  const time = Date.now();
-  await page.clock.install({ time });
-  await ready(page, {}, { model: "missing", delayed: "words" });
-  await press(page, "End practice");
-  await press(page, "Settings");
-  await page.clock.pauseAt(time + 10_000);
-  await press(page, "Download English");
-  await press(page, "Practice");
-  await page.getByRole("button", { name: /Ship or wait/ }).click();
-  await begin(page);
-  await reply(page);
-  await press(page, "End conversation");
-  await expect(page.getByText("Transcribing…")).toBeVisible();
-  await page.clock.runFor(650);
-  await expect
-    .poll(async () => {
-      await page.evaluate(() => window.dispatchEvent(new Event("finish-analysis")));
-      return page.getByText(/checkout is broken/).isVisible();
-    })
-    .toBe(true);
-  await expect(page.getByText(/Download English in Settings/)).toHaveCount(0);
-  expect(await stored(page, "micStarts")).toBe("1");
-});
 
 test("a late transcript leaves the draft alone and appears after Cancel", async ({ page }) => {
   await review(page, { delayed: "words" });
@@ -77,7 +37,7 @@ for (const transcript of ["empty", "unavailable"] as const) {
   }) => {
     await review(page, { transcript });
     await expect(
-      page.getByText(/Couldn’t make out|Local transcription is unavailable/),
+      page.getByText(/Couldn’t make out|English speech recognition is unavailable/),
     ).toBeVisible();
     await press(page, "Play answer");
     await press(page, "Pause playback");
@@ -86,7 +46,7 @@ for (const transcript of ["empty", "unavailable"] as const) {
     await press(page, "Use correction");
     await expect(page.getByText("Thursday morning.")).toBeVisible();
     await expect(
-      page.getByText(/Couldn’t make out|Local transcription is unavailable/),
+      page.getByText(/Couldn’t make out|English speech recognition is unavailable/),
     ).toHaveCount(0);
   });
 }

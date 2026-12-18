@@ -6,14 +6,17 @@ type Props = {
   title: string;
   children: ReactNode;
   close: () => void;
+  closeLabel?: string;
 };
 
-export function SetupPanel({ id, title, children, close }: Props) {
+export function SetupPanel({ id, title, children, close, closeLabel = "Done" }: Props) {
   const panel = useRef<HTMLElement>(null);
   useEscape(true, close);
   useLayoutEffect(() => {
     const section = panel.current;
-    section?.querySelector<HTMLElement>("input")?.focus({ preventScroll: true });
+    section
+      ?.querySelector<HTMLElement>("input, select, .microphone-setup button")
+      ?.focus({ preventScroll: true });
     section?.scrollIntoView({ block: "nearest" });
   }, []);
   return (
@@ -21,7 +24,7 @@ export function SetupPanel({ id, title, children, close }: Props) {
       <div className="bar">
         <h2>{title}</h2>
         <button type="button" className="link" onClick={close}>
-          Done
+          {closeLabel}
         </button>
       </div>
       {children}

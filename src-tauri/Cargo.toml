@@ -19,24 +19,20 @@ tauri-plugin-updater = { version = "2.14", default-features = false, features = 
 cpal = "0.18"
 rtrb = "0.3"
 rusqlite = { version = "0.44", features = ["bundled"] }
-whisper-rs = "0.16"
 webrtc-vad = "0.4"
 hound = "3.5"
 rubato = "5.1"
 realfft = "3.5"
 rodio = { version = "0.23", default-features = false, features = ["playback"] }
-sha2 = "0.11"
-hex = "0.4"
-reqwest = { version = "0.13", default-features = false, features = ["native-tls", "json", "multipart"] }
+reqwest = { version = "0.13", default-features = false, features = ["native-tls", "json"] }
 zeroize = "1"
 regex = "1"
-tokio = { version = "1", features = ["rt", "fs", "io-util", "time", "sync", "net", "macros"] }
+tokio = { version = "1", features = ["rt", "time", "sync", "net", "macros"] }
 tokio-tungstenite = { version = "0.30", features = ["native-tls"] }
 # WebSocket debug and trace logs can include authentication headers and audio.
 log = { version = "0.4", features = ["max_level_info"] }
 futures-util = { version = "0.3", features = ["sink"] }
 base64 = "0.23"
-getrandom = "0.4"
 tempfile = "3"
 open = "5.4"
 
@@ -45,6 +41,7 @@ gtk = "0.19.0"
 libsecret = { version = "0.9", features = ["v0_19"] }
 
 [target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Media_Speech", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_Media_Audio"] }
 windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security_Credentials"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -61,13 +58,6 @@ tauri = { version = "2.13", features = ["test"] }
 # Resampling runs in the caller's generic code on every stop.
 [profile.dev.package.lisani]
 opt-level = 1
-
-# Verify the English model before using it for live captions.
-[profile.dev.package.sha2]
-opt-level = 3
-
-[profile.dev.package."whisper-rs-sys"]
-opt-level = 3
 
 [profile.release]
 strip = true

@@ -14,6 +14,8 @@ export type Segment = Span & { text: string };
 export type Delivery = {
   signal: "usable" | "clipping" | "quiet" | "noSpeech" | "interrupted";
   speechMs: number;
+  spanMs: number;
+  pitchChange: (Span & { semitones: number }) | null;
   gaps: Span[];
   pitchHz: [number, number] | null;
   ending: (Span & { differenceDb: number }) | null;

@@ -12,22 +12,6 @@
 .review > .details-toggle {
   justify-self: start;
 }
-.review-tools {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.review-tools:empty {
-  display: none;
-}
-.review-tools [role="alert"] {
-  width: 100%;
-  order: 1;
-}
-.review-tools > :not(:first-child).details-toggle {
-  margin-inline-start: auto;
-}
 .details {
   display: grid;
   justify-items: start;
@@ -37,7 +21,6 @@
 .details h3 {
   margin-block-start: 12px;
 }
-.optional-transcript,
 .transcript {
   display: grid;
   gap: 8px;
@@ -49,10 +32,6 @@
   padding-block: 16px;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-}
-.transcript > .chips {
-  grid-area: 1 / 2;
-  justify-self: end;
 }
 .transcript > .quotation {
   grid-column: 1 / -1;
@@ -72,10 +51,6 @@
 .transcript-editor .primary {
   flex-shrink: 0;
 }
-.optional-transcript > .chips {
-  grid-area: auto;
-  justify-self: start;
-}
 .transcript .link {
   padding-inline: 2px;
 }
@@ -93,24 +68,35 @@
   overflow: auto;
 }
 .stats {
-  width: 100%;
-  margin: 0;
-  padding: 16px;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
-  gap: 12px;
-  background: var(--color-subtle);
-  border-radius: var(--radius-panel);
+  @apply grid w-full gap-2;
+  font-variant-numeric: tabular-nums;
 }
-.stats dt {
-  font-size: var(--text-caption);
+.stats table {
+  @apply w-full rounded-panel bg-subtle px-3 py-1 text-control;
+  border-spacing: 0;
+  text-align: end;
+}
+.stats :is(th, td) {
+  padding-block: 8px;
+  padding-inline-start: 12px;
+}
+.stats th {
+  text-align: inherit;
+  font-weight: var(--font-weight-medium);
+}
+.stats th:first-child {
+  text-align: start;
+  padding-inline-start: 0;
+}
+.stats thead,
+.stats td + td {
   color: var(--color-muted);
 }
-.stats dd {
-  margin: 4px 0 0;
-  font-size: var(--text-reading);
-  font-weight: var(--font-weight-medium);
-  font-variant-numeric: tabular-nums;
+.stats thead {
+  font-size: var(--text-caption);
+}
+.stats tbody :is(th, td) {
+  border-block-start: 1px solid var(--color-line);
 }
 .review-actions {
   justify-content: flex-end;
@@ -127,4 +113,44 @@
   .review {
     @apply gap-3 p-4;
   }
+}
+.conversation-stats {
+  @apply grid gap-2;
+}
+.conversation-stats h2 {
+  @apply text-body font-medium;
+}
+.conversation-stats summary {
+  width: fit-content;
+}
+.conversation-stats .stats {
+  margin-block-start: 12px;
+}
+.conversation-stats .check {
+  @apply flex items-center gap-2 text-control;
+}
+.assessment {
+  @apply my-3 grid gap-3;
+}
+.assessment > div {
+  @apply grid gap-x-3 gap-y-1 border-t border-line pt-3;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.assessment dt,
+.assessment dd > span:first-child {
+  @apply text-body font-medium;
+}
+.assessment dd {
+  display: contents;
+}
+.assessment dd > span:first-child {
+  text-align: end;
+}
+.assessment dd p,
+.assessment dd .hint {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+.assessment .link {
+  @apply justify-self-start text-caption;
 }

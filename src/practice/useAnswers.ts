@@ -1,96 +1,84 @@
 import { useEffect, useEffectEvent, useState } from "react";
+import type { Response } from "../conversation/benchmark";
 import { audio, type Delivery, explain, type Segment, type Take } from "../desktop";
-
-import {
-  englishModel,
-  refreshEnglishModel,
-  useEnglishInstallation,
-} from "../settings/englishDownload";
-
 export type Answer = {
-  missingModelAt?: number;
-  take: Take | null;
+  take: Take;
   followUp?: boolean;
   text: string;
   pending: boolean;
   signal?: Delivery["signal"] | "unavailable";
   delivery?: Delivery;
   segments: Segment[];
-  source?: "speaker" | "provider";
+  corrected?: boolean;
   message?: string;
   bookmark?: number;
 };
 
 export const quality = {
-  interrupted:
-    "Some audio is missing. You can listen back, but this take won’t be used for feedback.",
+  interrupted: "Recording interrupted. Check your microphone and try again.",
   noSpeech: "There wasn’t enough clear speech to measure. Check your input or try again.",
   quiet: "The recording was very quiet. Try moving the microphone closer.",
   clipping: "Parts of the recording reached the microphone limit. Try lowering the input level.",
 };
 
-export function useAnswers(english: boolean, initial: Answer[] = []) {
-  const installation = useEnglishInstallation();
-  const [answers, setAnswers] = useState<Answer[]>(initial);
-  function update(id: number, patch: Partial<Answer>) {
-    setAnswers((previous) =>
-      previous.map((answer) => {
-        if (answer.take?.id !== id || answer.source) return answer;
-        return { ...answer, ...patch };
+export function useAnswers() {
+  const [responses, keep] = useState<Response[]>([]);
+  function patchAnswer(id: number, patch: Partial<Answer>, transcript = false) {
+    keep((previous) =>
+      previous.map((r) => {
+        if (r.answer.take.id !== id || (transcript && r.answer.corrected)) return r;
+        return { ...r, answer: { ...r.answer, ...patch } };
       }),
     );
   }
 
   async function transcribe(take: Take) {
-    const requested = englishModel();
-    update(take.id, { pending: true, message: undefined, missingModelAt: undefined });
+    patchAnswer(take.id, { pending: true, message: undefined }, true);
     try {
       const segments = await audio.transcript(take.id);
       const text = segments.map((s) => s.text).join(" ");
-      update(take.id, {
-        text,
-        segments,
-        pending: false,
-        message: text ? undefined : "Couldn’t make out the words. You can enter them yourself.",
-      });
+      patchAnswer(
+        take.id,
+        {
+          text,
+          segments,
+          pending: false,
+          message: text ? undefined : "Couldn’t make out the words. You can enter them yourself.",
+        },
+        true,
+      );
     } catch (error) {
-      const status = await refreshEnglishModel();
-      if (
-        requested.status !== null &&
-        status === "installed" &&
-        requested.installation < englishModel().installation
-      ) {
-        update(take.id, { pending: false, missingModelAt: requested.installation });
-        return;
-      }
-      const missing = status === "missing" || status === "damaged";
-      update(take.id, {
-        pending: false,
-        missingModelAt: missing ? requested.installation : undefined,
-        message: missing ? undefined : explain(error),
-      });
+      patchAnswer(take.id, { pending: false, message: explain(error) }, true);
     }
   }
 
-  const retry = useEffectEvent(transcribe);
+  function complete(id: number) {
+    keep((list) => list.map((r) => (r.answer.take.id === id ? { ...r, completed: true } : r)));
+  }
+
+  return { responses, keep, complete, patchAnswer, transcribe };
+}
+
+export function useTranscripts(
+  responses: Response[],
+  offset: number | undefined,
+  transcribe: (take: Take) => Promise<void>,
+) {
+  const check = useEffectEvent(transcribe);
   useEffect(() => {
-    if (!english) return;
-    for (const answer of answers) {
+    if (offset == null) return;
+    for (const item of responses) {
+      const a = item.answer;
       if (
-        answer.take &&
-        !answer.source &&
-        !answer.pending &&
-        answer.missingModelAt !== undefined &&
-        answer.missingModelAt < installation
-      ) {
-        void retry(answer.take);
-      }
+        item.offset !== offset ||
+        item.language !== "English" ||
+        a.pending ||
+        a.text ||
+        a.corrected ||
+        a.message
+      )
+        continue;
+      void check(a.take);
     }
-  }, [answers, english, installation]);
-
-  function change(index: number, patch: Partial<Answer>) {
-    setAnswers((list) => list.map((a, i) => (i === index ? { ...a, ...patch } : a)));
-  }
-
-  return { answers, change, transcribe };
+  }, [responses, offset]);
 }

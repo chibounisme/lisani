@@ -18,7 +18,7 @@ test("a missing partner opens Settings, and Enter in a draft never submits it", 
   const panel = page.getByRole("region", { name: "Providers", exact: true });
   await expect(panel).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await panel.getByLabel("Conversation partner").selectOption("openai");
+  await panel.getByRole("switch", { name: "Use OpenAI" }).check();
   await press(page, "Add key");
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
@@ -28,6 +28,15 @@ test("a missing partner opens Settings, and Enter in a draft never submits it", 
   expect(await stored(page, "conversationStarts")).toBeNull();
   expect(await stored(page, "micStarts")).toBeNull();
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("Friday");
+  await press(page, "Start rehearsing");
+  await expect(page.getByRole("button", { name: "Open System Settings" })).toBeVisible();
+  expect(await stored(page, "conversationStarts")).toBeNull();
+  await page.evaluate(() => {
+    sessionStorage.setItem("granted", "yes");
+    window.dispatchEvent(new Event("focus"));
+  });
+  await press(page, "Done");
+  await expect(draft).toHaveValue("Move the meeting.\nAsk for Friday.");
   await press(page, "Start rehearsing");
   await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -203,24 +212,5 @@ test("the transition starts once and a late opening cannot replace the next rehe
   await page.evaluate(() => window.dispatchEvent(new Event("conversation-continue")));
   await expect(prompt).toBeVisible();
   expect(await stored(page, "conversationStarts")).toBe("2");
-  expect(await stored(page, "micStarts")).toBeNull();
-});
-
-test("a Gemini choice requires confirmation and cannot start on its own", async ({ page }) => {
-  await openDesktop(page);
-  await page.getByRole("textbox", { name: question }).fill("Present our work schedule.");
-  await press(page, "Set up AI partner");
-  await page.getByLabel("Conversation partner").selectOption("gemini");
-  await press(page, "Add key");
-  await press(page, "Back to Today");
-  await expect(page.getByRole("button", { name: "Start rehearsing" })).toBeDisabled();
-  await page.getByRole("checkbox", { name: /18 or older/ }).check();
-  expect(await stored(page, "conversationStarts")).toBeNull();
-  await press(page, "Start rehearsing");
-  await expect(page.getByRole("button", { name: "Conversation settings" })).toBeVisible();
-  expect(JSON.parse((await stored(page, "conversationSetup")) ?? "null")).toMatchObject({
-    professional: true,
-    model: "gemini-4-live",
-  });
   expect(await stored(page, "micStarts")).toBeNull();
 });

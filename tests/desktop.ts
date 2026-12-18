@@ -10,14 +10,14 @@ export type Options = {
   firstRun?: boolean;
   micAccess?: "prompt" | "unknown" | "restricted";
   mac?: boolean;
-  model?: "installed" | "missing" | "damaged";
+  speech?: "ready" | "permission" | "unavailable" | "denied";
   transcript?: "empty" | "unavailable";
   denied?: boolean;
   deviceBusy?: boolean;
   delayDiscard?: boolean;
   delayStop?: boolean;
   outputLost?: boolean;
-  delayed?: "clipping" | "words" | "live" | "opening" | "openai" | "send";
+  delayed?: "clipping" | "words" | "live" | "opening";
   interrupted?: boolean;
   saveError?: boolean;
   damagedEntry?: boolean;
@@ -26,13 +26,15 @@ export type Options = {
 
 // Simulate only the desktop bridge. This code is never imported by the app.
 export async function openDesktop(page: Page, options: Options = {}) {
-  const settings = { mac: process.platform === "darwin", ...options };
+  const settings = { mac: process.platform === "darwin", durationMs: 17000, ...options };
   await page.addInitScript(features, settings);
-  await page.addInitScript(conversationBridge);
+  await page.addInitScript(conversationBridge, settings.durationMs);
   await page.addInitScript((config) => {
+    const preferences = "lisani.preferences.v1";
+    if (!config.firstRun && !localStorage.getItem(preferences))
+      localStorage.setItem(preferences, "{}");
     if (config.mac) Object.defineProperty(window, "__LISANI_MAC__", { value: true });
-    let model = config.model ?? "installed";
-    let cancel: (() => void) | undefined;
+    let speech = config.speech ?? "ready";
     const entries = new Map<number, Record<string, unknown>>();
     let recording = false;
     let id = 0;
@@ -77,7 +79,7 @@ export async function openDesktop(page: Page, options: Options = {}) {
                 take: saved.audioId
                   ? {
                       id: ++id,
-                      durationMs: 17000,
+                      durationMs: config.durationMs,
                       waveform: [0.3, 0.4, 0.8, 0.5],
                       interrupted: !!config.interrupted,
                     }
@@ -91,33 +93,19 @@ export async function openDesktop(page: Page, options: Options = {}) {
               if (args.confirmed !== true) throw "Confirm deletion.";
               entries.clear();
               return;
-            case "model_status":
+            case "speech_status":
               if (sessionStorage.getItem("holdLookup")) {
                 sessionStorage.setItem("holdLookup", "pending");
                 await new Promise<void>((resolve) =>
                   window.addEventListener("allow-lookup", () => resolve(), { once: true }),
                 );
               }
-              return model;
-            case "download_model":
-              await new Promise<void>((resolve, reject) => {
-                const timeout = setTimeout(resolve, 650);
-                cancel = () => {
-                  clearTimeout(timeout);
-                  reject("Download cancelled.");
-                };
-                (args.progress as { onmessage: (value: number) => void }).onmessage(1280000);
-              });
-              if (sessionStorage.getItem("modelOffline"))
-                throw "Couldn’t download the model from Hugging Face. Check your connection and retry.";
-              model = "installed";
-              return;
-            case "cancel_download":
-              cancel?.();
-              return;
-            case "remove_model":
-              model = "missing";
-              return;
+              return speech;
+            case "request_speech_access":
+              sessionStorage.setItem("speechPrompt", "yes");
+              if (speech === "permission")
+                speech = sessionStorage.getItem("denySpeech") ? "denied" : "ready";
+              return speech;
             case "begin_session":
               if (sessionStorage.getItem("refuseBegin")) throw "Audio is busy.";
               sessionStorage.setItem("studio", "busy");
@@ -163,7 +151,7 @@ export async function openDesktop(page: Page, options: Options = {}) {
               recording = false;
               return {
                 id: ++id,
-                durationMs: 17000,
+                durationMs: config.durationMs,
                 interrupted: !!config.interrupted,
                 waveform: Array.from({ length: 160 }, (_, i) => Math.abs(Math.sin(i / 7)) / 2),
               };
@@ -179,11 +167,7 @@ export async function openDesktop(page: Page, options: Options = {}) {
               }
               return playing && playing.owner === args.owner ? playhead : null;
             case "stop_playback":
-              if (
-                playing?.id === 1 &&
-                ((config.delayStop && playing.owner === args.owner) ||
-                  (config.delayed === "send" && !args.owner))
-              ) {
+              if (playing?.id === 1 && config.delayStop && playing.owner === args.owner) {
                 await new Promise<void>((resolve) =>
                   window.addEventListener(
                     "finish-stop",
@@ -233,12 +217,14 @@ export async function openDesktop(page: Page, options: Options = {}) {
               return {
                 signal: "usable",
                 speechMs: 13200,
+                spanMs: 15000,
+                pitchChange: { startMs: 14900, endMs: 15500, semitones: -2.4 },
                 gaps: [{ startMs: 3200, endMs: 4200 }],
                 pitchHz: [100, 180],
                 ending: { startMs: 14500, endMs: 15500, differenceDb: -4 },
               };
             default:
-              return window.features.invoke(command, args, model);
+              return window.features.invoke(command, args, speech);
           }
         },
       },

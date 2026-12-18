@@ -1,6 +1,7 @@
 use super::{
-    CANCELLED, CLOSED, Provider, Secret,
+    CANCELLED, CLOSED, Secret,
     credentials::{CHECK_FAILED, READ_FAILED, REMOVE_FAILED, SAVE_FAILED, Store, SystemStore},
+    keys::{ACCOUNT, SERVICE, prompt_detail, prompt_title},
 };
 use gtk::{
     Dialog, DialogFlags, Entry, InputHints, InputPurpose, Label, ResponseType, gio::Cancellable,
@@ -13,18 +14,13 @@ use std::{cell::RefCell, collections::HashMap};
 use zeroize::Zeroizing;
 
 thread_local! {
-    static PROMPT: RefCell<Option<(Provider, u32, Dialog)>> = const { RefCell::new(None) };
+    static PROMPT: RefCell<Option<(u32, Dialog)>> = const { RefCell::new(None) };
 }
 
-pub(super) fn cancel_prompt<R: tauri::Runtime>(
-    app: &tauri::AppHandle<R>,
-    provider: Provider,
-    revision: u32,
-) {
+pub(super) fn cancel_prompt<R: tauri::Runtime>(app: &tauri::AppHandle<R>, revision: u32) {
     let _ = app.run_on_main_thread(move || {
         PROMPT.with_borrow(|prompt| {
-            if let Some((owner, opened, dialog)) = prompt
-                && *owner == provider
+            if let Some((opened, dialog)) = prompt
                 && *opened == revision
             {
                 dialog.response(ResponseType::Cancel);
@@ -35,13 +31,12 @@ pub(super) fn cancel_prompt<R: tauri::Runtime>(
 
 pub(super) fn prompt(
     window: &tauri::WebviewWindow,
-    provider: Provider,
     replacing: bool,
     revision: u32,
 ) -> Result<Secret, &'static str> {
     let parent = window.gtk_window().map_err(|_| CLOSED)?;
     let dialog = Dialog::with_buttons(
-        Some(&provider.prompt_title(replacing)),
+        Some(prompt_title(replacing)),
         Some(&parent),
         DialogFlags::MODAL,
         &[
@@ -60,7 +55,7 @@ pub(super) fn prompt(
         .max_length(513)
         .width_chars(38)
         .build();
-    let label = Label::new(Some(provider.prompt_detail(replacing)));
+    let label = Label::new(Some(prompt_detail(replacing)));
     label.set_line_wrap(true);
     label.set_mnemonic_widget(Some(&entry));
     let body = dialog.content_area();
@@ -71,7 +66,7 @@ pub(super) fn prompt(
     dialog.set_default_response(ResponseType::Accept);
     dialog.show_all();
     entry.grab_focus();
-    PROMPT.set(Some((provider, revision, dialog.clone())));
+    PROMPT.set(Some((revision, dialog.clone())));
     let accepted = dialog.run() == ResponseType::Accept;
     PROMPT.set(None);
     let result = accepted.then(|| Secret::new(entry.text().to_string()));
@@ -83,14 +78,14 @@ pub(super) fn prompt(
 impl SystemStore {
     fn schema(&self) -> Schema {
         Schema::new(
-            self.provider.service(),
+            SERVICE,
             SchemaFlags::NONE,
             HashMap::from([("account", SchemaAttributeType::String)]),
         )
     }
 
     fn attributes(&self) -> HashMap<&'static str, &'static str> {
-        HashMap::from([("account", self.provider.account())])
+        HashMap::from([("account", ACCOUNT)])
     }
 
     fn entries(&self, flags: SearchFlags) -> Result<Vec<libsecret::Retrievable>, &'static str> {
@@ -127,7 +122,7 @@ impl Store for SystemStore {
             Some(&self.schema()),
             self.attributes(),
             None,
-            &format!("Lisani · {}", self.provider.name()),
+            "Lisani · OpenAI",
             &Value::new(key, "text/plain"),
             Cancellable::NONE,
         )

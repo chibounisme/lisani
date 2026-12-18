@@ -1,5 +1,7 @@
+mod pitch;
+
 use crate::{
-    audio::{Clip, Detector, FRAME, FRAME_MS, Frame, RATE, clipping, detected_speech_ms},
+    audio::{Clip, Detector, FRAME, FRAME_MS, Frame, clipping, detected_speech_ms},
     studio,
 };
 use serde::Serialize;
@@ -15,8 +17,8 @@ pub enum Signal {
     Quiet,
 }
 
-#[derive(serde::Deserialize, Serialize, Debug, PartialEq)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[derive(Serialize, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
 pub struct Span {
     start_ms: usize,
     end_ms: usize,
@@ -27,20 +29,11 @@ pub struct Span {
 pub struct Delivery {
     pub signal: Signal,
     speech_ms: usize,
+    span_ms: usize,
     gaps: Vec<Span>,
     pitch_hz: Option<[u16; 2]>,
+    pitch_change: Option<pitch::Change>,
     ending: Option<Ending>,
-}
-
-impl Delivery {
-    pub fn timing(&self) -> Option<(usize, Option<&Span>)> {
-        if self.signal != Signal::Usable {
-            return None;
-        }
-        // max_by_key returns the last match. Pick the first gap if two have the same length.
-        let gap = self.gaps.iter().rev().max_by_key(|s| s.end_ms - s.start_ms);
-        Some((self.speech_ms, gap))
-    }
 }
 
 #[derive(Serialize)]
@@ -87,8 +80,10 @@ pub fn measure(clip: &Clip) -> Result<Delivery, &'static str> {
     let skip = |signal| Delivery {
         signal,
         speech_ms: 0,
+        span_ms: 0,
         gaps: vec![],
         pitch_hz: None,
+        pitch_change: None,
         ending: None,
     };
     if clip.interrupted {
@@ -114,9 +109,10 @@ pub fn measure(clip: &Clip) -> Result<Delivery, &'static str> {
         if voiced {
             let i = speech.len();
             levels.push((i, rms));
-            if i % 5 == 0
+            if !clip.input_changed
+                && i % 5 == 0
                 && let Some(window) = clip.samples.get(i * FRAME..(i + 2) * FRAME)
-                && let Some(hz) = pitch(window)
+                && let Some((hz, _)) = pitch::estimate(window)
             {
                 pitches.push(hz.round() as u16);
             }
@@ -128,16 +124,29 @@ pub fn measure(clip: &Clip) -> Result<Delivery, &'static str> {
     if quality != Signal::Usable {
         return Ok(skip(quality));
     }
+    let (Some(&(first, _)), Some(&(last, _))) = (levels.first(), levels.last()) else {
+        return Ok(skip(Signal::NoSpeech));
+    };
     let pitch_hz = (pitches.len() >= 12).then(|| {
         pitches.sort_unstable();
         [pitches[pitches.len() / 10], pitches[pitches.len() * 9 / 10]]
     });
+    let (pitch_change, ending) = if clip.input_changed {
+        (None, None)
+    } else {
+        (pitch::change(&clip.samples, &levels), ending(&levels))
+    };
+    if clip.cancelled.load(Ordering::Acquire) {
+        return Err("Take discarded.");
+    }
     Ok(Delivery {
         signal: Signal::Usable,
         speech_ms,
+        span_ms: (last + 1 - first) * FRAME_MS,
         gaps: gaps(&speech),
         pitch_hz,
-        ending: ending(&levels),
+        pitch_change,
+        ending,
     })
 }
 
@@ -163,79 +172,22 @@ fn ending(levels: &[(usize, f32)]) -> Option<Ending> {
     })
 }
 
-// Take the first strong autocorrelation peak to avoid reporting a multiple of the period.
-fn pitch(samples: &[f32]) -> Option<f32> {
-    let mean = samples.iter().sum::<f32>() / samples.len() as f32;
-    let mut falling = false;
-    let mut previous = 1.0;
-    for lag in 1..=RATE / 65 {
-        let (mut cross, mut power) = (0.0, 0.0);
-        for (&x, &y) in samples.iter().zip(&samples[lag..]) {
-            let (a, b) = (x - mean, y - mean);
-            cross += a * b;
-            power += a * a + b * b;
-        }
-        if power < 0.0001 {
-            return None;
-        }
-        let corr = 2.0 * cross / power;
-        if lag > RATE / 450 && previous >= 0.83 && !falling && corr < previous {
-            return Some(RATE as f32 / (lag - 1) as f32);
-        }
-        falling = corr < previous;
-        previous = corr;
-    }
-    None
-}
-
 #[tauri::command]
 pub async fn delivery(
     state: tauri::State<'_, studio::SharedStudio>,
     id: u32,
 ) -> Result<Delivery, &'static str> {
     let clip = studio::lock(&state)?.clip(id)?;
-    tauri::async_runtime::spawn_blocking(move || measure(&clip))
-        .await
-        .map_err(|_| "Speech timing unavailable.")?
+    tauri::async_runtime::spawn_blocking(move || {
+        let result = measure(&clip)?;
+        if result.signal == Signal::Usable {
+            clip.speech_verified.store(true, Ordering::Release);
+        }
+        Ok(result)
+    })
+    .await
+    .map_err(|_| "Speech timing unavailable.")?
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn pitch_estimate_tracks_periodic_frames_and_skips_flat_input() {
-        let tone = |frequency: f32| {
-            (0..640)
-                .map(|i| (i as f32 * std::f32::consts::TAU * frequency / RATE as f32).sin() * 0.15)
-                .collect::<Vec<_>>()
-        };
-        for frequency in [95.0, 165.0, 240.0, 320.0] {
-            assert!((pitch(&tone(frequency)).unwrap() - frequency).abs() < 4.0);
-        }
-        assert_eq!(pitch(&[0.2; 640]), None);
-        assert_eq!(pitch(&[0.0; 640]), None);
-    }
-
-    #[test]
-    fn only_internal_gaps_between_speech_get_markers() {
-        let mut speech = vec![false; 100];
-        speech.extend([true; 40]);
-        speech.extend([false; 75]);
-        speech.extend([true; 55]);
-        speech.extend([false; 250]);
-        assert_eq!(
-            gaps(&speech),
-            vec![Span {
-                start_ms: 2800,
-                end_ms: 4300
-            }]
-        );
-        let quiet = Clip::from_input(vec![0.0; RATE * 2], RATE, false).unwrap();
-        let result = measure(&quiet).unwrap();
-        assert_eq!(result.signal, Signal::NoSpeech);
-        assert!(result.gaps.is_empty());
-        let lost = Clip::from_input(vec![0.3; RATE], RATE, true).unwrap();
-        assert_eq!(measure(&lost).unwrap().signal, Signal::Interrupted);
-    }
-}
+mod tests;

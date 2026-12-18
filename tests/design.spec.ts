@@ -42,12 +42,7 @@ async function checkPages(page: Page) {
   const row = await rowTitle(page, "Practice call");
   expect.soft(await heading(page, "Progress")).toEqual(practice);
   expect.soft(await rowTitle(page, "Unreadable summary")).toEqual(row);
-  const saved = page.getByRole("button", { name: /Unreadable summary/ });
-  await saved.click();
-  await expect(page.getByRole("heading", { name: "Unreadable summary" })).toBeFocused();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await press(page, "Back to Progress");
-  await expect(saved).toBeFocused();
+  expect.soft(await heading(page, "Usage")).toEqual(practice);
   expect.soft(await heading(page, "Settings")).toEqual(practice);
   return practice;
 }
@@ -59,6 +54,8 @@ test("sidebar pages keep headings aligned and list titles consistent as appearan
   await press(page, "Settings");
   await press(page, "Light");
   const normal = await checkPages(page);
+  const settings = page.getByRole("main").locator(".settings");
+  await expect(settings).toBeInViewport({ ratio: 1 });
 
   await press(page, "Dark");
   await enlargeText(page);
@@ -69,12 +66,10 @@ test("sidebar pages keep headings aligned and list titles consistent as appearan
   await page.setViewportSize({ width: 760, height: 580 });
   await page.locator("html").evaluate((root) => root.setAttribute("dir", "rtl"));
   await checkPages(page);
-  await expect(page.getByRole("button", { name: "About Lisani" })).toBeInViewport({ ratio: 1 });
+  await expect(settings).toBeInViewport({ ratio: 1 });
   await press(page, "Practice");
   for (const name of ["New rehearsal", "Quick breath"]) {
-    const button = page.getByRole("button", { name });
-    await button.scrollIntoViewIfNeeded();
-    await expect(button).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
   }
 });
 

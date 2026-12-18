@@ -5,9 +5,6 @@
   @apply justify-center gap-2;
   margin-block-end: 8px;
 }
-.model .setting > button {
-  flex-shrink: 0;
-}
 .settings > .tabs button {
   @apply min-h-control rounded-panel px-4 font-medium;
   border: 0;
@@ -38,9 +35,6 @@ button.setting:hover {
   padding-block: 2px;
   min-width: 0;
 }
-.settings-group + .settings-group {
-  border-block-start: 1px solid var(--color-line);
-}
 .setting {
   @apply flex min-h-11 items-center justify-between gap-3 py-2 text-body;
 }
@@ -68,15 +62,10 @@ button.setting:hover {
   /* Reserve the preview button's space while the system loads its voices. */
   min-block-size: calc(1lh + 30px);
 }
-.installed .lucide {
-  width: 15px;
-  height: 15px;
-}
 label.setting:has(input[role="switch"]:enabled) {
   cursor: pointer;
 }
-.settings-group > :is(.setting, .model, details) + :is(.setting, .model, details),
-.partner-settings .partner-options {
+.settings-group > :is(.setting, details) + :is(.setting, details) {
   border-block-start: 1px solid var(--color-line);
 }
 .settings-group > .hint,
@@ -98,30 +87,9 @@ label.setting:has(input[role="switch"]:enabled) {
   justify-items: start;
   font-size: var(--text-control);
 }
-.settings-group .openai-settings:has(.provider-key) {
-  padding-block-end: 12px;
-}
-.model-status {
-  min-inline-size: 0;
-  flex: 1;
-  overflow-wrap: anywhere;
-}
-.installed {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-block-start: 4px;
-  color: var(--color-accent);
-  font-size: var(--text-caption);
-}
 progress {
   width: 100%;
   accent-color: var(--color-accent);
-}
-.model progress {
-  display: block;
-  height: 10px;
-  margin-block-start: 4px;
 }
 @media (max-height: 690px) {
   .settings {
@@ -129,12 +97,6 @@ progress {
   }
   .settings-group {
     padding-block: 0;
-  }
-  .settings .installed {
-    display: inline-flex;
-    margin-block-start: 0;
-    margin-inline-start: 8px;
-    vertical-align: middle;
   }
   .settings .setting {
     @apply min-h-control py-1;

@@ -1,14 +1,16 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { Benchmark } from "../conversation/benchmark";
+import type { Partner } from "../conversation/partners";
 import { scenarios } from "../conversation/scenes";
 import type { Take } from "../desktop";
-import { wordsPerMinute } from "../practice/feedback";
+import { rates, type Summary, summarize } from "../practice/feedback";
 import type { Answer } from "../practice/useAnswers";
 import { previousTitle } from "./previousTitle";
 
 export const questions = {
-  ease: "I felt comfortable speaking.",
   clarity: "My point came through clearly.",
   findingWords: "I found the words I wanted.",
+  ease: "I felt comfortable speaking.",
   reasoning: "I explained my reasons.",
   expression: "My voice carried the meaning.",
   participation: "I spoke up outside practice this week.",
@@ -29,24 +31,19 @@ export const signalNotes = {
 
 export function buildSave(
   exercise: string,
-  followUp: boolean,
+  language: Partner["language"],
   answer: Answer,
   ratings: Ratings,
   keep: Keep,
-  english = true,
+  conversation?: Benchmark,
 ) {
-  const { take, delivery, text, bookmark, signal } = answer;
-  const audioId = keep.audio && take ? take.id : null;
+  const { take, text, bookmark } = answer;
+  const audioId = keep.audio ? take.id : null;
   return {
     summary: {
-      exercise,
-      followUp,
+      ...summarize(exercise, language, answer),
       ...ratings,
-      ...(take && signal && signal !== "usable" ? { signal } : {}),
-      durationMs: take?.durationMs ?? null,
-      speechMs: delivery?.speechMs ?? null,
-      gaps: delivery?.gaps.length ?? null,
-      wpm: english && take && delivery ? wordsPerMinute(text, take.durationMs) : null,
+      ...(conversation && { conversation }),
     },
     audioId,
     transcript: keep.text && text ? text : null,
@@ -55,24 +52,51 @@ export function buildSave(
   };
 }
 
-export function hasSummary(answer: Answer, ratings: Ratings, keep: Keep) {
-  return Boolean(
-    answer.take ||
-      (keep.text && answer.text.trim()) ||
-      keep.note?.trim() ||
-      areas.some((key) => ratings[key]),
-  );
-}
-
 type Save = ReturnType<typeof buildSave>;
 export type HistoryItem = {
   id: number;
   createdMs: number;
-  summary: Save["summary"] | null;
+  summary: (Summary & Ratings & { conversation?: Benchmark }) | null;
   hasAudio: boolean;
   hasText: boolean;
 };
-export type Entry = HistoryItem & { summary: Save["summary"] };
+
+export function previousConversation(
+  current: Benchmark,
+  exercise: string,
+  language: Partner["language"],
+  entries: HistoryItem[],
+  beforeId = Infinity,
+) {
+  for (const { id, summary, createdMs } of entries) {
+    const previous = summary?.conversation;
+    if (
+      id < beforeId &&
+      summary?.exercise === exercise &&
+      summary.language === language &&
+      previous?.version === current.version &&
+      previous.model === current.model &&
+      previous.difficulty === current.difficulty &&
+      previous.mode === current.mode
+    )
+      return { totals: previous, createdMs };
+  }
+}
+
+export function previousAnswer(current: Summary, entries: HistoryItem[], beforeId = Infinity) {
+  if (!current.language || !current.exercise.startsWith("conversation-") || !rates(current)) return;
+  for (const { id, summary, createdMs } of entries) {
+    if (
+      id < beforeId &&
+      summary?.exercise === current.exercise &&
+      summary.language === current.language &&
+      summary.followUp === current.followUp &&
+      rates(summary)
+    )
+      return { summary, createdMs };
+  }
+}
+
 export type Details = Pick<Save, "transcript" | "reflection" | "markMs"> & { take: Take | null };
 
 // A confirmed deletion can outlive Progress when the speaker starts another practice.

@@ -102,7 +102,7 @@ export function About({ onInstall }: { onInstall: (installing: boolean) => void 
           )}
           <p>
             Lisani will download the update, verify its signature and version, then restart. Your
-            practices and models stay on this device.
+            practices stay on this device.
           </p>
           <div className="actions">
             <button

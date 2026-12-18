@@ -6,7 +6,7 @@ import { useNotice } from "../ui/Notices";
 import { ReadAloud, stopSpeaking } from "../ui/ReadAloud";
 import { prepareVoice } from "../ui/voices";
 import { ConversationClient, type Reply, type Setup } from "./api";
-import { names, type Provider, providers } from "./partners";
+import { names } from "./partners";
 
 type Result =
   | { phase: "confirm" }
@@ -16,9 +16,9 @@ type Result =
 
 type Trial = { controller: AbortController; client?: ConversationClient };
 
-type Props = { setup: Setup; voice: string | null; provider: Provider };
+type Props = { setup: Setup; voice: string | null };
 
-export function TestVoice({ setup, voice, provider }: Props) {
+export function TestVoice({ setup, voice }: Props) {
   const notice = useNotice();
   const id = useId();
   const current = useRef<Trial | null>(null);
@@ -115,12 +115,7 @@ export function TestVoice({ setup, voice, provider }: Props) {
         <Volume2 /> Test voice
       </button>
       {state && (
-        <section
-          id={id}
-          className="voice-test"
-          aria-label={`Test ${providers[provider]}`}
-          onKeyDown={handleEscape}
-        >
+        <section id={id} className="voice-test" aria-label="Test OpenAI" onKeyDown={handleEscape}>
           <p>
             <bdi>{names[setup.model]}</bdi> will ask about a fictional appointment. Your microphone
             stays off. The sample may incur API charges.
@@ -139,7 +134,7 @@ export function TestVoice({ setup, voice, provider }: Props) {
                 {state.reply.costUsd !== null && (
                   <>
                     {" "}
-                    Estimated cost <bdi>US${format.dollars(state.reply.costUsd)}</bdi>.
+                    Estimated cost <bdi>{format.dollars(state.reply.costUsd)}</bdi>.
                   </>
                 )}
               </p>

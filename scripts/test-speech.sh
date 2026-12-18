@@ -5,10 +5,6 @@ dir=$(mktemp -d)
 trap 'rm -f "$dir/answer.wav" "$dir/status"; rmdir "$dir"' EXIT
 unset LISANI_TEST_WAV
 if [[ ${1:-} != --window ]]; then
-  if [[ ! -f .local/models/ggml-base.en.bin ]]; then
-    echo "Run npm run test:model to download the English test fixture or npm run test:window without it." >&2
-    exit 1
-  fi
   export LISANI_TEST_WAV="$dir/answer.wav"
   phrase="I recommend we wait until Thursday. Two customers cannot check out. We should test the fix before we ship."
   case "$(uname -s)" in
@@ -30,12 +26,8 @@ fi
 if [[ ${1:-} == --desktop || ${1:-} == --window ]]; then
   cargo run --locked --manifest-path src-tauri/Cargo.toml --features smoke | tee "$dir/status"
   grep -qx "Native desktop check passed" "$dir/status"
-elif [[ ${1:-} == --timing ]]; then
-  shift
-  cargo test --quiet --locked --manifest-path src-tauri/Cargo.toml "$@" \
-    capture::timing::synthetic_speech_timings -- --exact --ignored --nocapture
 else
-  # Each live preview has a deadline and already uses four CPU threads.
-  cargo test --locked --manifest-path src-tauri/Cargo.toml local_audio_keeps -- \
-    --ignored --nocapture --test-threads=1
+  cargo test --locked --manifest-path src-tauri/Cargo.toml "$@" system_audio_uses_installed_recognizer -- \
+    --ignored --nocapture | tee "$dir/status"
+  grep -q '1 passed;' "$dir/status"
 fi

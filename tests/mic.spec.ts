@@ -103,3 +103,35 @@ test("a window Escape event after switching inputs drops only the take", async (
   expect(await stored(page, "canceled")).toBe("yes");
   expect(await stored(page, "conversationReplies")).toBe("1");
 });
+
+test("a prepared scene waits for permission and a separate start", async ({ page }) => {
+  await ready(page, {}, { micAccess: "prompt" });
+  await press(page, "Start conversation");
+  await press(page, "Allow microphone");
+  await press(page, "Done");
+  expect(await stored(page, "conversationStarts")).toBeNull();
+  await begin(page);
+  expect(await stored(page, "conversationStarts")).toBe("1");
+  expect(await stored(page, "micStarts")).toBeNull();
+});
+
+test("an unplugged input blocks a paid opening, even after cancelling the check", async ({
+  page,
+}) => {
+  await page.addInitScript(() => sessionStorage.setItem("connected", "no"));
+  await ready(page, {}, { micAccess: "unknown" });
+  const start = page.getByRole("button", { name: "Start conversation" });
+  await start.click();
+  await expect(page.getByRole("alert")).toContainText("No microphone found");
+  await expect(page.getByRole("button", { name: "Done", exact: true })).toBeDisabled();
+  await expect(start).toBeDisabled();
+  await press(page, "Cancel");
+  await expect(start).toBeFocused();
+  await start.click();
+  await page.evaluate(() => sessionStorage.removeItem("connected"));
+  await press(page, "Check again");
+  await press(page, "Done");
+  expect(await stored(page, "conversationStarts")).toBeNull();
+  await begin(page);
+  expect(await stored(page, "micStarts")).toBeNull();
+});

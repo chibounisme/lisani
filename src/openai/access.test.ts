@@ -4,22 +4,19 @@ import { editKey, keyFailure } from "./Access";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
-test("key operations pass only the provider, action, revision and confirmation", async () => {
-  for (const provider of ["openai", "gemini", "openrouter"] as const) {
-    vi.mocked(invoke).mockClear();
-    for (const action of ["add", "replace", "restore", "remove"] as const) {
-      await editKey(provider, action, 4);
-    }
-    expect(vi.mocked(invoke).mock.calls).toEqual([
-      ["set_provider_key", { provider, action: "add", revision: 4 }],
-      ["set_provider_key", { provider, action: "replace", revision: 4 }],
-      ["set_provider_key", { provider, action: "restore", revision: 4 }],
-      ["remove_provider_key", { provider, revision: 4, confirmed: true }],
-    ]);
+test("key operations send only the OpenAI identifier, action, revision and confirmation", async () => {
+  for (const action of ["add", "replace", "restore", "remove"] as const) {
+    await editKey(action, 4);
   }
+  expect(vi.mocked(invoke).mock.calls).toEqual([
+    ["set_provider_key", { provider: "openai", action: "add", revision: 4 }],
+    ["set_provider_key", { provider: "openai", action: "replace", revision: 4 }],
+    ["set_provider_key", { provider: "openai", action: "restore", revision: 4 }],
+    ["remove_provider_key", { provider: "openai", revision: 4, confirmed: true }],
+  ]);
 });
 
-test("no provider can echo a credential through a key error", () => {
+test("key errors hide credentials even in formats Lisani no longer accepts", () => {
   for (const key of [
     "sk-fiction",
     "sk-or-v1-fiction",
@@ -27,7 +24,7 @@ test("no provider can echo a credential through a key error", () => {
     "AIzafiction",
     "Bearer fiction",
   ]) {
-    expect(keyFailure("openai", `Check ${key}`)).not.toContain("fiction");
+    expect(keyFailure(`Check ${key}`)).not.toContain("fiction");
   }
-  expect(keyFailure("gemini", "Allow access and try again.")).toBe("Allow access and try again.");
+  expect(keyFailure("Allow access and try again.")).toBe("Allow access and try again.");
 });

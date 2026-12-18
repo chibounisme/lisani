@@ -13,6 +13,8 @@ import { changeView } from "../ui/changeView";
 import { NoticeProvider, Notices } from "../ui/Notices";
 import { useOnline } from "../ui/useOnline";
 import { WindowDrag } from "../ui/WindowDrag";
+import { Usage } from "../usage/Usage";
+import { useUsageWarning } from "../usage/useUsageWarning";
 import { Help, type Topic } from "./Help";
 import { Library, type LibraryView } from "./Library";
 import { type Page, Sidebar } from "./Sidebar";
@@ -43,6 +45,7 @@ function Desktop({
   const page = route === "partner-setup" ? "settings" : route;
   const [draft, setDraft] = useState(personal.scene);
   const [intro, showIntro] = useState(settings.firstRun);
+  useUsageWarning();
   const [library, setLibrary] = useState<LibraryView>(null);
   const content = useRef<HTMLElement>(null);
   const [collapsed, collapse] = useState(false);
@@ -78,7 +81,7 @@ function Desktop({
     if (settings.firstRun) update({ firstRun: false });
   }
   function navigate(to: Page, after?: () => void) {
-    if (session || starting.current || installing || document.querySelector("dialog[open]")) return;
+    if (session || starting.current || installing) return;
     if (!intro && !help && page === to && !document.activeViewTransition) {
       after?.();
       return;
@@ -124,7 +127,7 @@ function Desktop({
     }
   }
   useMenu((action) => {
-    if (session || starting.current || installing || document.querySelector("dialog[open]")) return;
+    if (session || starting.current || installing) return;
     switch (action) {
       case "call":
         void start(call);
@@ -133,6 +136,7 @@ function Desktop({
       case "today":
       case "practice":
       case "progress":
+      case "usage":
         navigate(action);
         break;
       case "breath":
@@ -218,6 +222,7 @@ function Desktop({
               <Library view={library} start={start} update={setLibrary} rehearse={rehearse} />
             )}
             {page === "progress" && <Progress rehearse={online ? rehearse : undefined} />}
+            {page === "usage" && <Usage />}
             {page === "settings" && (
               <Settings
                 onSetup={() => changeView(() => showIntro(true))}

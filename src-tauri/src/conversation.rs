@@ -1,5 +1,6 @@
 mod connection;
-mod gemini;
+mod feedback;
+mod input;
 mod output;
 pub mod pages;
 mod realtime;
@@ -7,14 +8,19 @@ mod setup;
 #[cfg(test)]
 mod tests;
 mod text;
+mod usage;
 
 use crate::{
+    audio::Clip,
     openai,
     studio::{self, SharedStudio, Studio},
 };
 use connection::Connection;
-use output::{Event, Output, pcm};
-use serde::{Deserialize, Serialize};
+pub(crate) use feedback::Rating;
+use input::Input;
+pub(crate) use output::Tokens;
+use output::{Event, Output, Reply, pcm};
+use serde::Deserialize;
 use setup::{Route, Scene, Setup};
 use std::time::Duration;
 use tauri::{AppHandle, State, ipc::Channel};
@@ -25,36 +31,26 @@ const CLOSED: &str = "This conversation has ended.";
 const BUSY: &str = "Finish the current turn first.";
 const TIMEOUT: &str = "The partner took too long. Start a new conversation to try again.";
 
-#[derive(Deserialize)]
+#[derive(Clone, Copy, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Turn {
-    Opening,
+    Opening {},
     Audio { id: u32 },
-    Text { text: String },
-}
-
-enum Input<'a> {
-    Opening,
-    Audio(&'a [f32]),
-    Text(&'a str),
-}
-
-#[derive(Default, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Reply {
-    pub text: String,
-    pub cost_usd: Option<f64>,
+    Feedback {},
 }
 
 struct Partner {
     setup: Setup,
     route: Route,
     instructions: String,
+    scene: Option<Scene>,
+    answers: u32,
     connection: Option<Connection>,
 }
 
 pub struct Session {
     id: u32,
+    usage_id: Option<i64>,
     preview: bool,
     pub(crate) recording: Option<u32>,
     partner: Option<Partner>,
@@ -89,6 +85,7 @@ impl Session {
         studio.next_conversation = id;
         studio.conversation = Some(Box::new(Self {
             id,
+            usage_id: None,
             preview,
             recording: None,
             partner: Some(partner),
@@ -105,23 +102,49 @@ impl Session {
             .ok_or(CLOSED)
     }
 
-    fn take(&mut self, turn: &Turn) -> Result<(Partner, oneshot::Receiver<()>), &'static str> {
+    fn take<'a>(
+        &mut self,
+        turn: Turn,
+        clip: Option<&'a Clip>,
+    ) -> Result<(Partner, oneshot::Receiver<()>, Input<'a>), &'static str> {
         let partner = self.partner.as_ref().ok_or(BUSY)?;
-        match turn {
-            Turn::Opening if partner.connection.is_none() => (),
+        let input = match turn {
+            Turn::Opening {} if partner.connection.is_none() => Input::Opening,
             _ if partner.connection.is_none() || self.preview => return Err(CLOSED),
-            Turn::Audio { id }
-                if !matches!(partner.route, Route::Text(_)) && Some(*id) == self.recording => {}
-            Turn::Text { text }
-                if !text.trim().is_empty()
-                    && text.len() <= 8192
-                    && !openai::contains_credential(text) => {}
-            _ => return Err("Choose a new answer from this conversation without any API keys."),
-        }
+            Turn::Audio { id } if Some(id) == self.recording => {
+                Input::recorded(partner.route, clip.ok_or(CLOSED)?)?
+            }
+            Turn::Feedback {} if partner.answers > 0 => Input::Feedback {
+                prompt: feedback::prompt(&partner.setup.language, partner.answers),
+                scene: serde_json::json!(partner.scene.as_ref().ok_or(CLOSED)?),
+                answers: partner.answers,
+            },
+            _ => return Err("Choose a new recording from this conversation."),
+        };
         self.recording = None;
         let (cancel, end) = oneshot::channel();
         self.cancel = Some(cancel);
-        Ok((self.partner.take().ok_or(BUSY)?, end))
+        Ok((self.partner.take().ok_or(BUSY)?, end, input))
+    }
+
+    fn complete(
+        studio: &mut Studio,
+        id: u32,
+        turn: Turn,
+        mut partner: Partner,
+        result: Result<Reply, &'static str>,
+    ) -> Result<Reply, &'static str> {
+        let session = Self::current(studio, id)?;
+        if result.is_ok() && !session.preview && !matches!(turn, Turn::Feedback {}) {
+            if matches!(turn, Turn::Audio { .. }) {
+                partner.answers += 1;
+            }
+            session.cancel = None;
+            session.partner = Some(partner);
+        } else {
+            studio.conversation = None;
+        }
+        result
     }
 }
 
@@ -137,16 +160,19 @@ pub fn begin_conversation(
         return Err("Confirm your conversation partner first.");
     }
     let route = setup.route()?;
-    openai::check_conversation_key(&app, route.provider(), setup.revision.ok_or(CLOSED)?)?;
+    openai::check_conversation_key(&app, setup.revision)?;
     let instructions = setup.instructions(scene.as_ref())?;
+    let preview = scene.is_none();
     let partner = Partner {
         setup,
         route,
         instructions,
+        scene,
+        answers: 0,
         connection: None,
     };
     let mut studio = studio::lock(&state)?;
-    Session::begin(&mut studio, partner, scene.is_none())
+    Session::begin(&mut studio, partner, preview)
 }
 
 #[tauri::command]
@@ -157,38 +183,32 @@ pub async fn conversation_reply(
     turn: Turn,
     progress: Channel<Event>,
 ) -> Result<Reply, &'static str> {
-    let (mut partner, end, clip) = {
+    let clip;
+    let (mut partner, end, input) = {
         let mut studio = studio::lock(&state)?;
         if studio.capturing() {
             return Err(BUSY);
         }
-        let clip = if let Turn::Audio { id } = turn {
-            let clip = studio.clip(id)?;
-            if clip.interrupted || clip.duration_ms() > 120_000 {
-                return Err("Choose an uninterrupted recording of up to two minutes.");
-            }
-            Some(clip)
-        } else {
-            None
+        clip = match turn {
+            Turn::Opening {} | Turn::Feedback {} => None,
+            Turn::Audio { id } => Some(studio.clip(id)?),
         };
-        let (partner, end) = Session::current(&mut studio, id)?.take(&turn)?;
-        (partner, end, clip)
+        Session::current(&mut studio, id)?.take(turn, clip.as_deref())?
     };
     let result = tokio::select! {
         biased;
         _ = end => Err(CLOSED),
         _ = tokio::time::sleep(Duration::from_secs(150)) => Err(TIMEOUT),
-        result = connection::request(&app, &mut partner, &turn, clip.as_deref(), progress) => result,
+        result = connection::request(&app, &mut partner, input, clip.as_deref(), progress) => result,
+    };
+    usage::record(&app, id, turn, &partner, clip.as_deref(), &result).await?;
+    // A completed response can be billable even if its assessment fails validation.
+    let result = match turn {
+        Turn::Feedback {} => result.and_then(|reply| feedback::check(reply, &partner)),
+        _ => result,
     };
     let mut studio = studio::lock(&state)?;
-    let session = Session::current(&mut studio, id)?;
-    if result.is_ok() && !session.preview {
-        session.cancel = None;
-        session.partner = Some(partner);
-    } else {
-        studio.conversation = None;
-    }
-    result
+    Session::complete(&mut studio, id, turn, partner, result)
 }
 
 #[tauri::command]

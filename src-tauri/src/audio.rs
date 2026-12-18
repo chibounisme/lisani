@@ -1,6 +1,7 @@
 use rubato::{Fft, FixedSync, Resampler, audioadapter_buffers::direct::InterleavedSlice};
 use serde::Serialize;
 use std::sync::atomic::AtomicBool;
+use tokio::sync::OnceCell;
 
 use webrtc_vad::{SampleRate, Vad, VadMode};
 
@@ -70,7 +71,10 @@ impl Detector {
 pub struct Clip {
     pub samples: Vec<f32>,
     pub interrupted: bool,
+    pub input_changed: bool,
     pub cancelled: AtomicBool,
+    pub speech_verified: AtomicBool,
+    pub transcript: OnceCell<crate::speech::Transcript>,
 }
 
 #[derive(Serialize)]
@@ -112,7 +116,10 @@ impl Clip {
         Ok(Self {
             samples,
             interrupted,
+            input_changed: false,
             cancelled: AtomicBool::new(false),
+            speech_verified: AtomicBool::new(false),
+            transcript: OnceCell::new(),
         })
     }
 

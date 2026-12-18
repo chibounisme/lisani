@@ -1,12 +1,4 @@
-.openai-preview,
-.openai-advice {
-  display: grid;
-  gap: 12px;
-  margin-block-start: 16px;
-  min-width: 0;
-}
-.provider-key .setting,
-.saved-key .setting {
+.provider-key .setting {
   flex-wrap: wrap;
   gap: 8px;
 }
@@ -32,25 +24,16 @@
   text-align: start;
   min-width: 0;
 }
+.saved-keys > .secondary,
+.voice-test > .quiet {
+  justify-self: start;
+}
 .saved-keys legend {
   @apply mb-2 font-medium;
   padding: 0;
 }
-.saved-key + .saved-key {
-  border-block-start: 1px solid var(--color-line);
-}
-.saved-key .setting > div:first-child {
-  flex: 1 1 150px;
-}
-.saved-key .actions {
-  margin-inline-start: auto;
-}
 .remove-key {
   color: var(--color-danger);
-}
-.provider-key .actions,
-.openai-check .actions {
-  justify-content: flex-start;
 }
 .saved-keys .actions,
 .voice-test .actions {
@@ -58,81 +41,4 @@
 }
 .voice-test {
   order: 1;
-}
-.voice-test > .quiet {
-  justify-self: start;
-}
-.model-check summary {
-  padding-block: 4px;
-}
-.openai-check {
-  display: grid;
-  gap: 12px;
-}
-.openai-check select {
-  flex: 1 1 175px;
-}
-.openai-preview {
-  font-size: var(--text-control);
-}
-.openai-preview h3 {
-  font-size: var(--text-control);
-  margin-block-end: 4px;
-}
-.openai-preview select {
-  width: auto;
-  max-width: 74%;
-}
-.openai-preview [dir="auto"],
-.openai-advice blockquote {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.openai-preview .quotation {
-  max-block-size: 24vh;
-  overflow: auto;
-  padding: 12px;
-  border-radius: var(--radius-control);
-  background: var(--color-subtle);
-}
-.include-timing {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  cursor: pointer;
-}
-.include-timing .sub {
-  display: block;
-  font-size: var(--text-control);
-  color: var(--color-muted);
-  margin-block-start: 2px;
-}
-.openai-advice {
-  background: var(--color-tint);
-  border-radius: var(--radius-panel);
-  padding: 16px 20px 12px;
-  gap: 8px;
-  margin: 0;
-  width: 100%;
-}
-.openai-advice blockquote {
-  line-height: var(--leading-body);
-  margin: 0;
-  padding-inline-start: 12px;
-  border-inline-start: 2px solid var(--color-accent);
-  font-size: var(--text-control);
-}
-.openai-advice h3 {
-  font-size: var(--text-body);
-  margin-top: 4px;
-}
-.openai-advice p {
-  color: var(--color-ink);
-}
-.openai-advice .link {
-  justify-self: start;
-}
-.openai-advice .bar {
-  gap: 6px;
-  flex-wrap: wrap;
 }

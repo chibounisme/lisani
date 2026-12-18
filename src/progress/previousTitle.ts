@@ -1,5 +1,6 @@
 // Saved summaries contain identifiers, not copies of the original titles.
 const prompts = new Map([
+  ["discussion", "A difference of opinion"],
   ["release", "Ship or wait?"],
   ["tool", "One thing you’d miss"],
   ["turn", "A change of plan"],

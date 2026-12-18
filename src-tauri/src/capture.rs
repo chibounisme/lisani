@@ -12,7 +12,6 @@ use crate::speech::{Caption, Preview, Recognizer};
 use cpal::{FromSample, SizedSample};
 use rtrb::{Consumer, Producer};
 use std::{
-    path::Path,
     sync::{
         Mutex,
         atomic::{AtomicBool, AtomicU32, Ordering},
@@ -58,11 +57,11 @@ impl Meter {
         ))
     }
 
-    pub fn caption(&self, engine: &Recognizer, path: &Path) -> Result<Caption, &'static str> {
+    pub fn caption(&self, engine: &Recognizer) -> Result<Caption, &'static str> {
         self.check_input()?;
         let caption = self
             .preview
-            .poll(engine, path, |start, last| self.snapshot(start, last))?;
+            .poll(engine, |start, last| self.snapshot(start, last))?;
         self.check_input()?;
         Ok(caption)
     }
@@ -156,5 +155,3 @@ fn drain(mut frames: Consumer<f32>, meter: &Meter, rate: usize) -> Vec<f32> {
 
 #[cfg(test)]
 mod tests;
-#[cfg(test)]
-pub(crate) mod timing;

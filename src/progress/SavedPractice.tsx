@@ -1,7 +1,9 @@
 import { ArrowLeft, Bookmark } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { ConversationStats } from "../conversation/ConversationStats";
 import { audio, explain } from "../desktop";
 import { format } from "../i18n/format";
+import { ComparisonNote, DeliveryStats } from "../practice/DeliveryStats";
 import { PageHeader } from "../ui/PageHeader";
 import { type Playback, Player } from "../ui/Player";
 import {
@@ -10,6 +12,7 @@ import {
   type HistoryItem,
   history,
   levels,
+  previousAnswer,
   questions,
   signalNotes,
   title,
@@ -17,10 +20,12 @@ import {
 
 export function SavedPractice({
   entry,
+  entries,
   close,
   busy,
 }: {
   entry: HistoryItem;
+  entries: HistoryItem[];
   close: () => void;
   busy: boolean;
 }) {
@@ -53,6 +58,7 @@ export function SavedPractice({
   }, [entry]);
   const mark = details?.markMs;
   const ratings = areas.filter((area) => summary?.[area]);
+  const previous = summary ? previousAnswer(summary, entries, entry.id) : undefined;
   return (
     <>
       <PageHeader title={title(entry)} step />
@@ -63,7 +69,13 @@ export function SavedPractice({
           </button>
           <p className="hint">
             <bdi>{format.stamp(entry.createdMs)}</bdi>
-            {summary?.followUp && " · Follow-up"}
+            {summary?.language && (
+              <>
+                {" "}
+                · <bdi>{summary.language}</bdi>
+              </>
+            )}
+            {!summary?.conversation && summary?.followUp && " · Follow-up"}
           </p>
         </div>
         {error && <p role="alert">{error}</p>}
@@ -72,6 +84,16 @@ export function SavedPractice({
         {!summary?.signal && details?.take?.interrupted && (
           <p role="status">{signalNotes.interrupted}</p>
         )}
+        {summary?.conversation && summary.language && (
+          <ConversationStats
+            totals={summary.conversation}
+            exercise={summary.exercise}
+            language={summary.language}
+            entries={entries}
+            beforeId={entry.id}
+          />
+        )}
+        {summary?.conversation && <h2>Selected answer</h2>}
         {details?.take && <Player ref={player} take={details.take} />}
         {mark != null && (
           <button
@@ -99,6 +121,7 @@ export function SavedPractice({
             </p>
           </div>
         )}
+        <ComparisonNote previous={previous} />
         {summary && ratings.length > 0 && (
           <section>
             <h2>Your ratings</h2>
@@ -106,7 +129,14 @@ export function SavedPractice({
               {ratings.map((area) => (
                 <div key={area}>
                   <dt>{questions[area]}</dt>
-                  <dd>{levels[(summary[area] ?? 0) - 1]}</dd>
+                  <dd>
+                    <span>{levels[(summary[area] ?? 0) - 1]}</span>
+                    {previous?.summary[area] && (
+                      <span className="hint block">
+                        Previous · {levels[previous.summary[area] - 1]}
+                      </span>
+                    )}
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -115,30 +145,7 @@ export function SavedPractice({
         {summary?.durationMs != null && (
           <details>
             <summary>Measurements</summary>
-            <dl className="stats">
-              <div>
-                <dt>Recording</dt>
-                <dd dir="ltr">{format.duration(summary.durationMs)}</dd>
-              </div>
-              {summary.speechMs != null && (
-                <div>
-                  <dt>Speech</dt>
-                  <dd>{format.decimal(summary.speechMs / 1000)} s</dd>
-                </div>
-              )}
-              {summary.gaps != null && (
-                <div>
-                  <dt>Gaps</dt>
-                  <dd>{format.count(summary.gaps)}</dd>
-                </div>
-              )}
-              {summary.wpm != null && (
-                <div>
-                  <dt>Estimated pace</dt>
-                  <dd>{format.count(summary.wpm)} wpm</dd>
-                </div>
-              )}
-            </dl>
+            <DeliveryStats summary={summary} previous={previous} />
           </details>
         )}
         {summary && !entry.hasAudio && !entry.hasText && (

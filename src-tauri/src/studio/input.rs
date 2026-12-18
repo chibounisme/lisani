@@ -2,7 +2,6 @@ use super::{BUSY, Pending, SharedStudio, lock};
 use crate::{
     audio::Take,
     capture::{self, Recording},
-    model,
     speech::{Caption, Recognizer},
 };
 use tauri::{Manager, State};
@@ -152,14 +151,11 @@ pub async fn live_transcript(
     let studio = app.state::<SharedStudio>();
     let meter = current(&studio, recording_id)?;
     let engine = app.state::<Recognizer>().inner().clone();
-    let result = match model::path(&app) {
-        Ok(path) => tauri::async_runtime::spawn_blocking(move || meter.caption(&engine, &path))
-            .await
-            .unwrap_or(Err(
-                "Live words unavailable. Finish to review this recording.",
-            )),
-        Err(error) => Err(error),
-    };
+    let result = tauri::async_runtime::spawn_blocking(move || meter.caption(&engine))
+        .await
+        .unwrap_or(Err(
+            "Live words unavailable. Finish to review this recording.",
+        ));
     current(&studio, recording_id)?;
     result
 }

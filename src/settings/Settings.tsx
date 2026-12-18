@@ -3,20 +3,18 @@ import { useState } from "react";
 import { PartnerSettings } from "../conversation/PartnerSettings";
 import type { Options } from "../conversation/partners";
 import { pages } from "../i18n/messages";
-import { OpenAISettings } from "../openai/OpenAISettings";
 import { changeView } from "../ui/changeView";
 import { PageHeader } from "../ui/PageHeader";
 import { SettingSwitch } from "../ui/SettingSwitch";
 import { useEscape } from "../ui/useEscape";
 import { Appearance } from "./Appearance";
-import { EnglishDownloadNotice, EnglishModel } from "./EnglishModel";
 import { MicCheck } from "./MicCheck";
+import { useSpeech } from "./useSpeech";
 
 const sections = [
   ["general", "General"],
   ["providers", "Providers"],
   ["conversation", "Conversation"],
-  ["coaching", "Coaching"],
 ] as const;
 
 type SettingsSection = (typeof sections)[number][0];
@@ -29,6 +27,7 @@ type Props = Options & {
 export function Settings({ settings, update, about, onSetup, backToToday }: Props) {
   const [section, selectSection] = useState<SettingsSection>(backToToday ? "providers" : "general");
   useEscape(!!backToToday, () => backToToday?.());
+  const speech = useSpeech(section === "general");
 
   return (
     <>
@@ -56,22 +55,23 @@ export function Settings({ settings, update, about, onSetup, backToToday }: Prop
               <div className="settings-group">
                 <Appearance theme={settings.theme} change={(theme) => update({ theme })} />
                 <MicCheck settings={settings} update={update} />
-                <SettingSwitch
-                  label="English transcripts"
-                  checked={settings.english}
-                  onChange={(english) => update({ english })}
-                />
-                {settings.english ? (
-                  <>
-                    <EnglishModel />
-                    <SettingSwitch
-                      label="Live transcript"
-                      checked={settings.captions}
-                      onChange={(captions) => update({ captions })}
-                    />
-                  </>
-                ) : (
-                  <EnglishDownloadNotice />
+                {speech.status === "ready" && (
+                  <SettingSwitch
+                    label="Live captions"
+                    detail="Use this device’s English speech recognition for captions and review."
+                    checked={settings.captions}
+                    onChange={(captions) => update({ captions })}
+                  />
+                )}
+                {speech.status === "permission" && (
+                  <button type="button" className="link" onClick={speech.request}>
+                    Allow English speech recognition
+                  </button>
+                )}
+                {speech.status === "denied" && (
+                  <p className="hint">
+                    To use live captions, allow speech recognition in System Settings.
+                  </p>
                 )}
                 <SettingSwitch
                   label="Offer to save a summary"
@@ -81,23 +81,18 @@ export function Settings({ settings, update, about, onSetup, backToToday }: Prop
               </div>
               <button
                 type="button"
-                className="setting about-button"
+                className="setting"
                 onClick={(event) => about(event.currentTarget)}
               >
                 About Lisani <ChevronRight />
               </button>
-              <button type="button" className="setting about-button" onClick={onSetup}>
+              <button type="button" className="setting" onClick={onSetup}>
                 Sample call and setup <ChevronRight />
               </button>
             </>
           )}
           {(section === "providers" || section === "conversation") && (
             <PartnerSettings section={section} settings={settings} update={update} />
-          )}
-          {section === "coaching" && (
-            <div className="settings-group">
-              <OpenAISettings settings={settings} update={update} />
-            </div>
           )}
         </section>
       </div>

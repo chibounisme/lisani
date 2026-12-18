@@ -1,3 +1,5 @@
+mod conversation;
+
 use super::records::{MeasurementIssue, Summary};
 use super::*;
 use crate::audio::RATE;
@@ -7,6 +9,8 @@ fn entry() -> Save {
         summary: Summary {
             exercise: "release".into(),
             follow_up: false,
+            language: None,
+            conversation: None,
             duration_ms: Some(1000),
             signal: None,
             speech_ms: Some(800),
@@ -53,7 +57,54 @@ fn missing_measurements_keep_their_reason_without_audio_or_a_migration() {
     assert!(!rows[0].has_audio && !rows[0].has_text);
     let previous = rows[1].summary.as_ref().unwrap();
     assert!(previous.signal.is_none());
+    assert!(previous.conversation.is_none());
     assert_eq!(previous.duration_ms, Some(1000));
+    assert!(
+        serde_json::to_value(previous)
+            .unwrap()
+            .get("language")
+            .is_none()
+    );
+}
+
+#[test]
+fn conversation_languages_survive_a_restart() {
+    let directory = tempfile::tempdir().unwrap();
+    let mut store = History::open(directory.path()).unwrap();
+    let session = studio::Session::default();
+    let languages = ["English", "Arabic", "French", "Spanish"];
+    for language in languages {
+        let request = serde_json::from_value(serde_json::json!({
+            "summary": {
+                "exercise": "conversation-personal",
+                "followUp": false,
+                "language": language,
+                "durationMs": 1000
+            }
+        }))
+        .unwrap();
+        store.save(request, None, &session).unwrap();
+    }
+    drop(store);
+
+    let rows = History::open(directory.path()).unwrap().list().unwrap();
+    assert_eq!(rows.len(), languages.len());
+    for (row, language) in rows.iter().rev().zip(languages) {
+        assert_eq!(
+            serde_json::to_value(row).unwrap()["summary"]["language"],
+            language
+        );
+    }
+}
+
+#[test]
+fn saved_languages_are_limited_to_partner_choices() {
+    for language in ["", "english", "unknown"] {
+        let request = serde_json::json!({
+            "summary": {"exercise": "conversation-personal", "followUp": false, "language": language}
+        });
+        assert!(serde_json::from_value::<Save>(request).is_err());
+    }
 }
 
 #[test]

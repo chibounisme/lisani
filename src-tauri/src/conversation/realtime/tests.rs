@@ -29,7 +29,7 @@ async fn session() -> (Realtime, Peer) {
     let port = listener.local_addr().unwrap().port();
     let client = async {
         let url = format!("ws://127.0.0.1:{port}/v1/realtime");
-        let socket = connect(&url, "fictional-key").await.unwrap();
+        let socket = Socket::connect(&url, "fictional-key").await.unwrap();
         configure(socket, MODEL, "marin", SCENE).await.unwrap()
     };
     let server = async {
@@ -49,13 +49,14 @@ async fn session() -> (Realtime, Peer) {
         let update = next(&mut peer, "session.update").await;
         let session = &update["session"];
         assert_eq!(session["type"], "realtime");
+        assert_eq!(session["truncation"], "disabled");
         assert_eq!(session["instructions"], SCENE);
         assert_eq!(session["output_modalities"], json!(["audio"]));
         assert_eq!(session["audio"]["input"], audio["input"]);
         assert_eq!(session["audio"]["output"]["voice"], "marin");
         send(
             &mut peer,
-            json!({"type":"session.updated", "session":{"audio":audio}}),
+            json!({"type":"session.updated", "session":{"audio":audio,"truncation":"disabled"}}),
         )
         .await;
         peer
@@ -113,6 +114,10 @@ async fn openai_waits_for_manual_commit_and_keeps_context() {
     let first = first.unwrap();
     assert_eq!(first.text, "How can I help?");
     assert_eq!(first.cost_usd, Some(0.00206));
+    assert_eq!(
+        json!(first.tokens),
+        json!({"input":100, "output":100, "cached":0, "audioInput":0, "audioOutput":100})
+    );
     assert_eq!(output.audio_bytes, 8);
 
     let recording = vec![0.25; 32_000];
@@ -153,16 +158,13 @@ async fn refuses_wrong_turn_bad_audio_and_missing_speech() {
     ] {
         let (mut client, mut peer) = session().await;
         let mut output = Output::test();
-        let (result, ()) = tokio::join!(
-            client.respond(Input::Text("Thursday?"), &mut output),
-            async {
-                let item = next(&mut peer, "conversation.item.create").await;
-                assert_eq!(item["item"]["content"][0]["text"], "Thursday?");
-                added(&mut peer).await;
-                created(&mut peer, "current").await;
-                send(&mut peer, event).await;
-            }
-        );
+        let (result, ()) = tokio::join!(client.respond(Input::Opening, &mut output), async {
+            let item = next(&mut peer, "conversation.item.create").await;
+            assert_eq!(item["item"]["content"][0]["text"], OPENING);
+            added(&mut peer).await;
+            created(&mut peer, "current").await;
+            send(&mut peer, event).await;
+        });
         assert!(result.is_err());
         assert_eq!(output.audio_bytes, 0);
     }
@@ -201,4 +203,14 @@ async fn a_caption_without_audio_is_incomplete() {
     });
     assert!(result.is_err());
     assert_eq!(output.audio_bytes, 0);
+}
+
+#[tokio::test]
+async fn a_voice_partner_refuses_transcript_input_before_sending() {
+    let (mut client, mut peer) = session().await;
+    let mut output = Output::test();
+    tokio::select! {
+        result = client.respond(Input::Text("Thursday?"), &mut output) => assert!(result.is_err()),
+        _ = peer.next() => panic!("A transcript reached the voice partner"),
+    }
 }

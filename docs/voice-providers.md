@@ -1,37 +1,49 @@
-# Choose a conversation partner
+# Set up OpenAI for conversations
 
-On **Today**, choose **Set up AI partner** or your current partner’s settings to open **Settings → Providers**. Select a partner, then choose **Back to Today** to return to the draft. Changes you make in a prepared scene or between turns apply when you choose **Start conversation**. All partners require internet access and a provider key.
+On **Today**, choose **Set up AI partner** or **OpenAI settings**. In **Settings → Providers**, turn on **Use OpenAI**. You need an internet connection, a microphone and an OpenAI project key. [API billing is separate from ChatGPT](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform).
 
-In **Settings → Providers**, choose a **Conversation partner**. If the provider offers more than one model, select a **Conversation model**. Use **Settings → Conversation** for language, voice, speed, difficulty and turn-taking. Voice models accept recordings or typed replies. Text models accept words you approve. For those models you can type in English or download the English speech model to transcribe your answer on this device. An installed system voice can read the reply aloud.
+1. Choose **Get an API key** to open [OpenAI project keys](https://platform.openai.com/api-keys). Choose **Add key** and paste it into the system prompt. On Windows, use the **Password** field. Adding a key alone makes no request to OpenAI.
+2. Choose a **Conversation model**. Switch to the **Conversation** tab for voice, speed, difficulty and turn-taking. To hear a sample, choose **Test voice → Run paid test**. The test uses a fictional scene with the microphone off.
+3. Choose **Back to Today**. Write a situation and choose **Start rehearsing** to send the scene to OpenAI.
 
-## Try OpenAI
+**Settings** saves your defaults. In a prepared scene or between turns, open **OpenAI settings → Voice and practice** to adjust the same conversation controls. Your changes apply when you choose **Start conversation**.
 
-1. In **Settings → Providers**, choose **OpenAI**. The default model is **GPT-Realtime 2.1 mini**. You can speak without downloading English. [API billing is separate from ChatGPT](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform).
-2. Choose **Get an API key** to open [OpenAI project keys](https://platform.openai.com/api-keys). Choose **Add key** and paste it into the system prompt. On Windows, use the **Password** field. Adding a key alone makes no provider request.
-3. To hear a sample, choose **Settings → Conversation → Test voice → Run paid test**. The test uses a fictional scene with the microphone off.
-4. Write a situation on **Today** and choose **Start rehearsing**. OpenAI receives the scene and each submitted recording or typed reply. [OpenAI’s data controls](https://developers.openai.com/api/docs/guides/your-data) describe default abuse monitoring and exceptions.
+## Choose what to share
 
-**GPT-Realtime 2.1** offers the same controls. With **GPT-6 Luna · Text**, your audio stays on this computer. Check or edit the English transcript before **Send reply**. The text model receives the scene, approved words and recent dialogue. Lisani requests no stored response and [disables prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching).
+- **GPT-Realtime 2.1 mini** (the default) and **GPT-Realtime 2.1** receive your scene and submitted recordings. Choose the language and voice under **Settings → Conversation**. Lisani [disables automatic turn detection](https://developers.openai.com/api/docs/guides/realtime-conversations#disable-vad) so you can [pause before finishing](research.md#why-the-speaker-ends-the-turn).
+- **GPT-6 Luna** receives your scene, approved transcript and recent dialogue. Audio stays on this computer. Lisani requests no stored response and [disables prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching).
 
-OpenAI conversations and [coaching](openai.md) share one key. Other providers have separate keys. See [Saved keys](openai.md#change-or-remove-a-key) to replace or remove one.
+GPT-6 Luna requires on-device English speech recognition. If prompted, choose **Allow English speech recognition**. If recognition is unavailable, you can select a Realtime model. Lisani never switches models automatically.
 
-## Connect another provider
+Speak each answer and check the words before choosing **Send transcript**. Choose **Discard recording** to try again. An installed English voice can read the reply aloud. See [OpenAI’s data controls](https://developers.openai.com/api/docs/guides/your-data) for retention details.
 
-- **Google Gemini → Gemini 4 Live** uses a [Google AI Studio key](https://aistudio.google.com/apikey). Read [Google’s terms](https://ai.google.dev/gemini-api/terms). Lisani asks adults to confirm professional use, an eligible region and a paid project. Google receives the scene and submitted recordings or typed replies. Keep private details out of the scene. Lisani cannot verify your account’s billing status.
-- **OpenRouter** uses [its own key](https://openrouter.ai/settings/keys) and credits. Select GPT-6 Luna through OpenAI or Gemini 3.1 Flash Lite through Google Vertex AI. OpenRouter and the named provider receive the scene, approved words and recent dialogue. Audio stays on this computer. Lisani [limits routing](https://openrouter.ai/docs/guides/routing/provider-selection) to the displayed provider, denies data collection and disables fallback routes. A route can be unavailable with these settings.
+## Change or remove a key
+
+Open **Settings → Providers**. Choose **Manage** beside **Key saved** or, if **Use OpenAI** is off, choose **Saved keys**. **Replace** opens a blank prompt. **Cancel** keeps the current key. **Remove → Remove key** removes the OpenAI key from Lisani on this device. To revoke it everywhere, visit [OpenAI project keys](https://platform.openai.com/api-keys).
+
+Turning off **Use OpenAI** or quitting leaves your key in place. If the operating system blocks access, allow access when prompted and choose **Try again**.
+
+### Keys from earlier versions
+
+If you previously selected Gemini or OpenRouter, **Use OpenAI** starts off, even if you saved an OpenAI key. Lisani no longer accesses the other keys. To remove an old key, quit Lisani and delete only its entry in your system’s credential manager.
+
+- In macOS Keychain Access or Windows Credential Manager, look for `app.lisani.desktop.gemini` or `app.lisani.desktop.openrouter`.
+- In your Linux keyring, look for **Lisani · Gemini** or **Lisani · OpenRouter**.
 
 ## Change or stop a conversation
 
-Between turns, choose **Conversation settings** beside **End conversation**. Choose a partner and open **Review scene** to check the details. **Cancel** keeps the current conversation. **Start conversation** closes it and shares the scene with the new partner. The previous dialogue stays out of the next request. Your last six answers remain available for review until you leave practice. **Stop reply** ends the connection. It cannot recall a submitted turn. A failure never switches providers or repeats a paid request.
+Between turns, select the **OpenAI settings** gear beside **End conversation**. Choose a model and open **Review scene** to check the details. **Cancel** keeps the current conversation. **Start conversation** closes it and shares the scene again without the previous dialogue. Your last six answers remain available for review until you leave practice.
 
-Choose **End conversation** to review your answers. **Finish** lets you choose one answer to save.
+**Stop reply** ends the connection. It cannot recall a submitted turn. Lisani never repeats a failed paid request automatically.
+
+Choose **End conversation** for review alone. [End with feedback](product.md#feedback-and-progress) uses the current model for one more paid request. GPT-6 Luna receives the scene and the full dialogue again, including all approved answers. Longer conversations can cost more. Realtime uses the existing voice session. Lisani sends no new recording, local measurements or private notes for feedback.
+
+If the complete dialogue exceeds the [review limits](conversation-review.md#preserve-the-complete-exchange), Lisani keeps the local measurements and skips the assessment. **Finish** lets you save the conversation summary and choose one answer to keep.
 
 ## Check costs
 
-**Settings → Providers → View usage** opens your provider’s records. Lisani shows an estimate when it can account for the reported usage. An interrupted or failed request can still incur a charge. Check model access, billing and usage limits before retrying.
+[Usage](product.md#usage) shows estimates for completed replies on this device. Lisani uses the token counts returned with each reply and stores the estimate at that time. Cached input and audio are already included in token totals. If only some replies have estimates, the total says **partial** and cost averages are unavailable. Earlier practices without usage records don’t appear.
 
-Check the provider’s rates for your selected model. [Previous turns, cached inputs, text and reasoning](https://developers.openai.com/api/docs/guides/voice-latency-cost) can change the total.
+Choose **OpenAI usage** on that page or **Settings → Providers → View usage** to check your OpenAI account. An interrupted or failed request can still incur a charge. Check model access, billing and usage limits before retrying.
 
-## Why turns are explicit
-
-Both [OpenAI Realtime](https://developers.openai.com/api/docs/guides/realtime-conversations#disable-vad) and [Gemini Live](https://ai.google.dev/gemini-api/docs/live-guide#disable-automatic-vad) let Lisani wait for the speaker’s chosen end of turn. See [why a pause can be intentional](research.md#why-the-speaker-ends-the-turn).
+Check the rates for your selected model. [Previous turns, cached inputs, text and reasoning](https://developers.openai.com/api/docs/guides/voice-latency-cost) can change the total.

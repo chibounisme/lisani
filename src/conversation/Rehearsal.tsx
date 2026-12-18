@@ -2,13 +2,13 @@ import { ArrowRight, Settings, UserRound } from "lucide-react";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { changeView } from "../ui/changeView";
+import { MicrophoneSetup, useMicrophoneSetup } from "../ui/MicrophoneSetup";
 import { containsKey, type Scene, type Setup } from "./api";
 import { PartnerPage } from "./PartnerPage";
-import { GeminiConsent } from "./PartnerSettings";
-import { type Options, providers } from "./partners";
+import type { Options } from "./partners";
 import { SetupPanel } from "./SetupPanel";
 import { situationLimit } from "./scenes";
-import { usePartnerSetup } from "./usePartnerSetup";
+import { type Selection, usePartnerSetup } from "./usePartnerSetup";
 
 type Fields = { scene: Scene; change: (scene: Scene) => void };
 
@@ -55,14 +55,17 @@ export function SceneSummary({ scene }: { scene: Scene }) {
   );
 }
 
-type Props = Options & {
+type Props = {
   intro?: ReactNode;
   children?: ReactNode;
+  device: string | null;
+  selectDevice: (device: string | null) => void;
+  settings: Selection;
+  update?: Options["update"];
   openPartner?: () => void;
   scene: Scene;
   change?: Fields["change"];
-  start: (setup: Setup) => void;
-  temporary?: boolean;
+  start: (setup: Setup, selection: Selection) => void;
 };
 
 export function Rehearsal({
@@ -71,13 +74,17 @@ export function Rehearsal({
   scene,
   change,
   start,
+  settings,
+  update,
   openPartner,
-  temporary,
-  ...options
+  device,
+  selectDevice,
 }: Props) {
-  const partner = usePartnerSetup(options, temporary);
-  const [panel, show] = useState<"partner" | "details" | null>(null);
-  const consent = openPartner && partner.provider === "gemini" && partner.connected;
+  const partner = usePartnerSetup(settings, update);
+  const [panel, show] = useState<"partner" | "details" | "microphone" | null>(null);
+  const access = useMicrophoneSetup(device, partner.ready || panel === "microphone");
+  const checking = partner.ready && access.checking;
+  const startButton = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const partnerButton = useRef<HTMLButtonElement>(null);
   const detailsButton = useRef<HTMLButtonElement>(null);
@@ -96,7 +103,8 @@ export function Rehearsal({
       return;
     }
     flushSync(() => show(null));
-    detailsButton.current?.focus();
+    const opener = panel === "microphone" ? startButton : detailsButton;
+    opener.current?.focus();
   }
   const secret = Object.values(scene).some(containsKey);
   const details = !!(scene.listener.trim() || scene.goal.trim());
@@ -108,7 +116,11 @@ export function Rehearsal({
       return;
     }
     if (!partner.ready || !partner.setup) return configure();
-    start(partner.setup);
+    if (!access.ready) {
+      show("microphone");
+      return;
+    }
+    start(partner.setup, partner.selection);
   }
 
   if (panel === "partner") return <PartnerPage partner={partner} close={close} />;
@@ -136,9 +148,7 @@ export function Rehearsal({
           <div className="bar">
             <button type="button" ref={partnerButton} className="quiet" onClick={configure}>
               <Settings />
-              {partner.provider === "off"
-                ? "Set up AI partner"
-                : `${providers[partner.provider]} settings`}
+              {partner.setup ? "OpenAI settings" : "Set up AI partner"}
             </button>
             {change && (
               <button
@@ -153,14 +163,31 @@ export function Rehearsal({
               </button>
             )}
             <button
+              ref={startButton}
               type="button"
               className="primary prominent"
               onClick={begin}
-              disabled={secret || !partner.online || (consent && !partner.ready)}
+              disabled={
+                panel === "microphone" ||
+                secret ||
+                !partner.online ||
+                partner.checkingEnglish ||
+                checking
+              }
             >
               {change ? "Start rehearsing" : "Start conversation"} <ArrowRight />
             </button>
           </div>
+          {panel === "microphone" && (
+            <SetupPanel
+              id={panelId}
+              title="Set up your microphone"
+              closeLabel="Cancel"
+              close={close}
+            >
+              <MicrophoneSetup access={access} select={selectDevice} onContinue={close} />
+            </SetupPanel>
+          )}
           {panel === "details" && change && (
             <SetupPanel id={panelId} title="Listener and goal" close={close}>
               <div className="listener-fields">
@@ -175,10 +202,8 @@ export function Rehearsal({
         {secret && panel !== "details" && (
           <p role="alert">Remove API keys from the scene before starting.</p>
         )}
-        {consent && (
-          <div className="partner-settings text-start">
-            <GeminiConsent partner={partner} />
-          </div>
+        {partner.online && partner.checkingEnglish && (
+          <p role="status">Checking speech recognition…</p>
         )}
         {!partner.online && <p role="status">Reconnect to start the conversation.</p>}
       </div>

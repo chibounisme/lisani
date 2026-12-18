@@ -29,10 +29,10 @@
     "allow-session-details",
     "allow-delete-session",
     "allow-delete-history",
-    "allow-model-status",
-    "allow-download-model",
-    "allow-cancel-download",
-    "allow-remove-model",
+    "allow-list-usage",
+    "allow-clear-usage",
+    "allow-speech-status",
+    "allow-request-speech-access",
     "allow-update-info",
     "allow-check-update",
     "allow-install-update",
@@ -48,9 +48,6 @@
     "allow-begin-conversation",
     "allow-conversation-reply",
     "allow-end-conversation",
-    "allow-open-provider-page",
-    "allow-check-openai-model",
-    "allow-request-coaching",
-    "allow-request-transcript"
+    "allow-open-provider-page"
   ]
 }

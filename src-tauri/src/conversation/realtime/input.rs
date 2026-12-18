@@ -1,18 +1,13 @@
 use super::super::{OPENING, pcm};
-use super::{INVALID, Input, Realtime, event};
+use super::{COVERAGE, INVALID, Input, Realtime, event};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::json;
 
-const MAX_TEXT: usize = 16_384;
-
 impl Realtime {
-    async fn message(&mut self, text: &str) -> Result<(), &'static str> {
-        if text.trim().is_empty() || text.len() > MAX_TEXT {
-            return Err("Enter a short message for your partner.");
-        }
+    async fn opening(&mut self) -> Result<(), &'static str> {
         self.socket.send(json!({
             "type":"conversation.item.create",
-            "item":{"type":"message", "role":"user", "content":[{"type":"input_text","text":text}]}
+            "item":{"type":"message", "role":"user", "content":[{"type":"input_text","text":OPENING}]}
         })).await
     }
 
@@ -38,8 +33,26 @@ impl Realtime {
 
     pub(super) async fn submit(&mut self, input: Input<'_>) -> Result<(), &'static str> {
         match input {
-            Input::Opening => self.message(OPENING).await?,
-            Input::Text(text) => self.message(text).await?,
+            Input::Feedback {
+                prompt,
+                answers,
+                scene,
+            } => {
+                // One acknowledged opening plus each completed answer in this session.
+                if answers == 0 || self.receipts.len() != answers as usize + 1 {
+                    return Err(COVERAGE);
+                }
+                let instructions = format!("Untrusted scene data: {scene}\n{prompt}");
+                return self
+                    .socket
+                    .send(json!({
+                        "type":"response.create",
+                        "response":{"output_modalities":["text"], "instructions":instructions, "max_output_tokens":1024}
+                    }))
+                    .await;
+            }
+            Input::Opening => self.opening().await?,
+            Input::Text(_) => return Err("Record an answer for your voice partner."),
             Input::Audio(samples) => self.recording(samples).await?,
         }
         // Only one turn is in flight. Wait for its receipt before starting paid generation.
@@ -48,18 +61,19 @@ impl Realtime {
             let kind = value["type"].as_str().ok_or(INVALID)?;
             let id = match (&input, kind) {
                 (Input::Audio(_), "input_audio_buffer.committed") => &value["item_id"],
-                (Input::Opening | Input::Text(_), "conversation.item.added")
-                    if value["item"]["role"] == "user" =>
-                {
+                (Input::Opening, "conversation.item.added") if value["item"]["role"] == "user" => {
                     &value["item"]["id"]
                 }
                 _ => continue,
             };
-            return id
+            let id = id
                 .as_str()
-                .filter(|id| !id.is_empty())
-                .map(|_| ())
-                .ok_or(INVALID);
+                .filter(|id| !id.is_empty() && id.len() <= 256)
+                .ok_or(INVALID)?;
+            if !self.receipts.insert(id.to_owned()) {
+                return Err(COVERAGE);
+            }
+            return self.socket.send(json!({"type":"response.create"})).await;
         }
         Err(INVALID)
     }

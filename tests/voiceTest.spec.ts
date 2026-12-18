@@ -9,7 +9,7 @@ async function testSystemVoice(page: Page) {
   await openDesktop(page);
   await press(page, "Settings");
   await press(page, "Providers");
-  await page.getByLabel("Conversation partner", { exact: true }).selectOption("openai");
+  await page.getByRole("switch", { name: "Use OpenAI" }).check();
   await page.getByLabel("Conversation model").selectOption("gpt-6-luna");
   await press(page, "Add key");
   await press(page, "Conversation");
@@ -61,7 +61,7 @@ test("returning to Today stops the sample without sending the draft", async ({ p
   const draft = page.getByRole("textbox", { name: "What do you want to say?" });
   await draft.fill("Reschedule a call.");
   await press(page, "Set up AI partner");
-  await page.getByLabel("Conversation partner", { exact: true }).selectOption("openai");
+  await page.getByRole("switch", { name: "Use OpenAI" }).check();
   await press(page, "Add key");
   await press(page, "Conversation");
   await press(page, "Test voice");
@@ -88,7 +88,7 @@ test("a voice change stops the sample, and a late reply cannot replace a new con
 }) => {
   await ready(page);
   await press(page, "OpenAI settings");
-  await page.getByLabel("Model and voice").click();
+  await page.getByText(/Voice and practice/).click();
   await page.evaluate(() => sessionStorage.setItem("conversationDelay", "reply"));
   await press(page, "Test voice");
   await press(page, "Run paid test");
@@ -124,7 +124,7 @@ test("switching models while checking a local voice needs a new confirmation", a
   await mockVoices(page, [online, other]);
   await ready(page, { openai: "gpt-6-luna" });
   await press(page, "OpenAI settings");
-  await page.getByLabel("Model and voice").click();
+  await page.getByText(/Voice and practice/).click();
   await press(page, "Test voice");
   await press(page, "Run paid test");
   await page.getByLabel("Conversation model").selectOption("gpt-realtime-2.1");
@@ -146,7 +146,7 @@ test("a spoken sample must include audio to report success", async ({ page }) =>
     document.documentElement.dir = "rtl";
   });
   await press(page, "Providers");
-  await page.getByLabel("Conversation partner", { exact: true }).selectOption("openai");
+  await page.getByRole("switch", { name: "Use OpenAI" }).check();
   await press(page, "Add key");
   await press(page, "Conversation");
   await page.evaluate(() => sessionStorage.setItem("conversationSilent", "yes"));

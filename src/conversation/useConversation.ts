@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { audio, explain, type Take } from "../desktop";
-import { type Answer, quality } from "../practice/useAnswers";
+import { type Answer, quality, useAnswers } from "../practice/useAnswers";
 import { changeView } from "../ui/changeView";
 import { stopSpeaking } from "../ui/ReadAloud";
-import { ConversationClient, replyIssue, type Scene, type Setup, type Turn } from "./api";
-import { usesText } from "./partners";
+import { ConversationClient, type Scene, type Setup, type Turn, transcriptIssue } from "./api";
+import { appendTurn, assess, type Feedback } from "./benchmark";
+import { type Partner, usesTranscript } from "./partners";
 import { description } from "./scenes";
 
 type Prompt = {
@@ -14,32 +15,24 @@ type Prompt = {
   auto: boolean;
   error?: string;
 };
+type Submission = { prompt: Prompt; answer: Answer; mode: Partner["mode"] };
 type Phase =
   | { kind: "setup" }
   | { kind: "partner"; line: string; speaking: boolean }
   | Prompt
   | { kind: "checking"; prompt: Prompt; take: Take }
-  | { kind: "edit"; prompt: Prompt; answer: Answer; note?: string }
+  | ({ kind: "confirm" } & Submission)
   | { kind: "failed"; error: string; unsent?: boolean }
   | { kind: "closing" }
-  | { kind: "review" };
-
-export type Response = {
-  answer: Answer;
-  prompt: string;
-  goal: string;
-  english: boolean;
-  coaching: boolean;
-};
-const typed: Answer = { take: null, pending: false, text: "", segments: [] };
+  | { kind: "feedback" }
+  | { kind: "review"; feedback?: Feedback };
 
 export function useConversation(onExit: () => void) {
   const [phase, show] = useState<Phase>({ kind: "setup" });
   const [session, select] = useState<{ setup: Setup; goal: string }>();
-  const [answers, keep] = useState<Response[]>([]);
-  const [cost, charge] = useState<number | null>(0);
+  const { responses: answers, keep, complete, patchAnswer, transcribe } = useAnswers();
   const current = useRef<ConversationClient | null>(null);
-  const checking = useRef<Take | null>(null);
+  const draft = useRef<Take | null>(null);
   const pending = useRef(false);
 
   useEffect(
@@ -58,18 +51,17 @@ export function useConversation(onExit: () => void) {
     const active = current.current;
     current.current = null;
     if (active) void active.close().catch(explain);
-    checking.current = null;
+    draft.current = null;
     pending.current = false;
     await changeView(() => {
       show({ kind: "setup" });
       select(undefined);
       keep([]);
-      charge(0);
       onExit();
     });
   }
 
-  async function end(destination: "setup" | "review" | (() => void)) {
+  async function end(destination: "setup" | "review" | (() => void), feedback?: Feedback) {
     stopSpeaking();
     const active = current.current;
     current.current = null;
@@ -79,7 +71,7 @@ export function useConversation(onExit: () => void) {
       pending.current = false;
       await changeView(() => {
         if (typeof destination === "function") destination();
-        else show({ kind: destination });
+        else show(destination === "review" ? { kind: "review", feedback } : { kind: "setup" });
       });
     } catch (error) {
       pending.current = false;
@@ -88,33 +80,41 @@ export function useConversation(onExit: () => void) {
     }
   }
 
-  async function ask(
-    client: ConversationClient,
-    turn: Turn,
-    response?: { answer: Answer; prompt: Prompt },
-  ) {
-    if (current.current !== client || pending.current) return;
+  async function feedback() {
+    const client = current.current;
+    if (!client || pending.current || !navigator.onLine) return;
+    if (phase.kind !== "ready" || !phase.followUp) return;
     pending.current = true;
     stopSpeaking();
+    show({ kind: "feedback" });
+    const result = await assess(client, answers.at(-1));
+    if (current.current === client && result) await end("review", result);
+  }
+
+  async function ask(client: ConversationClient, response?: Submission) {
+    if (current.current !== client || pending.current) return;
+    const turn: Turn = response
+      ? { kind: "audio", id: response.answer.take.id }
+      : { kind: "opening" };
+    draft.current = null;
+    pending.current = true;
+    stopSpeaking();
+    show({ kind: "partner", line: "", speaking: false });
     try {
-      const waiting = () => {
-        if (current.current === client) show({ kind: "partner", line: "", speaking: false });
-      };
-      if (turn.kind === "text") await changeView(waiting);
-      else waiting();
-      if (current.current !== client) return;
       if (response) {
         const oldest = answers.length >= 6 ? answers[0]?.answer.take : null;
-        keep([
-          ...answers.slice(-5),
-          {
+        const { model, difficulty, language } = client.setup;
+        keep((list) =>
+          appendTurn(list, {
             prompt: response.prompt.line,
             goal: session?.goal ?? "",
             answer: { ...response.answer, followUp: response.prompt.followUp },
-            english: client.setup.language === "English",
-            coaching: client.setup.model.startsWith("gpt-"),
-          },
-        ]);
+            model,
+            difficulty,
+            language,
+            mode: response.mode,
+          }),
+        );
         if (oldest) await audio.discard(oldest.id);
         if (current.current !== client) return;
       }
@@ -133,13 +133,10 @@ export function useConversation(onExit: () => void) {
         );
       });
       if (current.current !== client || !reply) return;
-      const price = reply.costUsd;
-      charge((value) => (value === null || price === null ? null : value + price));
+      if (response) complete(response.answer.take.id);
       show({
         kind: "ready",
-        line:
-          reply.text ||
-          (client.setup.model === "gemini-4-live" ? "Continue when you’re ready" : ""),
+        line: reply.text,
         followUp: turn.kind !== "opening",
         auto: client.setup.voice === "system",
       });
@@ -155,23 +152,23 @@ export function useConversation(onExit: () => void) {
     const client = new ConversationClient(config, description(scene));
     current.current = client;
     select({ setup: config, goal: scene.goal.trim() });
-    charge(0);
-    void ask(client, { kind: "opening" });
+    void ask(client);
   }
 
   function mute() {
     if (phase.kind === "ready" && phase.auto) show({ ...phase, auto: false });
   }
 
-  async function release(prompt: Prompt, take: Take | null, error?: string) {
+  async function release(prompt: Prompt, take: Take, error?: string) {
+    if (draft.current !== take) return;
     const client = current.current;
-    checking.current = null;
+    draft.current = null;
     try {
-      if (take) await audio.discard(take.id);
+      await audio.discard(take.id);
       const resume = () => {
         if (current.current === client) show({ ...prompt, error });
       };
-      if (phase.kind === "edit") await changeView(resume);
+      if (phase.kind === "confirm") changeView(resume);
       else resume();
     } catch (cause) {
       if (current.current === client) show({ kind: "failed", error: explain(cause) });
@@ -179,16 +176,22 @@ export function useConversation(onExit: () => void) {
   }
 
   async function discard() {
-    if (phase.kind !== "checking" || checking.current !== phase.take) return;
-    await release(phase.prompt, phase.take);
+    if (phase.kind === "checking") await release(phase.prompt, phase.take);
+    if (phase.kind === "confirm") await release(phase.prompt, phase.answer.take);
   }
 
-  async function recorded(take: Take) {
+  function confirm() {
+    const client = current.current;
+    if (client && phase.kind === "confirm" && draft.current === phase.answer.take)
+      void ask(client, phase);
+  }
+
+  async function recorded(take: Take, mode: Partner["mode"]) {
     const client = current.current;
     if (!client || phase.kind !== "ready") return;
     const prompt = { ...phase, auto: false, error: undefined };
-    checking.current = take;
-    const active = () => current.current === client && checking.current === take;
+    draft.current = take;
+    const active = () => current.current === client && draft.current === take;
     show({ kind: "checking", prompt, take });
     try {
       const delivery = await audio.delivery(take.id);
@@ -197,54 +200,42 @@ export function useConversation(onExit: () => void) {
         const error = delivery.signal === "usable" ? quality.interrupted : quality[delivery.signal];
         return release(prompt, take, `${error} Nothing sent.`);
       }
-      const answer: Answer = { ...typed, take, delivery, signal: delivery.signal };
-      if (!usesText(client.setup.model)) {
-        checking.current = null;
-        await ask(client, { kind: "audio", id: take.id }, { answer, prompt });
-        return;
-      }
-      let note: string | undefined;
-      try {
-        answer.segments = await audio.transcript(take.id);
-        answer.text = answer.segments
-          .map((s) => s.text)
-          .join(" ")
-          .trim();
-        if (!answer.text) note = "Couldn’t make out the words. Type them or record again.";
-      } catch (error) {
-        note = explain(error);
-      }
+      const answer: Answer = {
+        take,
+        delivery,
+        signal: delivery.signal,
+        pending: false,
+        text: "",
+        segments: [],
+      };
+      if (!usesTranscript(client.setup.model)) return ask(client, { answer, prompt, mode });
+      const segments = await audio.transcript(take.id);
       if (!active()) return;
-      await changeView(() => {
-        if (active()) show({ kind: "edit", prompt, answer, note });
+      const text = segments.map((s) => s.text).join(" ");
+      const issue = transcriptIssue(text);
+      if (issue) return release(prompt, take, `${issue} Nothing sent.`);
+      changeView(() => {
+        if (active())
+          show({ kind: "confirm", mode, prompt, answer: { ...answer, segments, text } });
       });
     } catch (error) {
-      if (active()) await release(prompt, take, explain(error));
-    } finally {
-      if (checking.current === take) checking.current = null;
+      if (active()) await release(prompt, take, `${explain(error)} Nothing sent.`);
     }
   }
 
-  function type() {
-    if (phase.kind !== "ready") return;
-    stopSpeaking();
-    changeView(() => {
-      const next: Phase = { kind: "edit", prompt: { ...phase, auto: false }, answer: typed };
-      show((previous) => (previous === phase ? next : previous));
-    });
-  }
-
-  async function edit(text?: string) {
-    const client = current.current;
-    if (!client || phase.kind !== "edit") return;
-    const { answer, prompt } = phase;
-    if (text === undefined) return release(prompt, answer.take);
-    if (!text.trim() || replyIssue(text)) return;
-    const approved: Answer =
-      text === answer.text ? answer : { ...answer, text, source: "speaker", segments: [] };
-    await ask(client, { kind: "text", text }, { answer: approved, prompt });
-  }
-
-  const setup = session?.setup;
-  return { phase, setup, answers, cost, start, recorded, type, edit, discard, end, close, mute };
+  return {
+    phase,
+    setup: session?.setup,
+    answers,
+    patchAnswer,
+    transcribe,
+    start,
+    feedback,
+    recorded,
+    confirm,
+    discard,
+    end,
+    close,
+    mute,
+  };
 }

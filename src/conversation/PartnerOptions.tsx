@@ -4,17 +4,7 @@ import { recordKeys } from "../platform";
 import { SettingSwitch } from "../ui/SettingSwitch";
 import { VoicePicker } from "../ui/VoicePicker";
 import { ProviderLink } from "./ProviderLink";
-import {
-  languages,
-  levels,
-  models,
-  modes,
-  names,
-  type Partner,
-  readPartner,
-  usesText,
-  voices,
-} from "./partners";
+import { languages, levels, modes, type Partner, usesTranscript, voices } from "./partners";
 import { TestVoice } from "./TestVoice";
 import type { PartnerSetup } from "./usePartnerSetup";
 
@@ -68,55 +58,24 @@ function title(s: string) {
 }
 
 const turns = { manual: "Take your time", natural: "Natural conversation", hold: "Hold to talk" };
-function turnHint(p: Partner, text: boolean) {
+function turnHint(p: Partner) {
   if (p.mode === "hold") return `Hold ${recordKeys} to speak. Release to finish.`;
   if (p.mode === "natural")
     return `Your turn ends after ${format.count(p.patience)} seconds of silence. Choose Keep talking to wait longer.`;
-  return text ? "Review your words before sending." : "Done speaking sends your reply.";
-}
-
-export function ModelChoice({ partner }: { partner: PartnerSetup }) {
-  const { settings, update, provider, setup } = partner;
-  if (provider === "off" || !setup) return null;
-  if (models[provider].length === 1) {
-    return (
-      <div className="setting">
-        <span>Conversation model</span>
-        <bdi>{names[setup.model]}</bdi>
-      </div>
-    );
-  }
-  return (
-    <Choice
-      label="Conversation model"
-      current={setup.model}
-      options={models[provider]}
-      name={(model) => names[model]}
-      change={(model) =>
-        update({ partner: readPartner({ ...settings.partner, [provider]: model }) })
-      }
-    />
-  );
+  return "Take your time. Your turn ends when you choose Done speaking.";
 }
 
 type Props = { partner: PartnerSetup; mode: "conversation" | "scene" | "active" };
 
 export function PartnerOptions({ partner, mode }: Props) {
-  const { settings, update, provider, setup } = partner;
+  const { selection, update, setPartner: set, setup } = partner;
   const canTest = partner.ready && mode !== "active";
   const showUsage = partner.connected && mode !== "conversation";
-  const p = settings.partner;
-  const text = !!setup && usesText(setup.model);
-  function set(patch: Partial<Partner>) {
-    update({ partner: readPartner({ ...p, ...patch }) });
-  }
+  const p = selection.partner;
   return (
     <>
-      {mode !== "conversation" && provider !== "off" && models[provider].length > 1 && (
-        <ModelChoice partner={partner} />
-      )}
-      {text ? (
-        <VoicePicker settings={{ voice: settings.voice, rate: p.speed }} update={update} />
+      {usesTranscript(p.openai) ? (
+        <VoicePicker settings={{ voice: selection.voice, rate: p.speed }} update={update} />
       ) : (
         <>
           <Choice
@@ -125,23 +84,13 @@ export function PartnerOptions({ partner, mode }: Props) {
             current={p.language}
             change={(language) => set({ language })}
           />
-          {provider !== "off" &&
-            (provider === "openai" ? (
-              <Choice
-                label="Partner voice"
-                options={voices.openai}
-                current={p.openaiVoice}
-                change={(openaiVoice) => set({ openaiVoice })}
-                name={title}
-              />
-            ) : (
-              <Choice
-                label="Partner voice"
-                options={voices.gemini}
-                current={p.geminiVoice}
-                change={(geminiVoice) => set({ geminiVoice })}
-              />
-            ))}
+          <Choice
+            label="Partner voice"
+            options={voices}
+            current={p.openaiVoice}
+            change={(openaiVoice) => set({ openaiVoice })}
+            name={title}
+          />
         </>
       )}
       <Choice
@@ -160,7 +109,7 @@ export function PartnerOptions({ partner, mode }: Props) {
       />
       <Choice
         label="Turn-taking"
-        detail={`${turnHint(p, text)} Two minutes per turn.`}
+        detail={`${turnHint(p)} Two minutes per turn.`}
         options={modes}
         current={p.mode}
         change={(mode) => set({ mode })}
@@ -181,17 +130,16 @@ export function PartnerOptions({ partner, mode }: Props) {
         checked={p.review}
         onChange={(review) => set({ review })}
       />
-      {provider !== "off" && setup && (canTest || showUsage) && (
+      {setup && (canTest || showUsage) && (
         <div className="actions partner-actions">
           {canTest && (
             <TestVoice
-              key={JSON.stringify([setup, settings.voice])}
+              key={JSON.stringify([setup, selection.voice])}
               setup={setup}
-              provider={provider}
-              voice={settings.voice}
+              voice={selection.voice}
             />
           )}
-          {showUsage && <ProviderLink page={`${provider}Usage`}>View usage</ProviderLink>}
+          {showUsage && <ProviderLink page="openaiUsage">View usage</ProviderLink>}
         </div>
       )}
     </>

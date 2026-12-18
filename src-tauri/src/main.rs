@@ -9,9 +9,7 @@ mod history;
 #[cfg(target_os = "macos")]
 mod material;
 mod menu;
-mod model;
 mod openai;
-mod provider;
 mod secondary;
 #[cfg(feature = "smoke")]
 mod smoke;
@@ -24,7 +22,6 @@ mod wav;
 use tauri::Manager;
 
 fn reset_practice(app: &tauri::AppHandle) {
-    let _ = model::cancel_download(app.state());
     if let Ok(mut studio) = app.state::<studio::SharedStudio>().lock() {
         studio.clear();
     }
@@ -39,8 +36,6 @@ fn main() {
         .manage(updates::Pending::default())
         .manage(studio::SharedStudio::default())
         .manage(speech::Recognizer::default())
-        .manage(model::Downloads::default())
-        .manage(openai::Credentials::default())
         .manage(openai::ProviderKeys::default())
         .invoke_handler(tauri::generate_handler![
             breath::finish_breath,
@@ -63,10 +58,10 @@ fn main() {
             history::session_details,
             history::delete_session,
             history::delete_history,
-            model::model_status,
-            model::download_model,
-            model::cancel_download,
-            model::remove_model,
+            history::usage::list_usage,
+            history::usage::clear_usage,
+            speech::speech_status,
+            speech::request_speech_access,
             updates::update_info,
             updates::check_update,
             updates::install_update,
@@ -83,9 +78,6 @@ fn main() {
             conversation::conversation_reply,
             conversation::end_conversation,
             conversation::pages::open_provider_page,
-            openai::check_openai_model,
-            openai::request_coaching,
-            provider::request_transcript,
         ])
         .on_page_load(|view, payload| {
             #[cfg(target_os = "macos")]

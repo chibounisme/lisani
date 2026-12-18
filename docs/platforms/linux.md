@@ -1,6 +1,6 @@
 # Run Lisani on Linux
 
-The Debian package targets Ubuntu 24.04 on x64 with AVX2 or ARM64. [WebKitGTK](https://v2.tauri.app/start/prerequisites/) renders the window. [CPAL](https://github.com/RustAudio/cpal) needs the ALSA development files even on a PipeWire desktop. Install available WebKitGTK updates before checking the [browser targets](../../DESIGN.md#tailwind-and-browser-support).
+The Debian package targets Ubuntu 24.04 on x64 or ARM64. [WebKitGTK](https://v2.tauri.app/start/prerequisites/) renders the window. [CPAL](https://github.com/RustAudio/cpal) needs the ALSA development files even on a PipeWire desktop. Install available WebKitGTK updates before checking the [browser targets](../../DESIGN.md#tailwind-and-browser-support).
 
 ## Build from source
 
@@ -18,6 +18,8 @@ Each library should print a version. Follow the [shared build steps](../../CONTR
 Select **Settings → General → Microphone**. In a conversation, press Ctrl Enter to start, check that the bars respond and press Esc to discard. If no audio arrives, check the selected input in **Settings** and the input level in your desktop’s sound controls. Try [Orca](https://help.gnome.org/orca/introduction.html) for the keyboard journey. Check window scaling and the View menu on the display server you ship for.
 
 The package uses Ayatana AppIndicator. Try **Quick Breath** in the tray. On desktops that hide the tray, **Quick breath** is also on Today. Closing the main window quits the app when no practice needs confirmation.
+
+Choose an OpenAI Realtime model. The Ubuntu build has no compatible system recognizer for Lisani’s audio stream. Voice replies, replay, timing and **End with feedback** work without captions. Ubuntu’s [Myna preview](https://github.com/canonical/myna) handles desktop dictation separately.
 
 On a machine without a graphical session, use `xvfb-run -a dbus-run-session -- npm run ci` from a clean checkout. This exercises WebKitGTK on a virtual display. Test a physical microphone, headset changes, screen reading and the desktop launcher in a normal login session. The optional speech fixture uses eSpeak NG and SoX.
 

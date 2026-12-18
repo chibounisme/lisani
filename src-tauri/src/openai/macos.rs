@@ -1,6 +1,7 @@
 use super::{
-    CANCELLED, Provider, Secret,
+    CANCELLED, Secret,
     credentials::{CHECK_FAILED, READ_FAILED, REMOVE_FAILED, SAVE_FAILED, Store, SystemStore},
+    keys::{ACCOUNT, SERVICE, prompt_detail, prompt_title},
 };
 use objc2::{MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{NSAlert, NSAlertFirstButtonReturn, NSApplication, NSSecureTextField};
@@ -15,16 +16,12 @@ use zeroize::Zeroizing;
 const NOT_FOUND: i32 = -25300;
 
 thread_local! {
-    static PROMPT: Cell<Option<(Provider, u32)>> = const { Cell::new(None) };
+    static PROMPT: Cell<Option<u32>> = const { Cell::new(None) };
 }
 
-pub(super) fn cancel_prompt<R: tauri::Runtime>(
-    app: &tauri::AppHandle<R>,
-    provider: Provider,
-    revision: u32,
-) {
+pub(super) fn cancel_prompt<R: tauri::Runtime>(app: &tauri::AppHandle<R>, revision: u32) {
     let _ = app.run_on_main_thread(move || {
-        if PROMPT.get() == Some((provider, revision))
+        if PROMPT.get() == Some(revision)
             && let Some(main) = MainThreadMarker::new()
         {
             NSApplication::sharedApplication(main).stopModal();
@@ -32,20 +29,16 @@ pub(super) fn cancel_prompt<R: tauri::Runtime>(
     });
 }
 
-pub(super) fn prompt(
-    provider: Provider,
-    replacing: bool,
-    revision: u32,
-) -> Result<Secret, &'static str> {
+pub(super) fn prompt(replacing: bool, revision: u32) -> Result<Secret, &'static str> {
     let main = MainThreadMarker::new().ok_or("Reopen Settings to enter your key.")?;
     let alert = NSAlert::new(main);
-    alert.setMessageText(&NSString::from_str(&provider.prompt_title(replacing)));
-    alert.setInformativeText(&NSString::from_str(provider.prompt_detail(replacing)));
+    alert.setMessageText(&NSString::from_str(prompt_title(replacing)));
+    alert.setInformativeText(&NSString::from_str(prompt_detail(replacing)));
     let field = NSSecureTextField::initWithFrame(
         NSSecureTextField::alloc(main),
         NSRect::new(NSPoint::new(0., 0.), NSSize::new(310., 25.)),
     );
-    field.setPlaceholderString(Some(&NSString::from_str(provider.account())));
+    field.setPlaceholderString(Some(&NSString::from_str(ACCOUNT)));
     alert.setAccessoryView(Some(&field));
     alert.window().setInitialFirstResponder(Some(&field));
     alert.addButtonWithTitle(&NSString::from_str(if replacing {
@@ -54,7 +47,7 @@ pub(super) fn prompt(
         "Save key"
     }));
     alert.addButtonWithTitle(&NSString::from_str("Cancel"));
-    PROMPT.set(Some((provider, revision)));
+    PROMPT.set(Some(revision));
     let accepted = alert.runModal() == NSAlertFirstButtonReturn;
     PROMPT.set(None);
     let value = accepted.then(|| Secret::new(field.stringValue().to_string()));
@@ -66,8 +59,8 @@ impl Store for SystemStore {
     fn exists(&self) -> Result<bool, &'static str> {
         match ItemSearchOptions::new()
             .class(ItemClass::generic_password())
-            .service(self.provider.service())
-            .account(self.provider.account())
+            .service(SERVICE)
+            .account(ACCOUNT)
             .load_attributes(true)
             .search()
         {
@@ -78,22 +71,17 @@ impl Store for SystemStore {
     }
 
     fn save(&self, key: &str) -> Result<(), &'static str> {
-        set_generic_password(
-            self.provider.service(),
-            self.provider.account(),
-            key.as_bytes(),
-        )
-        .map_err(|_| SAVE_FAILED)
+        set_generic_password(SERVICE, ACCOUNT, key.as_bytes()).map_err(|_| SAVE_FAILED)
     }
 
     fn read(&self) -> Result<Zeroizing<Vec<u8>>, &'static str> {
-        get_generic_password(self.provider.service(), self.provider.account())
+        get_generic_password(SERVICE, ACCOUNT)
             .map(Zeroizing::new)
             .map_err(|_| READ_FAILED)
     }
 
     fn remove(&self) -> Result<(), &'static str> {
-        match delete_generic_password(self.provider.service(), self.provider.account()) {
+        match delete_generic_password(SERVICE, ACCOUNT) {
             Ok(()) => Ok(()),
             Err(error) if error.code() == NOT_FOUND => Ok(()),
             Err(_) => Err(REMOVE_FAILED),

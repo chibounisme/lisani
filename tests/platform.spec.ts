@@ -16,13 +16,19 @@ for (const name of ["macOS", "Windows and Linux"]) {
     await expect(shortcuts.getByText("New rehearsal").locator("..")).toContainText(
       mac ? "⌘ N" : "Ctrl N",
     );
-    await expect(shortcuts.getByText("Today, Practice, Progress").locator("..")).toContainText(
-      mac ? "⌘ 1, 2, 3" : "Ctrl 1, 2, 3",
-    );
+    await expect(
+      shortcuts.getByText("Today, Practice, Progress, Usage").locator(".."),
+    ).toContainText(mac ? "⌘ 1, 2, 3, 4" : "Ctrl 1, 2, 3, 4");
     await expect(shortcuts.getByText("New practice")).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(draft).toBeFocused();
     await expect(draft).toHaveValue("Reschedule a library visit.");
+    await expect(page.getByRole("button", { name: "Usage", exact: true })).toHaveAttribute(
+      "aria-keyshortcuts",
+      mac ? "Meta+4" : "Control+4",
+    );
+    await command(page, "usage");
+    await expect(page.getByRole("heading", { name: "Usage", exact: true })).toBeVisible();
     await command(page, "rehearsal");
     await expect(page.getByRole("textbox", { name: "What do you want to say?" })).toBeFocused();
     await expect(page.getByRole("button", { name: "Set up AI partner" })).toBeVisible();

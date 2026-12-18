@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { begin, ready } from "./conversation";
+import { begin, ready, reply } from "./conversation";
 import { press } from "./desktop";
 import { stored } from "./features";
 import { mockVoices, uk, us } from "./voices";
@@ -8,27 +8,28 @@ test("cancelling a partner change discards the selected local voice", async ({ p
   await mockVoices(page, [us, uk]);
   await ready(page);
   await begin(page);
-  async function chooseText() {
-    await press(page, "Conversation settings");
-    await page.getByLabel("Model and voice").click();
+  async function chooseLocalVoice() {
+    await press(page, "OpenAI settings");
     await page.getByLabel("Conversation model").selectOption("gpt-6-luna");
+    await page.getByText(/Voice and practice/).click();
     return page.getByLabel("English voice");
   }
-  const voice = await chooseText();
+  const voice = await chooseLocalVoice();
   await voice.selectOption(uk.voiceURI);
   await press(page, "Cancel");
-  await expect(await chooseText()).toHaveValue("");
+  await expect(await chooseLocalVoice()).toHaveValue("");
 });
 
-test("closing a partner change keeps the active conversation, its provider and its microphone state", async ({
+test("closing a model change keeps the active conversation and its microphone state", async ({
   page,
 }) => {
-  await ready(page);
+  await ready(page, {}, { speech: "unavailable" });
   await begin(page);
-  const trigger = page.getByRole("button", { name: "Conversation settings" });
+  const trigger = page.getByRole("button", { name: "OpenAI settings" });
   await trigger.click();
   const panel = page.getByRole("region", { name: "Change partner" });
-  await panel.getByRole("button", { name: "Google Gemini" }).click();
+  const model = panel.getByLabel("Conversation model");
+  await model.selectOption("gpt-6-luna");
   await expect(panel.getByRole("button", { name: "Start conversation" })).toBeDisabled();
   await page.keyboard.press("ControlOrMeta+Enter");
   await page.keyboard.press("Escape");
@@ -39,13 +40,13 @@ test("closing a partner change keeps the active conversation, its provider and i
   expect(await stored(page, "conversationEnds")).toBeNull();
   expect(await stored(page, "conversationStarts")).toBe("1");
   await trigger.click();
+  await expect(model).toHaveValue("gpt-realtime-2.1-mini");
+  await expect(page.getByRole("heading", { name: "Does Tuesday work for you?" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await expect(panel).toBeVisible();
   await expect(page.getByRole("button", { name: "Start speaking" })).toHaveCount(0);
   await press(page, "Cancel");
   await expect(panel).toHaveCount(0);
-  await press(page, "Type a reply");
-  await page.getByLabel("Your reply").fill("Could we meet on Thursday?");
-  await press(page, "Send reply");
-  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
+  await reply(page);
   expect(await stored(page, "conversationStarts")).toBe("1");
 });

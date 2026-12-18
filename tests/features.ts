@@ -25,25 +25,16 @@ declare global {
   interface Window {
     features: {
       transformCallback: (callback: Callback) => number;
-      invoke: (command: string, args: Args, model: string) => Promise<unknown>;
+      invoke: (command: string, args: Args, speech: string) => Promise<unknown>;
     };
   }
 }
 
 export function features(config: Options) {
-  const preferences = "lisani.preferences.v1";
-  if (!config.firstRun && !localStorage.getItem(preferences))
-    localStorage.setItem(preferences, "{}");
   sessionStorage.removeItem("menu");
   const callbacks = new Map<number, Callback>();
   const listeners = new Map<number, string>();
   let next = 0;
-  async function waitForReply() {
-    if (config.delayed !== "openai") return;
-    await new Promise<void>((resolve) =>
-      window.addEventListener("reply-openai", () => resolve(), { once: true }),
-    );
-  }
   Object.defineProperty(window, "isTauri", { value: true });
   Object.defineProperty(window, "__TAURI_EVENT_PLUGIN_INTERNALS__", {
     value: {
@@ -64,7 +55,7 @@ export function features(config: Options) {
       callbacks.set(++next, callback);
       return next;
     },
-    async invoke(command, args, model) {
+    async invoke(command, args, speech) {
       const recordingId = Number(sessionStorage.getItem("micStarts"));
       switch (command) {
         case "update_info":
@@ -137,15 +128,16 @@ export function features(config: Options) {
           };
         }
         case "transcribe": {
+          sessionStorage.setItem("transcribed", String(args.id));
           if (config.delayed === "words") {
             await new Promise<void>((resolve) =>
               window.addEventListener("finish-analysis", () => resolve(), { once: true }),
             );
           }
-          if (model !== "installed") throw "Download English in Settings.";
+          if (speech !== "ready") throw "Speech recognition unavailable.";
           if (config.transcript === "empty") return [];
           if (config.transcript === "unavailable")
-            throw "Local transcription is unavailable. You can type what you said.";
+            throw "English speech recognition is unavailable.";
           const text =
             sessionStorage.getItem("finalReading") ??
             "I would wait due to the fact that the checkout is broken.";
@@ -154,7 +146,7 @@ export function features(config: Options) {
         case "live_transcript":
           if (args.recordingId !== recordingId) throw "Wrong recording.";
           sessionStorage.setItem("preview", String(recordingId));
-          if (model !== "installed") throw "Download English in Settings.";
+          if (speech !== "ready") throw "Speech recognition unavailable.";
           if (config.delayed === "live" && recordingId === 1) {
             await new Promise<void>((resolve) =>
               window.addEventListener("finish-preview", () => resolve(), { once: true }),
@@ -172,56 +164,6 @@ export function features(config: Options) {
               stable: "This is the start.",
             };
           return { text: "I would wait until Thursday", stable: "I would wait" };
-        case "request_transcript":
-          if (args.id !== 1 || args.durationMs !== 17000 || !args.confirmed)
-            throw "Missing consent.";
-          if (
-            args.via !== "helper" &&
-            (window.openaiRevision() === undefined ||
-              !args.via ||
-              typeof args.via !== "object" ||
-              !("key" in args.via) ||
-              args.via.key !== window.openaiRevision())
-          )
-            throw "Choose a key or helper.";
-          sessionStorage.setItem("via", args.via === "helper" ? "helper" : "key");
-          sessionStorage.setItem("sends", String(Number(sessionStorage.getItem("sends")) + 1));
-          await waitForReply();
-          return "We need to run the tests first.";
-        case "request_coaching":
-        case "check_openai_model":
-          if (
-            !args.confirmed ||
-            args.revision !== window.openaiRevision() ||
-            window.openaiRevision() === undefined
-          )
-            throw "Missing consent.";
-          sessionStorage.setItem(command, "sent");
-          if (command === "request_coaching") {
-            if (args.id || !args.task || !args.text) throw "Unexpected coaching request.";
-            if (args.timing) sessionStorage.setItem("coachingTiming", JSON.stringify(args.timing));
-            sessionStorage.setItem("coachingGoal", String(args.goal));
-            await waitForReply();
-            if (args.goal === "pacing")
-              return {
-                quote:
-                  args.text === "Meet me on Thursday."
-                    ? "Meet me on Thursday."
-                    : "I would wait due to the fact that the checkout is broken.",
-                focus: "pacing",
-                moment: "gap",
-                insight: "A pause can separate the decision from its reason.",
-                retry: "Replay the gap, then try a short pause after your recommendation.",
-              };
-            return {
-              moment: null,
-              insight: "The reason for waiting comes late in the sentence.",
-              retry: "State the decision first, then describe the checkout problem.",
-              quote: "I would wait due to the fact that the checkout is broken.",
-              focus: "split",
-            };
-          }
-          return;
         default:
           throw new Error(`Unexpected command ${command}`);
       }

@@ -1,6 +1,10 @@
+mod conversation;
+
 use super::INVALID;
 use crate::audio::{Clip, Take};
-use serde::{Deserialize, Serialize};
+use conversation::Conversation;
+use serde::{Deserialize, Deserializer, Serialize};
+use std::sync::atomic::Ordering;
 
 #[derive(Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -13,10 +17,34 @@ pub(super) enum MeasurementIssue {
 }
 
 #[derive(Serialize, Deserialize)]
+pub(super) enum Language {
+    English,
+    Arabic,
+    French,
+    Spanish,
+}
+
+// Serde also accepts positional arrays for structs. Saved metrics require named fields.
+fn object<'de, T: Deserialize<'de>, D: Deserializer<'de>>(input: D) -> Result<Option<T>, D::Error> {
+    let fields = serde_json::Map::deserialize(input)?;
+    T::deserialize(serde_json::Value::Object(fields))
+        .map(Some)
+        .map_err(serde::de::Error::custom)
+}
+
+#[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Summary {
     pub(super) exercise: String,
     pub(super) follow_up: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) language: Option<Language>,
+    #[serde(
+        default,
+        deserialize_with = "object",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub(super) conversation: Option<Conversation>,
     pub(super) duration_ms: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) signal: Option<MeasurementIssue>,
@@ -29,6 +57,12 @@ pub struct Summary {
     pub(super) expression: Option<u8>,
     pub(super) finding_words: Option<u8>,
     pub(super) reasoning: Option<u8>,
+}
+
+impl Summary {
+    pub(super) fn valid_conversation(&self) -> bool {
+        self.conversation.as_ref().is_none_or(|c| c.includes(self))
+    }
 }
 
 #[derive(Deserialize)]
@@ -55,6 +89,10 @@ impl Save {
             return Err(INVALID);
         }
         if s.exercise.is_empty()
+            || !s.valid_conversation()
+            || (s.conversation.is_some()
+                && clip
+                    .is_some_and(|c| c.interrupted || !c.speech_verified.load(Ordering::Acquire)))
             || s.exercise.len() > 32
             || !s
                 .exercise

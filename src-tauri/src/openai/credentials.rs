@@ -1,6 +1,4 @@
-use super::{BUSY, Credentials, KeyState, Provider, Secret, Status, Vault};
-#[cfg(test)]
-use super::{CHANGED, INVALID, MISSING};
+use super::{CHANGED, INVALID, KeyState, MISSING, Provider, ProviderKeys, Secret, Status, Vault};
 use std::sync::{
     MutexGuard,
     atomic::{AtomicBool, Ordering},
@@ -10,9 +8,7 @@ use zeroize::Zeroizing;
 #[cfg(test)]
 mod tests;
 
-pub(super) struct SystemStore {
-    pub(super) provider: Provider,
-}
+pub(super) struct SystemStore;
 
 pub(super) const CHECK_FAILED: &str = "Couldn’t check for a saved key. Try again.";
 pub(super) const READ_FAILED: &str = "Couldn’t access your saved key. Allow access and try again.";
@@ -49,9 +45,9 @@ impl Edit {
             let state = provider.credentials(&handle)?;
             #[cfg(any(test, feature = "smoke"))]
             if let Some(fixture) = tauri::Manager::try_state::<super::Fixture>(&handle) {
-                return self.apply(state, revision, fixture.entry(provider));
+                return self.apply(state, revision, fixture.inner());
             }
-            self.apply(state, revision, &SystemStore { provider })
+            self.apply(state, revision, &SystemStore)
         })
         .await
         .map_err(|_| "Couldn’t complete the key change. Check your saved key.")?
@@ -59,7 +55,7 @@ impl Edit {
 
     fn apply(
         self,
-        state: &Credentials,
+        state: &ProviderKeys,
         revision: u32,
         store: &impl Store,
     ) -> Result<Status, &'static str> {
@@ -71,7 +67,7 @@ impl Edit {
                 return Ok(current.status(saved));
             }
             Self::Save { secret, replacing } => {
-                state.provider.validate(&secret)?;
+                validate_key(&secret)?;
                 if replacing {
                     store.replace(&secret)?;
                 } else {
@@ -85,8 +81,8 @@ impl Edit {
             }
             Self::Restore => {
                 let bytes = store.read()?;
-                let text = std::str::from_utf8(&bytes).map_err(|_| state.provider.invalid())?;
-                state.provider.validate(text)?;
+                let text = std::str::from_utf8(&bytes).map_err(|_| INVALID)?;
+                validate_key(text)?;
                 Some(Secret::new(text.to_owned()))
             }
             Self::Delete => {
@@ -127,17 +123,17 @@ impl Vault {
     }
 }
 
-impl Credentials {
+impl ProviderKeys {
     pub(super) fn lock(&self) -> Result<MutexGuard<'_, Vault>, &'static str> {
         self.vault
             .lock()
-            .map_err(|_| "Restart Lisani to use provider keys.")
+            .map_err(|_| "Restart Lisani to use your OpenAI key.")
     }
 
     fn at(&self, revision: u32) -> Result<MutexGuard<'_, Vault>, &'static str> {
         let vault = self.lock()?;
         if vault.revision != revision {
-            return Err(self.provider.changed());
+            return Err(CHANGED);
         }
         Ok(vault)
     }
@@ -162,31 +158,15 @@ impl Credentials {
         Ok(self.lock()?.update(key))
     }
 
-    pub(super) fn approve(
-        &self,
-        revision: u32,
-        confirmed: bool,
-    ) -> Result<(Secret, Guard<'_>), &'static str> {
-        if !confirmed {
-            return Err("Preview and confirm before sending to OpenAI.");
-        }
-        let vault = self.lock()?;
-        let secret = self.active_key(&vault, revision)?;
-        if self.busy.swap(true, Ordering::AcqRel) {
-            return Err(BUSY);
-        }
-        Ok((secret.clone(), Guard(&self.busy)))
-    }
-
     pub(super) fn active_key<'a>(
         &self,
         vault: &'a Vault,
         revision: u32,
     ) -> Result<&'a Secret, &'static str> {
         if vault.revision != revision {
-            return Err(self.provider.changed());
+            return Err(CHANGED);
         }
-        let secret = vault.key.as_ref().ok_or(self.provider.missing())?;
+        let secret = vault.key.as_ref().ok_or(MISSING)?;
         if self.editing.load(Ordering::Acquire) {
             return Err("Finish changing the key first.");
         }
@@ -194,27 +174,16 @@ impl Credentials {
     }
 }
 
-impl Provider {
-    pub fn validate(self, secret: &str) -> Result<(), &'static str> {
-        let body = match self {
-            Self::Openai if !secret.starts_with("sk-admin-") && !secret.starts_with("sk-or-") => {
-                secret.strip_prefix("sk-")
-            }
-            Self::Gemini => secret
-                .strip_prefix("AQ.")
-                .or_else(|| secret.strip_prefix("AIza")),
-            Self::Openrouter => secret.strip_prefix("sk-or-v1-"),
-            _ => None,
-        }
-        .ok_or(self.invalid())?;
-        if !(12..=512).contains(&secret.len())
-            || body.len() < 8
-            || !body
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
-        {
-            return Err(self.invalid());
-        }
-        Ok(())
+pub fn validate_key(secret: &str) -> Result<(), &'static str> {
+    let body = secret.strip_prefix("sk-").ok_or(INVALID)?;
+    if !(12..=512).contains(&secret.len())
+        || body.starts_with("admin-")
+        || body.starts_with("or-")
+        || !body
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+    {
+        return Err(INVALID);
     }
+    Ok(())
 }

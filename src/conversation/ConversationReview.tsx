@@ -1,26 +1,38 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { format } from "../i18n/format";
 import { AnswerReview } from "../practice/AnswerReview";
 import { PracticeSession } from "../practice/PracticeSession";
-import { useAnswers } from "../practice/useAnswers";
+import { type useAnswers, useTranscripts } from "../practice/useAnswers";
 import type { Preferences } from "../preferences";
 import { Finish } from "../progress/Finish";
 import { changeView } from "../ui/changeView";
 import { PageHeader } from "../ui/PageHeader";
-import { useOnline } from "../ui/useOnline";
+import { Assessment } from "./Assessment";
+import { conversationSummary, type Feedback, type Response } from "./benchmark";
+import { ConversationStats } from "./ConversationStats";
 import type { Scenario } from "./scenes";
-import type { Response } from "./useConversation";
 
-type Props = {
+type Props = Pick<ReturnType<typeof useAnswers>, "patchAnswer" | "transcribe"> & {
   responses: Response[];
+  feedback?: Feedback;
+  captions: boolean;
   settings: Preferences;
   scenario: Scenario;
   close: (quit?: boolean) => Promise<void>;
 };
 
-export function ConversationReview({ responses, settings, scenario, close }: Props) {
+export function ConversationReview({
+  responses,
+  patchAnswer,
+  transcribe,
+  feedback,
+  captions,
+  settings,
+  scenario,
+  close,
+}: Props) {
   const [step, setStep] = useState<"review" | "edit" | "finish">(
-    settings.partner.review ? "review" : "finish",
+    !feedback && !settings.partner.review ? "finish" : "review",
   );
   const finish = step === "finish";
   const session = useRef<HTMLDivElement>(null);
@@ -35,37 +47,40 @@ export function ConversationReview({ responses, settings, scenario, close }: Pro
       finishButton.current?.scrollIntoView({ block: "nearest" });
     }
   }, [finish, reviewScroll]);
-  const online = useOnline();
   const [index, select] = useState(responses.length - 1);
-  const { answers, change, transcribe } = useAnswers(
-    settings.english,
-    responses.map((r) => r.answer),
-  );
-  const checked = useRef(new Set<number>());
-  const check = useEffectEvent(transcribe);
+  const answers = responses.map((r) => r.answer);
+  const answerGroup = useRef<HTMLFieldSetElement>(null);
   const answer = answers[index];
   const response = responses[index];
-  useEffect(() => {
-    const take = answer?.take;
-    if (
-      finish ||
-      !take ||
-      !response?.english ||
-      !settings.english ||
-      answer.text ||
-      checked.current.has(take.id)
-    )
-      return;
-    checked.current.add(take.id);
-    void check(take);
-  }, [answer, response, finish, settings.english]);
-  if (!answer || !response) return null;
-  const turns = responses.map((item, i) => ({
-    id: `conversation-${scenario.id}`,
-    label: `Answer ${format.count(i + 1)}`,
-    pending: !!item.answer.pending,
-    english: settings.english && item.english,
-  }));
+  useTranscripts(responses, !finish && captions ? response?.offset : undefined, transcribe);
+  const first = responses[0];
+  if (!answer || !response || !first) return null;
+  const exercise = `conversation-${scenario.id}`;
+  const summaries = new Map<number, ReturnType<typeof conversationSummary>>();
+  for (const item of responses) {
+    if (!summaries.has(item.offset))
+      summaries.set(item.offset, conversationSummary(responses, item, feedback));
+  }
+  const summary = summaries.get(response.offset);
+  const turns = responses.map((item) => {
+    const group = summaries.get(item.offset);
+    return {
+      label: `Answer ${format.count(item.number)}`,
+      language: item.language,
+      conversation: item.completed ? group?.totals : undefined,
+      pending: item.completed && !!group?.pending,
+    };
+  });
+  function jump(i: number) {
+    changeView(
+      () => select(i),
+      () => {
+        const tab = answerGroup.current?.querySelector<HTMLButtonElement>("[aria-pressed=true]");
+        tab?.focus({ preventScroll: true });
+        (tab ?? session.current?.querySelector(".player"))?.scrollIntoView({ block: "center" });
+      },
+    );
+  }
   return (
     <PracticeSession ref={session} busy={step !== "review"} hasAnswers close={close}>
       {(exit) => (
@@ -75,8 +90,50 @@ export function ConversationReview({ responses, settings, scenario, close }: Pro
               <PageHeader step title="Review" subtitle={scenario.title} />
             )}
             <div className="surface review">
+              {response.goal && (
+                <p className="reflection">
+                  Your goal · <bdi>{response.goal}</bdi>
+                </p>
+              )}
+              {summary?.totals && (
+                <ConversationStats
+                  key={`conversation-${response.offset}`}
+                  totals={summary.totals}
+                  exercise={exercise}
+                  language={response.language}
+                  replayable={summary.replayable}
+                />
+              )}
+              {feedback && "error" in feedback && response.offset === responses.at(-1)?.offset && (
+                <p role="alert">{feedback.error}</p>
+              )}
+              {summary?.evaluation && (
+                <Assessment
+                  evaluation={summary.evaluation}
+                  first={first.number}
+                  offset={response.offset}
+                  jump={jump}
+                  disabled={step === "edit"}
+                />
+              )}
+              {summary?.changed && (
+                <p role="status">
+                  The transcript changed. The original assessment no longer applies.
+                </p>
+              )}
+              {!response.completed && (
+                <p className="hint">
+                  This recording had no completed reply. It is excluded from the conversation
+                  measurements.
+                </p>
+              )}
               {turns.length > 1 && (
-                <fieldset className="tabs" aria-label="Your answers" disabled={step === "edit"}>
+                <fieldset
+                  ref={answerGroup}
+                  className="tabs"
+                  aria-label="Your answers"
+                  disabled={step === "edit"}
+                >
                   {turns.map(({ label }, i) => (
                     <button
                       key={label}
@@ -97,17 +154,14 @@ export function ConversationReview({ responses, settings, scenario, close }: Pro
                 </p>
               )}
               <AnswerReview
-                key={index}
+                key={`answer-${answer.take.id}`}
                 answer={answer}
-                goal={scenario.id === "personal" ? response.goal : undefined}
-                english={settings.english && response.english}
-                provider={online && settings.provider && response.coaching}
+                exercise={exercise}
+                language={response.language}
+                captions={captions}
                 editing={step === "edit"}
                 edit={(active) => setStep(active ? "edit" : "review")}
-                change={(patch) => change(index, patch)}
-                task={
-                  scenario.id === "personal" ? scenario.title : response.prompt || scenario.title
-                }
+                change={(patch) => patchAnswer(answer.take.id, patch)}
               />
               <div className="actions review-actions">
                 {exit}
@@ -131,6 +185,7 @@ export function ConversationReview({ responses, settings, scenario, close }: Pro
           {finish && (
             <Finish
               answers={answers}
+              exercise={exercise}
               turns={turns}
               initial={index}
               summaryByDefault={settings.history}

@@ -2,7 +2,6 @@ import { ArrowDown, Captions, CaptionsOff } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Caption, Meter } from "../desktop";
 import { format } from "../i18n/format";
-import { refreshEnglishModel, useEnglishDownload } from "../settings/englishDownload";
 import { keyboardScroll } from "./keyboardScroll";
 import { SignalBars } from "./SignalBars";
 import { type End, type Pause, type Turn, turnLimit } from "./turn";
@@ -14,11 +13,7 @@ function LiveWords({ recordingId }: { recordingId: number }) {
   const [error, report] = useState("");
   const line = useRef<HTMLParagraphElement>(null);
   const [reading, setReading] = useState(false);
-  usePreview(recordingId, setWords, (message) => {
-    void refreshEnglishModel().then((status) => {
-      if (status !== "missing") report(message);
-    });
-  });
+  usePreview(recordingId, setWords, report);
   useEffect(() => {
     const log = line.current;
     if (!words?.text || !log) return;
@@ -91,7 +86,6 @@ export function LiveInput({
   onEnd: (reason: End) => void;
   focusDone: () => void;
 }) {
-  const { installation, status } = useEnglishDownload();
   const [until] = useState(() => performance.now() + turnLimit);
   const [remaining, setRemaining] = useState(turnLimit / 1000);
   const [countdown, setCountdown] = useState<number | "manual">();
@@ -113,7 +107,7 @@ export function LiveInput({
     },
   );
   const [visible, show] = useState(true);
-  const captions = english && status !== "missing" && !!meter;
+  const captions = english && !!meter;
   const title = visible ? "Hide live transcript" : "Show live transcript";
   return (
     <div className="live-input">
@@ -158,7 +152,7 @@ export function LiveInput({
       )}
       {captions && visible && (
         <div className="captions">
-          <LiveWords key={`${installation}-${meter.recordingId}`} recordingId={meter.recordingId} />
+          <LiveWords key={meter.recordingId} recordingId={meter.recordingId} />
         </div>
       )}
     </div>

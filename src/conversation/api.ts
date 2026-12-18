@@ -1,12 +1,12 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
+import type { Assessment } from "./benchmark";
 import type { setupFor } from "./partners";
 
 export type Scene = { situation: string; listener: string; goal: string };
-export type Setup = ReturnType<typeof setupFor> & { professional: boolean };
-export type Turn =
-  { kind: "opening" } | { kind: "audio"; id: number } | { kind: "text"; text: string };
+export type Setup = ReturnType<typeof setupFor>;
+export type Turn = { kind: "opening" | "feedback" } | { kind: "audio"; id: number };
 export type Progress = { kind: "audio" } | { kind: "caption"; text: string };
-export type Reply = { text: string; costUsd: number | null };
+export type Reply = { assessment?: Assessment; text: string; costUsd: number | null };
 
 export function containsKey(text: string) {
   return /(?:\bsk-|sk-(?:proj-|or-v1-|svcacct-|[a-z0-9_-]{16})|bearer\s+|AQ\.|AIza)[a-z0-9_-]{8,}/i.test(
@@ -14,9 +14,12 @@ export function containsKey(text: string) {
   );
 }
 
-export function replyIssue(text: string) {
-  if (containsKey(text)) return "Remove API keys before sending your reply.";
-  if (text.length > 2048) return "Shorten your reply to 2,048 characters.";
+export function transcriptIssue(text: string) {
+  if (!text.trim() || text.includes("\0"))
+    return "Couldn’t make out the words. Please record again.";
+  if (containsKey(text))
+    return "The transcript looks like it contains an API key. Please record again.";
+  if (new TextEncoder().encode(text).length > 8192) return "Try a shorter recording.";
   return "";
 }
 
@@ -31,13 +34,13 @@ export class ConversationClient {
     this.session = invoke<number>("begin_conversation", { setup, scene, confirmed: true });
   }
 
-  async reply(turn: Turn, receive: (event: Progress) => void) {
+  async reply(turn: Turn, receive?: (event: Progress) => void) {
     const id = await this.session;
     if (this.closed) return;
     const request = ++this.current;
     const progress = new Channel<Progress>();
     progress.onmessage = (event) => {
-      if (!this.closed && request === this.current) receive(event);
+      if (!this.closed && request === this.current) receive?.(event);
     };
     try {
       const result = await invoke<Reply>("conversation_reply", { id, turn, progress });

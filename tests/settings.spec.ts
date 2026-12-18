@@ -46,7 +46,7 @@ test("General includes the theme alongside the microphone and keeps partner sett
   await expect(theme).toHaveCount(0);
   await press(page, "Conversation");
   await expect(keys).toHaveCount(0);
-  await expect(page.getByLabel("Conversation partner")).toHaveCount(0);
+  await expect(page.getByRole("switch", { name: "Use OpenAI" })).toHaveCount(0);
   await language.selectOption("French");
   await expect(page.getByRole("button", { name: "Test voice" })).toHaveCount(0);
   await page.reload();

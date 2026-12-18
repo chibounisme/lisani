@@ -7,7 +7,6 @@ const [installer, built, output] = process.argv.slice(2);
 const { version } = JSON.parse(readFileSync("package.json", "utf8"));
 const run = (file, ...args) => execFileSync(file, args, { encoding: "utf8" }).trim();
 const deb = installer.endsWith(".deb");
-const root = deb ? "usr/lib/Lisani" : ".";
 const executable = deb ? "usr/bin/lisani" : "lisani.exe";
 
 if (deb) {
@@ -41,10 +40,6 @@ for (const file of readdirSync(output, { recursive: true, withFileTypes: true })
   assert.ok(file.isFile(), `Unexpected package entry ${file.name}`);
   assert.doesNotMatch(file.name, /\.(bin|gguf|onnx|safetensors|wav|sqlite\d?|key|p12|pfx)$/i);
 }
-const license = "resources/Whisper-LICENSE.txt";
-assert.ok(
-  readFileSync(join(output, root, license)).equals(readFileSync(join("src-tauri", license))),
-);
 const expected = readFileSync(built);
 const actual = readFileSync(join(output, executable));
 if (!deb) {

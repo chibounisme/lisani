@@ -3,7 +3,7 @@ import { openDesktop, press } from "./desktop";
 import { stored } from "./features";
 
 async function noSession(page: Page) {
-  for (const key of ["micStarts", "conversationStarts", "sceneShared", "studio"]) {
+  for (const key of ["micStarts", "speechPrompt", "conversationStarts", "sceneShared", "studio"]) {
     expect(await stored(page, key)).toBeNull();
   }
 }
@@ -14,7 +14,7 @@ async function connect(page: Page) {
 }
 
 test("the key and microphone come before the sentence and the paid call", async ({ page }) => {
-  await openDesktop(page, { firstRun: true, micAccess: "prompt" });
+  await openDesktop(page, { firstRun: true, micAccess: "prompt", speech: "permission" });
   await expect(page.getByRole("heading", { name: "Set up OpenAI" })).toBeFocused();
   const start = page.getByRole("button", { name: "Start sample call" });
   await expect(start).toHaveCount(0);
@@ -163,6 +163,28 @@ test("skipping a pending input check ignores the result and keeps the Today draf
   await page.evaluate(() => window.dispatchEvent(new Event("finish-check")));
   await expect(draft).toHaveValue("Move the book club to Friday.");
   await noSession(page);
+});
+
+test("a transcript model needs speech permission even when captions are off", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "lisani.preferences.v1",
+      JSON.stringify({
+        firstRun: true,
+        captions: false,
+        partner: { openai: "gpt-6-luna" },
+      }),
+    ),
+  );
+  await openDesktop(page, { firstRun: true, speech: "permission" });
+  await connect(page);
+  await expect(page.getByRole("button", { name: "Done", exact: true })).toBeDisabled();
+  await noSession(page);
+  await press(page, "Allow English speech recognition");
+  await press(page, "Done");
+  expect(await stored(page, "conversationStarts")).toBeNull();
+  await press(page, "Start sample call");
+  await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
 });
 
 test("skipping a microphone prompt ignores a late grant", async ({ page }) => {

@@ -5,22 +5,22 @@ export async function ready(
   page: Page,
   partner: Record<string, unknown> = {},
   options: Options = {},
-  english = true,
+  captions = true,
 ) {
   await openDesktop(page, options);
   await page.evaluate(
-    ({ partner, english }) => {
+    ({ partner, captions }) => {
       sessionStorage.setItem("openaiSaved", "yes");
       localStorage.setItem(
         "lisani.preferences.v1",
-        JSON.stringify({ english, partner: { provider: "openai", ...partner } }),
+        JSON.stringify({ captions, partner: { provider: "openai", ...partner } }),
       );
     },
-    { partner, english },
+    { partner, captions },
   );
   await page.reload();
   await press(page, "Practice");
-  await page.getByRole("button", { name: /Ship or wait/ }).click();
+  await page.getByRole("button", { name: /Job interview/ }).click();
   await expect(page.getByRole("button", { name: "Start conversation" })).toBeEnabled();
 }
 
@@ -35,16 +35,8 @@ export async function reply(page: Page) {
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
 }
 
-export async function review(page: Page, options: Options = {}, coaching = false, english = true) {
-  await ready(page, {}, options, english);
-  if (coaching) {
-    await press(page, "End practice");
-    await press(page, "Settings");
-    await press(page, "Coaching");
-    await page.getByRole("switch", { name: "Use OpenAI" }).check();
-    await press(page, "Practice");
-    await page.getByRole("button", { name: /Ship or wait/ }).click();
-  }
+export async function review(page: Page, options: Options = {}) {
+  await ready(page, {}, options);
   await begin(page);
   await reply(page);
   await press(page, "End conversation");

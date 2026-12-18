@@ -60,6 +60,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
                     &shortcut("today", "Today", "CmdOrCtrl+1")?,
                     &shortcut("practice", "Practice", "CmdOrCtrl+2")?,
                     &shortcut("progress", "Progress", "CmdOrCtrl+3")?,
+                    &shortcut("usage", "Usage", "CmdOrCtrl+4")?,
                     &PredefinedMenuItem::separator(app)?,
                 ],
                 0,
@@ -84,6 +85,7 @@ pub fn handle(app: &AppHandle, event: MenuEvent) {
             | "today"
             | "practice"
             | "progress"
+            | "usage"
             | "shortcuts"
     ) {
         let _ = app.emit_to("main", "menu-command", id);

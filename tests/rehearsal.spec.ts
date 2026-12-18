@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { begin, ready } from "./conversation";
+import { begin, ready, reply } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { command, stored } from "./features";
 
@@ -25,6 +25,7 @@ test("Start rehearsing sends one scene from Today with no intervening setup", as
   expect(await stored(page, "conversationStarts")).toBeNull();
   await press(page, "Start rehearsing");
   await expect(page.getByRole("heading", { name: "Does Tuesday work for you?" })).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
   await expect(logo).toBeVisible();
   expect(await logo.getAttribute("src")).toBe(icon);
   await expect(page.getByRole("button", { name: "Start conversation" })).toHaveCount(0);
@@ -52,11 +53,17 @@ test("a secret in optional details blocks starting and the corrected scene stays
   await expect(page.getByRole("button", { name: "Start rehearsing" })).toBeDisabled();
   await page.getByLabel("Your goal").fill("Renew my loan");
   await press(page, "Done");
+  await press(page, "OpenAI settings");
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(draft).toBeFocused();
+  await expect(draft).toHaveValue("My loan ends tomorrow");
   expect(await stored(page, "sceneShared")).toBeNull();
   await press(page, "Start rehearsing");
-  await expect(page.getByRole("button", { name: "Conversation settings" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "OpenAI settings" })).toBeVisible();
   expect(await stored(page, "sceneShared")).toContain("A librarian");
-  await page.getByRole("button", { name: "Conversation settings" }).click();
+  expect(await stored(page, "sceneShared")).toContain("Renew my loan");
+  await page.getByRole("button", { name: "OpenAI settings" }).click();
   await page.getByText("Review scene").click();
   await expect(draft).toHaveValue("My loan ends tomorrow");
   await press(page, "Cancel");
@@ -70,18 +77,18 @@ test("choosing a partner for a prepared scene only changes the default on Start"
   await openDesktop(page);
   await press(page, "Practice call");
   await press(page, "Set up AI partner");
-  await press(page, "OpenAI");
+  await page.getByRole("switch", { name: "Use OpenAI" }).check();
   await press(page, "Add key");
   await press(page, "Done");
   await press(page, "End practice");
   await expect(page.getByRole("button", { name: "Set up AI partner" })).toBeVisible();
   await press(page, "Practice call");
   await press(page, "Set up AI partner");
-  await press(page, "OpenAI");
+  await page.getByRole("switch", { name: "Use OpenAI" }).check();
   await press(page, "Done");
   await begin(page);
   await press(page, "End conversation");
-  await expect(page.getByRole("button", { name: "OpenAI settings", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "OpenAI settings" })).toBeVisible();
 });
 
 test("a busy studio keeps the draft and waits for an explicit retry", async ({ page }) => {
@@ -108,16 +115,13 @@ test("review shows the goal in effect for each answer after switching partners",
     const first = goal === "Move to Thursday";
     if (first) await press(page, "Listener and goal");
     else {
-      await page.getByRole("button", { name: "Conversation settings" }).click();
+      await page.getByRole("button", { name: "OpenAI settings" }).click();
       await page.getByText("Review scene").click();
     }
     await page.getByLabel("Your goal").fill(goal);
     if (first) await press(page, "Done");
     await press(page, first ? "Start rehearsing" : "Start conversation");
-    await press(page, "Type a reply");
-    await page.getByLabel("Your reply").fill("Thursday at ten?");
-    await press(page, "Send reply");
-    await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
+    await reply(page);
   }
   await press(page, "End conversation");
   await expect(page.getByText("Confirm the time")).toBeVisible();

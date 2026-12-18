@@ -2,9 +2,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { explain } from "../desktop";
-import type { Hosted } from "./partners";
 
-type Page = Hosted | `${Hosted}Usage` | "geminiTerms";
+type Page = "openai" | "openaiUsage";
 
 export function ProviderLink({ page, children }: { page: Page; children: string }) {
   const [error, report] = useState("");

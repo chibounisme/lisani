@@ -1,21 +1,20 @@
 import { Bookmark, ChevronDown, Play } from "lucide-react";
 import { useRef, useState } from "react";
+import type { Partner } from "../conversation/partners";
 import type { Span } from "../desktop";
 import { format } from "../i18n/format";
-import { Coach } from "../openai/Coach";
 import { type Playback, Player } from "../ui/Player";
-import { DeliveryStats } from "./DeliveryStats";
-import { hasNonLatinText, longestGap, wordsPerMinute } from "./feedback";
+import { ReviewTiming } from "./DeliveryStats";
+import { summarize } from "./feedback";
 import { Transcript } from "./Transcript";
 import type { Answer } from "./useAnswers";
 
 type Props = {
   answer: Answer;
   change: (patch: Partial<Answer>) => void;
-  goal?: string;
-  task: string;
-  english: boolean;
-  provider: boolean;
+  exercise: string;
+  language: Partner["language"];
+  captions: boolean;
   editing: boolean;
   edit: (active: boolean) => void;
 };
@@ -23,37 +22,23 @@ type Props = {
 export function AnswerReview({
   answer,
   change,
-  goal,
-  task,
-  english,
-  provider,
+  exercise,
+  language,
+  captions,
   editing,
   edit,
 }: Props) {
   const player = useRef<Playback>(null);
   const [expanded, toggle] = useState(false);
   const { delivery, take, text, bookmark } = answer;
-  const wpm = delivery && take && english ? wordsPerMinute(text, take.durationMs) : null;
-  const timing =
-    take && delivery
-      ? {
-          takeId: take.id,
-          durationMs: take.durationMs,
-          speechMs: delivery.speechMs,
-          gap: longestGap(delivery.gaps),
-        }
-      : undefined;
+  const english = language === "English" && (captions || !!text || !!answer.corrected);
   const ending = delivery?.ending;
+  const movement = delivery?.pitchChange;
   const play = (span: Span) => player.current?.listen(span);
   const playMark = (at: number) => play({ startMs: at, endMs: at + 1200 });
   return (
     <>
-      {goal && (
-        <p className="reflection">
-          Your goal · <bdi>{goal}</bdi>
-        </p>
-      )}
-      {take && <Player ref={player} take={take} mark={(at) => change({ bookmark: at })} />}
+      <Player ref={player} take={take} mark={(at) => change({ bookmark: at })} />
       {bookmark !== undefined && (
         <div className="bar">
           <button type="button" className="link" onClick={() => playMark(bookmark)}>
@@ -71,54 +56,34 @@ export function AnswerReview({
         </p>
       )}
       {answer.message && <p role="status">{answer.message}</p>}
-      {(english || !take || !!text || editing) && (
-        <Transcript
-          key={take?.id}
-          answer={answer}
-          change={change}
-          provider={provider && english}
-          editing={editing}
-          edit={edit}
-        />
+      {(english || editing) && (
+        <Transcript answer={answer} change={change} editing={editing} edit={edit} />
       )}
-      <div className="review-tools">
-        {provider &&
-          english &&
-          !answer.pending &&
-          text.trim() &&
-          !hasNonLatinText(text) &&
-          (!take || delivery) && (
-            <div className={editing ? "hidden" : "contents"}>
-              <Coach
-                key={JSON.stringify([take?.id, answer.source, task, text])}
-                text={text}
-                task={task}
-                play={play}
-                timing={timing}
-              />
-            </div>
-          )}
-        {(delivery || answer.segments.length > 0) && (
-          <button
-            type="button"
-            aria-expanded={expanded}
-            className="details-toggle"
-            onClick={() => toggle(!expanded)}
-          >
-            <ChevronDown /> Timing and delivery
-          </button>
-        )}
-      </div>
+      {(delivery || answer.segments.length > 0) && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          className="details-toggle"
+          onClick={() => toggle(!expanded)}
+        >
+          <ChevronDown /> Timing and delivery
+        </button>
+      )}
       {expanded && (
         <section className="details">
           {delivery && (
             <>
-              <DeliveryStats delivery={delivery} pace={wpm} />
-              <p className="hint">
-                Estimated from this take. Gaps last at least 0.4 seconds between speech.{" "}
-                {wpm !== null &&
-                  "Pace is estimated from the transcript and includes thinking time. "}
-              </p>
+              <ReviewTiming summary={summarize(exercise, language, answer)} />
+              {movement && (
+                <p>
+                  <button type="button" className="link" onClick={() => play(movement)}>
+                    <Play /> Pitch at {format.duration(movement.startMs)}
+                  </button>{" "}
+                  {Math.abs(movement.semitones) < 1
+                    ? "Pitch stayed about the same."
+                    : `Pitch ${movement.semitones > 0 ? "rose" : "fell"} about ${format.decimal(Math.abs(movement.semitones))} semitones.`}
+                </p>
+              )}
               {ending && (
                 <p>
                   <button type="button" className="link" onClick={() => play(ending)}>
@@ -151,7 +116,7 @@ export function AnswerReview({
               )}
             </>
           )}
-          {(english || !take) && answer.segments.length > 0 && (
+          {english && answer.segments.length > 0 && (
             <div className="chips">
               {answer.segments.map((s, i) => (
                 <button

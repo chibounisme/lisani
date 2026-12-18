@@ -1,6 +1,7 @@
 use super::{
-    CANCELLED, CLOSED, Provider, Secret,
+    CANCELLED, CLOSED, INVALID, Secret,
     credentials::{CHECK_FAILED, READ_FAILED, REMOVE_FAILED, SAVE_FAILED, Store, SystemStore},
+    keys::{SERVICE, prompt_detail, prompt_title},
 };
 use std::ptr::{null, null_mut};
 use windows_sys::Win32::{
@@ -20,15 +21,14 @@ fn wide(value: &str) -> Vec<u16> {
 
 pub(super) fn prompt(
     window: &tauri::WebviewWindow,
-    provider: Provider,
     replacing: bool,
 ) -> Result<Secret, &'static str> {
-    let caption = wide(&format!("Lisani · {}", provider.prompt_title(replacing)));
+    let caption = wide(&format!("Lisani · {}", prompt_title(replacing)));
     let message = wide(&format!(
         "Paste your API key in Password. {}",
-        provider.prompt_detail(replacing)
+        prompt_detail(replacing)
     ));
-    let target = wide(&format!("{}.entry", provider.service()));
+    let target = wide(&format!("{SERVICE}.entry"));
     let info = CREDUI_INFOW {
         cbSize: size_of::<CREDUI_INFOW>() as u32,
         hwndParent: window.hwnd().map_err(|_| CLOSED)?.0,
@@ -37,7 +37,7 @@ pub(super) fn prompt(
         hbmBanner: null_mut(),
     };
     let mut username = Zeroizing::new([0u16; CREDUI_MAX_USERNAME_LENGTH as usize + 1]);
-    for (slot, unit) in username.iter_mut().zip(provider.name().encode_utf16()) {
+    for (slot, unit) in username.iter_mut().zip("OpenAI".encode_utf16()) {
         *slot = unit;
     }
     let mut password = Zeroizing::new([0u16; 514]);
@@ -62,13 +62,10 @@ pub(super) fn prompt(
     };
     match status {
         ERROR_SUCCESS => {
-            let end = password
-                .iter()
-                .position(|&n| n == 0)
-                .ok_or(provider.invalid())?;
+            let end = password.iter().position(|&n| n == 0).ok_or(INVALID)?;
             String::from_utf16(&password[..end])
                 .map(Secret::new)
-                .map_err(|_| provider.invalid())
+                .map_err(|_| INVALID)
         }
         ERROR_CANCELLED => Err(CANCELLED),
         _ => Err(CLOSED),
@@ -77,8 +74,8 @@ pub(super) fn prompt(
 
 impl Store for SystemStore {
     fn save(&self, key: &str) -> Result<(), &'static str> {
-        let target = wide(self.provider.service());
-        let username = wide(self.provider.name());
+        let target = wide(SERVICE);
+        let username = wide("OpenAI");
         let entry = CREDENTIALW {
             Type: CRED_TYPE_GENERIC,
             TargetName: target.as_ptr().cast_mut(),
@@ -107,7 +104,7 @@ impl Store for SystemStore {
     }
 
     fn remove(&self) -> Result<(), &'static str> {
-        let target = wide(self.provider.service());
+        let target = wide(SERVICE);
         // The NUL-terminated target stays alive for the entire call.
         unsafe {
             if CredDeleteW(target.as_ptr(), CRED_TYPE_GENERIC, 0) == 0
@@ -122,7 +119,7 @@ impl Store for SystemStore {
 
 impl SystemStore {
     fn credential<T>(&self, read: impl FnOnce(&[u8]) -> T) -> Result<Option<T>, &'static str> {
-        let target = wide(self.provider.service());
+        let target = wide(SERVICE);
         let mut entry = null_mut();
         // CredReadW owns the blob until CredFree. Wipe it even for a presence check.
         unsafe {

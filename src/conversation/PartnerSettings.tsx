@@ -1,22 +1,18 @@
 import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
-import { useKeys } from "../openai/Access";
-import { EnglishModel } from "../settings/EnglishModel";
 import { ProviderKey } from "../ui/ProviderKey";
 import { SavedKeys } from "../ui/SavedKeys";
-import { SegmentedControl } from "../ui/SegmentedControl";
-import { Choice, ModelChoice, PartnerOptions } from "./PartnerOptions";
+import { SettingSwitch } from "../ui/SettingSwitch";
+import type { Setup } from "./api";
+import { Choice, PartnerOptions } from "./PartnerOptions";
 import { ProviderLink } from "./ProviderLink";
-import { names, type Options, providers, sharing, usesText } from "./partners";
+import { models, names, type Options, usesTranscript } from "./partners";
 import { type PartnerSetup, usePartnerSetup } from "./usePartnerSetup";
-
-const choices = ["openai", "gemini", "openrouter"] as const;
 
 type SettingsProps = Options & { section: "providers" | "conversation" };
 
-export function PartnerSettings({ section, ...props }: SettingsProps) {
-  const partner = usePartnerSetup(props);
-  const { keys } = useKeys();
+export function PartnerSettings({ settings, update, section }: SettingsProps) {
+  const partner = usePartnerSetup(settings, update);
   if (section === "conversation") {
     return (
       <div className="settings-group">
@@ -24,123 +20,116 @@ export function PartnerSettings({ section, ...props }: SettingsProps) {
       </div>
     );
   }
-  const status = partner.provider === "off" ? undefined : keys[partner.provider].status;
   return (
     <>
-      <div className="partner-settings">
-        <div className="settings-group">
-          <Choice
-            label="Conversation partner"
-            detail={
-              partner.provider === "off"
-                ? "Choose a partner and add your API key. Usage may cost money."
-                : undefined
-            }
-            options={["off", ...choices] as const}
-            current={partner.provider}
-            change={partner.choose}
-            name={(p) => (p === "off" ? "Choose a partner" : providers[p])}
-          />
-          <ModelChoice partner={partner} />
-        </div>
-        <ProviderSettings partner={partner} key={partner.provider} mode="providers" />
-      </div>
-      {(!status || status.state === "missing") && <SavedKeys key={partner.provider} />}
+      <PartnerPicker partner={partner} mode="providers" />
+      {!partner.setup && <SavedKeys />}
     </>
   );
 }
 
-export function PartnerPicker({
-  partner,
-  active = false,
-}: {
+type PickerProps = {
   partner: PartnerSetup;
-  active?: boolean;
-}) {
+  mode: "providers" | "scene" | "active";
+};
+
+export function PartnerPicker({ partner, mode }: PickerProps) {
   return (
     <div className="partner-settings">
-      <SegmentedControl
-        label="Provider"
-        options={choices.map((id) => ({ id, label: providers[id] }))}
-        value={partner.provider}
-        onSelect={(id) => partner.choose(id === partner.provider ? "off" : id)}
-      />
-      <ProviderSettings
-        partner={partner}
-        mode={active ? "active" : "scene"}
-        key={partner.provider}
-      />
+      {mode !== "active" && (
+        <SettingSwitch
+          label="Use OpenAI"
+          detail={
+            partner.setup
+              ? undefined
+              : "Conversations need an OpenAI API key. Usage may cost money."
+          }
+          checked={!!partner.setup}
+          onChange={(enabled) => partner.setPartner({ provider: enabled ? "openai" : "off" })}
+        />
+      )}
+      {partner.setup && <ModelSettings partner={partner} setup={partner.setup} mode={mode} />}
     </div>
   );
 }
 
-type ProviderProps = { partner: PartnerSetup; mode: "providers" | "scene" | "active" };
-
-function ProviderSettings({ partner, mode }: ProviderProps) {
-  const [expanded, expand] = useState(false);
-  const id = useId();
-  const { provider, setup, connected } = partner;
-  if (provider === "off" || !setup)
-    return mode === "providers" ? null : (
-      <p className="hint">Choose a partner and add your API key. Usage may cost money.</p>
-    );
+function ModelSettings({ partner, setup, mode }: PickerProps & { setup: Setup }) {
   const { model } = setup;
-  const text = usesText(model);
-  const notice = sharing(model);
+  const transcript = usesTranscript(model);
   return (
     <div className="settings-group">
-      {provider === "gemini" && <GeminiConsent partner={partner} />}
-      <ProviderKey provider={provider} />
+      <div className="model-choice">
+        <Choice
+          label="Conversation model"
+          current={model}
+          options={models}
+          name={(id) => names[id]}
+          change={(openai) => partner.setPartner({ openai })}
+        />
+      </div>
+      <ProviderKey />
+      {transcript && <SpeechPermission speech={partner.speech} />}
       {mode !== "providers" && (
-        <div className="partner-options">
-          <button
-            type="button"
-            className="details-toggle w-full justify-start py-2.5 font-medium text-accent"
-            aria-label={`Model and voice · ${names[model]} · ${setup.language}`}
-            aria-expanded={expanded}
-            aria-controls={expanded ? id : undefined}
-            onClick={() => expand(!expanded)}
-          >
-            <ChevronDown /> <bdi>{names[model]}</bdi> · <bdi>{setup.language}</bdi>
-          </button>
-          {expanded && (
-            <div id={id}>
-              <PartnerOptions partner={partner} mode={mode} />
-            </div>
-          )}
-        </div>
+        <SceneOptions partner={partner} language={setup.language} mode={mode} />
       )}
-      {text && <EnglishModel compact />}
-      {notice && (
-        <p className="hint">
-          {notice} {provider === "openrouter" && "Uses OpenRouter credits."}
-        </p>
-      )}
-      {mode === "providers" && connected && (
-        <ProviderLink page={`${provider}Usage`}>View usage</ProviderLink>
+      <p className="hint">
+        {transcript
+          ? "OpenAI receives your scene and your approved transcript. Audio stays on this device. Speak in English and check the transcript before sending."
+          : "OpenAI receives your scene and submitted recordings."}
+      </p>
+      {mode === "providers" && partner.connected && (
+        <ProviderLink page="openaiUsage">View usage</ProviderLink>
       )}
     </div>
   );
 }
 
-export function GeminiConsent({ partner }: { partner: PartnerSetup }) {
-  const { setup, agree } = partner;
-  if (!setup) return null;
+function SceneOptions({
+  partner,
+  language,
+  mode,
+}: {
+  partner: PartnerSetup;
+  language: string;
+  mode: "scene" | "active";
+}) {
+  const [expanded, expand] = useState(false);
+  const id = useId();
   return (
-    <>
-      <p className="hint">
-        Google limits Gemini to professional or business use. Use a paid project and avoid personal
-        details.
-        <ProviderLink page="geminiTerms">Google’s terms</ProviderLink>
-      </p>
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={setup.professional}
-          onChange={(event) => agree(event.target.checked)}
-        />
-        I’m 18 or older and using a paid project for work in an eligible region.
-      </label>
-    </>
+    <div className="partner-options">
+      <button
+        type="button"
+        className="details-toggle w-full justify-start py-2.5 font-medium text-accent"
+        aria-expanded={expanded}
+        aria-controls={expanded ? id : undefined}
+        onClick={() => expand(!expanded)}
+      >
+        <ChevronDown /> Voice and practice · <bdi>{language}</bdi>
+      </button>
+      {expanded && (
+        <div id={id}>
+          <PartnerOptions partner={partner} mode={mode} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function SpeechPermission({ speech }: { speech: PartnerSetup["speech"] }) {
+  if (speech.status === "ready") return null;
+  return (
+    <div className="permission">
+      {!speech.status ? (
+        "Checking speech recognition…"
+      ) : speech.status === "permission" ? (
+        <button className="link" type="button" onClick={speech.request}>
+          Allow English speech recognition
+        </button>
+      ) : speech.status === "denied" ? (
+        "Allow speech recognition in System Settings or choose a voice model."
+      ) : (
+        "This model needs on-device English speech recognition. Choose a voice model."
+      )}
+    </div>
   );
 }

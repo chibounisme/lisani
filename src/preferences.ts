@@ -4,9 +4,7 @@ export type Preferences = {
   firstRun: boolean;
   theme: "system" | "light" | "dark";
   device: string | null;
-  english: boolean;
   captions: boolean;
-  provider: boolean;
   partner: Partner;
   voice: string | null;
   history: boolean;
@@ -16,9 +14,7 @@ export const defaults: Preferences = {
   firstRun: true,
   theme: "system",
   device: null,
-  english: true,
   captions: true,
-  provider: false,
   partner: readPartner(null),
   voice: null,
   history: true,
@@ -32,9 +28,10 @@ export function preferences(): Preferences {
     const settings = JSON.parse(stored ?? "{}");
     const value = { ...defaults };
     value.firstRun = stored === null || settings.firstRun === true;
-    for (const name of ["english", "captions", "provider", "history"] as const) {
+    for (const name of ["captions", "history"] as const) {
       if (typeof settings[name] === "boolean") value[name] = settings[name];
     }
+    if (settings.english === false) value.captions = false;
     value.partner = readPartner(settings.partner);
     if (settings.theme === "light" || settings.theme === "dark") value.theme = settings.theme;
     if (typeof settings.device === "string") value.device = settings.device;

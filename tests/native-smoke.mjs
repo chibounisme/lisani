@@ -24,16 +24,10 @@
   window.lisaniCheck = "setup";
   await press("Skip to Today");
   window.lisaniCheck = "local commands";
-  check(
-    ["granted", "prompt", "denied", "restricted", "unknown"].includes(
-      await invoke("microphone_access"),
-    ),
-    "unexpected microphone permission",
-  );
-  check(
-    (await invoke("provider_status", { provider: "openai" })).state === "missing",
-    "key activated without consent",
-  );
+  const permissions = ["granted", "prompt", "denied", "restricted", "unknown"];
+  check(permissions.includes(await invoke("microphone_access")), "unexpected permission");
+  const key = () => invoke("provider_status", { provider: "openai" });
+  check((await key()).state === "missing", "key activated without consent");
   await invoke("plugin:app|set_app_theme", { theme: null });
   check((await invoke("history")).length === 0, "test history must be empty");
   const build = await invoke("update_info");
@@ -48,27 +42,19 @@
   await press("Back to Settings");
   await press("Today");
   check(
-    (await invoke("model_status")) === (window.testModel ? "installed" : "missing"),
-    "unexpected model status",
+    (await invoke("speech_status")) === (window.testSpeech ? "ready" : "unavailable"),
+    "unexpected speech status",
   );
-  const rejected = await invoke("plugin:event|emit", { event: "test", payload: null }).then(
-    () => false,
-    () => true,
-  );
-  check(rejected, "unexpected event permission");
+  await denied("plugin:event|emit", { event: "test", payload: null });
   window.lisaniCheck = "delivery and transcription";
   const delivery = await invoke("delivery", { id: 1 });
-  check(delivery.signal === (window.testModel ? "usable" : "noSpeech"), "unexpected signal");
+  check(delivery.signal === (window.testSpeech ? "usable" : "noSpeech"), "unexpected signal");
   let words = "Wait until Thursday.";
-  if (window.testModel) {
+  if (window.testSpeech) {
     words = (await invoke("transcribe", { id: 1 })).map((s) => s.text).join(" ");
     check(/Thursday/i.test(words), "incorrect synthetic transcript");
   } else {
-    const refused = await invoke("transcribe", { id: 1 }).then(
-      () => false,
-      () => true,
-    );
-    check(refused, "transcribed without a model");
+    await denied("transcribe", { id: 1 });
   }
   const request = {
     audioId: 1,
@@ -82,11 +68,8 @@
     },
   };
   const id = await invoke("save_session", { request });
-  const refused = await invoke("delete_history", { confirmed: false }).then(
-    () => false,
-    () => true,
-  );
-  check(refused && (await invoke("history")).length === 1, "unconfirmed deletion");
+  await denied("delete_history", { confirmed: false });
+  check((await invoke("history")).length === 1, "unconfirmed deletion");
   await invoke("discard_clip", { id: 1 });
   const entry = await invoke("session_details", { id });
   check(
@@ -99,12 +82,12 @@
   await invoke("clear_session", { quit: false });
 
   async function denied(name, args = {}) {
-    await invoke(name, args).then(
-      () => {
-        throw new Error(`unexpected command success ${name}`);
-      },
-      () => {},
-    );
+    try {
+      await invoke(name, args);
+    } catch {
+      return;
+    }
+    throw new Error(`unexpected command success ${name}`);
   }
   function change(field, value) {
     check(field, "missing selection");
@@ -116,14 +99,10 @@
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }));
   await denied("start_recording", { deviceId: "lisani-fixture" });
   await denied("switch_microphone", { deviceId: "lisani-fixture", recordingId: 1 });
-  for (const old of [
-    "configure_shortcut",
-    "prepare_dictation",
-    "local_voice_status",
-    "indicator_state",
-  ])
-    await denied(old);
-
+  await denied("configure_shortcut");
+  await denied("prepare_dictation");
+  await denied("local_voice_status");
+  await denied("indicator_state");
   window.lisaniCheck = "menu";
   await waitFor(() => button("About Lisani"), "menu did not open settings");
   await waitFor(() => mic()?.options.length === 3, "missing test microphones");
@@ -140,24 +119,18 @@
   draft.setRangeText("Move my appointment.");
   draft.dispatchEvent(new Event("input", { bubbles: true }));
   await press("Start rehearsing");
-  await waitFor(() => button("Back to Today"), "partner settings did not open");
+  await waitFor(
+    () => document.querySelector(".settings .partner-settings"),
+    "partner settings not shown",
+  );
+  check(!document.querySelector("dialog, .today"), "partner setup outside Settings");
   await denied("start_recording", { deviceId: "lisani-fixture" });
-  await denied("begin_conversation", {
-    setup: {
-      model: "lfm3-audio-2b",
-      voice: "default",
-      speed: 1,
-      difficulty: "gentle",
-      language: "English",
-    },
-    confirmed: true,
-    scene: null,
-  });
-  window.lisaniCheck = "isolated partner";
-  change(document.querySelector('select[aria-label="Conversation partner"]'), "openai");
-  await press("Add key");
-  await press("Back to Today");
+  await window.verifyPartner({ button, check, denied, key, press, waitFor });
   await window.checkOnboarding({ button, check, denied, invoke, press, waitFor });
+  await waitFor(
+    () => document.querySelector(".today textarea")?.value === draft.value,
+    "lost draft",
+  );
   await press("Start rehearsing");
   await press("Start speaking");
   await waitFor(() => button("Done speaking") && document.querySelector(".signal"), "no signal");
@@ -169,7 +142,7 @@
   const first = (await invoke("meter")).recordingId;
   await denied("switch_microphone", { deviceId: "lisani-missing", recordingId: first });
   check((await invoke("meter")).recordingId === first, "failed switch lost the input");
-  if (window.testModel) {
+  if (window.testSpeech) {
     await waitFor(
       () => document.querySelector(".live-words")?.textContent.match(/Thursday/i),
       "live speech unavailable",
@@ -192,6 +165,8 @@
   pressEscape();
   await waitFor(() => button("Start speaking"), "Escape did not discard");
   await denied("meter");
+  await denied("clear_usage", { confirmed: true });
+  check(!button("Type a reply") && !document.querySelector("textarea"), "typed turn");
   window.lisaniCheck = "finish a turn";
   await press("Start speaking");
   await waitFor(() => button("Done speaking"), "recording did not start");
@@ -201,24 +176,31 @@
     "could not restore default",
   );
   await press("Done speaking");
-  if (window.testModel) {
+  if (window.testSpeech) {
     await waitFor(
       () => document.querySelector(".focus h1")?.textContent === "How about Thursday?",
       "no partner reply",
     );
-    await press("End conversation");
-    await waitFor(
-      () => document.querySelector(".quotation")?.textContent.match(/Thursday/i),
-      "no review words",
-      15000,
-    );
+    await window.verifyReview({ press, waitFor, check });
     await press("Finish");
+    await waitFor(() => button("Save and finish"), "missing save options");
     const keep = document.querySelectorAll(".finish-options input[type=checkbox]")[1];
     check(keep, "missing recording choice");
     keep.click();
     await press("Save and finish");
+    await waitFor(() => document.querySelector(".today textarea"), "save did not finish");
     const saved = (await invoke("history"))[0];
     check(saved?.hasAudio && !saved.hasText, "wrong save options");
+    check(saved.summary.language === "English", "wrong saved partner language");
+    const totals = saved.summary.conversation;
+    check(
+      totals.answers === 1 && totals.speechMs === saved.summary.speechMs,
+      "wrong conversation measurements",
+    );
+    check(
+      totals.assessment.clarity === "yes" && !JSON.stringify(totals).includes("reason"),
+      "wrong assessment",
+    );
     const detail = await invoke("session_details", { id: saved.id });
     check(
       detail.take.durationMs === window.sampleDuration * 2,
@@ -237,12 +219,27 @@
     );
     await press("End conversation");
   }
+  await window.verifyUsage({ check, denied, invoke, press, waitFor });
   await press("Practice call");
   window.lisaniCheck = "close";
   await waitFor(() => button("Discard and quit"), "no window close confirmation");
   await press("Continue");
+  if (window.testSpeech) {
+    window.lisaniCheck = "select transcript partner";
+    await press("OpenAI settings");
+    change(document.querySelector('select[aria-label="Conversation model"]'), "gpt-6-luna");
+    await press("Done");
+  }
   await press("Start conversation");
   await press("Start speaking");
+  if (window.testSpeech) {
+    window.lisaniCheck = "approve spoken transcript";
+    await press("Done speaking");
+    await waitFor(() => button("Send transcript"), "no transcript preview", 15000);
+    check(!document.querySelector("textarea"), "editable reply");
+    await press("Send transcript");
+    await press("Start speaking");
+  }
   await waitFor(() => document.querySelector(".signal"), "no mic to clear on reload");
   window.lisaniCheck = "done";
 })().catch((e) => {

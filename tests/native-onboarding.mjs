@@ -15,10 +15,13 @@ window.checkOnboarding = async ({ button, check, denied, invoke, press, waitFor 
   await denied("verify_microphone_input", { deviceId: "lisani-missing", checkId: "missing" });
   await press("Done");
   await denied("meter");
-  check(!button("Start speaking"), "setup started a call");
+  check((await invoke("list_usage")).length === 0, "setup sent a request");
   await press("Start sample call");
   await waitFor(() => button("Start speaking"), "sample did not open a conversation");
   await denied("meter");
   await press("End conversation");
   await waitFor(() => document.querySelector(".today textarea"), "sample did not return to Today");
+  const usage = await invoke("list_usage");
+  check(usage.length === 1 && usage[0].kind === "opening", "wrong sample usage");
+  await invoke("clear_usage", { confirmed: true });
 };

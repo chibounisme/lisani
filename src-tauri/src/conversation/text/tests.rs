@@ -1,3 +1,4 @@
+mod archive;
 mod limits;
 
 use super::*;
@@ -24,10 +25,6 @@ fn response(text: &str) -> Value {
     })
 }
 
-fn chat(text: &str) -> Value {
-    json!({"role":"assistant","content":text})
-}
-
 fn body(request: &reqwest::Request) -> Value {
     serde_json::from_slice(request.body().unwrap().as_bytes().unwrap()).unwrap()
 }
@@ -40,7 +37,7 @@ impl Dialogue {
     }
 
     async fn luna(&mut self, input: Input<'_>) -> Result<Reply, &'static str> {
-        self.respond(LUNA, Some(&key()), SCENE, input, &mut Output::test())
+        self.respond(&key(), SCENE, input, &mut Output::test())
             .await
     }
 }
@@ -50,19 +47,23 @@ async fn openai_keeps_corrections_and_negatives_verbatim_and_emits_the_complete_
     let mut dialogue = Dialogue::default();
     let captions = Arc::new(Mutex::new(Vec::new()));
     let sent = captions.clone();
-    let mut output = Output::new(Channel::new(move |message| {
+    let mut output = Output::new(Some(Channel::new(move |message| {
         sent.lock()
             .unwrap()
             .push(message.deserialize::<Value>().unwrap());
         Ok(())
-    }));
+    })));
     dialogue.queue(response("  Does\nTuesday work?  "));
     let reply = dialogue
-        .respond(LUNA, Some(&key()), SCENE, Input::Opening, &mut output)
+        .respond(&key(), SCENE, Input::Opening, &mut output)
         .await
         .unwrap();
     assert_eq!(reply.text, PROMPT);
     assert_eq!(reply.cost_usd, Some(0.00003));
+    assert_eq!(
+        json!(reply.tokens),
+        json!({"input":200, "output":20, "cached":0, "audioInput":0, "audioOutput":0})
+    );
     assert_eq!(
         *captions.lock().unwrap(),
         [json!({"kind":"caption","text":PROMPT})]
@@ -97,6 +98,45 @@ async fn openai_keeps_corrections_and_negatives_verbatim_and_emits_the_complete_
 }
 
 #[tokio::test]
+async fn feedback_uses_the_same_text_partner_and_preserves_the_latest_correction() {
+    let partner = crate::conversation::tests::partner();
+    let prompt = feedback::prompt("English", 1);
+    let tip = "Try explaining the condition that determines the release date.";
+    let mut dialogue = Dialogue::default();
+    let words = "I can publish it. No, I can’t publish it.";
+    for (input, text) in [
+        (Input::Opening, "Can you publish it?"),
+        (Input::Text(words), "What is blocking this?"),
+        (
+            Input::Feedback {
+                prompt: prompt.clone(),
+                scene: json!(&partner.scene),
+                answers: 1,
+            },
+            tip,
+        ),
+    ] {
+        dialogue.queue(response(text));
+        let reply = dialogue
+            .respond(&key(), SCENE, input, &mut Output::new(None))
+            .await
+            .unwrap();
+        assert_eq!(reply.text, text);
+    }
+    assert_eq!(dialogue.mock.requests.len(), 3);
+    let data = body(&dialogue.mock.requests[2]);
+    assert_eq!(data["model"], LUNA);
+    assert!(data["instructions"].as_str().unwrap().starts_with(&prompt));
+    let input: Value = serde_json::from_str(data["input"][0]["content"].as_str().unwrap()).unwrap();
+    assert_eq!(input["scene"], json!(partner.scene));
+    let turns = &input["turns"];
+    assert_eq!(turns[1]["text"], words);
+    assert_eq!(turns[1]["role"], "speaker");
+    assert_eq!(data["text"]["format"]["strict"], true);
+    assert_eq!(data["truncation"], "disabled");
+}
+
+#[tokio::test]
 async fn luna_only_speaks_the_final_answer_and_keeps_its_phase_in_context() {
     let mut dialogue = Dialogue::default();
     let mut first = response(PROMPT);
@@ -119,56 +159,4 @@ async fn luna_only_speaks_the_final_answer_and_keeps_its_phase_in_context() {
     dialogue.queue(partial);
     assert!(dialogue.luna(Input::Text("When?")).await.is_err());
     assert_eq!(dialogue.turns.len(), 2);
-}
-
-#[test]
-fn a_linked_provider_can_charge_outside_openrouter() {
-    let secret = router_key();
-    let route = Endpoint::select("openai/gpt-6-luna", Some(&secret)).unwrap();
-    let response = json!({
-        "choices":[{"message":chat(PROMPT),"finish_reason":"stop"}],
-        "usage":{"cost":0,"is_byok":true,"cost_details":{"upstream_inference_cost":0.002}}
-    });
-    assert_eq!(route.parse(&response).unwrap().cost_usd, None);
-}
-
-#[tokio::test]
-async fn openrouter_pins_the_disclosed_provider_and_uses_its_reported_charge() {
-    for (model, provider) in [
-        ("openai/gpt-6-luna", "openai"),
-        ("google/gemini-3.1-flash-lite", "google-vertex/global"),
-    ] {
-        let mut dialogue = Dialogue::default();
-        dialogue.queue(json!({
-            "choices":[{"message":chat(PROMPT),"finish_reason":"stop"}],
-            "usage":{"cost":0.00008}
-        }));
-        let reply = dialogue
-            .respond(
-                model,
-                Some(&router_key()),
-                SCENE,
-                Input::Opening,
-                &mut Output::test(),
-            )
-            .await
-            .unwrap();
-        assert_eq!(reply.cost_usd, Some(0.00008));
-        let request = &dialogue.mock.requests[0];
-        assert_eq!(
-            request.url().as_str(),
-            "https://openrouter.ai/api/v1/chat/completions"
-        );
-        assert!(request.headers()["authorization"].is_sensitive());
-        let data = body(request);
-        assert_eq!(data["model"], model);
-        assert_eq!(
-            data["provider"],
-            json!({"only":[provider],"data_collection":"deny","allow_fallbacks":false})
-        );
-        assert_eq!(data["messages"][0]["role"], "system");
-        assert_eq!(data["messages"][1]["content"], OPENING);
-        assert!(data["tools"].is_null());
-        assert!(!data.to_string().contains(&router_key()));
-    }
 }

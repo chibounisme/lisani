@@ -101,15 +101,12 @@ test("a pending caption cannot hold the mic open or leak into another take", asy
   await press(page, "Done speaking");
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
 });
-test("input warnings stay visible without asking the speaker to install a model", async ({
-  page,
-}) => {
-  await ready(page, {}, { model: "missing" });
+test("input warnings stay visible without system recognition", async ({ page }) => {
+  await ready(page, {}, { speech: "unavailable" });
   await begin(page);
   await page.evaluate(() => sessionStorage.setItem("signal", "clip"));
   await press(page, "Start speaking");
   await expect(page.getByText(/Input too loud/)).toBeVisible();
-  await expect(page.getByText(/Download English in Settings/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Hide live transcript" })).toHaveCount(0);
   await press(page, "Done speaking");
   await press(page, "End conversation");

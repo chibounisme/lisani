@@ -4,5 +4,7 @@
 <dict>
   <key>NSMicrophoneUsageDescription</key>
   <string>Lisani records your replies for AI rehearsals when you choose Start speaking.</string>
+  <key>NSSpeechRecognitionUsageDescription</key>
+  <string>Lisani uses on-device speech recognition for English captions and transcripts.</string>
 </dict>
 </plist>

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { regionalFormats } from "./format";
-import { breathPace, timingSummary } from "./messages";
+import { breathPace } from "./messages";
 
 it("uses local digits without changing playback time", () => {
   const en = regionalFormats("en-US");
@@ -9,16 +9,17 @@ it("uses local digits without changing playback time", () => {
   expect(en.duration(6002000)).toBe("100:02");
   expect(regionalFormats("ar-EG").duration(65000)).toBe("١:٠٥");
   expect(regionalFormats("fr-FR").decimal(1.65)).toBe("1,7");
-  expect(en.secondsValue(1.2345)).toBe("1.235");
-  expect(en.dollars(0.0045)).toBe("0.0045");
-  expect(en.dollars(0.002)).toBe("0.002");
-  expect(en.dollars(0.2)).toBe("0.20");
+  expect(en.percent(0.776)).toBe("78%");
+  expect(regionalFormats("ar-EG").percent(0.75)).toContain("٧٥");
+  expect(en.dollars(0.0045)).toBe("$0.0045");
+  expect(en.dollars(0.002)).toBe("$0.002");
+  expect(en.dollars(0.2)).toBe("$0.20");
+  expect(en.dollars(0.0000001)).toBe("<$0.00001");
+  expect(en.dollars(0)).toBe("$0.00");
+  expect(en.dollars(1.236)).toBe("$1.24");
+  expect(regionalFormats("fr-FR").dollars(0.0045)).toContain("0,0045");
 });
 
-it("describes only the timing offered for sharing", () => {
-  const take = { speechMs: 4000, durationMs: 6000 };
-  expect(timingSummary(take)).not.toContain("pause");
-  const gap = { startMs: 1200, endMs: 2000 };
-  expect(timingSummary({ ...take, gap })).toContain("Longest pause");
+it("describes the breath rhythm", () => {
   expect(breathPace(4)).toContain("s in · ");
 });

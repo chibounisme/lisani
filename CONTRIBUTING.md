@@ -33,15 +33,14 @@ The hook installer sets `core.hooksPath` for this checkout. [Pre-commit](.githoo
 | Test a rule or prompt | `npm test` |
 | Test native code | `npm run test:rust` |
 | Exercise screens with simulated audio in WebKit and Chromium | `npm run e2e` |
-| Check the code, docs, tests, hook, provider and update signatures | `npm run check` |
-| Exercise the native window with a silent clip and no model | `npm run test:window` |
+| Check the code, docs, tests, hooks, partner responses and update signatures | `npm run check` |
+| Exercise the native window with a silent clip | `npm run test:window` |
 | Run the [desktop CI job](docs/testing.md#run-the-desktop-job) locally, including package inspection | `npm run ci` |
-| Fetch a separate model for development tests | `npm run test:model` |
 | Test speech recognition with a local synthetic voice in addition to the code, browsers and window | `npm run verify` |
-| Measure latency with a synthetic 30-second recording | `npm run test:speech -- --timing --release` |
+| Check installed English speech recognition with a synthetic voice | `npm run test:speech` |
 | Refresh security advisories and scan Git history for secrets | `npm run security` |
 
-Run `npm run test:model` once before `npm run verify`. The fixture lives under `.local/models`. Deleting it leaves the model in Settings alone. See the platform guide for the voice the test uses. The provider test uses a local stand-in and costs nothing.
+See the platform guide for the system voice used by the speech checks. Partner tests use fictional keys and local replies.
 
 ## Write a commit
 
@@ -68,11 +67,3 @@ Choose a [regression test](docs/testing.md). Run `npm run ci` from a clean commi
 ## When a change warrants a release
 
 A user-visible fix, a new practice capability or a security fix can justify a release. Documentation, refactoring and test changes alone don’t require one. Follow the [version rules, checks and packaging steps](docs/releases.md). Put the reason a speaker would update in the [release notes](docs/release-notes.md).
-
-## Optional transcription
-
-Most speakers can [enter a key from Settings](docs/openai.md). To test transcription through a separate process, run `npm run provider` from a trusted checkout. The helper prompts for your own OpenAI API key with typing hidden, or reads `OPENAI_API_KEY` from its environment. Use a restricted project key. Avoid putting a key in a command, file, issue or screenshot.
-
-Turn on **Settings → Coaching → Use OpenAI**. After a recording choose **Compare with OpenAI → Other options → Use local helper**. Check the audio and estimated charge. **Send this recording** sends just that take through the helper. Keep the original wording or use the second transcript. A failed request may still incur a charge. Check your account before retrying.
-
-Press Control-C to stop the helper. [API key safety](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety) · [Data controls](https://developers.openai.com/api/docs/guides/your-data).

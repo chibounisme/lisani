@@ -5,14 +5,7 @@ import { command, enlargeText, stored } from "./features";
 test("the entire library leads to partner setup or Quick breath", async ({ page }) => {
   await openDesktop(page);
   await press(page, "Practice");
-  const titles = [
-    "Practice call",
-    "Job interview",
-    "A difference of opinion",
-    "A difficult conversation",
-    "Ship or wait?",
-    "Say what works for you",
-  ];
+  const titles = ["Practice call", "Job interview", "Say no to a friend"];
   const library = page.getByRole("main");
   await expect(library.getByRole("button")).toHaveCount(titles.length + 2);
   for (const title of titles) {
@@ -33,11 +26,11 @@ test("the entire library leads to partner setup or Quick breath", async ({ page 
 });
 
 test("leaving an exercise restores the scrolled library", async ({ page }) => {
-  await page.setViewportSize({ width: 760, height: 420 });
   await openDesktop(page);
   await enlargeText(page);
   await press(page, "Practice");
-  const last = page.getByRole("button", { name: "Say what works for you" });
+  await page.setViewportSize({ width: 760, height: 340 });
+  const last = page.getByRole("button", { name: "Say no to a friend" });
   const scroll = () => page.getByRole("main").evaluate((el) => el.scrollTop);
   await page.getByRole("main").evaluate((el) => {
     el.scrollTop = el.scrollHeight;

@@ -51,9 +51,6 @@
   "bundle": {
     "active": true,
     "category": "Education",
-    "resources": [
-      "resources/Whisper-LICENSE.txt"
-    ],
     "icon": [
       "icons/icon.icns",
       "icons/icon.png",

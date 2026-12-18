@@ -17,7 +17,12 @@ export function Today({ start, rehearse, ...props }: Props) {
   return (
     <div className="today">
       <PageHeader title="What do you want to say?" />
-      <Rehearsal {...props} start={rehearse} />
+      <Rehearsal
+        {...props}
+        start={rehearse}
+        device={props.settings.device}
+        selectDevice={(device) => props.update({ device })}
+      />
       <div className="shortcuts-row">
         <button type="button" className="shortcut" onClick={() => start(call)}>
           <Phone /> {call.title}

@@ -50,6 +50,11 @@ fn key(index: usize) -> Secret {
     Secret::new(format!("sk-{}-{index}", "fiction".repeat(3)))
 }
 
+fn active_key(state: &ProviderKeys, revision: u32) -> Result<Secret, &'static str> {
+    let vault = state.lock()?;
+    state.active_key(&vault, revision).cloned()
+}
+
 fn save(secret: Secret) -> Edit {
     Edit::Save {
         secret,
@@ -70,12 +75,12 @@ fn inspection_never_reads_the_secret_or_activates_an_old_key() {
         on_read: Some(&|| panic!("read during inspection")),
         ..Default::default()
     };
-    let state = Credentials::default();
+    let state = ProviderKeys::default();
     let inspect = || json!(Edit::Inspect.apply(&state, 0, &store).unwrap());
     assert_eq!(inspect(), json!({"state":"missing","revision":0}));
     store.save(&key(1)).unwrap();
     assert_eq!(inspect(), json!({"state":"saved","revision":0}));
-    assert!(matches!(state.approve(0, true), Err(MISSING)));
+    assert!(matches!(active_key(&state, 0), Err(MISSING)));
     assert!(save(key(2)).apply(&state, 0, &store).is_err());
     assert!(store.entry.borrow().as_ref().unwrap().as_slice() == key(1).as_bytes());
 }
@@ -83,18 +88,18 @@ fn inspection_never_reads_the_secret_or_activates_an_old_key() {
 #[test]
 fn saved_keys_survive_unloading_and_replacements_invalidate_old_requests() {
     let store = FakeStore::default();
-    let state = Credentials::default();
+    let state = ProviderKeys::default();
     let status = save(key(1)).apply(&state, 0, &store).unwrap();
     assert_eq!(json!(status), json!({"state": "ready", "revision": 1}));
-    assert!(state.approve(1, true).unwrap().0 == key(1));
+    assert!(active_key(&state, 1).unwrap() == key(1));
     state.replace(None).unwrap();
-    assert!(matches!(state.approve(2, true), Err(MISSING)));
-    let reopened = Credentials::default();
+    assert!(matches!(active_key(&state, 2), Err(MISSING)));
+    let reopened = ProviderKeys::default();
     Edit::Restore.apply(&reopened, 0, &store).unwrap();
-    assert!(reopened.approve(1, true).unwrap().0 == key(1));
+    assert!(active_key(&reopened, 1).unwrap() == key(1));
     replace(key(3)).apply(&reopened, 1, &store).unwrap();
-    assert!(matches!(reopened.approve(1, true), Err(CHANGED)));
-    assert!(reopened.approve(2, true).unwrap().0 == key(3));
+    assert!(matches!(active_key(&reopened, 1), Err(CHANGED)));
+    assert!(active_key(&reopened, 2).unwrap() == key(3));
     assert!(store.read().unwrap().as_slice() == key(3).as_bytes());
     let status = Edit::Delete.apply(&reopened, 2, &store).unwrap();
     assert_eq!(json!(status), json!({"state": "missing", "revision": 3}));
@@ -102,7 +107,7 @@ fn saved_keys_survive_unloading_and_replacements_invalidate_old_requests() {
         Edit::Restore.apply(&reopened, 3, &store),
         Err(MISSING)
     ));
-    assert!(matches!(reopened.approve(3, true), Err(MISSING)));
+    assert!(matches!(active_key(&reopened, 3), Err(MISSING)));
 }
 
 #[test]
@@ -111,18 +116,18 @@ fn a_locked_store_never_activates_unsaved_input_or_changes_an_existing_key() {
         locked: true,
         ..Default::default()
     };
-    let state = Credentials::default();
+    let state = ProviderKeys::default();
     assert!(matches!(
         save(key(2)).apply(&state, 0, &store),
         Err("locked")
     ));
-    assert!(matches!(state.approve(0, true), Err(MISSING)));
+    assert!(matches!(active_key(&state, 0), Err(MISSING)));
     store.locked = false;
     save(key(1)).apply(&state, 0, &store).unwrap();
     store.locked = true;
     for edit in [replace(key(2)), Edit::Restore, Edit::Delete] {
         assert!(matches!(edit.apply(&state, 1, &store), Err("locked")));
-        assert!(state.approve(1, true).unwrap().0 == key(1));
+        assert!(active_key(&state, 1).unwrap() == key(1));
         assert!(store.entry.borrow().as_ref().unwrap().as_slice() == key(1).as_bytes());
     }
 }
@@ -130,7 +135,7 @@ fn a_locked_store_never_activates_unsaved_input_or_changes_an_existing_key() {
 #[test]
 fn malformed_entries_cannot_activate_or_overwrite_a_saved_key() {
     let store = FakeStore::default();
-    let state = Credentials::default();
+    let state = ProviderKeys::default();
     let empty = save(Secret::new(String::new()));
     assert!(matches!(empty.apply(&state, 0, &store), Err(INVALID)));
     assert!(store.entry.borrow().is_none());
@@ -140,13 +145,13 @@ fn malformed_entries_cannot_activate_or_overwrite_a_saved_key() {
             Edit::Restore.apply(&state, 0, &store),
             Err(INVALID)
         ));
-        assert!(matches!(state.approve(0, true), Err(MISSING)));
+        assert!(matches!(active_key(&state, 0), Err(MISSING)));
     }
 }
 
 #[test]
 fn unloading_during_an_unlock_prompt_discards_the_result() {
-    let state = Credentials::default();
+    let state = ProviderKeys::default();
     let unload = || {
         state.replace(None).unwrap();
     };
@@ -168,12 +173,12 @@ fn unloading_during_an_unlock_prompt_discards_the_result() {
         Err(CHANGED)
     ));
     assert!(store.entry.borrow().as_ref().unwrap().as_slice() == key(1).as_bytes());
-    assert!(matches!(state.approve(1, true), Err(MISSING)));
+    assert!(matches!(active_key(&state, 1), Err(MISSING)));
 }
 
 #[test]
 fn finishing_a_slow_deletion_cannot_clear_a_newer_session() {
-    let state = Credentials::default();
+    let state = ProviderKeys::default();
     let reconnect = || {
         state.replace(Some(key(2))).unwrap();
     };
@@ -186,48 +191,28 @@ fn finishing_a_slow_deletion_cannot_clear_a_newer_session() {
         Edit::Delete.apply(&state, 1, &store),
         Err(CHANGED)
     ));
-    assert!(state.approve(2, true).unwrap().0 == key(2));
+    assert!(active_key(&state, 2).unwrap() == key(2));
 }
 
 #[test]
 fn keys_from_another_provider_cannot_be_saved_restored_or_activated() {
-    let fixtures = [
-        (Provider::Openai, "sk-proj-"),
-        (Provider::Gemini, "AQ."),
-        (Provider::Gemini, "AIza"),
-        (Provider::Openrouter, "sk-or-v1-"),
-    ];
-    for (provider, prefix) in fixtures {
-        let state = Credentials {
-            provider,
-            ..Default::default()
-        };
-        let store = FakeStore::default();
-        let active = Secret::new(format!("{prefix}{}", "fiction".repeat(3)));
-        save(active.clone()).apply(&state, 0, &store).unwrap();
-        for (issuer, wrong_prefix) in fixtures {
-            if issuer == provider {
-                continue;
-            }
-            let foreign = Secret::new(format!("{wrong_prefix}{}", "fiction".repeat(3)));
-            for edit in [save(foreign.clone()), replace(foreign.clone())] {
-                assert!(
-                    matches!(edit.apply(&state, 1, &store), Err(err) if err == provider.invalid())
-                );
-                assert!(store.read().unwrap().as_slice() == active.as_bytes());
-            }
-            let other = FakeStore::default();
-            other.save(&foreign).unwrap();
-            assert!(
-                matches!(Edit::Restore.apply(&state, 1, &other), Err(err) if err == provider.invalid())
-            );
+    let state = ProviderKeys::default();
+    let store = FakeStore::default();
+    let active = key(1);
+    save(active.clone()).apply(&state, 0, &store).unwrap();
+    for prefix in ["AQ.", "AIza", "sk-or-v1-"] {
+        let foreign = Secret::new(format!("{prefix}{}", "fiction".repeat(3)));
+        assert!(crate::openai::contains_credential(&foreign));
+        for edit in [save(foreign.clone()), replace(foreign.clone())] {
+            assert!(matches!(edit.apply(&state, 1, &store), Err(INVALID)));
+            assert!(store.read().unwrap().as_slice() == active.as_bytes());
         }
-        assert!(state.approve(1, true).unwrap().0 == active);
-        state.replace(None).unwrap();
-        Edit::Restore.apply(&state, 2, &store).unwrap();
-        assert!(state.approve(3, true).unwrap().0 == active);
-        Edit::Delete.apply(&state, 3, &store).unwrap();
-        assert!(store.read().is_err());
-        assert!(state.approve(4, true).is_err());
+        let other = FakeStore::default();
+        other.save(&foreign).unwrap();
+        assert!(matches!(
+            Edit::Restore.apply(&state, 1, &other),
+            Err(INVALID)
+        ));
+        assert!(active_key(&state, 1).unwrap() == active);
     }
 }

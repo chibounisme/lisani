@@ -129,13 +129,11 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             pulseaudio pulseaudio-utils libasound2-plugins \
             at-spi2-core gir1.2-atspi-2.0 python3-gi xdotool
-      - name: Select MSVC, Git Bash and LLVM
+      - name: Select MSVC and Git Bash
         if: runner.os == 'Windows'
         run: |
           rustup set default-host x86_64-pc-windows-msvc
           echo "npm_config_script_shell=$(cygpath -w "$(command -v bash)")" >> "$GITHUB_ENV"
-          printf '%s\n' 'LIBCLANG_PATH=C:\Program Files\LLVM\bin' >> "$GITHUB_ENV"
-          test -f "/c/Program Files/LLVM/bin/libclang.dll"
           7z i
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Check the native window and installer

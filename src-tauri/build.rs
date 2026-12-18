@@ -1,4 +1,9 @@
 fn main() {
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos")
+        && std::env::var_os("CARGO_FEATURE_SMOKE").is_none()
+    {
+        build_speech();
+    }
     println!("cargo:rerun-if-changed=icons");
     let manifest = tauri_build::AppManifest::new().commands(&[
         "finish_breath",
@@ -21,10 +26,10 @@ fn main() {
         "session_details",
         "delete_session",
         "delete_history",
-        "model_status",
-        "download_model",
-        "cancel_download",
-        "remove_model",
+        "list_usage",
+        "clear_usage",
+        "speech_status",
+        "request_speech_access",
         "update_info",
         "check_update",
         "install_update",
@@ -41,10 +46,56 @@ fn main() {
         "conversation_reply",
         "end_conversation",
         "open_provider_page",
-        "check_openai_model",
-        "request_coaching",
-        "request_transcript",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
         .expect("Invalid desktop manifest");
+}
+
+fn build_speech() {
+    use std::{env, path::Path, process::Command};
+
+    let source = "src/speech/Recognition.swift";
+    println!("cargo:rerun-if-changed={source}");
+    println!("cargo:rerun-if-env-changed=DEVELOPER_DIR");
+    let out = env::var("OUT_DIR").unwrap();
+    let arch = match env::var("CARGO_CFG_TARGET_ARCH").unwrap().as_str() {
+        "aarch64" => "arm64",
+        "x86_64" => "x86_64",
+        _ => panic!("Unsupported macOS architecture"),
+    };
+    let compiler = Command::new("xcrun")
+        .args(["--find", "swiftc"])
+        .output()
+        .unwrap();
+    assert!(
+        compiler.status.success(),
+        "Install the Xcode Command Line Tools."
+    );
+    let path = String::from_utf8(compiler.stdout).unwrap();
+    let swift = Path::new(path.trim());
+    let libraries = swift.parent().unwrap().join("../lib/swift/macosx");
+    let object = format!("{out}/speech.o");
+    let result = Command::new("xcrun")
+        .arg("swiftc")
+        .args([
+            "-target",
+            &format!("{arch}-apple-macosx13.0"),
+            "-parse-as-library",
+            "-module-cache-path",
+            &format!("{out}/swift-cache"),
+            "-O",
+            "-emit-object",
+            source,
+            "-o",
+            &object,
+        ])
+        .status()
+        .unwrap();
+    assert!(
+        result.success(),
+        "Could not build macOS speech recognition."
+    );
+    println!("cargo:rustc-link-search=native={}", libraries.display());
+    println!("cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/swift");
+    println!("cargo:rustc-link-arg={object}");
 }

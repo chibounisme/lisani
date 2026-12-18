@@ -8,7 +8,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { type Hosted, providers } from "../conversation/partners";
 import { explain } from "../desktop";
 import { keyMessages } from "../i18n/messages";
 import type { Preferences } from "../preferences";
@@ -17,33 +16,30 @@ import { useNotice } from "../ui/Notices";
 export type Status = { state: "missing" | "saved" | "ready"; revision: number };
 type Action = "inspect" | "restore" | "add" | "replace" | "remove";
 type State = { status?: Status; pending?: Action; error?: string };
-export type KeyAccess = ReturnType<typeof useKey>;
-type Access = {
-  keys: Record<Hosted, KeyAccess>;
-  preview: (provider: Hosted | null) => void;
+const provider = "openai";
+type Access = ReturnType<typeof useKey> & {
+  preview: (enabled: boolean) => void;
 };
 const context = createContext<Access | null>(null);
 
-export function useKeys() {
+export function useOpenAIKey() {
   const current = use(context);
-  if (!current) throw new Error("Missing provider keys");
+  if (!current) throw new Error("Missing OpenAI key context");
   return current;
 }
 
-export function editKey(provider: Hosted, action: Exclude<Action, "inspect">, revision: number) {
+export function editKey(action: Exclude<Action, "inspect">, revision: number) {
   return action === "remove"
     ? invoke<Status>("remove_provider_key", { provider, revision, confirmed: true })
     : invoke<Status | null>("set_provider_key", { provider, action, revision });
 }
 
-export function keyFailure(provider: Hosted, cause: unknown) {
+export function keyFailure(cause: unknown) {
   const message = explain(cause);
-  return /sk-|AQ\.|AIza|bearer\s/i.test(message)
-    ? keyMessages.failed(providers[provider])
-    : message;
+  return /sk-|AQ\.|AIza|bearer\s/i.test(message) ? keyMessages.failed : message;
 }
 
-function useKey(provider: Hosted, enabled: boolean) {
+function useKey(enabled: boolean) {
   const notice = useNotice();
   const [{ status, pending, error }, set] = useState<State>({});
   const running = useRef(false);
@@ -64,15 +60,13 @@ function useKey(provider: Hosted, enabled: boolean) {
       const next =
         action === "inspect" || !status
           ? await invoke<Status>("provider_status", { provider })
-          : await editKey(provider, action, status.revision);
+          : await editKey(action, status.revision);
       set(next ? { status: next } : { status, error });
-      if (next && action === "remove")
-        notice({ message: keyMessages.removed(providers[provider]) });
-      if (next && action === "replace")
-        notice({ message: keyMessages.replaced(providers[provider]) });
+      if (next && action === "remove") notice({ message: keyMessages.removed });
+      if (next && action === "replace") notice({ message: keyMessages.replaced });
       return !!next;
     } catch (cause) {
-      const message = keyFailure(provider, cause);
+      const message = keyFailure(cause);
       if (report) {
         set({ status, error });
         report(message);
@@ -97,12 +91,10 @@ export function ProviderAccess({
   settings,
   children,
 }: PropsWithChildren<{ settings: Preferences }>) {
-  const [previewing, preview] = useState<Hosted | null>(null);
-  const selected = previewing ?? (settings.firstRun ? "off" : settings.partner.provider);
-  const keys = {
-    openai: useKey("openai", (!settings.firstRun && settings.provider) || selected === "openai"),
-    gemini: useKey("gemini", selected === "gemini"),
-    openrouter: useKey("openrouter", selected === "openrouter"),
-  };
-  return <context.Provider value={{ keys, preview }}>{children}</context.Provider>;
+  const [previewing, preview] = useState(false);
+  const access = useKey(
+    previewing || (!settings.firstRun && settings.partner.provider === "openai"),
+  );
+
+  return <context.Provider value={{ ...access, preview }}>{children}</context.Provider>;
 }

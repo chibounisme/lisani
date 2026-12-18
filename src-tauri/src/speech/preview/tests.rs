@@ -72,17 +72,12 @@ fn a_trimmed_window_replaces_its_overlapping_tail_and_keeps_earlier_words() {
 fn a_cancelled_poll_cannot_publish_a_late_caption() {
     let engine = Recognizer::default();
     let preview = Preview::default();
-    let missing = tempfile::tempdir().unwrap();
-    let late = preview.poll(&engine, missing.path(), |start, last| {
+    let late = preview.poll(&engine, |start, last| {
         preview.cancelled.store(true, Ordering::Release);
         snapshot(start, last)
     });
     assert_eq!(late.err(), Some("This recording has ended."));
-    assert!(
-        preview
-            .poll(&engine, missing.path(), |_, _| panic!())
-            .is_err()
-    );
+    assert!(preview.poll(&engine, |_, _| panic!()).is_err());
     assert!(preview.progress.lock().unwrap().shown.text.is_empty());
 }
 
@@ -90,45 +85,10 @@ fn a_cancelled_poll_cannot_publish_a_late_caption() {
 fn a_busy_recognizer_does_not_queue_live_polls() {
     let engine = Recognizer::default();
     let preview = Preview::default();
-    let missing = tempfile::tempdir().unwrap();
-    let _lock = engine.context.lock().unwrap();
-    let result = preview.poll(&engine, missing.path(), snapshot).unwrap();
+    let _lock = engine.busy.lock().unwrap();
+    let result = preview.poll(&engine, snapshot).unwrap();
     assert!(result.text.is_empty());
     assert_eq!(preview.progress.lock().unwrap().last, 0);
-}
-
-#[test]
-#[ignore = "uses the local synthetic voice fixture and downloaded test model"]
-fn local_audio_keeps_final_words_after_cancelling_a_live_decode() {
-    let engine = Recognizer::default();
-    let preview = Preview::default();
-    let model = crate::model::fixture_path();
-    let clip =
-        crate::audio::Clip::from_input(super::super::synthetic_voice(), RATE, false).unwrap();
-    let words = engine.transcribe(&model, &clip).unwrap();
-    assert!(!words.is_empty());
-    let (tx, rx) = std::sync::mpsc::channel();
-    std::thread::scope(|scope| {
-        let worker = scope.spawn(|| {
-            preview.poll(&engine, &model, |_, _| {
-                tx.send(()).unwrap();
-                Ok(Some(Window {
-                    samples: clip.samples.clone(),
-                    start: 0,
-                    end: clip.duration_ms() / FRAME_MS,
-                    paused: false,
-                }))
-            })
-        });
-        rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
-        let progress = preview.progress.lock().unwrap();
-        assert!(progress.busy);
-        preview.cancelled.store(true, Ordering::Release);
-        drop(progress);
-        assert!(worker.join().unwrap().is_err());
-    });
-    assert!(preview.progress.lock().unwrap().shown.text.is_empty());
-    assert!(engine.transcribe(&model, &clip).unwrap() == words);
 }
 
 #[test]

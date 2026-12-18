@@ -26,7 +26,6 @@ fi
 if [ "$scope" = local ] || [ "$scope" = full ]; then
   npm run test:hooks
   if [ "$scope" = local ] || [ "${RUNNER_OS:-}" = Linux ]; then npm run test:version; fi
-  npm run test:provider
 fi
 
 if [ "${1:-}" = --ci ] || [ "${1:-}" = --desktop ]; then

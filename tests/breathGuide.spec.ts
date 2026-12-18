@@ -7,7 +7,7 @@ import { mockVoices, us, voiceState } from "./voices";
 async function setup(page: Page) {
   const time = Date.now();
   await page.clock.install({ time });
-  await openDesktop(page, { denied: true, model: "missing" });
+  await openDesktop(page, { denied: true, speech: "unavailable" });
   await page.clock.pauseAt(time + 10_000);
   await press(page, "Practice");
   await press(page, "Quick breath");

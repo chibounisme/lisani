@@ -177,6 +177,7 @@ impl Recording {
 
     pub fn finish(mut self) -> Result<Clip, &'static str> {
         self.stop_input();
+        let input_changed = !self.earlier.is_empty();
         self.earlier.push(Part {
             worker: self.worker,
             meter: self.meter,
@@ -208,6 +209,8 @@ impl Recording {
             }
         }
         // Check minimum duration once for the complete take, not each side of a switch.
-        Clip::from_input(samples, RATE, interrupted)
+        let mut clip = Clip::from_input(samples, RATE, interrupted)?;
+        clip.input_changed = input_changed;
+        Ok(clip)
     }
 }

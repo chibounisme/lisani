@@ -48,12 +48,12 @@ test("every pair of sidebar pages animates in both directions", async ({ page })
   }
 });
 
-test("sidebar navigation animates the incoming page and About restores keyboard focus", async ({
+test("sidebar navigation animates the incoming page and help restores keyboard focus", async ({
   page,
 }) => {
   await watchTransitions(page);
   await openDesktop(page);
-  for (const name of ["Practice", "Progress", "Settings"]) {
+  for (const name of ["Practice", "Progress", "Usage", "Settings"]) {
     const button = page.getByRole("button", { name, exact: true });
     await button.press("Enter");
     await expectTransition(page, name.toLowerCase());
@@ -63,7 +63,7 @@ test("sidebar navigation animates the incoming page and About restores keyboard 
   const about = page.getByRole("button", { name: "About Lisani" });
   await about.press("Enter");
   await expectTransition(page, "about");
-  await expect(page.getByRole("heading", { name: "About Lisani" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "About Lisani" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expectTransition(page, "settings");
   await expect(about).toBeFocused();
@@ -71,51 +71,31 @@ test("sidebar navigation animates the incoming page and About restores keyboard 
   await expectTransition(page, "today");
 });
 
-test("a conversation animates through review, then returns to its library row", async ({
+test("an interview animates through review and Finish, then returns to its library row", async ({
   page,
 }) => {
   await watchTransitions(page);
   await ready(page);
   await expectTransition(page, "session");
-  await expect(page.getByRole("heading", { name: "Ship or wait?" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Job interview" })).toBeFocused();
   await begin(page);
   await expectTransition(page, "session");
   await reply(page);
   await press(page, "End conversation");
   await expectTransition(page, "session");
   await expect(page.getByRole("heading", { name: "Review" })).toBeFocused();
-  const finish = page.getByRole("button", { name: "Finish", exact: true });
-  await finish.press("Enter");
-  await expect(page.getByRole("heading", { name: "Finish practice" })).toBeVisible();
+  await press(page, "Finish");
+  await expectTransition(page, "session");
+  await expect(page.getByRole("heading", { name: "Finish practice" })).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(finish).toBeFocused();
-  await finish.press("Enter");
+  await expectTransition(page, "session");
+  await expect(page.getByRole("button", { name: "Finish", exact: true })).toBeFocused();
+  await press(page, "Finish");
+  await expectTransition(page, "session");
   await press(page, "Save and finish");
   await expectTransition(page, "practice");
-  await expect(page.getByRole("button", { name: /Ship or wait/ })).toBeFocused();
+  await expect(page.getByRole("button", { name: /Job interview/ })).toBeFocused();
   expect(await stored(page, "conversationStarts")).toBe("1");
-});
-
-test("typed replies and transcript review animate on entry, cancel and send", async ({ page }) => {
-  await watchTransitions(page);
-  await ready(page, { openai: "gpt-6-luna" });
-  await expectTransition(page, "session");
-  await begin(page);
-  await expectTransition(page, "session");
-  await press(page, "Type a reply");
-  await expectTransition(page, "session");
-  await expect(page.getByLabel("Your reply")).toBeFocused();
-  await press(page, "Cancel");
-  await expectTransition(page, "session");
-  await press(page, "Start speaking");
-  await press(page, "Done speaking");
-  await expectTransition(page, "session");
-  await expect(page.getByLabel("Your reply")).toBeFocused();
-  expect(await stored(page, "conversationReplies")).toBe("1");
-  await press(page, "Send reply");
-  await expectTransition(page, "session");
-  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
-  expect(await stored(page, "conversationReplies")).toBe("2");
 });
 
 test("setup and Quick breath animate without starting a recording", async ({ page }) => {
@@ -148,7 +128,7 @@ test("rapid menu commands leave the last destination active and the draft intact
   await command(page, "practice");
   await expect(page.getByRole("heading", { name: "Practice" })).toBeVisible();
   await page.evaluate(() => {
-    for (const detail of ["progress", "settings", "rehearsal"]) {
+    for (const detail of ["progress", "usage", "settings", "rehearsal"]) {
       window.dispatchEvent(new CustomEvent("test-command", { detail }));
     }
   });

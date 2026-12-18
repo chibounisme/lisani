@@ -29,7 +29,7 @@ export function PartnerPage({ partner, close, restart, children }: Props) {
         className="w-full min-w-0 text-start"
       >
         <div className="settings surface">
-          <PartnerPicker partner={partner} active={!!restart} />
+          <PartnerPicker partner={partner} mode={restart ? "active" : "scene"} />
           {children}
         </div>
         <div className="shortcuts-row">

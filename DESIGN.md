@@ -23,10 +23,9 @@ The [shell](src/shell/App.tsx) supplies navigation, the scroll region and the ce
 <PageHeader title={pages.practice} />
 <section className="surface row-list" aria-label={navigation.conversations}>
   <ListRow
-    id={`exercise-${call.id}`}
     icon={Phone}
     title={call.title}
-    detail={call.intro}
+    detail={call.scene.goal}
     onSelect={(button) => begin(call, button)}
   />
 </section>
@@ -39,9 +38,10 @@ See the [full Practice screen](src/shell/Library.tsx) for keyboard focus and scr
 
 | Screen | What stays consistent | What changes with the task |
 | --- | --- | --- |
-| First launch | Keep the centered header and prominent action for each step. | Keep Back and Skip to Today below the content and preserve the draft when leaving setup. |
 | Today and offline | Centered mark, display heading and primary action | Center vertically with space below for the waves. Keep the draft and its controls together. |
+| First launch | Keep the centered header and prominent action for each step. | Keep Back and Skip to Today below the content and preserve the draft when leaving setup. |
 | Practice and Progress | The same column, row titles, details, dividers and chevrons | Practice has scene icons. Progress shows saved content indicators and a distinct empty state. |
+| Usage | Keep the filters and totals in one surface. | Use a segmented date range, a model select and tabular numbers for comparisons. |
 | Settings | One surface under the page title | Keep section choices above the fields. Align each label with its control and keep details under the label. |
 | Rehearsal and Review | Use `<PageHeader step … />` to focus and announce a new step. Keep the composer or review in the same column. | During a turn, reserve space for the meter and captions so the recording button stays under the pointer. |
 | Quick breath | Same canvas, control colors, cue typography and segmented choices | The wave shows breathing rhythm. Keep the clock, cue, pause control and exit available in the small tray window. |
@@ -52,7 +52,7 @@ See the [full Practice screen](src/shell/Library.tsx) for keyboard focus and scr
 
 - Use 4px for closely related details, 8px between controls, 12px between a row icon and its label, 16–20px inside a surface and 24px between a heading and its surface.
 - Use `min-h-control` for regular buttons, `min-h-action` for prominent actions and `min-h-row` for list rows. Let labels wrap and rows grow. Use logical padding and margins so the leading edge follows the window direction.
-- The column is at most 624px wide with 32px side gutters. On macOS, leave [36px at the top](src/styles/shell.css) for window controls and dragging. Keep practice actions with the current task. Below 691px in height, tighten rows and heading gaps. Let long content scroll vertically.
+- The column is at most 624px wide with 32px side gutters. Let [WindowDrag](src/ui/WindowDrag.tsx) reserve space for the system window controls. Keep actions in the page. Below 691px in height, tighten rows and heading gaps. Let long content scroll vertically.
 - Use `rounded-small` for quiet controls, `rounded-control` for fields, `rounded-panel` for grouped choices and `rounded-surface` for the composer and page panels. Use the shared shadow once per surface.
 
 Use the system font with a 14px root. In layout tests, increase the root to 17px to check wrapping. The display and prompt sizes combine viewport width with rem units.
@@ -89,14 +89,14 @@ Use semantic names from the [light and dark palettes](src/styles/theme.css). Tai
 
 [Appearance](src/ui/useAppearance.ts) resolves System, Light and Dark to `data-theme` for both windows. Preserve the [contrast and transparency rules](src/styles/material.css). Pair a state color with text, an icon or a visible selection indicator.
 
-The [background waves](src/shell/Waves.tsx) move on Today and the sample call sentence. Pause them while typing or choosing options. Keep them still and quieter behind lists. With reduced motion, keep them still everywhere. Hide them when increased contrast or forced colors are active. Keep [Quick breath](src/breath/BreathWave.tsx) synchronized with its own timer.
+The [background waves](src/shell/Waves.tsx) move on Today and the sample call sentence. Keep them still and quieter behind lists. With reduced motion, keep them still everywhere. Hide them when increased contrast or forced colors are active. Keep [Quick breath](src/breath/BreathWave.tsx) synchronized with its own timer.
 
 ## Move between pages
 
 Use [changeView](src/ui/changeView.ts) for one navigation, including its return path. It commits the React update inside the browser’s [View Transitions API](https://developer.mozilla.org/en-US/docs/Web/API/Document/startViewTransition). Pass a second function to restore focus or scroll after the new content mounts.
 
 ```tsx
-changeView(() => setPage("today"), () => content.current?.querySelector("textarea")?.focus());
+changeView(() => show(null), restoreOpener);
 ```
 
 - The [transition styles](src/styles/transition.css) name the logo, waves, page and session. Render only one visible element per name. Keep the sidebar outside the snapshots so it remains visible and interactive while the logo moves to its new position.
@@ -108,7 +108,7 @@ changeView(() => setPage("today"), () => content.current?.querySelector("textare
 - [ListRow](src/ui/ListRow.tsx) is one button with a title, optional detail, icon and status indicators. Keep nested actions outside the button.
 - [NewRehearsal](src/ui/NewRehearsal.tsx) opens the same Today draft from Practice and Progress. Use [the button styles](src/styles/controls.css) on native buttons. Use `primary prominent` for the main task, `primary` for a local confirmation, `secondary` for an alternative, `quiet` or `link` for a lighter action and `primary danger` for a destructive confirmation.
 - [SegmentedControl](src/ui/SegmentedControl.tsx) shows a short set of choices. Use a labeled native select for longer lists and a switch for an independent preference. Use [field styles](src/styles/forms.css) with real labels. Keep the choice visible in forced colors.
-- Expand [Listener and goal](src/conversation/SetupPanel.tsx) inside the composer and [confirm deletions](src/ui/ConfirmDelete.tsx) beside the entry. Use a [dialog](src/ui/Dialog.tsx) when closing the window would discard a practice. Escape should cancel the innermost task and return focus to the opener.
+- [SetupPanel](src/conversation/SetupPanel.tsx) expands choices in the current screen. Keep confirmations beside the action. Reserve [Dialog](src/ui/Dialog.tsx) for quitting during a practice. Escape should cancel the innermost task and leave focus on the opener.
 - Use [Lucide](https://lucide.dev/guide/packages/lucide-react) for interface icons. Give icon-only buttons accessible names. Mirror directional navigation icons and keep the [Lisani mark](src/ui/AppLogo.tsx) upright.
 
 ## Tailwind and browser support
@@ -131,6 +131,6 @@ npm run e2e -- --output=.local/playwright/design-review \
   tests/direction.spec.ts tests/accessibility.spec.ts
 ```
 
-Check Today, Practice, Progress and Settings at 1136 × 782 and 760 × 580, then Quick breath at 360 × 420. Try both themes, larger text, mixed scripts, reduced motion and increased contrast. Tab to a control, activate it and cancel. The next action should stay visible and focus should return to a useful control.
+Check first launch, Today, Practice, Progress, Usage and Settings at 1136 × 782 and 760 × 580, then Quick breath at 360 × 420. Try both themes, larger text, mixed scripts, reduced motion and increased contrast. Tab to a control, activate it and cancel. The next action should stay visible and focus should return to a useful control.
 
 The [appearance test](tests/material.spec.ts) walks the sidebar and compares each page with Today’s composer in both themes. It checks the centered heading, panel position, width, fill, radius and shadow. When adding a page, cover its [heading and rows](tests/design.spec.ts), [navigation](tests/transitions.spec.ts) and an empty or unavailable state. For a shared change, update this guide and the relevant test together. Use fictional scenes and simulated audio for screenshots.

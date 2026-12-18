@@ -1,0 +1,184 @@
+.usage {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.usage-empty {
+  @apply grid justify-items-center gap-2 px-6 py-8 text-center;
+  text-wrap: balance;
+}
+.usage-empty .lucide {
+  @apply mb-1 size-8 text-accent;
+}
+.usage-filters {
+  @apply flex items-center justify-between gap-3;
+}
+.usage-filters .segments {
+  flex: auto;
+}
+.usage-filters select {
+  @apply text-control;
+  width: min(38%, 14rem);
+  min-height: var(--spacing-control);
+}
+.usage-metrics {
+  @apply mt-4 grid gap-2;
+  grid-template-columns: 1.2fr 1fr 1fr 1.2fr;
+}
+.usage-metrics button {
+  @apply min-w-0 flex-col gap-1 px-1 py-2 text-caption font-medium text-muted;
+}
+.usage-metrics button:hover {
+  background: var(--color-hover);
+}
+.usage-metrics [aria-pressed="true"] {
+  @apply bg-tint text-accent;
+}
+.usage-metrics bdi {
+  @apply text-page font-semibold text-ink;
+  letter-spacing: -0.035em;
+  line-height: var(--leading-heading);
+  max-inline-size: 100%;
+}
+.usage-chart {
+  @apply grid gap-x-3;
+  grid-template-columns: auto minmax(0, 1fr);
+  margin-block: 16px 4px;
+}
+.usage-scale {
+  @apply mb-2 flex flex-col items-end justify-between;
+  line-height: 1;
+}
+.usage-chart .bar {
+  grid-column: 2;
+}
+.usage-chart strong {
+  @apply text-ink font-medium;
+}
+.usage-bars {
+  @apply flex mb-2;
+  block-size: 84px;
+  border-block: 1px solid var(--color-line);
+  background: linear-gradient(var(--color-line), var(--color-line)) center / 100% 1px no-repeat;
+}
+.usage-bars label {
+  @apply flex flex-1 items-end justify-center rounded-small cursor-pointer;
+  position: relative;
+  min-width: 0;
+}
+.usage-bars label:focus-within {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.usage-bars span {
+  width: min(76%, 36px);
+  border-start-start-radius: 5px;
+  border-start-end-radius: 5px;
+  background: var(--blue);
+}
+.usage-bars .measured {
+  min-height: 2px;
+}
+.usage-bars [data-highlight] {
+  background: var(--color-hover);
+}
+.usage-bars [data-highlight] span {
+  background: var(--color-strong);
+}
+.usage-bars .missing {
+  background: none;
+  border-block-end: 3px dotted var(--color-muted);
+}
+.usage-more {
+  @apply pb-1;
+}
+.usage-averages {
+  @apply my-2 grid grid-cols-3 gap-2 text-caption text-muted;
+}
+.usage-averages dd {
+  @apply m-0 text-body font-medium text-ink;
+  text-align: start;
+}
+.usage table {
+  @apply w-full text-control;
+  border-collapse: collapse;
+  text-align: end;
+}
+.usage :is(th, td) {
+  padding-block: 8px;
+  padding-inline-start: 12px;
+}
+.usage th {
+  text-align: inherit;
+  font-weight: var(--font-weight-medium);
+}
+.usage :is(th, td):first-child {
+  text-align: start;
+  padding-inline-start: 0;
+}
+.usage thead {
+  @apply text-caption text-muted;
+}
+.usage tbody tr,
+.usage-sessions details + details {
+  border-block-start: 1px solid var(--color-line);
+}
+.usage-models caption,
+.usage-sessions h2 {
+  @apply mb-1 text-section font-semibold;
+  text-align: start;
+  letter-spacing: -0.035em;
+}
+.usage-models tbody th {
+  @apply text-body;
+}
+.usage-share {
+  @apply mt-1 block rounded-small bg-hover;
+  max-width: 10rem;
+}
+.usage-share span {
+  @apply block h-1 rounded-small bg-accent;
+}
+.usage-sessions {
+  margin-block-start: 20px;
+}
+.usage-sessions summary {
+  @apply flex items-center gap-3 rounded-small text-body text-ink;
+  list-style: none;
+}
+.usage-sessions summary::-webkit-details-marker {
+  display: none;
+}
+.usage-more summary:hover {
+  text-decoration: underline;
+}
+.usage-sessions summary:hover {
+  background: var(--color-hover);
+}
+.usage-sessions summary > span {
+  @apply grid flex-1 gap-0.5;
+}
+.usage-sessions summary .lucide {
+  @apply size-4 text-muted;
+}
+.usage-sessions details[open] .lucide {
+  transform: rotate(180deg);
+}
+.usage-sessions details[open] {
+  padding-block-end: 12px;
+}
+.usage footer {
+  @apply mt-3 grid gap-2 pt-4;
+  border-block-start: 1px solid var(--color-line);
+}
+.usage footer .bar {
+  margin-inline: -8px;
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  .usage-metrics [aria-pressed="true"] {
+    outline: 1px solid currentColor;
+  }
+  .usage-bars .measured,
+  .usage-share span {
+    border: 1px solid currentColor;
+  }
+}

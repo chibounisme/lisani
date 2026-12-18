@@ -4,7 +4,7 @@ const shortcuts = [
   ["Start or finish recording", recordKeys],
   ["Discard current recording", "Esc"],
   ["New rehearsal", mac ? "⌘ N" : "Ctrl N"],
-  ["Today, Practice, Progress", mac ? "⌘ 1, 2, 3" : "Ctrl 1, 2, 3"],
+  ["Today, Practice, Progress, Usage", mac ? "⌘ 1, 2, 3, 4" : "Ctrl 1, 2, 3, 4"],
   ["Toggle sidebar", mac ? "⌃ ⌘ S" : "Ctrl Shift S"],
   ["Settings", mac ? "⌘ ," : "Ctrl ,"],
   ["Keyboard shortcuts", mac ? "⌘ /" : "Ctrl /"],

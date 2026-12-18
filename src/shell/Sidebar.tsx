@@ -1,10 +1,12 @@
-import { ChartNoAxesCombined, House, Layers, Settings } from "lucide-react";
+import { ChartNoAxesCombined, ChartPie, House, Layers, Settings } from "lucide-react";
 import { navigation, pages } from "../i18n/messages";
+import { mac } from "../platform";
 
 const destinations = {
   today: House,
   practice: Layers,
   progress: ChartNoAxesCombined,
+  usage: ChartPie,
   settings: Settings,
 };
 
@@ -16,7 +18,7 @@ type Props = {
   navigate: (page: Page) => void;
 };
 
-export function Sidebar({ page, navigate, disabled }: Props) {
+export function Sidebar({ page, disabled, navigate }: Props) {
   function item(name: Page) {
     const Icon = destinations[name];
     return (
@@ -24,6 +26,7 @@ export function Sidebar({ page, navigate, disabled }: Props) {
         type="button"
         disabled={disabled}
         aria-current={name === page ? "page" : undefined}
+        aria-keyshortcuts={name === "usage" ? (mac ? "Meta+4" : "Control+4") : undefined}
         onClick={() => navigate(name)}
       >
         <Icon />
@@ -37,6 +40,7 @@ export function Sidebar({ page, navigate, disabled }: Props) {
         {item("today")}
         {item("practice")}
         {item("progress")}
+        {item("usage")}
         {item("settings")}
       </nav>
     </aside>

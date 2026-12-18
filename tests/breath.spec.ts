@@ -25,7 +25,7 @@ test("leaving before or during a break cancels the timer without starting a prac
 }) => {
   const time = Date.now();
   await page.clock.install({ time });
-  await openDesktop(page, { denied: true, model: "missing" });
+  await openDesktop(page, { denied: true, speech: "unavailable" });
   await page.clock.pauseAt(time + 10_000);
   for (const delay of [0, 2_000, 30_500]) {
     await press(page, "Quick breath");
@@ -43,7 +43,7 @@ test("leaving before or during a break cancels the timer without starting a prac
   }
   expect(
     await page.evaluate(() =>
-      ["micStarts", "studio", "sends", "request_coaching", "check_openai_model"].map((key) =>
+      ["micStarts", "studio", "conversationStarts", "preview", "speechPrompt"].map((key) =>
         sessionStorage.getItem(key),
       ),
     ),

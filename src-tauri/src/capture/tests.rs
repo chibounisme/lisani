@@ -32,12 +32,7 @@ fn lost_audio_is_flagged_and_the_remaining_sound_is_preserved() {
     assert!(state.interrupted);
     assert_eq!(state.analyzed_ms, None);
     assert!(!state.speech && !state.clipping);
-    let missing = tempfile::tempdir().unwrap();
-    assert!(
-        meter
-            .caption(&Recognizer::default(), missing.path())
-            .is_err()
-    );
+    assert!(meter.caption(&Recognizer::default()).is_err());
     assert!(state.level > 0.0);
     let saved = drain(receiver, &meter, crate::audio::RATE);
     assert_eq!(saved.len(), 4800);
@@ -133,15 +128,13 @@ fn clipping_requires_repeated_peaks_and_clears_when_input_settles() {
 #[test]
 fn silent_or_unusable_audio_does_not_start_a_decoder() {
     let engine = Recognizer::default();
-    let missing = tempfile::tempdir().unwrap();
-    let path = missing.path().join("absent");
     for level in [0., 0.0001, 1.] {
         let meter = Meter::default();
         Monitor::new(RATE)
             .unwrap()
             .update(&vec![level; RATE], &meter)
             .unwrap();
-        let caption = meter.caption(&engine, &path).unwrap();
+        let caption = meter.caption(&engine).unwrap();
         assert!(caption.text.is_empty() && caption.stable.is_empty());
     }
 }
@@ -183,8 +176,7 @@ fn an_unsupported_monitor_reports_unavailability_without_discarding_audio() {
     let status = meter.status(3).unwrap();
     assert!(!status.interrupted);
     assert_eq!(status.analyzed_ms, None);
-    let missing = tempfile::tempdir().unwrap();
-    let error = meter.caption(&Recognizer::default(), missing.path()).err();
+    let error = meter.caption(&Recognizer::default()).err();
     assert!(error.is_some_and(|message| message.contains("Finish")));
 }
 

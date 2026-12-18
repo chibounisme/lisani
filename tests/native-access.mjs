@@ -9,15 +9,18 @@ Promise.all(
     "cancel_microphone_check",
     "open_microphone_settings",
     "provider_status",
-    "check_openai_model",
-    "request_coaching",
-    "request_transcript",
+    "speech_status",
+    "request_speech_access",
+    "live_transcript",
+    "transcribe",
     "set_provider_key",
     "remove_provider_key",
     "open_provider_page",
     "begin_conversation",
     "conversation_reply",
     "end_conversation",
+    "list_usage",
+    "clear_usage",
   ].map(async (command) => {
     const args = command === "start_recording" ? { deviceId: "unavailable" } : {};
     try {

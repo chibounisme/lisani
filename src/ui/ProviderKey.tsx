@@ -1,31 +1,29 @@
 import { Check } from "lucide-react";
 import { ProviderLink } from "../conversation/ProviderLink";
-import { type Hosted, providers } from "../conversation/partners";
 import { keyMessages as messages } from "../i18n/messages";
-import { useKeys } from "../openai/Access";
+import { useOpenAIKey } from "../openai/Access";
 import { SavedKeys } from "./SavedKeys";
 
-export function ProviderKey({ provider }: { provider: Hosted }) {
-  const { keys } = useKeys();
-  const { status, busy, error, change } = keys[provider];
+export function ProviderKey() {
+  const { status, busy, error, change } = useOpenAIKey();
   const saved = status && status.state !== "missing";
   return (
     <div className="provider-key">
       <div className="setting">
         <div className="key-label">
-          <strong>{messages.label(providers[provider])}</strong>
+          <strong>{messages.label}</strong>
           {saved ? (
             <p role="status" className="key-saved">
               <Check />
               {messages.saved}
             </p>
           ) : status ? (
-            <ProviderLink page={provider}>{messages.get}</ProviderLink>
+            <ProviderLink page="openai">{messages.get}</ProviderLink>
           ) : (
             busy && <p role="status">{messages.checking}</p>
           )}
         </div>
-        {status && <SavedKeys selected={provider} />}
+        {status && <SavedKeys partner />}
       </div>
       {error && (
         <div className="actions">

@@ -6,7 +6,7 @@ pub(crate) mod material;
 
 use crate::{
     audio::{Clip, FRAME, RATE},
-    model, studio, wav,
+    studio, wav,
 };
 use std::{
     fs,
@@ -58,13 +58,7 @@ pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
                 .build(),
         )
         .setup(move |app| {
-            let with_model = std::env::var_os("LISANI_TEST_WAV").is_some();
-            let destination = model::path(app.handle())?;
-            assert!(destination.starts_with(dir.path()));
-            if with_model {
-                fs::create_dir_all(destination.parent().unwrap())?;
-                fs::copy(model::fixture_path(), destination)?;
-            }
+            let with_speech = std::env::var_os("LISANI_TEST_WAV").is_some();
             let clip = sample()?;
             let duration = clip.duration_ms();
             let window = app
@@ -109,7 +103,7 @@ pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
                         let shared = window.state::<studio::SharedStudio>();
                         studio::begin_session(shared.clone())?;
                         studio::lock(&shared)?.insert(clip)?;
-                        run(&window, duration, with_model)?;
+                        run(&window, duration, with_speech)?;
                         if !studio::lock(&shared)?.capturing() {
                             return Err("reload test had no active microphone".into());
                         }
@@ -185,7 +179,7 @@ pub(crate) fn check_access(view: &WebviewWindow) -> Result<(), String> {
     Err("no response from secondary webview".to_string())
 }
 
-fn run(window: &WebviewWindow, duration: usize, with_model: bool) -> Result<(), String> {
+fn run(window: &WebviewWindow, duration: usize, with_speech: bool) -> Result<(), String> {
     let mut stage = String::new();
     let deadline = Instant::now() + Duration::from_secs(80);
     while Instant::now() < deadline {
@@ -202,8 +196,10 @@ fn run(window: &WebviewWindow, duration: usize, with_model: bool) -> Result<(), 
             "ready" => {
                 window
                     .eval(format!(
-                        "window.sampleDuration = {duration}; window.testModel = {with_model};\n{}\n{}",
+                        "window.sampleDuration = {duration}; window.testSpeech = {with_speech};\n{}\n{}\n{}\n{}",
                         include_str!("../../tests/native-onboarding.mjs"),
+                        include_str!("../../tests/native-partner.mjs"),
+                        include_str!("../../tests/native-usage.mjs"),
                         include_str!("../../tests/native-smoke.mjs")
                     ))
                     .map_err(|e| e.to_string())?;

@@ -4,6 +4,7 @@ export const pages = {
   today: "Today",
   practice: "Practice",
   progress: "Progress",
+  usage: "Usage",
   settings: "Settings",
 };
 
@@ -33,37 +34,42 @@ export const keyMessages = {
   replace: "Replace",
   remove: "Remove",
   confirm: "Remove key",
-  openaiUses: "Conversations, coaching and transcription",
-  label: (name: string) => `${name} API key`,
-  replaceLabel: (name: string) => `Replace ${name} key`,
-  removeLabel: (name: string) => `Remove ${name} key`,
-  removeTitle: (name: string) => `Remove the ${name} key from Lisani?`,
-  removeOpenAI:
-    "You’ll need to add a key again for OpenAI conversations, coaching and transcription.",
-  removePartner: (name: string) => `You’ll need to add a key again for conversations with ${name}.`,
+  label: "OpenAI API key",
+  replaceLabel: "Replace OpenAI key",
+  removeLabel: "Remove OpenAI key",
+  removeTitle: "Remove the OpenAI key from Lisani?",
+  removePartner: "You’ll need to add a key again for conversations with OpenAI.",
   localOnly: "Removing it here won’t affect other apps.",
-  replaced: (name: string) => `${name} key replaced.`,
-  removed: (name: string) => `Saved ${name} key removed.`,
-  failed: (name: string) => `Couldn’t update your ${name} key.`,
+  replaced: "OpenAI key replaced.",
+  removed: "Saved OpenAI key removed.",
+  failed: "Couldn’t update your OpenAI key.",
 };
-
-export function timingSummary({
-  durationMs,
-  speechMs,
-  gap,
-}: {
-  durationMs: number;
-  speechMs: number;
-  gap?: { startMs: number; endMs: number };
-}) {
-  const seconds = (ms: number) => format.secondsValue(ms / 1000);
-  const speech = `Speech ${seconds(speechMs)} s of ${seconds(durationMs)} s`;
-  return gap
-    ? `${speech} · Longest pause ${seconds(gap.startMs)} to ${seconds(gap.endMs)} s`
-    : speech;
-}
 
 export function breathPace(count: number) {
   const seconds = format.count(count);
   return `${seconds}s in · ${seconds}s out`;
 }
+
+export const timing = {
+  title: "Answer timing",
+  measure: "Measure",
+  current: "This answer",
+  previous: "Previous",
+  recording: "Recording",
+  speech: "Speech",
+  share: "Speech share",
+  gaps: "Internal gaps",
+  frequency: "Gaps per minute",
+  pace: "Overall pace",
+  missing: "Unavailable",
+  seconds: (ms: number) => `${format.decimal(ms / 1000)} s`,
+  paceValue: (wpm: number) => `${format.count(wpm)} wpm`,
+  comparison: (language: string, followUp: boolean) =>
+    followUp
+      ? `Previous saved follow-up · ${language} ·`
+      : `Previous saved first answer · ${language} ·`,
+  personal: " · Your rehearsal topics may differ.",
+  explanation: `Speech is estimated. Gaps last at least ${format.decimal(0.4)} seconds between speech. Rates include quiet time.`,
+  paceHint: "Pace uses the English transcript.",
+  loadError: "Couldn’t load saved answers for comparison.",
+};

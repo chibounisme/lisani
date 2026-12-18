@@ -6,7 +6,7 @@ import { command, enlargeText } from "./features";
 const answer = "اقتراحي أن نراجع الطلب رقم A-42 عند 10:30.";
 const note = "מחר אבדוק את Ticket 42.";
 
-test("the speaker can write and save mixed-direction answers in an English window", async ({
+test("the speaker can review and save mixed-direction transcripts in an English window", async ({
   page,
 }) => {
   await ready(page);
@@ -20,17 +20,17 @@ test("the speaker can write and save mixed-direction answers in an English windo
   await expect(page.getByLabel("Who’s listening?")).toHaveCSS("direction", "rtl");
   await press(page, "Done");
   await press(page, "Start rehearsing");
-  await press(page, "Type a reply");
-  await page.getByLabel("Your reply").fill(answer);
-  await expect(page.getByLabel("Your reply")).toHaveCSS("direction", "rtl");
-  await press(page, "Send reply");
-  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
+  await reply(page);
   await press(page, "End conversation");
+  await press(page, "Edit transcript");
+  await page.getByLabel("What you said").fill(answer);
+  await expect(page.getByLabel("What you said")).toHaveCSS("direction", "rtl");
+  await press(page, "Use correction");
   await expect(page.getByText(answer, { exact: true })).toHaveCSS("direction", "rtl");
   await expect(page.getByText("نحدد موعدًا آخر.")).toHaveCSS("direction", "rtl");
   await press(page, "Finish");
   await page.getByLabel("Keep answer text").check();
-  await page.getByText("Rating and note").click();
+  await page.getByText("Your ratings and note").click();
   await page.getByLabel(/Private note/).fill(note);
   await expect(page.getByLabel(/Private note/)).toHaveCSS("direction", "rtl");
   await press(page, "Save and finish");
@@ -65,7 +65,7 @@ test("mirroring keeps Mac controls clear and elapsed time aligned with the wavef
   await draft.fill(answer);
   await expect(draft).toHaveCSS("direction", "rtl");
   await press(page, "Practice");
-  await page.getByRole("button", { name: /Ship or wait/ }).click();
+  await page.getByRole("button", { name: /Job interview/ }).click();
   const close = await page.getByRole("button", { name: "End practice" }).boundingBox();
   expect(close?.x).toBeGreaterThan(92);
   await begin(page);

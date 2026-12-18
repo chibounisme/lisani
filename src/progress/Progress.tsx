@@ -90,7 +90,7 @@ export function Progress({ rehearse }: { rehearse?: () => void }) {
   return (
     <div className="history" ref={panel}>
       {entry ? (
-        <SavedPractice entry={entry} close={() => open(null)} busy={busy} />
+        <SavedPractice entry={entry} entries={entries ?? []} close={() => open(null)} busy={busy} />
       ) : (
         <>
           <PageHeader title={pages.progress} />
@@ -108,8 +108,16 @@ export function Progress({ rehearse }: { rehearse?: () => void }) {
                 <ListRow
                   key={item.id}
                   id={`practice-${item.id}`}
-                  title={title(item) + (item.summary?.followUp ? " · Follow-up" : "")}
-                  detail={format.stamp(item.createdMs)}
+                  title={
+                    title(item) +
+                    (!item.summary?.conversation && item.summary?.followUp ? " · Follow-up" : "")
+                  }
+                  detail={
+                    format.stamp(item.createdMs) +
+                    (item.summary?.conversation
+                      ? ` · ${format.count(item.summary.conversation.answers)} ${item.summary.conversation.answers === 1 ? "answer" : "answers"}`
+                      : "")
+                  }
                   indicators={
                     <>
                       {item.hasAudio && <Volume2 aria-label="Audio saved" />}

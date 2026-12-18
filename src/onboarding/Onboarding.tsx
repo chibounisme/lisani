@@ -1,10 +1,9 @@
 import { ArrowLeft, Phone } from "lucide-react";
 import { useState } from "react";
 import type { Scene, Setup } from "../conversation/api";
-import { names, type Options, usesText } from "../conversation/partners";
+import { SpeechPermission } from "../conversation/PartnerSettings";
+import { names, type Options, usesTranscript } from "../conversation/partners";
 import { usePartnerSetup } from "../conversation/usePartnerSetup";
-import { EnglishModel } from "../settings/EnglishModel";
-import { useEnglishDownload } from "../settings/englishDownload";
 import { Waves } from "../shell/Waves";
 import { changeView } from "../ui/changeView";
 import { MicrophoneSetup } from "../ui/MicrophoneSetup";
@@ -21,18 +20,17 @@ type Props = Options & { leave: () => void; start: (setup: Setup, scene: Scene) 
 
 export function Onboarding({ settings, update, leave, start }: Props) {
   const [step, setStep] = useState<Step>("key");
-  const partner = usePartnerSetup({ settings, update });
+  const partner = usePartnerSetup(settings, update);
   const model = settings.partner.openai;
-  const needsSpeech = usesText(model);
-  const english = useEnglishDownload();
-  const speechReady = !needsSpeech || english.status === "installed";
+  const needsSpeech = usesTranscript(model);
+  const speechReady = !needsSpeech || partner.speech.status === "ready";
   const mic = useCallInput(settings.device, step !== "key");
   const [sample, choose] = useState(samples[0]);
   const [goal, select] = useState(sample.goals[0]);
   const scene = sampleScene(sample, goal);
   const [starting, setStarting] = useState(false);
   const busy = starting || mic.verification.busy;
-  const ready = partner.provider === "openai" && partner.ready && speechReady && mic.ready && !busy;
+  const ready = partner.ready && mic.ready && !busy;
   const visit = (to: Step) => changeView(() => setStep(to));
 
   function skip() {
@@ -72,7 +70,7 @@ export function Onboarding({ settings, update, leave, start }: Props) {
                 <KeySetup
                   model={model}
                   next={() => {
-                    partner.choose("openai");
+                    partner.setPartner({ provider: "openai" });
                     visit("mic");
                   }}
                 />
@@ -91,7 +89,7 @@ export function Onboarding({ settings, update, leave, start }: Props) {
                       : undefined
                   }
                 >
-                  {needsSpeech && <EnglishModel compact />}
+                  {needsSpeech && <SpeechPermission speech={partner.speech} />}
                 </MicrophoneSetup>
                 {mic.error && <p role="alert">{mic.error}</p>}
               </>

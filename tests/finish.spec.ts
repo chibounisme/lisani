@@ -10,14 +10,14 @@ test("cancelling Finish discards the temporary save choices", async ({ page }) =
   await expect(page.getByRole("heading", { name: "Finish practice" })).toBeFocused();
   await page.getByLabel("Keep this recording").check();
   await page.getByLabel("Keep answer text").check();
-  await page.getByText("Rating and note").click();
+  await page.getByText("Your ratings and note").click();
   await page.getByLabel("Private note").fill("Do not save.");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Finish", exact: true })).toBeFocused();
   await press(page, "Finish");
   await expect(page.getByLabel("Keep this recording")).not.toBeChecked();
   await expect(page.getByLabel("Keep answer text")).not.toBeChecked();
-  await page.getByText("Rating and note").click();
+  await page.getByText("Your ratings and note").click();
   await expect(page.getByLabel("Private note")).toHaveValue("");
 });
 
@@ -61,8 +61,7 @@ test("skipping review opens Finish directly without saving until asked", async (
   await expect(page.getByRole("heading", { name: "Finish practice" })).toBeFocused();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Play answer" })).toHaveCount(0);
-  await expect(page.getByLabel("Keep answer text")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Save and finish" })).toBeEnabled();
+  expect(await stored(page, "transcribed")).toBeNull();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { name: "Review" })).toBeFocused();
   await expect(page.getByText(/checkout is broken/)).toBeVisible();
@@ -92,7 +91,7 @@ test("retrying a failed close never creates a second entry", async ({ page }) =>
   await page.evaluate(() => sessionStorage.removeItem("refuseClear"));
   await press(page, "Close practice");
   await press(page, "Progress");
-  await expect(page.getByRole("button", { name: /Ship or wait/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /Job interview/ })).toHaveCount(1);
 });
 
 test("quitting with unsaved answers asks before discarding", async ({ page }) => {

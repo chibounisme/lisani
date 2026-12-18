@@ -1,6 +1,7 @@
 mod records;
 #[cfg(test)]
 mod tests;
+pub mod usage;
 use crate::{
     audio::Clip,
     studio,
@@ -101,7 +102,8 @@ impl History {
             let summary = row
                 .get::<_, String>(2)
                 .ok()
-                .and_then(|json| serde_json::from_str(&json).ok());
+                .and_then(|json| serde_json::from_str(&json).ok())
+                .filter(records::Summary::valid_conversation);
             entries.push(Entry {
                 id: row.get(0).map_err(|_| CORRUPT)?,
                 created_ms: row.get(1).map_err(|_| CORRUPT)?,

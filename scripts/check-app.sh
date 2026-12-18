@@ -24,18 +24,25 @@ test "$(plutil -extract CFBundleIdentifier raw "$info")" = app.lisani.desktop ||
 for key in CFBundleShortVersionString CFBundleVersion; do
   test "$(plutil -extract "$key" raw "$info")" = "$version" || fail "$key"
 done
-purpose=$(plutil -extract NSMicrophoneUsageDescription raw "$info")
-test -n "$purpose" || fail "microphone description"
+for key in NSMicrophoneUsageDescription NSSpeechRecognitionUsageDescription; do
+  purpose=$(plutil -extract "$key" raw "$info")
+  test -n "$purpose" || fail "$key"
+done
 test "$(lipo -archs "$binary")" = arm64 || fail "architecture"
-cmp src-tauri/resources/Whisper-LICENSE.txt "$app/Contents/Resources/resources/Whisper-LICENSE.txt"
-otool -L "$binary" | awk 'NR>1 && $1 !~ /^\/(System\/Library|usr\/lib)\// { print $1; exit 1 }' \
-  || fail "library dependencies"
+paths=$(otool -l "$binary" | awk '
+  $1 == "cmd" { rpath = ($2 == "LC_RPATH") }
+  rpath && $1 == "path" { sub(/^ *path /, ""); sub(/ \(offset [0-9]+\)$/, ""); print }
+')
+test "$paths" = /usr/lib/swift || fail "Swift runtime search path"
+otool -L "$binary" | awk '
+  NR == 1 || $1 ~ /^\/(System\/Library|usr\/lib)\// || $1 == "@rpath/libswift_Concurrency.dylib" { next }
+  { print $1; exit 1 }
+' || fail "library dependencies"
 if LC_ALL=C grep -aEq 'Native desktop check passed|window\.lisaniCheck' "$binary"; then
   fail "embedded desktop test code"
 fi
 unexpected=$(find "$app" ! -type d ! -path "$binary" ! -path "$info" \
   ! -path "$app/Contents/Resources/icon.icns" \
-  ! -path "$app/Contents/Resources/resources/Whisper-LICENSE.txt" \
   ! -path "$app/Contents/_CodeSignature/CodeResources")
 test -z "$unexpected" || fail "$unexpected"
-echo "Verified the signature, microphone access, version, architecture, libraries and bundle contents."
+echo "Verified the signature, permission descriptions, version, architecture, libraries and bundle contents."

@@ -1,13 +1,4 @@
-import {
-  BriefcaseBusiness,
-  CalendarClock,
-  Hand,
-  type LucideIcon,
-  MessagesSquare,
-  Phone,
-  Rocket,
-  Wind,
-} from "lucide-react";
+import { BriefcaseBusiness, Hand, type LucideIcon, Phone, Wind } from "lucide-react";
 import { useLayoutEffect } from "react";
 import { call, type Scenario, scenarios } from "../conversation/scenes";
 import { navigation, pages } from "../i18n/messages";
@@ -20,10 +11,7 @@ type Actions = { start: (exercise: Scenario | "breath") => void; rehearse: () =>
 const icons: Record<string, LucideIcon> = {
   [call.id]: Phone,
   interview: BriefcaseBusiness,
-  discussion: MessagesSquare,
   boundary: Hand,
-  release: Rocket,
-  plans: CalendarClock,
 };
 
 export type LibraryView = { id: string; scroll: number } | null;
@@ -55,13 +43,13 @@ export function Library({
     <>
       <PageHeader title={pages.practice} />
       <section className="surface row-list" aria-label={navigation.conversations}>
-        {[call, ...scenarios].map((item) => (
+        {scenarios.map((item) => (
           <ListRow
             key={item.id}
             id={`exercise-${item.id}`}
             icon={icons[item.id]}
             title={item.title}
-            detail={item.intro}
+            detail={item.scene.goal}
             onSelect={(button) => begin(item, button)}
           />
         ))}

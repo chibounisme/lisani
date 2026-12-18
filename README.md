@@ -6,21 +6,20 @@
 
 **Lisani** is a desktop app for rehearsing conversations on macOS, Windows and Linux. Practise a call, ask for more time or prepare for an interview.
 
-On first launch, [set up OpenAI and your microphone](docs/product.md#try-a-sample-call) to try a sample call. You can choose **Skip to Today** at any step.
+On first launch, [set up OpenAI and your microphone](docs/product.md#try-a-sample-call), then choose a situation and goal for your first call. **Skip to Today** is available at every step.
 
-Choose a [conversation partner](docs/voice-providers.md) in **Settings → Providers**, then describe a situation on **Today**. Conversations require internet access and your own API key. Provider charges may apply.
+The sample call and all other AI conversations use your [OpenAI API key](docs/voice-providers.md) and may cost money. They require internet access and a microphone. **Quick breath** works offline without a key or microphone.
 
 ![Today with a situation field, Start rehearsing, Practice call and Quick breath](docs/assets/today.jpg)
 
 ## Try a conversation
 
-1. On **Today**, type “I need to move my Tuesday appointment to Thursday morning.” Open **Listener and goal** if you want to add details.
-2. Choose **Start rehearsing**. After your partner replies, choose **Start speaking** or **Type a reply**.
-3. Choose **End conversation** to listen back. You decide what to keep in **Progress**.
+1. If you skipped setup, choose **Set up AI partner** on **Today**. In **Settings → Providers**, turn on **Use OpenAI**, add your key and choose **Back to Today**.
+2. Type “I need to move my Tuesday appointment to Thursday morning.” Open **Listener and goal** if you want to add details.
+3. Choose **Start rehearsing**. When your partner replies, choose **Start speaking** and answer aloud. Choose **Done speaking** to finish your turn.
+4. Choose **End conversation** to listen back or **End with feedback** for one extra paid reply from your partner. You decide what to keep in **Progress**.
 
-**Quick breath** is the only offline exercise. It needs no account or microphone.
-
-[Practice guide](docs/product.md) · [Provider setup](docs/voice-providers.md) · [Optional coaching](docs/openai.md) · [Contributing](CONTRIBUTING.md)
+[Practice guide](docs/product.md) · [OpenAI setup](docs/voice-providers.md) · [Contributing](CONTRIBUTING.md)
 
 ## Run from source
 
