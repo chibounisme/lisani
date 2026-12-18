@@ -33,6 +33,11 @@ export type Caption = { text: string; stable: string };
 
 export const audio = {
   access: () => invoke<MicAccess>("microphone_access"),
+  requestAccess: () => invoke<MicAccess>("request_microphone_access"),
+  verifyInput: (deviceId: string | null, checkId: string) =>
+    invoke<string>("verify_microphone_input", { deviceId, checkId }),
+  cancelInputCheck: (checkId: string) => invoke<void>("cancel_microphone_check", { checkId }),
+  openMicrophoneSettings: () => invoke<void>("open_microphone_settings"),
   preview: (recordingId: number) => invoke<Caption>("live_transcript", { recordingId }),
   begin: () => invoke<void>("begin_session"),
   inputs: () => invoke<Microphone[]>("microphones"),

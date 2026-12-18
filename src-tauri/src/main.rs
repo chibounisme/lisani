@@ -71,6 +71,10 @@ fn main() {
             updates::check_update,
             updates::install_update,
             studio::input::microphone_access,
+            studio::input::request_microphone_access,
+            studio::check::verify_microphone_input,
+            studio::check::cancel_microphone_check,
+            studio::input::open_microphone_settings,
             studio::input::live_transcript,
             openai::provider_status,
             openai::set_provider_key,
@@ -122,6 +126,8 @@ fn main() {
                 }
             }
         });
+    #[cfg(windows)]
+    let builder = builder.append_invoke_initialization_script(";window.__LISANI_WINDOWS__ = true;");
     #[cfg(target_os = "linux")]
     let builder = builder.manage(secondary::Profiles::default());
     let context = tauri::generate_context!();

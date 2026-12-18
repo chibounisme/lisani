@@ -22,7 +22,7 @@
   }
   const invoke = (name, args) => window.__TAURI_INTERNALS__.invoke(name, args);
   window.lisaniCheck = "setup";
-  check(button("Start rehearsing") && !button("Download English"), "unexpected onboarding");
+  await press("Skip to Today");
   window.lisaniCheck = "local commands";
   check(
     ["granted", "prompt", "denied", "restricted", "unknown"].includes(
@@ -157,6 +157,7 @@
   await press("OpenAI");
   await press("Add key");
   await press("Done");
+  await window.checkOnboarding({ button, check, denied, invoke, press, waitFor });
   await press("Start rehearsing");
   await press("Start speaking");
   await waitFor(() => button("Done speaking") && document.querySelector(".signal"), "no signal");

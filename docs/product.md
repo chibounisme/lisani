@@ -1,5 +1,18 @@
 # Rehearse a conversation
 
+## Try a sample call
+
+The sample call is a real OpenAI conversation. You’ll need an internet connection, an OpenAI API key and a microphone. Choose **Skip to Today** at any step. To return later, open **Settings → General → Sample call and setup**.
+
+1. On **Set up OpenAI**, open **I need an API key** for help creating one. Choose **Add key** and paste your key into the system prompt. Once the key is saved, choose **Use OpenAI**.
+2. On **Set up your microphone**, select a connected input and check access. Choose **Done** when ready.
+   - On Mac, choose **Allow microphone** if asked. This grants permission without recording. If access was denied, choose **Open System Settings**, allow Lisani and return.
+   - On Windows and Linux, choose **Check microphone**. Lisani briefly opens the input locally without saving or sending audio.
+3. Finish the sentence “I want to **move an appointment** so that I can **fit it around work**.” Scroll over either highlighted phrase or select it and use the arrow keys. The second phrase offers goals for the situation you chose.
+4. Choose **Start sample call** to send the scene to OpenAI. API charges can begin here. When your partner replies, choose **Start speaking** to [answer in your own time](#answer-in-your-own-time).
+
+## Start an AI conversation
+
 On **Today**, write one sentence about the situation, such as “I need to ask my manager for more time.” **Enter** adds a line. Open **Listener and goal** if you want to add details. Leave out names, keys and anything you don’t want to send.
 
 Choose **Set up AI partner** to select a [conversation partner](voice-providers.md) and add your API key. Choose **Done** to close the popover. **Start rehearsing** sends the scene to your partner and starts the conversation. Your provider may charge for the session. The microphone stays off until you choose **Start speaking**.

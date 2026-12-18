@@ -1,0 +1,71 @@
+.onboarding .content {
+  grid-column: 1 / -1;
+  justify-content: center;
+  overflow: clip;
+  padding-block-end: clamp(16px, 8dvh, 100px);
+}
+.intro-body {
+  overflow: auto;
+  scrollbar-gutter: stable both-edges;
+  scroll-padding-block: 8px;
+}
+.onboarding .waves:not([data-still]) {
+  height: min(30dvh, 380px);
+  opacity: 0.7;
+}
+.intro-step {
+  @apply flex flex-col items-center gap-4 text-center;
+  margin-block: 0;
+  padding-block: 20px 12px;
+}
+.intro-step .page-header {
+  margin-block-end: 4px;
+}
+.intro-step .primary.prominent {
+  min-height: 44px;
+  padding-inline: 24px;
+}
+.intro-copy,
+.microphone-setup > p {
+  max-width: 49ch;
+  text-wrap: balance;
+}
+.intro-step > .hint,
+.intro-step > .primary + .intro-copy {
+  margin-block-start: -4px;
+}
+.key-setup {
+  width: min(100%, 496px);
+  padding: 12px 20px 16px;
+  text-align: start;
+}
+.key-setup details {
+  border-block: 1px solid var(--color-line);
+  margin-block: 8px 12px;
+}
+.key-setup ol {
+  padding-inline-start: 20px;
+  margin-block: 0 12px;
+}
+.key-setup li + li {
+  margin-block-start: 8px;
+}
+.microphone-setup {
+  width: min(100%, 496px);
+  margin-inline: auto;
+}
+.setup-panel .microphone-setup .surface {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  padding: 0;
+}
+@media (max-height: 690px) {
+  .onboarding .content {
+    padding-block-end: 12px;
+  }
+  .intro-step {
+    gap: 10px;
+    padding-block: 12px 8px;
+  }
+}

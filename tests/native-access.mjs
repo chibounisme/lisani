@@ -3,6 +3,11 @@ Promise.all(
   [
     "start_recording",
     "switch_microphone",
+    "microphone_access",
+    "request_microphone_access",
+    "verify_microphone_input",
+    "cancel_microphone_check",
+    "open_microphone_settings",
     "provider_status",
     "check_openai_model",
     "request_coaching",

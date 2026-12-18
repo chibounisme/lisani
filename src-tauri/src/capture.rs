@@ -2,7 +2,7 @@ mod devices;
 mod monitor;
 mod recording;
 mod spectrum;
-pub use devices::{Input, inputs};
+pub use devices::{Input, inputs, verify_input};
 pub use monitor::Status;
 pub(crate) use monitor::Window;
 pub use recording::Recording;

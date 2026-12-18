@@ -116,9 +116,15 @@ test("typed replies and transcript review animate on entry, cancel and send", as
   expect(await stored(page, "conversationReplies")).toBe("2");
 });
 
-test("Quick breath animates in and out without starting a recording", async ({ page }) => {
+test("setup and Quick breath animate without starting a recording", async ({ page }) => {
   await watchTransitions(page);
-  await openDesktop(page);
+  await openDesktop(page, { firstRun: true });
+  await press(page, "Add key");
+  await press(page, "Use OpenAI");
+  await expectTransition(page, "onboarding");
+  await expect(page.getByRole("heading", { name: "Set up your microphone" })).toBeFocused();
+  await press(page, "Skip to Today");
+  await expectTransition(page, "today");
   await press(page, "Quick breath");
   await expectTransition(page, "session");
   await expect(page.getByRole("heading", { name: "Quick breath" })).toBeFocused();

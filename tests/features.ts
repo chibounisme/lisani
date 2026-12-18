@@ -25,6 +25,9 @@ declare global {
 }
 
 export function features(config: Options) {
+  const preferences = "lisani.preferences.v1";
+  if (!config.firstRun && !localStorage.getItem(preferences))
+    localStorage.setItem(preferences, "{}");
   sessionStorage.removeItem("menu");
   const callbacks = new Map<number, Callback>();
   const listeners = new Map<number, string>();
@@ -80,7 +83,37 @@ export function features(config: Options) {
           return;
         case "microphone_access":
           if (sessionStorage.getItem("granted")) return "granted";
-          return config.denied ? "denied" : recordingId ? "granted" : "prompt";
+          return config.denied || sessionStorage.getItem("micDenied")
+            ? "denied"
+            : (config.micAccess ?? "granted");
+        case "request_microphone_access":
+          sessionStorage.setItem("micPrompt", "yes");
+          if (sessionStorage.getItem("holdPermission"))
+            await new Promise<void>((resolve) =>
+              window.addEventListener("answer-permission", () => resolve(), { once: true }),
+            );
+          if (sessionStorage.getItem("refusePermission")) {
+            sessionStorage.setItem("micDenied", "yes");
+            return "denied";
+          }
+          sessionStorage.setItem("granted", "yes");
+          return "granted";
+        case "verify_microphone_input":
+          sessionStorage.setItem("checkInput", String(args.deviceId ?? "internal"));
+          if (sessionStorage.getItem("holdCheck"))
+            await new Promise<void>((resolve) =>
+              window.addEventListener("finish-check", () => resolve(), { once: true }),
+            );
+          if (sessionStorage.getItem("micDenied") || sessionStorage.getItem("checkFails"))
+            throw "Microphone access denied.";
+          if (sessionStorage.getItem("connected") === "no") throw "No microphone found.";
+          return args.deviceId ?? "internal";
+        case "cancel_microphone_check":
+          sessionStorage.setItem("cancelledCheck", "yes");
+          return;
+        case "open_microphone_settings":
+          sessionStorage.setItem("openedPrivacy", "yes");
+          return;
         case "meter": {
           const signal = sessionStorage.getItem("signal");
           const silent = signal === "silent";

@@ -39,6 +39,7 @@ See the [full Practice screen](src/shell/Library.tsx) for keyboard focus and scr
 
 | Screen | What stays consistent | What changes with the task |
 | --- | --- | --- |
+| First launch | Keep the centered header and prominent action for each step. | Keep Back and Skip to Today below the content and preserve the draft when leaving setup. |
 | Today and offline | Centered mark, display heading and primary action | Center vertically with space below for the waves. Keep the draft and its controls together. |
 | Practice and Progress | The same column, row titles, details, dividers and chevrons | Practice has scene icons. Progress shows saved content indicators and a distinct empty state. |
 | Settings | One surface under the page title | Keep section choices above the fields. Align each label with its control and keep details under the label. |
@@ -69,6 +70,8 @@ Use the system font. **Settings → General → Larger text** changes the root f
 
 Use `font-medium` for labels. Keep long text at body weight. Use tabular numbers for running time and measurements. Follow [language and direction](docs/engineering.md#language-and-direction) for mixed scripts, mirrored navigation and left-to-right playback.
 
+In the sample call sentence, use a system monospace font. Underline only the two selectable phrases. Slide, fade and blur their words on change. With reduced motion, replace them immediately.
+
 ## Color and motion
 
 Use semantic names from the [light and dark palettes](src/styles/theme.css). Tailwind utilities and CSS read the same variables. For example, `text-ink` uses `var(--color-ink)`.
@@ -86,7 +89,7 @@ Use semantic names from the [light and dark palettes](src/styles/theme.css). Tai
 
 [Appearance](src/ui/useAppearance.ts) resolves System, Light and Dark to `data-theme` for both windows. Preserve the [contrast and transparency rules](src/styles/material.css). Pair a state color with text, an icon or a visible selection indicator.
 
-The [background waves](src/shell/Waves.tsx) move only on Today. Pause them while typing or choosing options. Respect **Settings → General → Show background waves**. Keep them still and quieter behind lists. With reduced motion, keep them still everywhere. Hide them when increased contrast or forced colors are active. Keep [Quick breath](src/breath/BreathWave.tsx) synchronized with its own timer.
+The [background waves](src/shell/Waves.tsx) move on Today and the sample call sentence. Pause them while typing or choosing options. Respect **Settings → General → Show background waves**. Keep them still and quieter behind lists. With reduced motion, keep them still everywhere. Hide them when increased contrast or forced colors are active. Keep [Quick breath](src/breath/BreathWave.tsx) synchronized with its own timer.
 
 ## Move between pages
 

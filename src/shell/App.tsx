@@ -5,6 +5,7 @@ import { Conversation } from "../conversation/Conversation";
 import { call, personal, type Scenario } from "../conversation/scenes";
 import { useConversation } from "../conversation/useConversation";
 import { audio, explain } from "../desktop";
+import { Onboarding } from "../onboarding/Onboarding";
 import { ProviderAccess } from "../openai/Access";
 import { Progress } from "../progress/Progress";
 import { About } from "../settings/About";
@@ -41,6 +42,7 @@ function Desktop({
   const [settingsSection, setSettingsSection] = useState<SettingsSection>("general");
   const [page, setPage] = useState<Page>("today");
   const [draft, setDraft] = useState(personal.scene);
+  const [intro, showIntro] = useState(settings.firstRun);
   const [library, setLibrary] = useState<LibraryView>(null);
   const content = useRef<HTMLElement>(null);
   const [collapsed, collapse] = useState(false);
@@ -49,13 +51,18 @@ function Desktop({
   const conversation = useConversation(() => setSession(null));
   const starting = useRef(false);
   const online = useOnline();
+  function dismissIntro() {
+    showIntro(false);
+    if (settings.firstRun) update({ firstRun: false });
+  }
   function navigate(to: Page, after?: () => void) {
     if (session || starting.current || document.querySelector("dialog[open]")) return;
-    if (page === to && !document.activeViewTransition) {
+    if (!intro && page === to && !document.activeViewTransition) {
       after?.();
       return;
     }
     changeView(() => {
+      if (intro) dismissIntro();
       if (to !== "settings") setSettingsSection("general");
       setLibrary(null);
       setPage(to);
@@ -74,13 +81,16 @@ function Desktop({
     try {
       if (exercise !== "breath") await audio.begin();
       await changeView(() => {
+        if (intro) dismissIntro();
         show(null);
         setSession(exercise);
         if (exercise === "breath" || !setup) return;
-        setDraft(personal.scene);
+        if (intro) setPage("today");
+        else setDraft(personal.scene);
         conversation.start(setup, exercise.scene);
       });
     } catch (e) {
+      if (intro) dismissIntro();
       setSession(null);
       showWarning(explain(e));
     } finally {
@@ -113,10 +123,20 @@ function Desktop({
         break;
       case "about":
       case "shortcuts":
+        if (intro) dismissIntro();
         show(action);
         break;
     }
   });
+  if (intro)
+    return (
+      <Onboarding
+        settings={settings}
+        update={update}
+        start={(setup, scene) => start({ ...personal, scene }, setup)}
+        leave={() => navigate("today")}
+      />
+    );
   if (session === "breath") return <Breath onExit={() => changeView(() => setSession(null))} />;
   if (session)
     return (
@@ -165,6 +185,7 @@ function Desktop({
           {page === "progress" && <Progress rehearse={online ? rehearse : undefined} />}
           {page === "settings" && (
             <Settings
+              onSetup={() => changeView(() => showIntro(true))}
               section={settingsSection}
               about={() => show("about")}
               selectSection={(next) => {

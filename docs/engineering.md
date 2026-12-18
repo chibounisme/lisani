@@ -2,6 +2,12 @@
 
 [App.tsx](../src/shell/App.tsx) switches between Today, Practice, Progress and Settings. [Tauri 2](https://v2.tauri.app/concept/architecture/) hosts React in the [system webview](https://v2.tauri.app/reference/webview-versions/). The webview gets a take ID, duration and waveform peaks. Rust keeps the samples.
 
+## First launch and microphone access
+
+[Onboarding](../src/onboarding/Onboarding.tsx) guides the speaker through OpenAI setup and microphone access before they choose a situation and goal. **Start sample call** opens an AI conversation with the selected scene. Changing either phrase makes no request and leaves the Today draft untouched. Completing or skipping setup updates [preferences](../src/preferences.ts). Existing preferences without a first-run flag open Today.
+
+[Microphone setup](../src/ui/MicrophoneSetup.tsx) requests permission on macOS without opening a stream. On Windows and Linux, **Check microphone** briefly opens the selected input to verify access. The check saves and sends no audio. The [native commands](../src-tauri/src/studio/input.rs) open a fixed microphone settings page on macOS and Windows. Returning to Lisani refreshes the checks without starting a conversation.
+
 ## Follow a recording
 
 1. [Recorder](../src/ui/Recorder.tsx) starts capture on a click or the recording shortcut. [AVFoundation](../src-tauri/src/capture/permission.rs) checks microphone access on macOS. The [recorder](../src-tauri/src/capture/recording.rs) opens the selected device with [CPAL](https://github.com/RustAudio/cpal) through Core Audio, WASAPI or ALSA. A recording requires an active conversation. If permission is denied, the speaker can choose **Type a reply**.

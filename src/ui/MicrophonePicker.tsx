@@ -1,5 +1,5 @@
 import { ChevronDown, Mic } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { audio, explain, type Microphone } from "../desktop";
 
 type Props = {
@@ -13,42 +13,57 @@ type Props = {
   select: (device: string | null) => void;
 };
 
-export function MicrophonePicker({
+export function useMicrophones(device: string | null, enabled = true) {
+  const [list, setList] = useState<{ inputs?: Microphone[]; error?: string }>({});
+  const latest = useRef(0);
+  const refresh = useCallback(async () => {
+    const id = ++latest.current;
+    try {
+      const inputs = await audio.inputs();
+      if (id === latest.current) setList({ inputs });
+    } catch (error) {
+      if (id === latest.current) setList((old) => ({ ...old, error: explain(error) }));
+    }
+  }, []);
+  useEffect(() => {
+    if (!enabled) {
+      setList({});
+      return;
+    }
+    void refresh();
+    window.addEventListener("focus", refresh);
+    navigator.mediaDevices?.addEventListener("devicechange", refresh);
+    return () => {
+      latest.current++;
+      window.removeEventListener("focus", refresh);
+      navigator.mediaDevices?.removeEventListener("devicechange", refresh);
+    };
+  }, [enabled, refresh]);
+  const { inputs = [], error } = list;
+  const current = inputs.find((input) => input.id === device);
+  const fallback = inputs.find((input) => input.isDefault);
+  const available = !error && !!(device ? current : fallback);
+  const checking = !list.inputs && !error;
+  return { device, inputs, current, fallback, error, available, checking, refresh };
+}
+
+export function MicrophonePicker({ device, ...props }: Props) {
+  const devices = useMicrophones(device);
+  return <MicrophoneSelect {...props} devices={devices} />;
+}
+
+export function MicrophoneSelect({
   label,
-  device,
   select,
   compact,
   active,
   busy,
   disabled,
   prepare,
-}: Props) {
-  const [inputs, devices] = useState<Microphone[]>([]);
-  const [error, report] = useState("");
-  useEffect(() => {
-    let request = 0;
-    async function refresh() {
-      const current = ++request;
-      try {
-        const list = await audio.inputs();
-        if (request !== current) return;
-        devices(list);
-        report("");
-      } catch (e) {
-        if (request === current) report(explain(e));
-      }
-    }
-    void refresh();
-    window.addEventListener("focus", refresh);
-    navigator.mediaDevices?.addEventListener("devicechange", refresh);
-    return () => {
-      request++;
-      window.removeEventListener("focus", refresh);
-      navigator.mediaDevices?.removeEventListener("devicechange", refresh);
-    };
-  }, []);
-  const current = inputs.find((input) => input.id === device);
-  const fallback = inputs.find((input) => input.isDefault);
+  devices,
+  required,
+}: Omit<Props, "device"> & { devices: ReturnType<typeof useMicrophones>; required?: boolean }) {
+  const { device, inputs, current, fallback, error, available, checking, refresh } = devices;
   const name =
     active || current?.name || (device ? "Disconnected input" : fallback?.name || "System default");
   return (
@@ -84,6 +99,20 @@ export function MicrophonePicker({
         </select>
       </label>
       {error && <p role="alert">{error}</p>}
+      {required && !available && !checking && (
+        <div className="actions">
+          {!error && (
+            <p role="alert">
+              {inputs.length
+                ? "Choose a connected microphone."
+                : "No microphone found. Connect one and check again."}
+            </p>
+          )}
+          <button type="button" className="link" onClick={refresh}>
+            Check again
+          </button>
+        </div>
+      )}
     </>
   );
 }

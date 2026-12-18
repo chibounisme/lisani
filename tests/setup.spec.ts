@@ -2,10 +2,11 @@ import { expect, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
 import { command, stored } from "./features";
 
-test("first use goes straight to one rehearsal form, without audio or account access", async ({
+test("skipping the sample goes straight to the rehearsal form without recording", async ({
   page,
 }) => {
-  await openDesktop(page, { denied: true, model: "missing" });
+  await openDesktop(page, { firstRun: true, denied: true, model: "missing" });
+  await press(page, "Skip to Today");
   await expect(page.getByRole("heading", { name: "What do you want to say?" })).toBeVisible();
   await expect(page.locator("main .primary")).toHaveText("Start rehearsing");
   await press(page, "Start rehearsing");

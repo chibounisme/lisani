@@ -1,3 +1,4 @@
+pub mod check;
 pub mod input;
 pub mod playback;
 pub mod switch;
@@ -55,6 +56,7 @@ pub struct Studio {
     pending: Option<Pending>,
     recording: Option<Recording>,
     candidate: Option<Recording>,
+    input_check: Option<Arc<str>>,
     clips: HashMap<u32, Arc<Clip>>,
     playback: Option<Playback>,
 }
@@ -150,6 +152,7 @@ impl Studio {
     }
 
     pub fn clear(&mut self) {
+        self.input_check = None;
         self.conversation = None;
         self.in_practice = false;
         self.session.cancel();

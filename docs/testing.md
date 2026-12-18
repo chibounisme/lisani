@@ -36,7 +36,7 @@ Both runs should start together. Set `DEBUG=pw:webserver` to see the two local U
 
 ## Know what ran
 
-The [browser fixture](../tests/desktop.ts) stands in for the native bridge. It can delay a command, deny permission or interrupt a recording. A browser pass alone says nothing about the microphone or file permissions on a real device.
+Use `openDesktop(page, { firstRun: true })` for a fresh profile. Other journeys start with existing preferences. The [browser fixture](../tests/desktop.ts) stands in for the native bridge. It can delay a command, deny permission or interrupt a recording. A browser pass alone says nothing about the microphone or file permissions on a real device.
 
 The native window tests substitute [synthetic input](../src-tauri/src/capture/recording.rs) for a hardware stream and use a fictional partner in a private webview. They open Quick breath, deny recording outside a conversation, switch microphones, reject a late request, discard a turn and confirm that reloading releases capture.
 

@@ -192,7 +192,7 @@ fn run(window: &WebviewWindow, duration: usize, with_model: bool) -> Result<(), 
         thread::sleep(Duration::from_millis(100));
         let status = evaluate(
             window,
-            "window.lisaniCheck || (document.querySelector('main[data-page=today]') ? 'ready' : 'loading')",
+            "window.lisaniCheck || (document.querySelector('main[data-page=onboarding]') ? 'ready' : 'loading')",
         )?;
         if status == stage {
             continue;
@@ -202,7 +202,8 @@ fn run(window: &WebviewWindow, duration: usize, with_model: bool) -> Result<(), 
             "ready" => {
                 window
                     .eval(format!(
-                        "window.sampleDuration = {duration}; window.testModel = {with_model};\n{}",
+                        "window.sampleDuration = {duration}; window.testModel = {with_model};\n{}\n{}",
+                        include_str!("../../tests/native-onboarding.mjs"),
                         include_str!("../../tests/native-smoke.mjs")
                     ))
                     .map_err(|e| e.to_string())?;

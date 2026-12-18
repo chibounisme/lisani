@@ -7,6 +7,8 @@ export function press(page: Page, name: string) {
 }
 
 export type Options = {
+  firstRun?: boolean;
+  micAccess?: "prompt" | "unknown" | "restricted";
   mac?: boolean;
   model?: "installed" | "missing" | "damaged";
   transcript?: "empty" | "unavailable";
@@ -121,7 +123,10 @@ export async function openDesktop(page: Page, options: Options = {}) {
               sessionStorage.setItem("studio", "busy");
               return;
             case "start_recording":
-              if (config.denied && !sessionStorage.getItem("granted"))
+              if (
+                (config.denied || sessionStorage.getItem("micDenied")) &&
+                !sessionStorage.getItem("granted")
+              )
                 throw "Allow microphone access in System Settings.";
               if (config.deviceBusy && args.deviceId !== "usb") throw "The microphone is busy.";
               if (recording) throw new Error("Already recording");

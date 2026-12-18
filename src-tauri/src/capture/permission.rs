@@ -20,20 +20,50 @@ fn describe(status: Option<Status>) -> &'static str {
     }
 }
 
+#[cfg(feature = "smoke")]
+fn fixture(request: bool) -> &'static str {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static ALLOWED: AtomicBool = AtomicBool::new(false);
+    if request {
+        ALLOWED.store(true, Ordering::Relaxed);
+    }
+    describe(Some(if ALLOWED.load(Ordering::Relaxed) {
+        Status::Authorized
+    } else {
+        Status::NotDetermined
+    }))
+}
+
 pub fn access() -> &'static str {
+    #[cfg(feature = "smoke")]
+    return fixture(false);
+    #[cfg(not(feature = "smoke"))]
     describe(status())
 }
 
+pub fn request() -> Result<&'static str, &'static str> {
+    #[cfg(feature = "smoke")]
+    return Ok(fixture(true));
+    #[cfg(not(feature = "smoke"))]
+    decide(status()).map(|permission| describe(Some(permission)))
+}
+
 pub(super) fn authorize() -> Result<(), &'static str> {
+    match decide(status())? {
+        Status::Authorized => Ok(()),
+        Status::Denied => Err(DENIED),
+        Status::Restricted => Err("Microphone access is restricted on this Mac."),
+        _ => Err(NO_DEVICE),
+    }
+}
+
+fn decide(current: Option<Status>) -> Result<Status, &'static str> {
     use block2::RcBlock;
     use objc2::runtime::Bool;
 
-    match status() {
-        Some(Status::Authorized) => return Ok(()),
-        Some(Status::Denied) => return Err(DENIED),
-        Some(Status::Restricted) => return Err("Microphone access is restricted on this Mac."),
-        Some(Status::NotDetermined) => {}
-        _ => return Err(NO_DEVICE),
+    let current = current.ok_or(NO_DEVICE)?;
+    if current != Status::NotDetermined {
+        return Ok(current);
     }
     let (tx, rx) = mpsc::channel();
     let callback = RcBlock::new(move |granted: Bool| {
@@ -45,10 +75,18 @@ pub(super) fn authorize() -> Result<(), &'static str> {
         AVCaptureDevice::requestAccessForMediaType_completionHandler(audio, &callback);
     }
     match rx.recv_timeout(Duration::from_secs(120)) {
-        Ok(true) => Ok(()),
-        Ok(false) => Err(DENIED),
+        Ok(true) => Ok(Status::Authorized),
+        Ok(false) => Ok(Status::Denied),
         Err(_) => Err("Microphone request timed out. Try again when you’re ready."),
     }
+}
+
+#[test]
+fn requesting_an_existing_decision_never_opens_another_prompt() {
+    for decision in [Status::Authorized, Status::Denied, Status::Restricted] {
+        assert_eq!(decide(Some(decision)), Ok(decision));
+    }
+    assert_eq!(decide(None), Err(NO_DEVICE));
 }
 
 #[test]

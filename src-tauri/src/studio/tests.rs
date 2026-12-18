@@ -167,6 +167,10 @@ fn virtual_microphone_preserves_speech_and_releases_the_input() {
         .expect("private monitor");
     let app = studio_app();
     let state = app.state::<SharedStudio>();
+    let selected = Some(device.to_string());
+    let probe = check::verify_microphone_input(state.clone(), selected.clone(), "monitor".into());
+    assert_eq!(block_on(probe).unwrap(), device.to_string());
+    assert!(input::meter(state.clone()).is_err());
     begin_session(state.clone()).unwrap();
     let id = {
         let mut studio = lock(&state).unwrap();
@@ -176,7 +180,7 @@ fn virtual_microphone_preserves_speech_and_releases_the_input() {
     block_on(input::capture_input(
         app.handle().clone(),
         state.clone(),
-        Some(device.to_string()),
+        selected,
         id,
     ))
     .unwrap();

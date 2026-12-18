@@ -1,6 +1,14 @@
 use super::{FORMAT, NO_DEVICE};
-use cpal::traits::{DeviceTrait, HostTrait};
+use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use cpal::{Device, SampleFormat, SupportedStreamConfig};
 use serde::Serialize;
+use std::{
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::{Duration, Instant},
+};
 
 pub(super) fn input_error(error: cpal::Error) -> &'static str {
     use cpal::ErrorKind;
@@ -62,4 +70,124 @@ pub fn inputs() -> Result<Vec<Input>, &'static str> {
             })
         })
         .collect())
+}
+
+pub(super) fn input(id: Option<&str>) -> Result<(Device, SupportedStreamConfig), &'static str> {
+    let host = cpal::default_host();
+    let device = match id {
+        None => host.default_input_device(),
+        Some(id) => host.device_by_id(&id.parse().map_err(|_| NO_DEVICE)?),
+    }
+    .ok_or(NO_DEVICE)?;
+    let config = device.default_input_config().map_err(input_error)?;
+    if !(8000..=384_000).contains(&config.sample_rate()) || config.channels() == 0 {
+        return Err(NO_DEVICE);
+    }
+    Ok((device, config))
+}
+
+fn selected(inputs: Vec<Input>, id: Option<&str>) -> Result<String, &'static str> {
+    inputs
+        .into_iter()
+        .find(|input| match id {
+            Some(id) => input.id == id,
+            None => input.is_default,
+        })
+        .map(|input| input.id)
+        .ok_or(NO_DEVICE)
+}
+
+pub fn verify_input(id: Option<&str>, active: impl Fn() -> bool) -> Result<String, &'static str> {
+    #[cfg(target_os = "macos")]
+    if super::permission::access() != "granted" {
+        return Err(super::permission::DENIED);
+    }
+    let expected = selected(inputs()?, id)?;
+    if !cfg!(feature = "smoke") {
+        let (device, config) = input(id)?;
+        if device.id().map_err(input_error)?.to_string() != expected {
+            return Err(NO_DEVICE);
+        }
+        if !matches!(
+            config.sample_format(),
+            SampleFormat::F32 | SampleFormat::I16 | SampleFormat::I32
+        ) {
+            return Err(FORMAT);
+        }
+        if !cfg!(target_os = "macos") {
+            probe(&device, config, active)?;
+            if selected(inputs()?, id)? != expected {
+                return Err(NO_DEVICE);
+            }
+        }
+    }
+    Ok(expected)
+}
+
+fn probe(
+    device: &Device,
+    config: SupportedStreamConfig,
+    active: impl Fn() -> bool,
+) -> Result<(), &'static str> {
+    let ready = Arc::new(AtomicBool::new(false));
+    let failed = Arc::new(AtomicBool::new(false));
+    let received = ready.clone();
+    let error = failed.clone();
+    let timeout = Duration::from_secs(2);
+    if !active() {
+        return Err(NO_DEVICE);
+    }
+    // Verify delivery of a frame without copying samples into a take or a meter.
+    let channels = usize::from(config.channels());
+    let stream = device
+        .build_input_stream_raw(
+            config.config(),
+            config.sample_format(),
+            move |data, _| {
+                if data.len() >= channels {
+                    received.store(true, Ordering::Release);
+                }
+            },
+            move |err| {
+                if err.kind() != cpal::ErrorKind::RealtimeDenied {
+                    error.store(true, Ordering::Release);
+                }
+            },
+            Some(timeout),
+        )
+        .map_err(input_error)?;
+    if !active() {
+        return Err(NO_DEVICE);
+    }
+    stream.play().map_err(input_error)?;
+    let started = Instant::now();
+    while active() && !failed.load(Ordering::Acquire) && started.elapsed() < timeout {
+        if ready.load(Ordering::Acquire) {
+            return Ok(());
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    Err(NO_DEVICE)
+}
+
+#[test]
+fn a_missing_input_cannot_fall_back_to_an_unchecked_microphone() {
+    let devices = |is_default| {
+        vec![Input {
+            id: "fixture".into(),
+            name: "Test".into(),
+            is_default,
+        }]
+    };
+    assert_eq!(selected(devices(true), None).unwrap(), "fixture");
+    assert_eq!(
+        selected(devices(false), Some("fixture")).unwrap(),
+        "fixture"
+    );
+    assert_eq!(selected(devices(false), None), Err(NO_DEVICE));
+    assert_eq!(
+        selected(devices(true), Some("disconnected")),
+        Err(NO_DEVICE)
+    );
+    assert_eq!(selected(vec![], None), Err(NO_DEVICE));
 }

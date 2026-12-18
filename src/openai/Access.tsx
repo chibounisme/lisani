@@ -101,9 +101,9 @@ export function ProviderAccess({
 }: PropsWithChildren<{ settings: Preferences }>) {
   const [managing, show] = useState<Hosted | "all" | null>(null);
   const [previewing, preview] = useState<Hosted | null>(null);
-  const selected = previewing ?? settings.partner.provider;
+  const selected = previewing ?? (settings.firstRun ? "off" : settings.partner.provider);
   const keys = {
-    openai: useKey("openai", settings.provider || selected === "openai"),
+    openai: useKey("openai", (!settings.firstRun && settings.provider) || selected === "openai"),
     gemini: useKey("gemini", selected === "gemini"),
     openrouter: useKey("openrouter", selected === "openrouter"),
   };

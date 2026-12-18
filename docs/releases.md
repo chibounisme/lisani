@@ -19,10 +19,11 @@ Never reuse a published version. A release that needs to be withdrawn gets a hig
 
 Use a spare account on each OS and architecture you intend to ship. Install the exact candidate and exercise these cases with a real microphone.
 
-- Disconnect before first launch. Today and Practice should only offer Quick breath. Reconnect and confirm the library returns without starting a conversation.
+- Disconnect before first launch. Choose **Skip to Today** and restart. Today and Practice should only offer Quick breath. Reconnect and confirm the library returns without starting a conversation.
 - Cancel an English download, retry and check the installed model after a restart.
 - With a test account and approved provider budget, try **Type a reply** with microphone access denied. Allow access, then switch inputs while speaking. Press Esc to discard. Disconnect a headset mid-answer and check that no partial recording is sent.
 - Open **Quick Breath** before granting any permissions. Return to an active practice. Check **System**, then override the theme in Settings. Test the small windows as well.
+- Reopen **Settings → General → Sample call and setup**. Check that denied microphone access blocks the call. Change both phrases and verify that only **Start sample call** sends the scene to the [local provider fixture](testing.md#pick-a-test).
 - Test consent and key replacement with fictional data and the [local provider checks](testing.md#pick-a-test). Confirm no automatic requests on startup, stop, retry or reload.
 - Save one summary and one recording. Install over the previous release. Replay the recording and delete it. Confirm the summary survives. Clear history and restart.
 - Complete a practice using the keyboard and the system screen reader. Check larger text, reduced motion, light and dark appearance at the minimum window size.

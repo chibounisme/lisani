@@ -20,6 +20,39 @@ pub fn microphone_access() -> &'static str {
 }
 
 #[tauri::command]
+pub async fn request_microphone_access() -> Result<&'static str, &'static str> {
+    #[cfg(target_os = "macos")]
+    {
+        tauri::async_runtime::spawn_blocking(capture::permission::request)
+            .await
+            .map_err(|_| "Couldn’t request microphone access.")?
+    }
+    #[cfg(not(target_os = "macos"))]
+    Ok(microphone_access())
+}
+
+#[tauri::command]
+pub async fn open_microphone_settings() -> Result<(), &'static str> {
+    #[cfg(any(target_os = "macos", windows))]
+    {
+        if cfg!(feature = "smoke") {
+            return Ok(());
+        }
+        #[cfg(target_os = "macos")]
+        let page = "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Microphone";
+        #[cfg(windows)]
+        let page = "ms-settings:privacy-microphone";
+        tauri::async_runtime::spawn_blocking(move || open::that(page))
+            .await
+            .ok()
+            .and_then(Result::ok)
+            .ok_or("Couldn’t open your microphone settings.")
+    }
+    #[cfg(not(any(target_os = "macos", windows)))]
+    Err("Check your microphone in your sound settings.")
+}
+
+#[tauri::command]
 pub async fn microphones() -> Result<Vec<capture::Input>, &'static str> {
     capture::inputs()
 }
@@ -166,6 +199,32 @@ pub async fn finish_recording(state: State<'_, SharedStudio>) -> Result<Take, &'
         conversation.recording = Some(take.id);
     }
     Ok(take)
+}
+
+#[cfg(all(target_os = "macos", feature = "smoke"))]
+#[tokio::test]
+async fn permission_is_only_granted_after_a_request() {
+    assert_eq!(microphone_access(), "prompt");
+    assert!(capture::verify_input(None, || true).is_err());
+    assert_eq!(request_microphone_access().await, Ok("granted"));
+    assert_eq!(microphone_access(), "granted");
+    assert_eq!(
+        capture::verify_input(None, || true).unwrap(),
+        "lisani-fixture"
+    );
+    assert_eq!(
+        capture::verify_input(Some("lisani-second"), || true).unwrap(),
+        "lisani-second"
+    );
+    assert!(capture::verify_input(Some("lisani-missing"), || true).is_err());
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tokio::test]
+async fn requesting_access_cannot_assume_permission_when_the_host_cannot_check() {
+    assert_eq!(request_microphone_access().await, Ok("unknown"));
+    #[cfg(not(windows))]
+    assert!(open_microphone_settings().await.is_err());
 }
 
 #[test]

@@ -82,3 +82,32 @@ test("usage, updated model, and key controls remain accessible", async ({ page }
   await press(page, "Manage");
   await checkScreen(page, "key settings");
 });
+
+test("onboarding keeps both phrases and skip actions accessible at large text size", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 760, height: 580 });
+  await openDesktop(page, { firstRun: true, mac: true, micAccess: "prompt" });
+  await page.evaluate(() => {
+    document.documentElement.classList.add("large");
+    document.documentElement.dir = "rtl";
+    document.documentElement.dataset.theme = "dark";
+  });
+  await page.getByText("I need an API key").click();
+  await checkScreen(page, "key instructions");
+  await expect(page.getByRole("button", { name: "Skip to Today" })).toBeInViewport({ ratio: 1 });
+  await press(page, "Add key");
+  await press(page, "Use OpenAI");
+  await expect(page.getByRole("button", { name: "Allow microphone" })).toBeVisible();
+  await checkScreen(page, "microphone permission");
+  await press(page, "Allow microphone");
+  await press(page, "Done");
+  await checkScreen(page, "sentence picker");
+  const purpose = page.getByRole("combobox", { name: "I want to" });
+  await purpose.press("ArrowDown");
+  await expect(page.locator(".intro-step output")).toContainText("explain my role");
+  await expect(page.getByRole("button", { name: "Start sample call" })).toBeInViewport({
+    ratio: 1,
+  });
+  await press(page, "Skip to Today");
+});

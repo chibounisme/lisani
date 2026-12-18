@@ -1,6 +1,6 @@
 use super::{FORMAT, Meter, NO_DEVICE, devices::input_error, drain};
 use crate::audio::{Clip, RATE, resample};
-use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use cpal::traits::{DeviceTrait, StreamTrait};
 use cpal::{FromSample, SampleFormat, SizedSample};
 use rtrb::{Consumer, RingBuffer};
 use std::{
@@ -50,13 +50,7 @@ impl Recording {
         #[cfg(target_os = "macos")]
         super::permission::authorize()?;
         still_opening()?;
-        let host = cpal::default_host();
-        let device = match device_id {
-            None => host.default_input_device(),
-            Some(id) => host.device_by_id(&id.parse().map_err(|_| NO_DEVICE)?),
-        }
-        .ok_or(NO_DEVICE)?;
-        let config = device.default_input_config().map_err(input_error)?;
+        let (device, config) = super::devices::input(device_id.as_deref())?;
         match config.sample_format() {
             SampleFormat::F32 => Self::open::<f32>(device, config.into()),
             SampleFormat::I16 => Self::open::<i16>(device, config.into()),
@@ -89,9 +83,6 @@ impl Recording {
     {
         let rate = config.sample_rate as usize;
         let channels = config.channels as usize;
-        if !(8000..=384_000).contains(&rate) || channels == 0 {
-            return Err(NO_DEVICE);
-        }
         let (mut frames, receiver) = RingBuffer::new(rate * 2);
         let meter = Arc::new(Meter::default());
         let signal = meter.clone();

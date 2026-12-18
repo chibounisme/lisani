@@ -1,6 +1,7 @@
 import { type Partner, readPartner } from "./conversation/partners";
 
 export type Preferences = {
+  firstRun: boolean;
   theme: "system" | "light" | "dark";
   device: string | null;
   english: boolean;
@@ -14,6 +15,7 @@ export type Preferences = {
 };
 
 export const defaults: Preferences = {
+  firstRun: true,
   theme: "system",
   device: null,
   english: true,
@@ -30,8 +32,10 @@ const key = "lisani.preferences.v1";
 
 export function preferences(): Preferences {
   try {
-    const settings = JSON.parse(localStorage.getItem(key) ?? "{}");
+    const stored = localStorage.getItem(key);
+    const settings = JSON.parse(stored ?? "{}");
     const value = { ...defaults };
+    value.firstRun = stored === null || settings.firstRun === true;
     for (const name of [
       "english",
       "captions",

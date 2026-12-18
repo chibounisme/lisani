@@ -18,12 +18,13 @@ const sections = [
 export type SettingsSection = (typeof sections)[number][0];
 type Props = Options & {
   section: SettingsSection;
+  onSetup: () => void;
   about: () => void;
   selectSection: (section: SettingsSection) => void;
 };
 type SwitchName = "english" | "captions" | "history" | "largeText" | "waves";
 
-export function Settings({ settings, update, section, about, selectSection }: Props) {
+export function Settings({ settings, update, section, about, onSetup, selectSection }: Props) {
   const { manage } = useKeys();
   function toggle(name: SwitchName, label: string, detail?: string) {
     return (
@@ -103,6 +104,9 @@ export function Settings({ settings, update, section, about, selectSection }: Pr
                 onClick={about}
               >
                 About Lisani <ChevronRight />
+              </button>
+              <button type="button" className="setting about-button" onClick={onSetup}>
+                Sample call and setup <ChevronRight />
               </button>
             </>
           )}
