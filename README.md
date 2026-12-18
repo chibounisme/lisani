@@ -19,7 +19,7 @@ First launch requires your own [OpenAI API key](docs/voice-providers.md) and mic
 - [Choose English or Arabic](docs/product.md#change-the-app-language) at any setup step or in **Settings → General → App language**.
 - Choose **Get started** to [set up your profile, OpenAI and microphone](docs/product.md#your-first-call). Your profile stays on this device. Enter your project key in the masked field and choose **Continue** to save it in this device’s credential manager. You can also use a saved key.
 - Choose **Start call** to introduce yourself and say why you want to use Lisani. To finish without a paid request, choose **Finish setup**. You can [describe your own situation](docs/product.md#start-an-ai-conversation) on **Today**.
-- After setup, [**Quick breath**](docs/product.md#quick-breath) works offline. The wind icon on **Today** or **Practice** and the tray shortcut open the same guide in the main window. Choose **Start** for a four-second countdown. On the first inhale, the ring opens into a wave and the controls appear. Press **Esc** to return.
+- After setup, [**Quick breath**](docs/product.md#quick-breath) works offline. The wind icon on **Today** or **Practice** and the tray shortcut open the same guide in the main window. Choose **Start** for a four-second countdown. The ring opens into a wave just before **Breathe in**. Press **Esc** to return.
 
 ## What happens during a call?
 

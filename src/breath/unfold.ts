@@ -43,39 +43,24 @@ function path([origin, ...points]: Point[]) {
 export const circle = path(ring);
 export const crestPath = (t: number) => path(crest(t));
 const first = crest(0);
-const duration = 1_160;
+export const unfoldDuration = 320;
 
 function smooth(t: number) {
   const x = Math.max(0, Math.min(1, t));
   return x * x * (3 - 2 * x);
 }
 
-export function unfold(
-  surface: HTMLElement,
-  line: SVGPathElement,
-  start: number,
-  pausedAt?: number,
-) {
+export function unfold(surface: HTMLElement, line: SVGPathElement, inhale: number) {
   const svg = line.ownerSVGElement;
   const target = surface.querySelector(".breath-spread svg");
-  if (!svg || !target || (pausedAt ?? performance.now()) - start >= duration) return;
+  if (!svg || !target) return;
 
+  // Finish at the guide's existing start time, even after a late frame.
+  const start = inhale - unfoldDuration;
   let frame = 0;
-  const stop = () => {
-    cancelAnimationFrame(frame);
-    resize.disconnect();
-    delete surface.dataset.unfolding;
-    surface.style.removeProperty("--edge");
-    surface.style.removeProperty("opacity");
-    surface.style.removeProperty("--tip-offset");
-    line.style.removeProperty("stroke-width");
-    line.setAttribute("d", circle);
-  };
   const draw = () => {
-    const t = ((pausedAt ?? performance.now()) - start) / duration;
-    if (t >= 1) return stop();
-    // Read the moving crest in the ring's coordinates, including the current lift
-    // and spread. Both SVGs mirror together in right-to-left layouts.
+    const t = Math.min(1, (performance.now() - start) / unfoldDuration);
+    // Both SVGs mirror together in right-to-left layouts.
     const box = svg.getBoundingClientRect();
     const wave = target.getBoundingClientRect();
     const scale = 120 / box.width;
@@ -95,12 +80,24 @@ export function unfold(
     const tip = box.top + 2 / scale - (wave.top + wave.height * 0.15);
     surface.style.setProperty("--tip-offset", `${tip * (1 - settle)}px`);
     surface.style.setProperty("--edge", String(1 - smooth((t - 0.35) * 2)));
-    surface.style.opacity = String(smooth((t - 0.5) * 2));
-    if (pausedAt === undefined) frame = requestAnimationFrame(draw);
+    surface.style.opacity = String(smooth((t - 0.3) / 0.7));
+    if (t < 1) frame = requestAnimationFrame(draw);
   };
-  const resize = new ResizeObserver(draw);
-  if (pausedAt !== undefined) resize.observe(surface);
-  surface.dataset.unfolding = "";
-  draw();
-  return stop;
+  const timer = window.setTimeout(
+    () => {
+      surface.dataset.unfolding = "";
+      draw();
+    },
+    Math.ceil(start - performance.now()),
+  );
+  return () => {
+    window.clearTimeout(timer);
+    cancelAnimationFrame(frame);
+    delete surface.dataset.unfolding;
+    surface.style.removeProperty("--edge");
+    surface.style.removeProperty("opacity");
+    surface.style.removeProperty("--tip-offset");
+    line.style.removeProperty("stroke-width");
+    line.setAttribute("d", circle);
+  };
 }

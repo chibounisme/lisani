@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import { circle, crestPath, unfold } from "./unfold";
+import { circle, crestPath, unfold, unfoldDuration } from "./unfold";
 import { countdown, guidedSeconds, type useGuide } from "./useGuide";
 
 function strands(id: string, count: number, curve: (t: number) => string) {
@@ -44,9 +44,9 @@ const wake = strands(
 );
 
 const layers = [
-  [".breath-lift", "translateY(46%)", "translateY(0%)"],
-  [".breath-spread", "scale(.91, .4)", "scale(1, 1)"],
-  [".breath-wake", "translateY(13%) scale(.9, .61)", "translateY(-3%) scale(1, 1)"],
+  [".breath-lift", "translateY(0%)"],
+  [".breath-spread", "scale(1, 1)"],
+  [".breath-wake", "translateY(-3%) scale(1, 1)"],
 ] as const;
 
 const sunlight = [
@@ -62,8 +62,8 @@ const sunlight = [
 // Let the wake drift sideways through each change in direction.
 const drift = [
   { transform: "translateX(0%)", easing: "ease-out" },
-  { transform: "translateX(5%)", offset: 0.25, easing: "ease-in-out" },
-  { transform: "translateX(-5%)", offset: 0.75, easing: "ease-in" },
+  { transform: "translateX(var(--drift))", offset: 0.25, easing: "ease-in-out" },
+  { transform: "translateX(calc(-1 * var(--drift)))", offset: 0.75, easing: "ease-in" },
   { transform: "translateX(0%)" },
 ];
 
@@ -83,7 +83,7 @@ export function BreathWave({ guide }: Props) {
 
   useLayoutEffect(() => {
     const surface = wave.current;
-    if (!surface || ready || start === undefined || !beat || !end) return;
+    if (!surface || start === undefined || !beat || !end) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
     const animations: Animation[] = [];
     let cancelUnfold: (() => void) | undefined;
@@ -96,17 +96,20 @@ export function BreathWave({ guide }: Props) {
     const sync = () => {
       stop();
       if (still.matches || document.hidden) return;
+      if (ready) {
+        if (thread.current) cancelUnfold = unfold(surface, thread.current, start);
+        return;
+      }
       const origin = repeating ? start : start + end;
       const offset = (pausedAt ?? performance.now()) - origin;
       if (!repeating && offset >= settle) return;
 
-      for (const [selector, low, high] of layers) {
+      for (const [selector, high] of layers) {
         const layer = surface.querySelector(selector);
         if (!layer) continue;
         // Settle from the bottom of the last complete breath into the resting curve.
-        const frames = repeating
-          ? [{ transform: low }, { transform: high }]
-          : [{}, { transform: low }];
+        const low = { transform: "var(--breath-low)" };
+        const frames = repeating ? [low, { transform: high }] : [{}, low];
         animations.push(
           layer.animate(frames, {
             duration: repeating ? beat : settle,
@@ -125,9 +128,6 @@ export function BreathWave({ guide }: Props) {
       for (const animation of animations) {
         if (pausedAt !== undefined) animation.pause();
         animation.currentTime = offset;
-      }
-      if (repeating && thread.current) {
-        cancelUnfold = unfold(surface, thread.current, start, pausedAt);
       }
     };
     sync();
@@ -148,15 +148,15 @@ export function BreathWave({ guide }: Props) {
           <div className="breath-spread">{crest}</div>
         </div>
       </div>
-      {(ready || repeating) && (
+      {ready && (
         <svg className="breath-thread" viewBox="-60 -60 120 120" aria-hidden="true">
-          {ready && <circle r="58" stroke="var(--color-line)" />}
+          <circle r="58" stroke="var(--color-line)" />
           <path
             ref={thread}
             d={circle}
             pathLength="1"
             stroke="url(#breath-crest)"
-            style={{ animationDuration: `${countdown}ms` }}
+            style={{ animationDuration: `${countdown - unfoldDuration}ms` }}
           />
         </svg>
       )}

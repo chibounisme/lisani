@@ -52,7 +52,7 @@ See the [full Practice screen](src/shell/Library.tsx) for keyboard focus and scr
 | Usage | Keep the filters and totals in one surface. | Use a segmented date range and tabular numbers. Offer a filter for multiple models and compare models only when multiple models are visible. |
 | Settings | One surface under the page title | Keep section choices above the fields. Align labels with controls. Place **About Lisani** in the footer below every section, beside **Back to Today** when returning to a draft. |
 | Rehearsal and Review | Use `<PageHeader step … />` to focus and announce a new step. Keep the composer or review in the same column. | Keep the question, meter and captions together. Anchor the call controls at the bottom. Keep the microphone and stop square in the same 44px target across turns. |
-| Quick breath | Open the same full-page guide from Today, Practice or the tray | Center the four-second countdown and keep the corner close button available. On the first inhale, show the wave, clock, Pause and Stop. Match the bottom controls to the call controls. |
+| Quick breath | Open the same full-page guide from Today, Practice or the tray | Center the four-second countdown and keep the corner close button available. Have the wave ready when the first inhale starts. Show the clock, Pause and Stop immediately. Match the bottom controls to the call controls. |
 
 ## Layout and type
 
@@ -101,7 +101,7 @@ On [Welcome](src/styles/onboarding.css), reveal the logo from the gold star, the
 
 The [background waves](src/shell/Waves.tsx) move on Welcome, Your first call and Today. Keep them still and quieter behind lists. With reduced motion, keep them still everywhere. Hide them when increased contrast or forced colors are active.
 
-In [Quick breath](src/breath/BreathWave.tsx), trace a ring around the countdown from the top down both sides. On the first inhale, [unfurl the ring](src/breath/unfold.ts) into the crest of the wave. Keep both movements synchronized with the guide timer. With reduced motion, switch from a still ring to a still wave.
+In [Quick breath](src/breath/BreathWave.tsx), trace a ring around the countdown from the top down both sides. In the last 320ms of the countdown, [unfurl the ring](src/breath/unfold.ts) into the crest of the wave. Show the first count at full opacity as the wave starts to rise. With reduced motion, switch from a still ring to a still wave.
 
 ## Move between pages
 

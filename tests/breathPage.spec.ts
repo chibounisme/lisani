@@ -61,7 +61,8 @@ test("Quick breath mirrors with the sidebar hidden and waits for Start on its ow
     .locator(".waves")
     .evaluate((element) => getComputedStyle(element).transform);
   await launcher.click();
-  await expect(guide.locator(".breath-wave")).toHaveCSS("transform", direction);
+  await expect(guide.locator(".breath-spread g")).toHaveCSS("transform", direction);
+  await expect(guide.locator(".breath-wake g")).toHaveCSS("transform", direction);
   await expect(guide.getByRole("button", { name: "Start", exact: true })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator(".shell")).toHaveCount(0);

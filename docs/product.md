@@ -107,8 +107,8 @@ After [initial setup](#your-first-call), select the wind icon at the top right o
 
 You can also choose “Quick Breath” from Lisani’s menu bar icon on Mac, the notification area on Windows or the tray on Linux. This brings Lisani forward and opens the same guide. During a practice, the shortcut brings your conversation back into view without interrupting a recording.
 
-1. Choose a **Rhythm** and **Duration**, then select **Start**. A ring forms around the four-second countdown in the center. Use the × in the corner or press **Esc** to cancel.
-2. Your one or five minutes begin on **Breathe in**. The ring opens into a wave and the clock and controls appear. Follow the rising wave as you breathe in and the falling wave as you breathe out. With reduced motion, the wave stays still. Follow the words and numbers.
+1. Choose a **Rhythm** and **Duration**, then select **Start**. A ring forms around the four-second countdown and opens into a wave just before the first inhale. Use the × in the corner or press **Esc** to cancel.
+2. Your one or five minutes begin when **Breathe in**, the clock and the controls appear together. Follow the rising wave as you breathe in and the falling wave as you breathe out. With reduced motion, the wave stays still. Follow the words and numbers.
 3. **Pause** freezes the wave and both clocks. **Resume** continues where you left off. If there’s too little time for another full breath, the guide says **At your own pace**.
 
 Select the red square (**Stop**) or press **Esc** to leave. Before you start or after the timer ends, use the close button (**Done**) or **Esc**. You’ll return to your previous page with your draft intact.

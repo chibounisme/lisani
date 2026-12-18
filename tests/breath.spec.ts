@@ -70,10 +70,10 @@ test("the wave follows the chosen rhythm, pause and reduced motion", async ({ pa
   await press(page, "Start");
   await expect(wave).toHaveCSS("visibility", "hidden");
   expect(await motion()).toEqual([]);
-  await page.clock.fastForward(3_999);
+  await page.clock.fastForward(3_600);
   await expect(wave).toHaveCSS("visibility", "hidden");
   expect(await motion()).toEqual([]);
-  await page.clock.runFor(1);
+  await page.clock.runFor(400);
   await expect(wave).toBeVisible();
   await expect.poll(motion).toContainEqual(moving);
   await page.clock.fastForward(1_500);
