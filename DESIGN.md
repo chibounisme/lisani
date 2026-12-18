@@ -8,7 +8,7 @@ Compare the affected screen with Today at the same window size and text setting.
 
 | To change | Start here | Check the result |
 | --- | --- | --- |
-| Type, color, spacing or rounding | [Theme](src/styles/theme.css) and [base styles](src/styles/base.css) | Check both themes and Larger text on Today and on the affected page. |
+| Type, color, spacing or rounding | [Theme](src/styles/theme.css) and [base styles](src/styles/base.css) | Check both themes at normal and enlarged font sizes on Today and on the affected page. |
 | Page structure | [Shell](src/shell/App.tsx), [layout](src/styles/layout.css) and [Today styles](src/styles/home.css) | The mark, title and panel share one center. The sidebar stays still when a scrollbar appears. |
 | A recurring control | [Shared components](src/ui), [buttons](src/styles/controls.css) and [fields](src/styles/forms.css) | Compare focus, hover, selected, disabled and error states wherever the control appears. |
 | Navigation | [Page changes](src/ui/changeView.ts) and [motion](src/styles/transition.css) | Check the forward and return paths by mouse and keyboard. |
@@ -55,7 +55,7 @@ See the [full Practice screen](src/shell/Library.tsx) for keyboard focus and scr
 - The column is at most 624px wide with 32px side gutters. On macOS, leave [36px at the top](src/styles/shell.css) for window controls and dragging. Keep practice actions with the current task. Below 691px in height, tighten rows and heading gaps. Let long content scroll vertically.
 - Use `rounded-small` for quiet controls, `rounded-control` for fields, `rounded-panel` for grouped choices and `rounded-surface` for the composer and page panels. Use the shared shadow once per surface.
 
-Use the system font. **Settings → Theme → Larger text** changes the root from 14px to 17px. The display and prompt sizes combine viewport width with rem units.
+Use the system font with a 14px root. In layout tests, increase the root to 17px to check wrapping. The display and prompt sizes combine viewport width with rem units.
 
 | Tailwind role | Use |
 | --- | --- |

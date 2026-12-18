@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
+import { enlargeText } from "./features";
 import { mockVoices, us, voiceState } from "./voices";
 
 async function setup(page: Page) {
@@ -179,10 +180,8 @@ test("a minute with four-second cues ends without a partial inhale", async ({ pa
 });
 
 test("large-text cues and controls stay readable in both themes", async ({ page }) => {
-  await page.addInitScript(() =>
-    localStorage.setItem("lisani.preferences.v1", JSON.stringify({ largeText: true })),
-  );
   await openDesktop(page, { mac: true });
+  await enlargeText(page);
   await press(page, "Practice");
   await press(page, "Quick breath");
   await page.evaluate(() => {
@@ -191,7 +190,6 @@ test("large-text cues and controls stay readable in both themes", async ({ page 
   await page.setViewportSize({ width: 760, height: 580 });
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme, contrast: "more" });
-    await expect(page.locator("html")).toHaveClass("large");
     await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
     await expect(page.getByText("1 minute", { exact: true })).toHaveCSS("direction", "ltr");
     await expect(page.getByRole("button", { name: "Start" })).toBeInViewport({ ratio: 1 });

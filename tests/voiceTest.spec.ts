@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { ready } from "./conversation";
 import { openDesktop, press } from "./desktop";
-import { command, stored } from "./features";
+import { command, enlargeText, stored } from "./features";
 import { changeVoices, mockVoices, online, other, us } from "./voices";
 
 async function testSystemVoice(page: Page) {
@@ -141,8 +141,7 @@ test("a spoken sample must include audio to report success", async ({ page }) =>
   await page.setViewportSize({ width: 760, height: 580 });
   await openDesktop(page);
   await press(page, "Settings");
-  await press(page, "Theme");
-  await page.getByRole("switch", { name: "Larger text" }).check();
+  await enlargeText(page);
   await page.evaluate(() => {
     document.documentElement.dir = "rtl";
   });

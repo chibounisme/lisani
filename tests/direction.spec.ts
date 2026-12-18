@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { begin, ready, reply } from "./conversation";
 import { openDesktop, press } from "./desktop";
-import { command } from "./features";
+import { command, enlargeText } from "./features";
 
 const answer = "اقتراحي أن نراجع الطلب رقم A-42 عند 10:30.";
 const note = "מחר אבדוק את Ticket 42.";
@@ -49,10 +49,7 @@ test("mirroring keeps Mac controls clear and elapsed time aligned with the wavef
   await ready(page, {}, { mac: true });
   await press(page, "End practice");
   await page.locator("html").evaluate((root) => root.setAttribute("dir", "rtl"));
-  await press(page, "Settings");
-  await press(page, "Theme");
-  const text = page.getByRole("switch", { name: "Larger text" });
-  await text.check();
+  await enlargeText(page);
   await press(page, "Today");
   const sidebar = await page.getByRole("complementary").boundingBox();
   expect(sidebar?.x).toBeGreaterThan(500);
@@ -84,10 +81,7 @@ test("mirroring keeps Mac controls clear and elapsed time aligned with the wavef
 test("long labels and mixed-direction content fit the minimum window", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
   await openDesktop(page);
-  await press(page, "Settings");
-  await press(page, "Theme");
-  await page.getByRole("switch", { name: "Larger text" }).check();
-  await press(page, "Today");
+  await enlargeText(page);
   for (const dir of ["ltr", "rtl"]) {
     await page.locator("html").evaluate((root, value) => root.setAttribute("dir", value), dir);
     await page

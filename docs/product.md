@@ -19,7 +19,7 @@ Choose **Set up AI partner** to open **Settings → Providers**. Select a [conve
 
 For a ready-made scene, choose **Practice call** to move an appointment or open **Practice** for all six scenes. Review the scene, then choose **Start conversation**. Your partner plays the other person.
 
-In **Settings → Theme**, choose **System**, **Light** or **Dark** and turn on **Larger text** if needed. The background waves pause while you type and stay still when you turn on reduced motion.
+In **Settings → General → Theme**, choose **System**, **Light** or **Dark**. The background waves pause while you type and stay still when you turn on reduced motion.
 
 ## Answer in your own time
 

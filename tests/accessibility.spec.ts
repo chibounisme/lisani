@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { begin, ready } from "./conversation";
 import { openDesktop, press } from "./desktop";
+import { enlargeText } from "./features";
 
 async function checkScreen(page: Page, name: string) {
   const { violations } = await new AxeBuilder({ page })
@@ -24,9 +25,7 @@ test("home, practice, progress and settings work from the keyboard in a small wi
   await page.setViewportSize({ width: 760, height: 580 });
   await openDesktop(page, { mac: true });
   await press(page, "Settings");
-  await page.getByRole("button", { name: "Theme" }).press("Enter");
-  await page.getByRole("switch", { name: "Larger text" }).check();
-  await checkScreen(page, "Theme");
+  await enlargeText(page);
   for (const screen of [
     "General",
     "Providers",
@@ -58,10 +57,10 @@ test("home, practice, progress and settings work from the keyboard in a small wi
   await expect(page.getByRole("textbox", { name: "What do you want to say?" })).toBeFocused();
 });
 
-test("setup, speech, review and finish stay usable at maximum type size", async ({ page }) => {
+test("setup, speech, review and finish stay usable with enlarged text", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
   await ready(page);
-  await page.evaluate(() => document.documentElement.classList.add("large"));
+  await enlargeText(page);
   await checkScreen(page, "scenario");
   await begin(page);
   await checkScreen(page, "turn");
@@ -109,8 +108,8 @@ test("onboarding keeps both phrases and skip actions accessible at large text si
 }) => {
   await page.setViewportSize({ width: 760, height: 580 });
   await openDesktop(page, { firstRun: true, mac: true, micAccess: "prompt" });
+  await enlargeText(page);
   await page.evaluate(() => {
-    document.documentElement.classList.add("large");
     document.documentElement.dir = "rtl";
     document.documentElement.dataset.theme = "dark";
   });

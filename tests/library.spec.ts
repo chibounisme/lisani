@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
-import { command, stored } from "./features";
+import { command, enlargeText, stored } from "./features";
 
 test("the entire library leads to partner setup or Quick breath", async ({ page }) => {
   await openDesktop(page);
@@ -35,9 +35,7 @@ test("the entire library leads to partner setup or Quick breath", async ({ page 
 test("leaving an exercise restores the scrolled library", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 420 });
   await openDesktop(page);
-  await press(page, "Settings");
-  await press(page, "Theme");
-  await page.getByRole("switch", { name: "Larger text" }).check();
+  await enlargeText(page);
   await press(page, "Practice");
   const last = page.getByRole("button", { name: "Say what works for you" });
   const scroll = () => page.getByRole("main").evaluate((el) => el.scrollTop);

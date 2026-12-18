@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { begin, ready, reply, review } from "./conversation";
 import { openDesktop, press } from "./desktop";
-import { stored } from "./features";
+import { enlargeText, stored } from "./features";
 
 async function history(page: Page) {
   return page.evaluate(() => Reflect.get(window, "__TAURI_INTERNALS__").invoke("history", {}));
@@ -140,9 +140,7 @@ test("Escape cancels deletion first, then returns to the same scrolled practice"
 }) => {
   await page.setViewportSize({ width: 760, height: 580 });
   await openDesktop(page);
-  await press(page, "Settings");
-  await press(page, "Theme");
-  await page.getByRole("switch", { name: "Larger text" }).check();
+  await enlargeText(page);
   await page.evaluate(async () => {
     document.documentElement.dir = "rtl";
     const bridge = Reflect.get(window, "__TAURI_INTERNALS__");

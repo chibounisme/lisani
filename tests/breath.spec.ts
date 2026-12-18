@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
-import { command } from "./features";
+import { command, enlargeText } from "./features";
 
 test("Escape closes Quick breath as soon as it opens from the menu", async ({ page }) => {
   await openDesktop(page);
@@ -119,11 +119,11 @@ async function openBreakWindow(page: Page) {
         },
       },
     });
-    localStorage.setItem("lisani.preferences.v1", JSON.stringify({ largeText: true }));
   });
   await page.setViewportSize({ width: 360, height: 420 });
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
+  await enlargeText(page);
   await expect(page.getByRole("heading", { name: "Quick breath" })).toBeFocused();
 }
 
@@ -132,7 +132,6 @@ test("the tray window works before setup and only requests dismissal on Escape",
 }) => {
   await openBreakWindow(page);
   const root = page.locator("html");
-  await expect(root).toHaveClass("large");
   await expect(root).toHaveAttribute("data-theme", "dark");
   await expect(page.locator("[data-tauri-drag-region]")).toHaveCount(0);
   await expect(page.getByRole("banner")).toHaveCount(0);
@@ -147,7 +146,6 @@ test("the tray window works before setup and only requests dismissal on Escape",
     window.dispatchEvent(new StorageEvent("storage"));
   });
   await expect(root).toHaveAttribute("data-theme", "dark");
-  await expect(root).not.toHaveClass("large");
   await expect(page.getByRole("heading", { name: "Paused" })).toBeVisible();
   await page.keyboard.press("Escape");
   expect(await page.evaluate(() => sessionStorage.getItem("requests"))).toBe("finish_breath");

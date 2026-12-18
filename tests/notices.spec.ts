@@ -12,8 +12,8 @@ test("retrying a preferences failure saves the latest choices", async ({ page })
       save.call(this, key, value);
     };
   });
-  await press(page, "Theme");
-  await page.getByRole("switch", { name: "Larger text" }).check();
+  const summary = page.getByRole("switch", { name: "Offer to save a summary" });
+  await summary.uncheck();
   await press(page, "Dark");
   await press(page, "Today");
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -22,8 +22,9 @@ test("retrying a preferences failure saves the latest choices", async ({ page })
   await press(page, "Retry save");
   await expect(page.getByRole("alert")).toHaveCount(0);
   await page.reload();
-  await expect(page.locator("html")).toHaveClass(/large/);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await press(page, "Settings");
+  await expect(summary).not.toBeChecked();
 });
 
 test("clearing history shows the result on Progress", async ({ page }) => {

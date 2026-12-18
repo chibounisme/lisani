@@ -9,7 +9,7 @@ export function useSettings() {
   const [warning, showWarning] = useState("");
   const [unsaved, setUnsaved] = useState(false);
 
-  useAppearance(settings);
+  useAppearance(settings.theme);
 
   useEffect(() => {
     if (!isTauri()) return;

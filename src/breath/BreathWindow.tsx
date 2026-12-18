@@ -8,7 +8,7 @@ export function BreathWindow() {
   const [settings, setSettings] = useState(preferences);
   const [error, setError] = useState("");
   const closing = useRef(false);
-  useAppearance(settings);
+  useAppearance(settings.theme);
 
   useEffect(() => {
     const refresh = () => setSettings(preferences());

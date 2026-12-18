@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { begin, ready } from "./conversation";
 import { press } from "./desktop";
-import { stored } from "./features";
+import { enlargeText, stored } from "./features";
 
 for (const dir of ["ltr", "rtl"]) {
   test(`the prompt, microphone, waveform and caption share one center in ${dir}`, async ({
@@ -10,9 +10,9 @@ for (const dir of ["ltr", "rtl"]) {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.setViewportSize({ width: 760, height: 580 });
     await ready(page);
+    await enlargeText(page);
     await page.evaluate((direction) => {
       document.documentElement.dir = direction;
-      document.documentElement.classList.add("large");
       sessionStorage.setItem("deviceName", "Studio microphone — ".repeat(16));
       sessionStorage.setItem("readingDraft", "صباح الخميس مناسب لي. Is ten o’clock available?");
     }, dir);

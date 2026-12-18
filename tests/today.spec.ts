@@ -58,8 +58,8 @@ test("OpenAI settings keeps the full draft private and returns without sending",
   await expect(draft).toHaveCount(0);
   const model = page.getByLabel("Conversation model");
   await model.selectOption("gpt-realtime-2.1");
-  await press(page, "Theme");
-  await expect(page.getByRole("switch", { name: "Larger text" })).toBeVisible();
+  await press(page, "General");
+  await expect(page.getByRole("group", { name: "Theme" })).toBeVisible();
   await press(page, "Back to Today");
   await expect(draft).toBeFocused();
   await expect(draft).toHaveValue("Change a meeting.");

@@ -1,6 +1,12 @@
 import { expect, type Page } from "@playwright/test";
 import type { Options } from "./desktop";
 
+export function enlargeText(page: Page) {
+  return page.evaluate(() => {
+    document.documentElement.style.fontSize = "17px";
+  });
+}
+
 export function stored(page: Page, key: string) {
   return page.evaluate((name) => sessionStorage.getItem(name), key);
 }

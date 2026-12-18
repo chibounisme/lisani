@@ -17,7 +17,6 @@ const sections = [
   ["providers", "Providers"],
   ["conversation", "Conversation"],
   ["coaching", "Coaching"],
-  ["theme", "Theme"],
 ] as const;
 
 type SettingsSection = (typeof sections)[number][0];
@@ -55,6 +54,7 @@ export function Settings({ settings, update, about, onSetup, backToToday }: Prop
           {section === "general" && (
             <>
               <div className="settings-group">
+                <Appearance theme={settings.theme} change={(theme) => update({ theme })} />
                 <MicCheck settings={settings} update={update} />
                 <SettingSwitch
                   label="English transcripts"
@@ -97,16 +97,6 @@ export function Settings({ settings, update, about, onSetup, backToToday }: Prop
           {section === "coaching" && (
             <div className="settings-group">
               <OpenAISettings settings={settings} update={update} />
-            </div>
-          )}
-          {section === "theme" && (
-            <div className="settings-group">
-              <Appearance theme={settings.theme} change={(theme) => update({ theme })} />
-              <SettingSwitch
-                label="Larger text"
-                checked={settings.largeText}
-                onChange={(largeText) => update({ largeText })}
-              />
             </div>
           )}
         </section>

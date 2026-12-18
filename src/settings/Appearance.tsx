@@ -17,8 +17,8 @@ export function Appearance({
 }) {
   return (
     <div className="setting">
-      <span>Color scheme</span>
-      <SegmentedControl label="Color scheme" options={choices} value={theme} onSelect={change} />
+      <span>Theme</span>
+      <SegmentedControl label="Theme" options={choices} value={theme} onSelect={change} />
     </div>
   );
 }

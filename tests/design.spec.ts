@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
+import { enlargeText } from "./features";
 
 async function heading(page: Page, name: string) {
   await press(page, name);
@@ -56,13 +57,11 @@ test("sidebar pages keep headings aligned and list titles consistent as appearan
 }) => {
   await openDesktop(page, { damagedEntry: true });
   await press(page, "Settings");
-  await press(page, "Theme");
   await press(page, "Light");
   const normal = await checkPages(page);
 
-  await press(page, "Theme");
   await press(page, "Dark");
-  await page.getByRole("switch", { name: "Larger text" }).check();
+  await enlargeText(page);
   const large = await checkPages(page);
   expect(large.fontSize).toBeGreaterThan(normal.fontSize);
   expect(large.color).not.toBe(normal.color);
