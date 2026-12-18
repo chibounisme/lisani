@@ -134,7 +134,13 @@ test("returning from help restores the open fields, scroll and keyboard focus", 
   await press(page, "Back to Today");
   await expect(goal).toBeFocused();
   await expect(goal).toHaveValue("Move the appointment to Thursday.");
-  expect(await main.evaluate((el) => el.scrollTop)).toBe(scroll);
+  const restored = await main.evaluate(
+    (el) =>
+      new Promise<number>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve(el.scrollTop)));
+      }),
+  );
+  expect(restored).toBe(scroll);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Listener and goal" })).toBeFocused();
 });

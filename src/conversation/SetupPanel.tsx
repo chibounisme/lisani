@@ -18,7 +18,13 @@ export function SetupPanel({ id, title, children, close }: Props) {
       section.querySelector<HTMLElement>("input, select, button.primary") ??
       section.querySelector("button");
     target?.focus({ preventScroll: true });
-    const resize = new ResizeObserver(() => section.scrollIntoView({ block: "nearest" }));
+    section.scrollIntoView({ block: "nearest" });
+    let height = section.offsetHeight;
+    const resize = new ResizeObserver(() => {
+      const next = section.offsetHeight;
+      if (next > height) section.scrollIntoView({ block: "nearest" });
+      height = next;
+    });
     resize.observe(section);
     return () => resize.disconnect();
   }, []);
