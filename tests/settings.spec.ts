@@ -116,8 +116,9 @@ test("the application menu opens the same About page with a hidden sidebar", asy
 test("returning from help restores the open fields, scroll and keyboard focus", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 760, height: 580 });
+  await page.setViewportSize({ width: 760, height: 340 });
   await openDesktop(page);
+  await enlargeText(page);
   await press(page, "Listener and goal");
   const goal = page.getByLabel("Your goal");
   await goal.fill("Move the appointment to Thursday.");
