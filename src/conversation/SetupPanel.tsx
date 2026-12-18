@@ -4,11 +4,12 @@ import { useEscape } from "../ui/useEscape";
 type Props = {
   id: string;
   title: string;
+  showTitle?: boolean;
   children: ReactNode;
   close: () => void;
 };
 
-export function SetupPanel({ id, title, children, close }: Props) {
+export function SetupPanel({ id, title, showTitle, children, close }: Props) {
   const panel = useRef<HTMLElement>(null);
   useEscape(true, close);
   useLayoutEffect(() => {
@@ -30,7 +31,7 @@ export function SetupPanel({ id, title, children, close }: Props) {
   }, []);
   return (
     <section id={id} ref={panel} className="setup-panel" aria-label={title}>
-      <h2>{title}</h2>
+      {showTitle && <h2>{title}</h2>}
       {children}
     </section>
   );

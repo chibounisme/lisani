@@ -10,6 +10,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { IconButton } from "./IconButton";
 
 type Notice = {
   id?: string;
@@ -137,14 +138,9 @@ export function Notices({ viewProgress }: Props) {
         </button>
       )}
       {current && (
-        <button
-          type="button"
-          className="icon"
-          aria-label="Dismiss notification"
-          onClick={() => dispatch({ dismiss: current })}
-        >
+        <IconButton label="Dismiss notification" onClick={() => dispatch({ dismiss: current })}>
           <X />
-        </button>
+        </IconButton>
       )}
     </fieldset>
   );

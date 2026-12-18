@@ -61,9 +61,24 @@ export function useConversation(onExit: () => void) {
     });
   }
 
-  async function end(destination: "setup" | "review" | (() => void), feedback?: Feedback) {
+  async function end(destination: "setup" | "review" | (() => void)) {
     stopSpeaking();
     const active = current.current;
+    let feedback: Feedback | undefined;
+    // A new partner can have earlier answers in Review but no completed exchange of its own.
+    if (
+      destination === "review" &&
+      active &&
+      phase.kind === "ready" &&
+      phase.followUp &&
+      navigator.onLine
+    ) {
+      if (pending.current) return;
+      pending.current = true;
+      show({ kind: "feedback" });
+      feedback = await assess(active, answers.at(-1));
+      if (current.current !== active) return;
+    }
     current.current = null;
     show({ kind: "closing" });
     try {
@@ -78,17 +93,6 @@ export function useConversation(onExit: () => void) {
       current.current = active;
       show({ kind: "failed", error: explain(error) });
     }
-  }
-
-  async function feedback() {
-    const client = current.current;
-    if (!client || pending.current || !navigator.onLine) return;
-    if (phase.kind !== "ready" || !phase.followUp) return;
-    pending.current = true;
-    stopSpeaking();
-    show({ kind: "feedback" });
-    const result = await assess(client, answers.at(-1));
-    if (current.current === client && result) await end("review", result);
   }
 
   async function ask(client: ConversationClient, response?: Submission) {
@@ -230,7 +234,6 @@ export function useConversation(onExit: () => void) {
     patchAnswer,
     transcribe,
     start,
-    feedback,
     recorded,
     confirm,
     discard,

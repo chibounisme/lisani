@@ -58,7 +58,7 @@ test("reconnecting preserves a draft and never submits it automatically", async 
   expect(await stored(page, "micStarts")).toBeNull();
   await context.setOffline(false);
   await press(page, "Start speaking");
-  await press(page, "Done speaking");
+  await press(page, "Review transcript");
   const send = page.getByRole("button", { name: "Send transcript" });
   await expect(send).toBeEnabled();
   await context.setOffline(true);
@@ -81,7 +81,7 @@ test("a disconnect during the reply leaves the take available to review without 
   await press(page, "Start speaking");
   await expect(page.getByRole("meter")).toBeVisible();
   await context.setOffline(true);
-  await press(page, "Done speaking");
+  await press(page, "Send reply");
   await expect(page.getByRole("alert")).toContainText("Nothing sent");
   await expect(page.getByText(/may have reached/)).toHaveCount(0);
   await context.setOffline(false);

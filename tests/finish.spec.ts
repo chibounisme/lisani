@@ -43,7 +43,7 @@ test("Back to review restores the answer, expanded timing and keyboard position"
   await expect(finish).toBeFocused();
   await expect(finish).toBeInViewport({ ratio: 1 });
   expect((await finish.boundingBox())?.y).toBe(position?.y);
-  await expect(page.getByRole("button", { name: "Answer 1" })).toHaveAttribute(
+  await expect(page.getByRole("button", { name: "Answer 1", exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",
   );

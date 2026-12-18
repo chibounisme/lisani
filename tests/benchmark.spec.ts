@@ -74,7 +74,7 @@ test("Review and Progress compare the same answer and keep personal ratings sepa
   await expect(page.getByText("Previous · Partly")).toHaveCount(0);
   await page.getByText("Measurements").click();
   await expect(table.getByRole("columnheader")).toHaveCount(2);
-  expect(await stored(page, "conversationReplies")).toBe("2");
+  expect(await stored(page, "conversationReplies")).toBe("3");
 });
 
 test("a personal follow-up has its own comparison even without transcripts", async ({ page }) => {
@@ -104,7 +104,7 @@ test("a personal follow-up has its own comparison even without transcripts", asy
   await expect(table.getByRole("columnheader")).toHaveCount(3);
   await expect(table.getByText("Overall pace")).toHaveCount(0);
   expect(await stored(page, "transcribed")).toBeNull();
-  expect(await stored(page, "conversationReplies")).toBe("3");
+  expect(await stored(page, "conversationReplies")).toBe("4");
   await table.scrollIntoViewIfNeeded();
   expect(
     await table.evaluate(

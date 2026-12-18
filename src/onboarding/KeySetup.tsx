@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { type Model, usesTranscript } from "../conversation/partners";
+import { sharing } from "../i18n/messages";
 import { useOpenAIKey } from "../openai/Access";
 import { windows } from "../platform";
 import { ProviderKey } from "../ui/ProviderKey";
@@ -26,8 +27,7 @@ export function KeySetup({ next, model }: Props) {
   return (
     <>
       <p className="intro-copy">
-        Your first call is a live conversation with OpenAI. You’ll need an API key and microphone
-        access. API usage is billed separately from ChatGPT.
+        Calls need a microphone and an API key. OpenAI bills API usage separately from ChatGPT.
       </p>
       <div className="key-setup surface">
         <ProviderKey />
@@ -50,17 +50,11 @@ export function KeySetup({ next, model }: Props) {
               </ol>
             </details>
             <p className="hint">
-              Lisani saves your key in this device’s credential manager. Saving it makes no paid
-              request.
+              Your key stays in this device’s credential manager. Saving it is free.
             </p>
           </>
         ) : status ? (
-          <p>
-            When you start a call, OpenAI receives your scene.{" "}
-            {usesTranscript(model)
-              ? "Only the transcript you approve is sent for each answer. Your audio stays on this device."
-              : "Each recording you submit goes to OpenAI."}
-          </p>
+          <p>{usesTranscript(model) ? sharing.transcript : sharing.voice}</p>
         ) : null}
         {!online && <p role="status">Reconnect to create a key or start a call.</p>}
       </div>

@@ -19,7 +19,7 @@ Select **Settings → General → Microphone**. In a conversation, press Ctrl En
 
 The package uses Ayatana AppIndicator. Try **Quick Breath** in the tray. On desktops that hide the tray, **Quick breath** is also on Today. Closing the main window quits the app when no practice needs confirmation.
 
-Choose an OpenAI Realtime model. The Ubuntu build has no compatible system recognizer for Lisani’s audio stream. Voice replies, replay, timing and **End with feedback** work without captions. Ubuntu’s [Myna preview](https://github.com/canonical/myna) handles desktop dictation separately.
+Choose an OpenAI Realtime model. The Ubuntu build has no compatible system recognizer for Lisani’s audio stream. Voice replies, replay, timing and automatic feedback work without captions. Ubuntu’s [Myna preview](https://github.com/canonical/myna) handles desktop dictation separately.
 
 On a machine without a graphical session, use `xvfb-run -a dbus-run-session -- npm run ci` from a clean checkout. This exercises WebKitGTK on a virtual display. Test a physical microphone, headset changes, screen reading and the desktop launcher in a normal login session. The optional speech fixture uses eSpeak NG and SoX.
 

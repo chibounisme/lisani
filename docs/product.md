@@ -12,8 +12,8 @@ To try Lisani offline, choose **Skip to Today** at any setup step and open [Quic
    - On Windows and Linux, select your input and choose **Check microphone**. Lisani briefly opens the input during setup and again before the call. Neither check saves or sends audio.
 3. Try “I want to **move an appointment** so that I can **fit it around work**.” To change either phrase, scroll over it or select it and use the up and down arrow keys.
 4. Choose **Start sample call**. Once the microphone check passes, Lisani sends the scene to OpenAI. Charges can begin before you speak.
-5. When your partner replies, choose **Start speaking**. Try “Could we move my Tuesday appointment to Thursday morning?” Press **Esc** to discard the take or choose **Done speaking** to [finish your turn](#answer-in-your-own-time).
-6. After the reply, choose **End conversation** for local review or [request paid feedback](#feedback-and-progress). Choose **Play answer** beside the waveform to listen back. [Choose what to keep](#choose-what-to-keep) when you finish.
+5. When your partner replies, select the microphone at the bottom to **Start speaking**. Try “Could we move my Tuesday appointment to Thursday morning?” Press **Esc** to discard the take or select the square to [finish your turn](#answer-in-your-own-time).
+6. After the reply, select the phone icon to **End conversation**. If you’re online, this requests [paid feedback](#feedback-and-progress). Choose **Play answer** beside the waveform to listen back. [Choose what to keep](#choose-what-to-keep) when you finish.
 
 ## Start an AI conversation
 
@@ -34,21 +34,21 @@ In **Settings → General → Theme**, choose **System**, **Light** or **Dark**.
 
 ## Answer in your own time
 
-Choose **Start speaking** and answer aloud. The bars show the microphone signal. Select the microphone name to change inputs before or during your answer. The change lasts until you leave practice. Set your usual input in **Settings → General → Microphone**.
+Select the microphone at the bottom of the call to **Start speaking**. The bars below the question show the microphone signal. Select the microphone name to change inputs before or during your answer. The change lasts until you leave practice. Set your usual input in **Settings → General → Microphone**.
 
-- With **Take your time**, choose **Done speaking** before the two-minute limit. If time runs out, Lisani discards the take without sending it.
-- For [Realtime models](voice-providers.md#choose-what-to-share), Lisani checks the audio before sending it. With GPT-6 Luna, listen back and check the words before choosing **Send transcript**. If the words are wrong, choose **Discard recording** and speak again.
-- Press **Esc** while recording to discard the current take. With **Take your time** or **Natural conversation**, start or finish with Command Return on Mac or Ctrl Enter on Windows and Linux.
+- With **Take your time**, select the stop square before the two-minute limit. If time runs out, Lisani discards the take without sending it.
+- For [Realtime models](voice-providers.md#choose-what-to-share), the square means **Send reply**. Lisani checks the audio before sending it. For GPT-6 Luna, it means **Review transcript**. Listen back and check the words before choosing **Send transcript**. If the words are wrong, choose **Discard recording** and speak again.
+- Press **Esc** while recording to discard the current take. In **Take your time** or **Natural conversation**, press Command Return on Mac or Ctrl Enter on Windows and Linux to start or finish a turn.
 - If the microphone is unavailable, check the selected input and microphone permissions, then choose **Start speaking** again. You can also end the conversation.
 - If you see **Reconnect to reply**, reconnect before starting your turn. Lisani won’t send an answer automatically when you reconnect.
 
-Set **Turn-taking** in **Settings → Conversation**. With **Hold to talk**, hold the shortcut to speak and release it to finish. **Natural conversation** finishes after the silence you set in **Wait after speech**. If you choose **Keep talking** or open the microphone picker while recording, choose **Done speaking** to finish that turn.
+Set **Turn-taking** in **Settings → Conversation**. With **Hold to talk**, hold the shortcut to speak and release it to finish. **Natural conversation** finishes after the silence you set in **Wait after speech**. If you choose **Keep talking** or open the microphone picker while recording, select the stop square to finish that turn.
 
 ## Feedback and progress
 
-Between turns, choose **End conversation** or press **Esc** to finish without sending another request. After a completed exchange with this partner, **End with feedback** requests [one more paid reply](voice-providers.md#change-or-stop-a-conversation) if you’re online. **Stop waiting** or **Esc** skips the assessment. The request may still cost money.
+Between turns, select the phone icon (**End conversation**) or press **Esc**. After a completed exchange with this partner, Lisani automatically [requests feedback](voice-providers.md#change-or-stop-a-conversation) if you’re online. This is a paid request. **Stop waiting** or **Esc** opens local review without waiting for the assessment. The request may still cost money.
 
-With **Show review when I finish** turned off in **Settings → Conversation**, an ordinary ending opens **Finish practice** first. Choose **Back to review** to listen back. If you request feedback and it arrives, Lisani opens Review directly.
+Turning off **Show review when I finish** in **Settings → Conversation** opens **Finish practice** first. It still requests feedback. Choose **Back to review** to read it.
 
 **AI assessment** gives separate judgments for **Message clarity**, **Relevance** and **Goal achieved**. Look for a reason and the answers behind each judgment, then **Try this next**. The [same rubric](conversation-review.md#use-the-same-questions-in-every-scene) applies in every scene. If you leave your goal blank, **Goal achieved** shows **Insufficient evidence**. If the partner loses part of the conversation, you still get local review.
 
@@ -83,7 +83,7 @@ Open **Conversation benchmark** to compare whole conversations or **Measurements
 
 ## Usage
 
-Choose **Usage** in the sidebar or press Command 4 on Mac or Ctrl 4 on Windows and Linux. Set **Date range** and **Filter by model**. The **By model** table shows the totals for each model in the results. Select **Estimated cost**, **Sessions**, **Replies** or **Tokens** to change the chart. Point to a bar or use the arrow keys to read its value.
+Choose **Usage** in the sidebar or press Command 4 on Mac or Ctrl 4 on Windows and Linux. Set **Date range**. If you’ve used more than one model, you can also **Filter by model**. The **By model** table appears when the results include multiple models. Select **Estimated cost**, **Sessions**, **Replies** or **Tokens** to change the chart. Point to a bar or use the arrow keys to read its value.
 
 Open **Activity and token details** for averages, recorded answer time and a breakdown by reply type. Under **By session**, expand a row to see each reply. Lisani groups replies by the local date of the first completed reply. Changing partners starts another session. Each completed voice test also counts as a session.
 

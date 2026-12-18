@@ -4,7 +4,7 @@ Suppose a teammate says, “Tuesday, sorry, Thursday.” A transcript that keeps
 
 ## Why the speaker ends the turn
 
-A gap might be time spent weighing two options. In [Talk Buddy](https://github.com/michael-borck/talk-buddy), the [hands-free setting](https://github.com/michael-borck/talk-buddy/blob/27b53c898eab73dab8ccc171f1eb9344eeda6928/src/renderer/turn/handsFree.ts#L40-L47) can hand off after 1.4 seconds of silence. By default, Lisani waits for **Done speaking**. Try leaving a full sentence unfinished for fifteen seconds, then finish it. Both halves should be on the same recording.
+A gap might be time spent weighing two options. In [Talk Buddy](https://github.com/michael-borck/talk-buddy), the [hands-free setting](https://github.com/michael-borck/talk-buddy/blob/27b53c898eab73dab8ccc171f1eb9344eeda6928/src/renderer/turn/handsFree.ts#L40-L47) can hand off after 1.4 seconds of silence. By default, Lisani waits for the speaker to select the stop square (**Send reply**) or use the recording shortcut. Try leaving a full sentence unfinished for fifteen seconds, then finish it. Both halves should be on the same recording.
 
 Participants in the [Conversate interview study](https://arxiv.org/pdf/2410.05570#page=14) described how follow-up questions helped them elaborate. In a [public speaking experiment](https://eprints.gla.ac.uk/253965/1/253965.pdf), personalized feedback after practice helped on some measures. These studies give us reasons to try a follow-up and save comments for review. They don’t establish that practising with Lisani changes how someone speaks at work.
 

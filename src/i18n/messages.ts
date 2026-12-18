@@ -21,6 +21,18 @@ export const actions = {
   finish: "Finish",
 };
 
+export const turnModes = {
+  manual: "Take your time",
+  natural: "Natural conversation",
+  hold: "Hold to talk",
+};
+
+export const sharing = {
+  voice: "OpenAI receives your scene and submitted recordings.",
+  transcript:
+    "OpenAI receives your scene and your approved transcript. Feedback resends the full dialogue. English only. Audio stays on this device.",
+};
+
 export const keyMessages = {
   title: "Saved keys",
   empty: "No saved keys",

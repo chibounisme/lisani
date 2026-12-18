@@ -23,24 +23,25 @@ export function Assessment({ evaluation, offset, first, disabled, jump }: Props)
               <dd>
                 <span>{labels[judgment.rating]}</span>
                 <p dir="auto">{judgment.reason}</p>
-                {judgment.evidence.map((id) => {
-                  const number = offset + id;
-                  return number < first ? (
-                    <span className="hint" key={id}>
-                      Answer {format.count(number)} · Replay expired
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      className="link"
-                      disabled={disabled}
-                      key={id}
-                      onClick={() => jump(number - first)}
-                    >
-                      Go to answer {format.count(number)}
-                    </button>
-                  );
-                })}
+                {evaluation.assessment.answers > 1 &&
+                  judgment.evidence.map((id) => {
+                    const number = offset + id;
+                    return number < first ? (
+                      <span className="hint" key={id}>
+                        Answer {format.count(number)} · Replay expired
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="link"
+                        disabled={disabled}
+                        key={id}
+                        onClick={() => jump(number - first)}
+                      >
+                        Go to answer {format.count(number)}
+                      </button>
+                    );
+                  })}
               </dd>
             </div>
           );

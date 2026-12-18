@@ -9,7 +9,7 @@ const text = { openai: "gpt-6-luna" };
 async function record(page: Page, reading: string) {
   await page.evaluate((words) => sessionStorage.setItem("finalReading", words), reading);
   await press(page, "Start speaking");
-  await press(page, "Done speaking");
+  await press(page, "Review transcript");
 }
 
 test("a key in a transcript never reaches the partner or review", async ({ page }) => {
@@ -40,7 +40,7 @@ for (const transcript of ["empty", "unavailable"] as const) {
     await ready(page, text, { transcript });
     await begin(page);
     await press(page, "Start speaking");
-    await press(page, "Done speaking");
+    await press(page, "Review transcript");
     await expect(page.getByRole("alert")).toContainText("Nothing sent");
     await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
     await expect(page.getByRole("textbox")).toHaveCount(0);
@@ -55,7 +55,7 @@ test("cancelling transcription ignores late words and discards only the draft", 
   await ready(page, text, { delayed: "words" });
   await begin(page);
   await press(page, "Start speaking");
-  await press(page, "Done speaking");
+  await press(page, "Review transcript");
   await expect(page.getByText("Checking audio…")).toBeVisible();
   await expect(page.getByRole("button", { name: "End conversation" })).toHaveCount(0);
   await press(page, "Discard recording");
@@ -63,16 +63,17 @@ test("cancelling transcription ignores late words and discards only the draft", 
   await page.evaluate(() => window.dispatchEvent(new Event("finish-analysis")));
   await expect(page.getByRole("meter")).toBeVisible();
   await page.evaluate(() => sessionStorage.setItem("finalReading", "Friday please"));
-  await press(page, "Done speaking");
+  await press(page, "Review transcript");
   await expect(page.getByText("Checking audio…")).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("finish-analysis")));
   await expect(page.getByText("Friday please")).toBeVisible();
   await press(page, "Send transcript");
+  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
+  expect(await stored(page, "conversationTurn")).toBe(JSON.stringify({ kind: "audio", id: 2 }));
   await press(page, "End conversation");
   await expect(page.getByText("Friday please")).toBeVisible();
   await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
-  expect(await stored(page, "conversationTurn")).toBe(JSON.stringify({ kind: "audio", id: 2 }));
-  expect(await stored(page, "conversationReplies")).toBe("2");
+  expect(await stored(page, "conversationReplies")).toBe("3");
 });
 
 test("approved words stay editable in review when captions are off", async ({ page }) => {
@@ -80,6 +81,7 @@ test("approved words stay editable in review when captions are off", async ({ pa
   await begin(page);
   await record(page, "I would like to meet on Friday morning.");
   await press(page, "Send transcript");
+  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
   await press(page, "End conversation");
   await expect(page.getByText("I would like to meet on Friday morning.")).toBeVisible();
   await press(page, "Timing and delivery");
@@ -92,7 +94,7 @@ test("approved words stay editable in review when captions are off", async ({ pa
   await page.getByLabel("What you said").fill("Friday afternoon.");
   await press(page, "Use correction");
   await expect(page.getByText("Friday afternoon.")).toBeVisible();
-  expect(await stored(page, "conversationReplies")).toBe("2");
+  expect(await stored(page, "conversationReplies")).toBe("3");
 });
 
 test("discarding a transcript or recording never replays the same line", async ({ page }) => {

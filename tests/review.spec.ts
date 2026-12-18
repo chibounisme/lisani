@@ -70,7 +70,8 @@ test("editing stays with its answer during playback and Escape restores the tran
   await expect(draft).toBeFocused();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await draft.fill("Please leave this unchanged.");
-  await expect(page.getByRole("button", { name: "Answer 1" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Answer 1", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Go to answer 1" }).first()).toBeDisabled();
   await expect(page.getByRole("button", { name: "Finish" })).toBeDisabled();
   await press(page, "Play answer");
   await press(page, "Timing and delivery");
@@ -85,7 +86,7 @@ test("editing stays with its answer during playback and Escape restores the tran
   await press(page, "Cancel");
   await expect(edit).toBeFocused();
   await expect(page.getByText(/checkout is broken/)).toBeVisible();
-  expect(await stored(page, "conversationReplies")).toBe("3");
+  expect(await stored(page, "conversationReplies")).toBe("4");
 });
 
 test("the first summary waits for a pending transcript before saving", async ({ page }) => {
@@ -115,7 +116,7 @@ test("the audio check blocks a clipped answer before it reaches the partner", as
   await ready(page, {}, { delayed: "clipping" });
   await begin(page);
   await press(page, "Start speaking");
-  await press(page, "Done speaking");
+  await press(page, "Send reply");
   await expect(page.getByText("Checking audio…")).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("finish-analysis")));
   await expect(page.getByRole("alert")).toContainText("microphone limit");

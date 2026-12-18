@@ -17,6 +17,7 @@ const INVALID: &str =
     "The partner sent an incomplete reply. Start a new conversation to try again.";
 const FORMAT: &str = "The partner needs to support spoken replies and manual turns.";
 const LONG: &str = "The partner’s reply was too long.";
+const TOO_SHORT: &str = "Record a little longer before sending.";
 
 pub(super) struct Realtime {
     socket: Socket,
@@ -107,9 +108,7 @@ fn failure(error: &Value) -> &'static str {
             socket::LIMIT
         }
         Some("context_length_exceeded" | "conversation_too_long") => feedback::TOO_LONG,
-        Some("input_audio_buffer_commit_empty") => {
-            "Record a little longer before choosing Done speaking."
-        }
+        Some("input_audio_buffer_commit_empty") => TOO_SHORT,
         _ => INVALID,
     }
 }

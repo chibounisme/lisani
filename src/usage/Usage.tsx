@@ -32,23 +32,31 @@ function Dashboard({ records }: { records: UsageRecord[] }) {
             onSelect={changeRange}
           />
         </div>
-        <label className="setting">
-          Filter by model
-          <select value={model} onChange={(event) => choose(event.target.value)}>
-            <option value="">All models</option>
-            {Array.from(models, (id) => (
-              <option key={id} value={id}>
-                {modelName(id)}
-              </option>
-            ))}
-          </select>
-        </label>
+        {models.size > 1 && (
+          <label className="setting">
+            Filter by model
+            <select value={model} onChange={(event) => choose(event.target.value)}>
+              <option value="">All models</option>
+              {Array.from(models, (id) => (
+                <option key={id} value={id}>
+                  {modelName(id)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
       <Trend report={report} />
       {report.sessions.length ? (
         <>
           <Breakdown report={report} />
           <Sessions key={range + model} sessions={report.sessions} />
+          {report.stats.priced > 0 && (
+            <p className="hint mt-3">
+              USD estimates cover completed replies on this device. OpenAI may also charge for
+              interrupted requests.
+            </p>
+          )}
         </>
       ) : (
         <div className="usage-empty">
@@ -181,17 +189,9 @@ export function Usage() {
             <h2 tabIndex={-1} ref={empty}>
               No usage yet
             </h2>
-            <p>
-              After your first partner reply or voice test, you’ll see estimated costs and token
-              counts here.
-            </p>
           </div>
         )}
         <footer>
-          <p className="hint">
-            Estimates in USD cover completed replies on this device. OpenAI may also charge for
-            interrupted requests.
-          </p>
           <div className="actions justify-center">
             <ProviderLink page="openaiUsage">OpenAI usage</ProviderLink>
             {result && ("error" in result || result.records.length > 0) && (

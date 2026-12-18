@@ -15,6 +15,8 @@ test("unsaved conversations retain usage across a model change and a reload with
   page,
 }) => {
   await ready(page);
+  const midnight = await page.evaluate(() => new Date(2026, 1, 1).getTime());
+  await page.clock.setFixedTime(midnight - 60_000);
   await begin(page);
   await reply(page);
   await expect(page.getByRole("main")).not.toContainText(/\$|cost/i);
@@ -22,7 +24,8 @@ test("unsaved conversations retain usage across a model change and a reload with
   await page.getByLabel("Conversation model").selectOption("gpt-realtime-2.1");
   await press(page, "Start conversation");
   await reply(page);
-  await press(page, "End with feedback");
+  await page.clock.setFixedTime(midnight + 60_000);
+  await press(page, "End conversation");
   await finish(page);
   await press(page, "Progress");
   await expect(page.getByText("No saved practices yet")).toBeVisible();
@@ -47,7 +50,11 @@ test("unsaved conversations retain usage across a model change and a reload with
   ).toHaveText(["Opening", "Answer 1", "Feedback"]);
   await expect(sessions.getByRole("cell", { name: "0:17" })).toBeVisible();
   await expect(sessions.getByText(/150 cached tokens/)).toBeVisible();
+  await press(page, "This month");
+  await expect(page.getByText("No sessions match these filters.")).toBeVisible();
+  await press(page, "7 days");
   await page.getByLabel("Filter by model").selectOption("gpt-realtime-2.1-mini");
+  await expect(models).toHaveCount(0);
   await expect(sessions.locator("summary")).toHaveCount(1);
   await expect(totals.getByRole("button").first()).toContainText("$0.004");
   await page.getByText("Activity and token details").click();
@@ -65,7 +72,7 @@ test("a canceled reply that arrives after closing never adds an estimate", async
   await begin(page);
   await reply(page);
   await page.evaluate(() => sessionStorage.setItem("conversationDelay", "feedback"));
-  await press(page, "End with feedback");
+  await press(page, "End conversation");
   await press(page, "Stop waiting");
   await finish(page);
   await page.evaluate(() => window.dispatchEvent(new Event("conversation-continue")));
@@ -89,6 +96,10 @@ test("voice tests count separately, and clearing usage keeps saved practices", a
   await press(page, "Close sample");
   await press(page, "Usage");
   await expect(page.getByRole("region", { name: "By session" })).toContainText("Voice test");
+  await expect(page.getByRole("combobox", { name: "Filter by model" })).toHaveCount(0);
+  await expect(page.getByRole("table", { name: "By model" })).toHaveCount(0);
+  const estimate = page.getByText(/interrupted requests/);
+  await expect(estimate).toBeVisible();
   await press(page, "Clear usage");
   await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
   await page.keyboard.press("Escape");
@@ -97,6 +108,8 @@ test("voice tests count separately, and clearing usage keeps saved practices", a
   await press(page, "Clear usage");
   await press(page, "Delete usage");
   await expect(page.getByText("No usage yet")).toBeFocused();
+  await expect(estimate).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "OpenAI usage" })).toBeVisible();
   await press(page, "Progress");
   await expect(page.getByText(/Job interview/)).toBeVisible();
   await press(page, "Usage");
@@ -179,7 +192,9 @@ test("filtered estimates show missing data and support keyboard use offline in a
         elements.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className),
       ),
   ).toEqual([]);
-  await page.getByLabel("Filter by model").selectOption("gpt-6-luna");
+  await model.selectOption("gpt-6-luna");
+  await expect(model).toBeVisible();
+  await expect(page.getByText(/interrupted requests/)).toHaveCount(0);
   await press(page, "Show all usage");
   await expect(page.getByRole("group", { name: "Tokens by month" })).toBeVisible();
   await expect(page.getByRole("table", { name: "By model" })).toContainText("<$0.00001");

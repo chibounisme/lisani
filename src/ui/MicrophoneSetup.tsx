@@ -69,8 +69,7 @@ export function MicrophoneSetup({
         </p>
       ) : (
         <p>
-          You’ll answer your AI partner out loud. Your microphone stays off until you choose{" "}
-          <strong>Start speaking</strong>.
+          Your microphone stays off until you choose <strong>Start speaking</strong>.
         </p>
       )}
       <MicWarning status={status} />

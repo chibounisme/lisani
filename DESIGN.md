@@ -21,6 +21,8 @@ The [shell](src/shell/App.tsx) supplies navigation, the scroll region and the ce
 
 Keep page and section headings free of buttons. Group actions below the content they affect, with **Cancel** beside the primary action. Show at most one **Cancel** button per screen. Opening the key removal prompt stops any voice test and hides the conversation actions until the prompt closes.
 
+Omit instructions that repeat a label or the available actions. Show empty states without unavailable filters. Keep cost and data-sharing details in setup and the provider guide.
+
 Show window errors in [Notices](src/ui/Notices.tsx) so the page heading stays in place.
 
 ```tsx
@@ -45,9 +47,9 @@ See the [full Practice screen](src/shell/Library.tsx) for keyboard focus and scr
 | Today and offline | Centered mark, display heading and primary action | Center vertically with space below for the waves. Keep the draft and its controls together. |
 | First launch | Keep the centered header and prominent action for each step. | Keep Back and Skip to Today below the content and preserve the draft when leaving setup. |
 | Practice and Progress | The same column, row titles, details, dividers and chevrons | Practice has scene icons. Progress shows saved content indicators and a distinct empty state. |
-| Usage | Keep the filters and totals in one surface. | Use a segmented date range, a model select and tabular numbers for comparisons. |
+| Usage | Keep the filters and totals in one surface. | Use a segmented date range and tabular numbers. Offer a filter for multiple models and compare models only when multiple models are visible. |
 | Settings | One surface under the page title | Keep section choices above the fields. Align each label with its control and keep details under the label. |
-| Rehearsal and Review | Use `<PageHeader step … />` to focus and announce a new step. Keep the composer or review in the same column. | During a turn, reserve space for the meter and captions so the recording button stays under the pointer. |
+| Rehearsal and Review | Use `<PageHeader step … />` to focus and announce a new step. Keep the composer or review in the same column. | Keep the question, meter and captions together. Anchor the call controls at the bottom. Keep the microphone and stop square in the same 44px target across turns. |
 | Quick breath | Same canvas, control colors, cue typography and segmented choices | The wave shows breathing rhythm. Keep the clock, cue, pause control and exit available in the small tray window. |
 
 ## Layout and type
@@ -113,7 +115,7 @@ changeView(() => show(null), restoreOpener);
 - [NewRehearsal](src/ui/NewRehearsal.tsx) opens the same Today draft from Practice and Progress. Use [the button styles](src/styles/controls.css) on native buttons. Use `primary prominent` for the main task, `primary` for a local confirmation, `secondary` for an alternative, `quiet` or `link` for a lighter action and `primary danger` for a destructive confirmation.
 - [SegmentedControl](src/ui/SegmentedControl.tsx) shows a short set of choices. Use a labeled native select for longer lists and a switch for an independent preference. Use [field styles](src/styles/forms.css) with real labels. Keep the choice visible in forced colors.
 - [SetupPanel](src/conversation/SetupPanel.tsx) expands choices in the current screen. Keep confirmations beside the action. Reserve [Dialog](src/ui/Dialog.tsx) for quitting during a practice. Escape should cancel the innermost task and leave focus on the opener.
-- Use [Lucide](https://lucide.dev/guide/packages/lucide-react) for interface icons. Give icon-only buttons accessible names. Mirror directional navigation icons and keep the [Lisani mark](src/ui/AppLogo.tsx) upright.
+- Use [Lucide](https://lucide.dev/guide/packages/lucide-react) for interface icons. Use [IconButton](src/ui/IconButton.tsx) for familiar actions. Its label names the control and supplies the default tooltip. Keep text for choices whose consequences a symbol cannot convey. Mirror directional navigation icons and keep the [Lisani mark](src/ui/AppLogo.tsx) upright.
 
 ## Tailwind and browser support
 

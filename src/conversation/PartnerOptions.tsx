@@ -1,10 +1,12 @@
 import { useId } from "react";
 import { format } from "../i18n/format";
+import { turnModes } from "../i18n/messages";
 import { recordKeys } from "../platform";
 import { SettingSwitch } from "../ui/SettingSwitch";
+import { modes, waits } from "../ui/turn";
 import { VoicePicker } from "../ui/VoicePicker";
 import { ProviderLink } from "./ProviderLink";
-import { languages, levels, modes, type Partner, usesTranscript, voices } from "./partners";
+import { languages, levels, speeds, usesTranscript, voices } from "./partners";
 import { TestVoice } from "./TestVoice";
 import type { PartnerSetup } from "./usePartnerSetup";
 
@@ -57,14 +59,6 @@ function title(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-const turns = { manual: "Take your time", natural: "Natural conversation", hold: "Hold to talk" };
-function turnHint(p: Partner) {
-  if (p.mode === "hold") return `Hold ${recordKeys} to speak. Release to finish.`;
-  if (p.mode === "natural")
-    return `Your turn ends after ${format.count(p.patience)} seconds of silence. Choose Keep talking to wait longer.`;
-  return "Take your time. Your turn ends when you choose Done speaking.";
-}
-
 type Props = { partner: PartnerSetup; mode: "conversation" | "scene"; canTest?: boolean };
 
 export function PartnerOptions({ partner, mode, canTest = true }: Props) {
@@ -95,7 +89,7 @@ export function PartnerOptions({ partner, mode, canTest = true }: Props) {
       )}
       <Choice
         label="Speaking speed"
-        options={[0.8, 1, 1.2] as const}
+        options={speeds}
         current={p.speed}
         change={(speed) => set({ speed })}
         name={(speed) => (speed === 1 ? "Normal" : speed < 1 ? "Slower" : "Faster")}
@@ -109,16 +103,16 @@ export function PartnerOptions({ partner, mode, canTest = true }: Props) {
       />
       <Choice
         label="Turn-taking"
-        detail={`${turnHint(p)} Two minutes per turn.`}
+        detail={p.mode === "hold" ? `Hold ${recordKeys} to speak.` : undefined}
         options={modes}
         current={p.mode}
         change={(mode) => set({ mode })}
-        name={(mode) => turns[mode]}
+        name={(mode) => turnModes[mode]}
       />
       {p.mode === "natural" && (
         <Choice
           label="Wait after speech"
-          options={[3, 6, 10] as const}
+          options={waits}
           current={p.patience}
           change={(patience) => set({ patience })}
           name={(n) => `${format.count(n)} seconds`}

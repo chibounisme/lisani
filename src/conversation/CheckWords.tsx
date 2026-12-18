@@ -19,9 +19,7 @@ export function CheckWords({ children, answer, discard, confirm }: Props) {
           {answer.text}
         </p>
         <p className="hint">
-          {online
-            ? "Only this transcript goes to your partner. If it’s wrong, discard the recording and speak again."
-            : "Reconnect to send the transcript."}
+          {online ? "Only the transcript goes to OpenAI." : "Reconnect to send the transcript."}
         </p>
         <div className="actions">
           <button type="button" className="secondary" onClick={discard}>

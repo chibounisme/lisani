@@ -2,22 +2,50 @@
 .recorder {
   display: grid;
   justify-items: center;
-  align-content: start;
+  align-content: end;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   width: min(100%, 520px);
   margin-inline: auto;
 }
 .turn {
-  /* Reserve space for the signal and two lines so speaking controls stay under the pointer. */
-  min-height: calc(138px + 3.2rem);
+  /* Keep the prompt still as the meter, captions and secondary actions change. */
+  flex: 1 0 calc(136px + 5.1rem);
 }
-.record-button {
-  min-width: 11.3rem;
+.turn:has(.live-input),
+.recorder:has(.live-input) {
+  grid-template-rows: 1fr;
 }
-.record-button .lucide-square {
+.call-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+}
+.call-controls .icon {
+  width: 44px;
+  height: 44px;
+}
+.call-controls .record-button {
+  color: var(--color-ink);
+  background: var(--color-glass-fill);
+  border: 1px solid var(--color-line);
+}
+.call-controls .record-button:hover {
+  background: var(--color-surface);
+  border-color: var(--color-edge);
+}
+.record-button .lucide-mic {
+  width: 20px;
+  height: 20px;
+}
+.call-controls .lucide-square {
   width: 14px;
   height: 14px;
+}
+.end-call .lucide {
+  color: var(--color-danger);
+  transform: rotate(135deg);
 }
 .input-source {
   display: block;
@@ -61,6 +89,7 @@
   opacity: 0;
 }
 .live-input {
+  align-content: start;
   width: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr);

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { format } from "../i18n/format";
-import { timing } from "../i18n/messages";
+import { timing, turnModes } from "../i18n/messages";
 import { useComparisons } from "../practice/DeliveryStats";
 import { type HistoryItem, previousConversation } from "../progress/history";
 import { type Benchmark, deliveryRates, dimensions, type Rating } from "./benchmark";
@@ -17,8 +17,6 @@ export const labels: Record<Rating, string> = {
   no: "No",
   insufficient: "Insufficient evidence",
 };
-
-const modes = { hold: "Hold to talk", manual: "Take your time", natural: "Natural conversation" };
 
 function values(totals: Benchmark) {
   const { speechShare, gapsPerMinute, pace, pitch, level } = deliveryRates(totals);
@@ -102,7 +100,7 @@ export function ConversationStats({
         {open && (
           <div className="stats">
             <p className="hint">
-              {language} · {names[totals.model]} · {totals.difficulty} · {modes[totals.mode]}
+              {language} · {names[totals.model]} · {totals.difficulty} · {turnModes[totals.mode]}
             </p>
             {match &&
               (personal ? (

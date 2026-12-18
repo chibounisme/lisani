@@ -1,7 +1,8 @@
-import { Mic, Square } from "lucide-react";
+import { Ellipsis, Mic, Square } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import type { Take } from "../desktop";
 import { mac, recordKeys } from "../platform";
+import { IconButton } from "./IconButton";
 import { LiveInput } from "./LiveInput";
 import { MicrophonePicker } from "./MicrophonePicker";
 import type { Turn } from "./turn";
@@ -14,13 +15,12 @@ type Props = {
   onTake: (take: Take) => void;
   onActive: (isActive: boolean) => void;
   turn: Turn;
-  children: ReactNode;
+  children: (button: ReactNode) => ReactNode;
 };
 
 const labels = {
   ready: "Start speaking",
   opening: "Connecting…",
-  recording: "Done speaking",
   stopping: "Finishing…",
   discarding: "Discarding…",
 };
@@ -44,20 +44,33 @@ export function Recorder({
   const button = useRef<HTMLButtonElement>(null);
   const active = phase === "recording";
   const locked = phase !== "ready" && !active;
+  const finish = turn.reviewWords ? "Review transcript" : "Send reply";
+  const label = active ? finish : labels[phase];
+  const shortcut = !locked && !(active && turn.mode === "hold");
+  const title = [label, shortcut && recordKeys, active && "Esc to discard"]
+    .filter(Boolean)
+    .join(" · ");
   return (
-    <div className={active ? "recorder live" : "recorder"}>
-      <button
-        type="button"
-        className="primary prominent record-button"
-        ref={button}
-        title={active ? `${recordKeys} · Esc to discard` : recordKeys}
-        aria-keyshortcuts={mac ? "Meta+Enter" : "Control+Enter"}
-        aria-disabled={locked}
-        onClick={toggle}
-      >
-        {active ? <Square size={14} fill="currentColor" /> : <Mic />}
-        {labels[phase]}
-      </button>
+    <div className="recorder">
+      <span className="sr-only" role="status">
+        {active && input ? `Microphone on. ${input.name}. Escape discards this take.` : ""}
+      </span>
+      {active && input && (
+        <LiveInput
+          english={english}
+          turn={turn}
+          pause={input.pause}
+          onEnd={end}
+          focusDone={() => button.current?.focus({ preventScroll: true })}
+        />
+      )}
+      {failure?.device === device && <p role="alert">{failure.message}</p>}
+      {phase === "ready" && turn.mode === "hold" && (
+        <p className="hint">
+          Hold <bdi>{recordKeys}</bdi> to talk.{" "}
+          {turn.reviewWords ? "Release to review." : "Release to send."}
+        </p>
+      )}
       <MicrophonePicker
         compact
         label="Microphone"
@@ -68,29 +81,18 @@ export function Recorder({
         busy={switching}
         disabled={locked}
       />
-      <span className="sr-only" role="status">
-        {active && input ? `Microphone on. ${input.name}. Escape discards this take.` : ""}
-      </span>
-      {failure?.device === device && <p role="alert">{failure.message}</p>}
-      {active && input && (
-        <LiveInput
-          english={english}
-          turn={turn}
-          pause={input.pause}
-          onEnd={end}
-          focusDone={() => button.current?.focus({ preventScroll: true })}
-        />
-      )}
-      {phase === "ready" && (
-        <>
-          {turn.mode === "hold" && (
-            <p className="hint">
-              Hold <bdi>{recordKeys}</bdi> to talk.{" "}
-              {turn.reviewWords ? "Release to review." : "Release to send."}
-            </p>
-          )}
-          {children}
-        </>
+      {children(
+        <IconButton
+          className="record-button"
+          ref={button}
+          label={label}
+          title={title}
+          aria-keyshortcuts={shortcut ? (mac ? "Meta+Enter" : "Control+Enter") : undefined}
+          aria-disabled={locked}
+          onClick={toggle}
+        >
+          {locked ? <Ellipsis /> : active ? <Square fill="currentColor" /> : <Mic />}
+        </IconButton>,
       )}
     </div>
   );

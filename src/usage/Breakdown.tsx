@@ -108,34 +108,36 @@ export function Breakdown({ report }: { report: Report }) {
         </table>
         <TokenDetails stats={stats} />
       </details>
-      <table className="usage-models">
-        <caption>By model</caption>
-        <thead>
-          <tr>
-            <th>Model</th>
-            <th>Sessions</th>
-            <th>Replies</th>
-            <th>Tokens</th>
-            <th>Est. cost</th>
-          </tr>
-        </thead>
-        <tbody>
-          {models.map(({ id, stats: item }) => (
-            <tr key={id}>
-              <th scope="row">
-                <bdi>{modelName(id)}</bdi>
-                {!!stats.cost && item.cost !== null && (
-                  <span className="usage-share" aria-hidden="true">
-                    <span style={{ width: `${(100 * item.cost) / stats.cost}%` }} />
-                  </span>
-                )}
-              </th>
-              <td>{reading(item, "sessions")}</td>
-              <Values stats={item} />
+      {models.length > 1 && (
+        <table className="usage-models">
+          <caption>By model</caption>
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Sessions</th>
+              <th>Replies</th>
+              <th>Tokens</th>
+              <th>Est. cost</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {models.map(({ id, stats: item }) => (
+              <tr key={id}>
+                <th scope="row">
+                  <bdi>{modelName(id)}</bdi>
+                  {!!stats.cost && item.cost !== null && (
+                    <span className="usage-share" aria-hidden="true">
+                      <span style={{ width: `${(100 * item.cost) / stats.cost}%` }} />
+                    </span>
+                  )}
+                </th>
+                <td>{reading(item, "sessions")}</td>
+                <Values stats={item} />
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </>
   );
 }

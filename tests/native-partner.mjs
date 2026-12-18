@@ -27,7 +27,7 @@ window.verifyPartner = async ({ button, check, denied, key, press, waitFor }) =>
 };
 
 window.verifyReview = async ({ press, waitFor, check }) => {
-  await press("End with feedback");
+  await press("End conversation");
   await waitFor(
     () => document.querySelector(".partner-feedback")?.textContent.includes("specific time"),
     "missing partner feedback",

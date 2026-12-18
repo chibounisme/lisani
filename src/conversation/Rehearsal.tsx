@@ -179,7 +179,7 @@ export function Rehearsal({
             </button>
           </div>
           {panel === "microphone" && (
-            <SetupPanel id={panelId} title="Set up your microphone" close={close}>
+            <SetupPanel id={panelId} title="Set up your microphone" showTitle close={close}>
               <MicrophoneSetup
                 access={access}
                 select={selectDevice}

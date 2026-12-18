@@ -1,10 +1,12 @@
 import type { Meter, Take } from "../desktop";
 
-export type Turn = {
-  mode: "manual" | "natural" | "hold";
-  patience: 3 | 6 | 10;
-  reviewWords?: boolean;
+export const modes = ["manual", "natural", "hold"] as const;
+export const waits = [3, 6, 10] as const;
+export type TurnTaking = {
+  mode: (typeof modes)[number];
+  patience: (typeof waits)[number];
 };
+export type Turn = TurnTaking & { reviewWords: boolean };
 export const turnLimit = 120_000;
 export const limitMessage = "Two-minute limit reached. Nothing was sent. Try a shorter turn.";
 export const interruptedMessage = "Recording interrupted. Nothing was sent. Check your microphone.";

@@ -21,11 +21,12 @@ test("practice controls stay with the task and leave the window edge clear", asy
   await expect(end).toBeInViewport({ ratio: 1 });
   const speak = page.getByRole("button", { name: "Start speaking" });
   const top = (await speak.boundingBox())?.y;
-  expect((await end.boundingBox())?.y).toBeGreaterThan(top ?? 0);
+  expect((await end.boundingBox())?.y).toBe(top);
+  await expect(end).toHaveText("");
   await speak.click();
   await expect(page.getByRole("log")).toBeVisible();
   await expect(page.getByRole("button", { name: "OpenAI settings" })).toHaveCount(0);
-  const done = page.getByRole("button", { name: "Done speaking" });
+  const done = page.getByRole("button", { name: "Review transcript" });
   expect((await done.boundingBox())?.y).toBe(top);
   await done.click();
   await expect(page.getByRole("button", { name: "Send transcript" })).toBeVisible();

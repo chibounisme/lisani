@@ -10,6 +10,7 @@ import {
 } from "react";
 import { audio, explain, type Span, type Take } from "../desktop";
 import { format } from "../i18n/format";
+import { IconButton } from "./IconButton";
 import { stopSpeaking } from "./ReadAloud";
 
 export type Playback = { listen: (span: Span) => void };
@@ -127,14 +128,13 @@ export function Player({
     .join("");
   return (
     <div className="player" dir="ltr">
-      <button
-        type="button"
+      <IconButton
         className="play"
         onClick={toggle}
-        aria-label={playing ? "Pause playback" : "Play answer"}
+        label={playing ? "Pause playback" : "Play answer"}
       >
         {playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
-      </button>
+      </IconButton>
       <div className="scrubber">
         <svg
           viewBox={`0 0 ${take.waveform.length * 4} 48`}
@@ -165,15 +165,9 @@ export function Player({
         {format.duration(offset)} / {format.duration(end)}
       </span>
       {mark && (
-        <button
-          type="button"
-          className="icon"
-          onClick={() => mark(Math.min(offset, end - 1))}
-          title="Mark this moment"
-          aria-label="Mark this moment"
-        >
+        <IconButton onClick={() => mark(Math.min(offset, end - 1))} label="Mark this moment">
           <Bookmark />
-        </button>
+        </IconButton>
       )}
       {error && <p role="alert">{error}</p>}
     </div>

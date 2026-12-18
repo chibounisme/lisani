@@ -24,6 +24,15 @@
   justify-content: center;
   gap: 24px;
 }
+.focus:has(.turn) {
+  height: 100%;
+  justify-content: flex-start;
+  padding-block-end: clamp(24px, 4dvh, 36px);
+}
+.focus:has(.turn)::before {
+  content: "";
+  flex: 1;
+}
 .focus h1,
 .focus .spoken-line {
   font-size: var(--text-prompt);
@@ -34,7 +43,7 @@
   overflow-wrap: anywhere;
   text-align: center;
   color: var(--color-ink);
-  max-height: max(5.5em, 33dvh);
+  max-height: 6lh;
   overflow: auto;
   scrollbar-width: thin;
   scrollbar-gutter: stable both-edges;
@@ -49,5 +58,9 @@
   .focus {
     padding-block: 12px 24px;
     gap: 16px;
+  }
+  .focus h1,
+  .focus .spoken-line {
+    max-height: 3lh;
   }
 }

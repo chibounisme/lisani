@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
+import { sharing } from "../i18n/messages";
 import { ProviderKey } from "../ui/ProviderKey";
 import { type KeyPanel, SavedKeys } from "../ui/SavedKeys";
 import { SettingSwitch } from "../ui/SettingSwitch";
@@ -82,11 +83,7 @@ function ModelSettings({ partner, setup, mode, keys }: PickerProps & { setup: Se
           canTest={mode === "scene" && keys?.step !== "remove"}
         />
       )}
-      <p className="hint">
-        {transcript
-          ? "OpenAI receives your scene and your approved transcript. Audio stays on this device. Speak in English and check the transcript before sending."
-          : "OpenAI receives your scene and submitted recordings."}
-      </p>
+      <p className="hint">{transcript ? sharing.transcript : sharing.voice}</p>
       {mode === "providers" && partner.connected && (
         <ProviderLink page="openaiUsage">View usage</ProviderLink>
       )}

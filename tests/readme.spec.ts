@@ -18,7 +18,7 @@ test("README sample call from setup through discard, feedback and replay", async
   await press(page, "Start speaking");
   await expect(page.getByRole("log")).toContainText("I would wait until Thursday");
   await expect(page.locator(".signal-bars")).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole("button", { name: "Done speaking" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Send reply" })).toBeInViewport({ ratio: 1 });
   await page.mouse.move(2, 2);
   await page.screenshot({
     path: info.outputPath("recorder.jpg"),
@@ -29,9 +29,9 @@ test("README sample call from setup through discard, feedback and replay", async
   await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
   expect(await stored(page, "conversationReplies")).toBe("1");
   await press(page, "Start speaking");
-  await press(page, "Done speaking");
+  await press(page, "Send reply");
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
-  await press(page, "End with feedback");
+  await press(page, "End conversation");
   await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();
   expect(await stored(page, "conversationReplies")).toBe("3");
   await press(page, "Play answer");

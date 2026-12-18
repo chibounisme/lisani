@@ -27,7 +27,7 @@ test("seven completed answers count even after the first recording expires", asy
   await ready(page);
   await begin(page);
   for (let i = 0; i < 7; i++) await reply(page);
-  await press(page, "End with feedback");
+  await press(page, "End conversation");
   const assessment = page.getByRole("region", { name: "Partner feedback" });
   await expect(assessment.getByText("Answer 1 · Replay expired")).toBeVisible();
   await expect(assessment.getByText("Go to answer 7").first()).toBeVisible();
@@ -82,7 +82,7 @@ test("seven completed answers count even after the first recording expires", asy
   await begin(page);
   await reply(page);
   await reply(page);
-  await press(page, "End with feedback");
+  await press(page, "End conversation");
   await assessment.getByRole("button", { name: "Go to answer 1" }).click();
   await expect(page.getByRole("button", { name: "Answer 1", exact: true })).toHaveAttribute(
     "aria-pressed",
@@ -120,7 +120,7 @@ test("personal goals need evidence and a confirmed match, including without capt
     await page.getByRole("textbox", { name: "What do you want to say?" }).fill("نحدد وقتًا آخر");
     await press(page, "Start rehearsing");
     await reply(page);
-    await press(page, "End with feedback");
+    await press(page, "End conversation");
     await expect(page.getByText("Insufficient evidence", { exact: true })).toBeVisible();
     const table = await benchmark(page);
     await expect(table.getByText("Words per minute")).toHaveCount(0);
@@ -184,12 +184,11 @@ test("partial feedback leaves the local conversation intact without retrying", a
   await begin(page);
   for (let i = 0; i < 2; i++) {
     await press(page, "Start speaking");
-    await press(page, "Done speaking");
+    await press(page, "Review transcript");
     await press(page, "Send transcript");
   }
-  const end = page.getByRole("button", { name: "End with feedback" });
-  await expect(end).toHaveAccessibleDescription(/Resends the full approved dialogue/);
-  await end.click();
+  await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
+  await press(page, "End conversation");
   await expect(page.getByRole("alert")).toContainText("couldn’t confirm the complete conversation");
   await expect(page.getByRole("region", { name: "Partner feedback" })).toHaveCount(0);
   const table = await benchmark(page);

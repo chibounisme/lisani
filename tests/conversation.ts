@@ -31,7 +31,7 @@ export async function begin(page: Page) {
 
 export async function reply(page: Page) {
   await press(page, "Start speaking");
-  await press(page, "Done speaking");
+  await press(page, "Send reply");
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
 }
 

@@ -61,7 +61,7 @@ test("the key and microphone come before the sentence and the paid call", async 
     goal: "discuss a setback",
   });
   await press(page, "Start speaking");
-  await press(page, "Done speaking");
+  await press(page, "Send reply");
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
   expect(await stored(page, "conversationReplies")).toBe("2");
 });

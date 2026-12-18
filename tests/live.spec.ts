@@ -29,7 +29,7 @@ test("live bars move vertically in place and settle when the microphone goes qui
   expect(await position()).toEqual(active.map((bar) => ({ ...bar, height: 3 })));
   await page.evaluate(() => sessionStorage.removeItem("signal"));
   await expect.poll(position).toEqual(active);
-  await press(page, "Done speaking");
+  await press(page, "Send reply");
   await expect(bars).toHaveCount(0);
 });
 
@@ -55,7 +55,7 @@ test("the signal and draft words survive a long pause until the speaker stops", 
   await expect(signal).toHaveAttribute("value", "0");
   await expect(page.getByText("Listening", { exact: true })).toHaveCount(0);
   await expect(draft).toContainText("Thursday");
-  const done = page.getByRole("button", { name: "Done speaking" });
+  const done = page.getByRole("button", { name: "Send reply" });
   const top = (await done.boundingBox())?.y;
   await press(page, "Hide live transcript");
   await expect(draft).toHaveCount(0);
@@ -98,7 +98,7 @@ test("a pending caption cannot hold the mic open or leak into another take", asy
     "I would wait until Thursday",
   );
   await expect(page.getByText(/Old draft/)).toHaveCount(0);
-  await press(page, "Done speaking");
+  await press(page, "Send reply");
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
 });
 test("input warnings stay visible without system recognition", async ({ page }) => {
@@ -108,7 +108,7 @@ test("input warnings stay visible without system recognition", async ({ page }) 
   await press(page, "Start speaking");
   await expect(page.getByText(/Input too loud/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Hide live transcript" })).toHaveCount(0);
-  await press(page, "Done speaking");
+  await press(page, "Send reply");
   await press(page, "End conversation");
   await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
   await press(page, "Timing and delivery");
@@ -147,5 +147,5 @@ test("immediate cancel skips conversion and validation of a very short recording
   await expect(page.getByRole("alert")).toHaveCount(0);
   await page.evaluate(() => sessionStorage.removeItem("justOpened"));
   await press(page, "Start speaking");
-  await expect(page.getByRole("button", { name: "Done speaking" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send reply" })).toBeVisible();
 });

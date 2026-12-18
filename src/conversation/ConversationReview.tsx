@@ -1,52 +1,57 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { format } from "../i18n/format";
 import { AnswerReview } from "../practice/AnswerReview";
-import { PracticeSession } from "../practice/PracticeSession";
-import { type useAnswers, useTranscripts } from "../practice/useAnswers";
-import type { Preferences } from "../preferences";
+import { useTranscripts } from "../practice/useAnswers";
 import { Finish } from "../progress/Finish";
 import { changeView } from "../ui/changeView";
 import { PageHeader } from "../ui/PageHeader";
 import { Assessment } from "./Assessment";
-import { conversationSummary, type Feedback, type Response } from "./benchmark";
+import { conversationSummary, type Feedback } from "./benchmark";
 import { ConversationStats } from "./ConversationStats";
 import type { Scenario } from "./scenes";
+import type { useConversation } from "./useConversation";
 
-type Props = Pick<ReturnType<typeof useAnswers>, "patchAnswer" | "transcribe"> & {
-  responses: Response[];
+export type ReviewStep = "review" | "edit" | "finish";
+
+type Props = {
+  conversation: Pick<
+    ReturnType<typeof useConversation>,
+    "answers" | "patchAnswer" | "transcribe" | "close"
+  >;
   feedback?: Feedback;
   captions: boolean;
-  settings: Preferences;
+  summaryByDefault: boolean;
+  session: RefObject<HTMLDivElement | null>;
+  step: ReviewStep;
+  setStep: (step: ReviewStep) => void;
+  children: ReactNode;
   scenario: Scenario;
-  close: (quit?: boolean) => Promise<void>;
 };
 
 export function ConversationReview({
-  responses,
-  patchAnswer,
-  transcribe,
+  conversation,
   feedback,
   captions,
-  settings,
+  summaryByDefault,
+  session,
+  step,
+  setStep,
+  children,
   scenario,
-  close,
 }: Props) {
-  const [step, setStep] = useState<"review" | "edit" | "finish">(
-    !feedback && !settings.partner.review ? "finish" : "review",
-  );
+  const { answers: responses, patchAnswer, transcribe, close } = conversation;
   const finish = step === "finish";
-  const session = useRef<HTMLDivElement>(null);
   const finishButton = useRef<HTMLButtonElement>(null);
   const [reviewScroll, rememberScroll] = useState<number>();
   useLayoutEffect(() => {
     if (!session.current) return;
-    if (finish) session.current.scrollTop = 0;
-    else if (reviewScroll !== undefined) {
+    if (finish || reviewScroll === undefined) session.current.scrollTop = 0;
+    else {
       session.current.scrollTop = reviewScroll;
       finishButton.current?.focus({ preventScroll: true });
       finishButton.current?.scrollIntoView({ block: "nearest" });
     }
-  }, [finish, reviewScroll]);
+  }, [finish, reviewScroll, session]);
   const [index, select] = useState(responses.length - 1);
   const answers = responses.map((r) => r.answer);
   const answerGroup = useRef<HTMLFieldSetElement>(null);
@@ -82,119 +87,113 @@ export function ConversationReview({
     );
   }
   return (
-    <PracticeSession ref={session} busy={step !== "review"} hasAnswers close={close}>
-      {(exit) => (
-        <>
-          <main className="page" hidden={finish}>
-            {(!finish || reviewScroll !== undefined) && (
-              <PageHeader step title="Review" subtitle={scenario.title} />
-            )}
-            <div className="surface review">
-              {response.goal && (
-                <p className="reflection">
-                  Your goal · <bdi>{response.goal}</bdi>
-                </p>
-              )}
-              {summary?.totals && (
-                <ConversationStats
-                  key={`conversation-${response.offset}`}
-                  totals={summary.totals}
-                  exercise={exercise}
-                  language={response.language}
-                  replayable={summary.replayable}
-                />
-              )}
-              {feedback && "error" in feedback && response.offset === responses.at(-1)?.offset && (
-                <p role="alert">{feedback.error}</p>
-              )}
-              {summary?.evaluation && (
-                <Assessment
-                  evaluation={summary.evaluation}
-                  first={first.number}
-                  offset={response.offset}
-                  jump={jump}
-                  disabled={step === "edit"}
-                />
-              )}
-              {summary?.changed && (
-                <p role="status">
-                  The transcript changed. The original assessment no longer applies.
-                </p>
-              )}
-              {!response.completed && (
-                <p className="hint">
-                  This recording had no completed reply. It is excluded from the conversation
-                  measurements.
-                </p>
-              )}
-              {turns.length > 1 && (
-                <fieldset
-                  ref={answerGroup}
-                  className="tabs"
-                  aria-label="Your answers"
-                  disabled={step === "edit"}
-                >
-                  {turns.map(({ label }, i) => (
-                    <button
-                      key={label}
-                      type="button"
-                      aria-pressed={index === i}
-                      onClick={() => {
-                        if (index !== i) changeView(() => select(i));
-                      }}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </fieldset>
-              )}
-              {response.prompt && (
-                <p className="partner-question" dir="auto">
-                  {response.prompt}
-                </p>
-              )}
-              <AnswerReview
-                key={`answer-${answer.take.id}`}
-                answer={answer}
-                exercise={exercise}
-                language={response.language}
-                captions={captions}
-                editing={step === "edit"}
-                edit={(active) => setStep(active ? "edit" : "review")}
-                change={(patch) => patchAnswer(answer.take.id, patch)}
-              />
-              <div className="actions review-actions">
-                {exit}
-                <button
-                  type="button"
-                  ref={finishButton}
-                  className="primary prominent"
-                  disabled={step === "edit"}
-                  onClick={() =>
-                    changeView(() => {
-                      rememberScroll(session.current?.scrollTop ?? 0);
-                      setStep("finish");
-                    })
-                  }
-                >
-                  Finish
-                </button>
-              </div>
-            </div>
-          </main>
-          {finish && (
-            <Finish
-              answers={answers}
+    <>
+      <main className="page" hidden={finish}>
+        {(!finish || reviewScroll !== undefined) && (
+          <PageHeader step title="Review" subtitle={scenario.title} />
+        )}
+        <div className="surface review">
+          {response.goal && (
+            <p className="reflection">
+              Your goal · <bdi>{response.goal}</bdi>
+            </p>
+          )}
+          {summary?.totals && (
+            <ConversationStats
+              key={`conversation-${response.offset}`}
+              totals={summary.totals}
               exercise={exercise}
-              turns={turns}
-              initial={index}
-              summaryByDefault={settings.history}
-              goBack={() => changeView(() => setStep("review"))}
-              close={close}
+              language={response.language}
+              replayable={summary.replayable}
             />
           )}
-        </>
+          {feedback && "error" in feedback && response.offset === responses.at(-1)?.offset && (
+            <p role="alert">{feedback.error}</p>
+          )}
+          {summary?.evaluation && (
+            <Assessment
+              evaluation={summary.evaluation}
+              first={first.number}
+              offset={response.offset}
+              jump={jump}
+              disabled={step === "edit"}
+            />
+          )}
+          {summary?.changed && (
+            <p role="status">The transcript changed. The original assessment no longer applies.</p>
+          )}
+          {!response.completed && (
+            <p className="hint">
+              This recording had no completed reply. It is excluded from the conversation
+              measurements.
+            </p>
+          )}
+          {turns.length > 1 && (
+            <fieldset
+              ref={answerGroup}
+              className="tabs"
+              aria-label="Your answers"
+              disabled={step === "edit"}
+            >
+              {turns.map(({ label }, i) => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={index === i}
+                  onClick={() => {
+                    if (index !== i) changeView(() => select(i));
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </fieldset>
+          )}
+          {response.prompt && (
+            <p className="partner-question" dir="auto">
+              {response.prompt}
+            </p>
+          )}
+          <AnswerReview
+            key={`answer-${answer.take.id}`}
+            answer={answer}
+            exercise={exercise}
+            language={response.language}
+            captions={captions}
+            editing={step === "edit"}
+            edit={(active) => setStep(active ? "edit" : "review")}
+            change={(patch) => patchAnswer(answer.take.id, patch)}
+          />
+          <div className="actions review-actions">
+            {children}
+            <button
+              type="button"
+              ref={finishButton}
+              className="primary prominent"
+              disabled={step === "edit"}
+              onClick={() =>
+                changeView(() => {
+                  rememberScroll(session.current?.scrollTop ?? 0);
+                  setStep("finish");
+                })
+              }
+            >
+              Finish
+            </button>
+          </div>
+        </div>
+      </main>
+      {finish && (
+        <Finish
+          answers={answers}
+          exercise={exercise}
+          turns={turns}
+          initial={index}
+          summaryByDefault={summaryByDefault}
+          goBack={() => changeView(() => setStep("review"))}
+          close={close}
+        />
       )}
-    </PracticeSession>
+    </>
   );
 }

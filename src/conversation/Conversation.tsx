@@ -5,14 +5,14 @@ import { useTranscripts } from "../practice/useAnswers";
 import { useSpeech } from "../settings/useSpeech";
 import { AppLogo } from "../ui/AppLogo";
 import { changeView } from "../ui/changeView";
+import { IconButton } from "../ui/IconButton";
 import { PageHeader } from "../ui/PageHeader";
 import { ReadAloud } from "../ui/ReadAloud";
-import { Recorder } from "../ui/Recorder";
 import { StepTitle } from "../ui/StepTitle";
 import { useOnline } from "../ui/useOnline";
 import { ChangePartner } from "./ChangePartner";
 import { CheckWords } from "./CheckWords";
-import { ConversationReview } from "./ConversationReview";
+import { ConversationReview, type ReviewStep } from "./ConversationReview";
 import { FailedTurn } from "./FailedTurn";
 import { type Options, usesTranscript } from "./partners";
 import { Rehearsal } from "./Rehearsal";
@@ -49,7 +49,6 @@ export function Conversation({
   const confirming = phase.kind === "confirm";
   const checking = phase.kind === "checking";
 
-  const { close } = conversation;
   useTranscripts(
     answers,
     ready && captions && partner.review && phase.followUp ? answers.at(-1)?.offset : undefined,
@@ -57,25 +56,16 @@ export function Conversation({
   );
   const preview = useRef<HTMLElement>(null);
   const review = () => void end("review");
-  if (phase.kind === "review")
-    return (
-      <ConversationReview
-        responses={answers}
-        patchAnswer={conversation.patchAnswer}
-        transcribe={conversation.transcribe}
-        feedback={phase.feedback}
-        captions={captions}
-        scenario={personal ? { ...scenario, title: "Your rehearsal" } : scenario}
-        settings={settings}
-        close={close}
-      />
-    );
+  const session = useRef<HTMLDivElement>(null);
+  const [reviewStep, setStep] = useState<ReviewStep>();
+  const step = reviewStep ?? (partner.review ? "review" : "finish");
 
   return (
     <PracticeSession
-      busy={mic || closing || checking}
+      ref={session}
+      busy={mic || closing || checking || (phase.kind === "review" && step !== "review")}
       hasAnswers={hasAnswers || confirming}
-      close={close}
+      close={conversation.close}
       review={
         ready || speaking || phase.kind === "failed" || phase.kind === "feedback"
           ? review
@@ -83,7 +73,20 @@ export function Conversation({
       }
     >
       {(exit) =>
-        phase.kind === "setup" ? (
+        phase.kind === "review" ? (
+          <ConversationReview
+            session={session}
+            step={step}
+            setStep={setStep}
+            conversation={conversation}
+            feedback={phase.feedback}
+            captions={captions}
+            scenario={personal ? { ...scenario, title: "Your rehearsal" } : scenario}
+            summaryByDefault={settings.history}
+          >
+            {exit}
+          </ConversationReview>
+        ) : phase.kind === "setup" ? (
           <main className="scene-preview" ref={preview}>
             <Rehearsal
               intro={
@@ -147,13 +150,14 @@ export function Conversation({
           <main className="focus" aria-label={scenario.title}>
             {(ready || speaking) && <AppLogo />}
             {closing && <p role="status">Ending conversation…</p>}
-            {phase.kind === "feedback" && (
+            {(checking || phase.kind === "feedback") && (
               <>
-                <p role="status">Waiting for feedback…</p>
-                <button type="button" className="secondary" onClick={review}>
-                  Stop waiting
-                </button>
-                <p className="hint">Your partner may still charge for this reply.</p>
+                <p role="status">{checking ? "Checking audio…" : "Waiting for feedback…"}</p>
+                <div className="turn">
+                  <button type="button" className="quiet" onClick={checking ? discard : review}>
+                    {checking ? "Discard recording" : "Stop waiting"}
+                  </button>
+                </div>
               </>
             )}
             {speaking && (
@@ -164,77 +168,68 @@ export function Conversation({
                     {phase.line}
                   </p>
                 )}
-                <button type="button" className="secondary" onClick={() => void end("setup")}>
-                  <Square />
-                  Stop reply
-                </button>
-                <p className="hint">Stopping ends this conversation.</p>
-              </>
-            )}
-            {checking && (
-              <>
-                <p role="status">Checking audio…</p>
-                <button type="button" className="quiet" onClick={() => void discard()}>
-                  Discard recording
-                </button>
+                <div className="turn">
+                  <div className="call-controls">
+                    <IconButton
+                      label="Stop reply"
+                      title="Stop reply and return to setup"
+                      onClick={() => void end("setup")}
+                    >
+                      <Square fill="currentColor" />
+                    </IconButton>
+                    {exit}
+                  </div>
+                </div>
               </>
             )}
             {phase.kind === "failed" && (
-              <FailedTurn
-                error={phase.error}
-                unsent={phase.unsent}
-                back={() => void end("setup")}
-              />
+              <FailedTurn error={phase.error} unsent={phase.unsent} back={() => void end("setup")}>
+                {exit}
+              </FailedTurn>
             )}
             {ready && setup && (
               <>
                 <StepTitle>{phase.line || "Your turn"}</StepTitle>
                 {phase.error && <p role="alert">{phase.error}</p>}
-                <div className="turn">
-                  {!online && !mic ? (
-                    <p role="status">Reconnect to reply.</p>
-                  ) : (
-                    <Recorder
-                      device={device}
-                      selectDevice={select}
-                      turn={{ ...partner, reviewWords: usesTranscript(setup.model) }}
-                      onActive={(active) => {
-                        if (active) mute();
-                        recording(active);
-                      }}
-                      onTake={(take) => recorded(take, partner.mode)}
-                      english={captions && setup.language === "English"}
-                    >
-                      {setup.voice === "system" && (
-                        <div className="actions conversation-actions">
-                          <ReadAloud
-                            text={phase.line}
-                            rate={setup.speed}
-                            voice={settings.voice}
-                            automatic={phase.auto}
-                          />
-                        </div>
-                      )}
-                    </Recorder>
+                <TurnActions
+                  active={mic}
+                  online={online}
+                  exit={exit}
+                  settingsButton={trigger}
+                  openSettings={() => {
+                    mute();
+                    changeView(() => editPartner(true));
+                  }}
+                  device={device}
+                  selectDevice={select}
+                  turn={{
+                    mode: partner.mode,
+                    patience: partner.patience,
+                    reviewWords: usesTranscript(setup.model),
+                  }}
+                  onActive={(active) => {
+                    if (active) mute();
+                    recording(active);
+                  }}
+                  onTake={(take) => recorded(take, partner.mode)}
+                  english={captions && setup.language === "English"}
+                >
+                  {online && setup.voice === "system" && (
+                    <div className="actions justify-center">
+                      <ReadAloud
+                        text={phase.line}
+                        rate={setup.speed}
+                        voice={settings.voice}
+                        automatic={phase.auto}
+                      />
+                    </div>
                   )}
-                  {!mic && (
-                    <TurnActions
-                      settingsButton={trigger}
-                      openSettings={() => {
-                        mute();
-                        changeView(() => editPartner(true));
-                      }}
-                      feedback={phase.followUp && online ? conversation.feedback : undefined}
-                      textPartner={usesTranscript(setup.model)}
-                      answerLimit={answers.length === 6}
-                    >
-                      {exit}
-                    </TurnActions>
+                  {answers.length === 6 && (
+                    <p className="hint">Only the last six answers are available for replay.</p>
                   )}
-                </div>
+                </TurnActions>
               </>
             )}
-            {(speaking || phase.kind === "failed") && exit}
           </main>
         )
       }

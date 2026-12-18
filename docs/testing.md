@@ -22,7 +22,7 @@ Start with the [platform setup](../CONTRIBUTING.md#start-the-app). Pick a case t
 | Screen layout and motion | [Design checks](../DESIGN.md#verify-a-change) and [page transitions](../tests/transitions.spec.ts) | Compare the new page with Today. Interrupt a transition, return to the previous step and check focus. |
 | Language and accessibility | [Direction](../tests/direction.spec.ts) and [accessibility](../tests/accessibility.spec.ts) | Try an Arabic answer, a Hebrew note and Latin identifiers. Check focus after scrolling and changing steps. |
 | Native bridge | [Window permissions](../tests/native-access.mjs) and [native smoke test](../tests/native-smoke.mjs) with [disposable storage](../src-tauri/src/smoke.rs) | Neither Quick breath nor an untrusted webview can start capture. Reloading the main window must release the session. |
-| Feedback and keys | [Final turn](../tests/feedback.spec.ts), [key storage](../tests/keyAccess.spec.ts) and [native feedback](../src-tauri/src/conversation/tests/feedback.rs) | After a completed exchange, compare **End conversation** with **End with feedback**. Only the latter should request one more reply. A new partner must have an exchange of its own before offering feedback. Choose **Stop waiting** and deliver a late reply. Replay must remain available. Use fictional keys and local replies. |
+| Feedback and keys | [Final turn](../tests/feedback.spec.ts), [key storage](../tests/keyAccess.spec.ts) and [native feedback](../src-tauri/src/conversation/tests/feedback.rs) | After a completed exchange, **End conversation** or Esc between turns should request feedback once. Try Esc while recording, ending offline and ending before answering a new partner. None should request feedback. Choose **Stop waiting** and deliver a late reply. Replay must remain available. Use fictional keys and local replies. |
 | Updates and packaging | [Signature tests](../src-tauri/src/updates/tests.rs) and [Mac ZIP](../scripts/check-app.sh) and [installer checks](../scripts/check-installer.mjs) | Alter the archive, change the version, start a practice or add an unexpected file. |
 
 See [fixture setup](../CONTRIBUTING.md#set-up-the-checks) before the first run. Run `npm run check` for code, local integrations and repository checks. [`npm run verify`](../scripts/check.sh) adds both browsers, both native window checks and a [speech check](#know-what-ran) that can skip system recognition. Run `npm run security` to refresh advisories and scan for secrets.
@@ -45,7 +45,7 @@ After [setting up Playwright](../CONTRIBUTING.md#set-up-the-checks), run the [RE
 npm run e2e -- --project=webkit --output=.local/playwright/readme tests/readme.spec.ts
 ```
 
-Open `recorder.jpg` in the sample call’s results folder under `.local/playwright/readme`. Check that the prompt, live words, signal and **Done speaking** button fit the full 760 × 580 window. If the view has changed, replace [the screenshot](assets/recorder.jpg) and check the [README](../README.md) text and image description together. The test never overwrites the published image.
+Open `recorder.jpg` in the sample call’s results folder under `.local/playwright/readme`. Check that the prompt, live words, signal and stop square fit the full 760 × 580 window. If the view has changed, replace [the screenshot](assets/recorder.jpg) and check the [README](../README.md) text and image description together. The test never overwrites the published image.
 
 ## Run Playwright in parallel
 

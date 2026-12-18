@@ -1,5 +1,5 @@
 use super::super::{OPENING, pcm};
-use super::{COVERAGE, INVALID, Input, Realtime, event};
+use super::{COVERAGE, INVALID, Input, Realtime, TOO_SHORT, event};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::json;
 
@@ -13,7 +13,7 @@ impl Realtime {
 
     async fn recording(&mut self, samples: &[f32]) -> Result<(), &'static str> {
         if samples.len() < 1_600 {
-            return Err("Record a little longer before choosing Done speaking.");
+            return Err(TOO_SHORT);
         }
         let bytes = pcm(samples, self.input_rate)?;
         self.socket

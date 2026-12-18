@@ -53,6 +53,8 @@ test("OpenAI settings keeps the full draft private and returns without sending",
   const draft = page.getByRole("textbox", { name: question });
   await draft.fill("Change a meeting.");
   await press(page, "Listener and goal");
+  await expect(page.getByRole("region", { name: "Listener and goal" })).toBeVisible();
+  await expect(page.getByText("Listener and goal", { exact: true })).toHaveCount(1);
   await page.getByLabel("Who’s listening?").fill("A colleague");
   await page.getByLabel("Your goal").fill("Pick a date");
   const settings = page.getByRole("button", { name: "OpenAI settings" });

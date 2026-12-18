@@ -2,6 +2,7 @@ import { ArrowDown, Captions, CaptionsOff } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Caption, Meter } from "../desktop";
 import { format } from "../i18n/format";
+import { IconButton } from "./IconButton";
 import { keyboardScroll } from "./keyboardScroll";
 import { SignalBars } from "./SignalBars";
 import { type End, type Pause, type Turn, turnLimit } from "./turn";
@@ -47,15 +48,13 @@ function LiveWords({ recordingId }: { recordingId: number }) {
         </span>
       </p>
       {reading && (
-        <button
-          type="button"
-          className="icon latest"
-          aria-label="Jump to latest words"
-          title="Jump to latest words"
+        <IconButton
+          className="latest"
+          label="Jump to latest words"
           onClick={() => setReading(false)}
         >
           <ArrowDown />
-        </button>
+        </IconButton>
       )}
     </>
   );
@@ -117,15 +116,9 @@ export function LiveInput({
         </span>
         {meter && <Signal meter={meter} />}
         {captions && (
-          <button
-            className="icon"
-            type="button"
-            title={title}
-            aria-label={title}
-            onClick={() => show(!visible)}
-          >
+          <IconButton label={title} onClick={() => show(!visible)}>
             {visible ? <Captions /> : <CaptionsOff />}
-          </button>
+          </IconButton>
         )}
       </div>
       {meter?.clipping && (

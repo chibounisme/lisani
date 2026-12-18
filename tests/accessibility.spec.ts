@@ -59,11 +59,12 @@ test("setup, speech, review and finish stay usable with enlarged text", async ({
   await press(page, "Start speaking");
   await expect(page.getByRole("log")).toContainText("Thursday");
   await checkScreen(page, "live");
-  await press(page, "Done speaking");
-  const feedback = page.getByRole("button", { name: "End with feedback" });
-  await expect(feedback).toBeInViewport({ ratio: 1 });
-  await checkScreen(page, "end with feedback");
-  await feedback.click();
+  await press(page, "Send reply");
+  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
+  const hangup = page.getByRole("button", { name: "End conversation" });
+  await expect(hangup).toBeInViewport({ ratio: 1 });
+  await checkScreen(page, "end conversation");
+  await hangup.click();
   await expect(page.getByRole("region", { name: "Partner feedback" })).toBeVisible();
   await checkScreen(page, "review");
   const button = page.getByRole("button", { name: "Finish", exact: true });

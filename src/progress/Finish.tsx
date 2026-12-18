@@ -109,16 +109,15 @@ export function Finish({
                 <p className="hint" id="save-details">
                   {turn.conversation ? (
                     <>
-                      Includes conversation measurements for{" "}
-                      {format.count(turn.conversation.answers)}{" "}
+                      Timing for {format.count(turn.conversation.answers)}{" "}
                       {turn.conversation.answers === 1 ? "answer" : "answers"}, partner settings
                       {turn.conversation.assessment ? " and AI ratings" : ""}.{" "}
                     </>
                   ) : (
                     "This answer has no completed exchange. "
                   )}
-                  Saves timing and your ratings for the selected answer. Only its recording or text
-                  can be kept.
+                  {answers.length > 1 &&
+                    "Recording, text and ratings apply to the selected answer."}
                 </p>
                 {answers.length > 1 && (
                   <label className="keep-take">
@@ -186,7 +185,7 @@ export function Finish({
               </>
             ) : (
               <p className="hint" id="save-details">
-                No practice will be saved to Progress. Usage keeps separate API statistics.
+                Usage statistics stay on this device.
               </p>
             )}
           </fieldset>

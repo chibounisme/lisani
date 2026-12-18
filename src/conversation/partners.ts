@@ -1,4 +1,5 @@
 import type { Preferences } from "../preferences";
+import { modes, type TurnTaking, waits } from "../ui/turn";
 
 export type Options = {
   settings: Preferences;
@@ -16,24 +17,24 @@ export const names: Record<Model, string> = {
 export const voices = ["marin", "cedar", "alloy", "coral", "sage", "shimmer", "verse"] as const;
 export const languages = ["English", "Arabic", "French", "Spanish"] as const;
 export const levels = ["gentle", "everyday", "challenging"] as const;
-export const modes = ["manual", "natural", "hold"] as const;
-const patience = [6, 3, 10] as const;
-const speed = [1, 0.8, 1.2] as const;
+export const speeds = [0.8, 1, 1.2] as const;
 
-export type Partner = {
+export type Partner = TurnTaking & {
   provider: "openai" | "off";
   openai: Model;
   openaiVoice: (typeof voices)[number];
   language: (typeof languages)[number];
-  speed: (typeof speed)[number];
+  speed: (typeof speeds)[number];
   difficulty: (typeof levels)[number];
-  mode: (typeof modes)[number];
-  patience: (typeof patience)[number];
   review: boolean;
 };
 
-function pick<T>(values: readonly [T, ...T[]], value: unknown): T {
-  return values.find((option) => option === value) ?? values[0];
+function pick<T>(
+  values: readonly [T, ...T[]],
+  value: unknown,
+  fallback: NoInfer<T> = values[0],
+): T {
+  return values.find((option) => option === value) ?? fallback;
 }
 
 export function readPartner(data: unknown): Partner {
@@ -49,10 +50,10 @@ export function readPartner(data: unknown): Partner {
     openai: model,
     openaiVoice: pick(voices, field("openaiVoice")),
     language: pick(languages, field("language")),
-    speed: pick(speed, field("speed")),
-    difficulty: pick(["everyday", "gentle", "challenging"] as const, field("difficulty")),
+    speed: pick(speeds, field("speed"), 1),
+    difficulty: pick(levels, field("difficulty"), "everyday"),
     mode: pick(modes, field("mode")),
-    patience: pick(patience, field("patience")),
+    patience: pick(waits, field("patience"), 6),
     review: field("review") !== false,
   };
 }

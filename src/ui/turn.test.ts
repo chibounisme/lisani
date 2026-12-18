@@ -42,7 +42,7 @@ describe("conversation pauses", () => {
     expect(pause.remaining(frame(3100), 3700, 3)).toBe("manual");
   });
 
-  it.each([null, NaN, -1, 80])("requires Done speaking on invalid audio time %s", (time) => {
+  it.each([null, NaN, -1, 80])("requires a manual stop on invalid audio time %s", (time) => {
     const pause = new Pause();
     pause.remaining(speech, 0, 3);
     pause.remaining(silent, 100, 3);
@@ -90,7 +90,7 @@ describe("recording controls", () => {
     expect(next.pause.remaining(silent, 100, 3)).toBe(3);
   });
 
-  it("drops a pending automatic turn on blur and respects an explicit Done speaking", () => {
+  it("drops a pending automatic turn on blur and respects a manual stop", () => {
     const automatic = new Capture(false);
     automatic.opened();
     expect(automatic.stop("pause")).toBe("stopping");

@@ -1,3 +1,4 @@
+import { Phone } from "lucide-react";
 import {
   type ReactNode,
   type Ref,
@@ -13,6 +14,7 @@ import { explain } from "../desktop";
 import { actions } from "../i18n/messages";
 import { QuitRequest } from "../shell/useMenu";
 import { Dialog } from "../ui/Dialog";
+import { IconButton } from "../ui/IconButton";
 import { stopSpeaking } from "../ui/ReadAloud";
 import { WindowDrag } from "../ui/WindowDrag";
 
@@ -55,7 +57,8 @@ export function PracticeSession({ ref, busy, hasAnswers, children, review, close
   }
 
   async function discard() {
-    if (busy || closing) return;
+    // A quit choice opened during feedback still applies after Finish appears behind it.
+    if (closing || (busy && confirm !== "quit")) return;
     setClosing(true);
     report("");
     try {
@@ -121,6 +124,16 @@ export function PracticeSession({ ref, busy, hasAnswers, children, review, close
         </button>
         {error && <p role="alert">{error}</p>}
       </fieldset>
+    ) : review ? (
+      <IconButton
+        label="End conversation"
+        className="end-call"
+        ref={trigger}
+        disabled={busy || closing}
+        onClick={end}
+      >
+        <Phone />
+      </IconButton>
     ) : (
       <button
         type="button"
@@ -129,7 +142,7 @@ export function PracticeSession({ ref, busy, hasAnswers, children, review, close
         disabled={busy || closing}
         onClick={end}
       >
-        {review ? "End conversation" : actions.end}
+        {actions.end}
       </button>
     );
   return (

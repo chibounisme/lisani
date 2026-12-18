@@ -133,7 +133,7 @@
   );
   await press("Start rehearsing");
   await press("Start speaking");
-  await waitFor(() => button("Done speaking") && document.querySelector(".signal"), "no signal");
+  await waitFor(() => button("Send reply") && document.querySelector(".signal"), "no signal");
   check(!button("Cancel recording"), "duplicate recorder control");
   check(
     !document.querySelector(".recorder").textContent.match(/Listening|Speech detected|Recording/),
@@ -161,7 +161,7 @@
   check((await invoke("meter")).recordingId !== first, "stale meter");
   await denied("live_transcript", { recordingId: first });
   await denied("switch_microphone", { deviceId: null, recordingId: first });
-  check(button("Done speaking"), "switch closed the take");
+  check(button("Send reply"), "switch closed the take");
   pressEscape();
   await waitFor(() => button("Start speaking"), "Escape did not discard");
   await denied("meter");
@@ -169,13 +169,13 @@
   check(!button("Type a reply") && !document.querySelector("textarea"), "typed turn");
   window.lisaniCheck = "finish a turn";
   await press("Start speaking");
-  await waitFor(() => button("Done speaking"), "recording did not start");
+  await waitFor(() => button("Send reply"), "recording did not start");
   change(mic(), "");
   await waitFor(
     () => document.querySelector(".input-source bdi")?.textContent === "Synthetic input",
     "could not restore default",
   );
-  await press("Done speaking");
+  await press("Send reply");
   if (window.testSpeech) {
     await waitFor(
       () => document.querySelector(".focus h1")?.textContent === "How about Thursday?",
@@ -235,7 +235,7 @@
   await press("Start speaking");
   if (window.testSpeech) {
     window.lisaniCheck = "approve spoken transcript";
-    await press("Done speaking");
+    await press("Review transcript");
     await waitFor(() => button("Send transcript"), "no transcript preview", 15000);
     check(!document.querySelector("textarea"), "editable reply");
     await press("Send transcript");

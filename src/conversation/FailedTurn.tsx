@@ -1,13 +1,16 @@
+import type { ReactNode } from "react";
 import { StepTitle } from "../ui/StepTitle";
 
 export function FailedTurn({
   error,
   unsent,
   back,
+  children,
 }: {
   error: string;
   unsent?: boolean;
   back: () => void;
+  children: ReactNode;
 }) {
   return (
     <>
@@ -18,9 +21,14 @@ export function FailedTurn({
           The request may have reached OpenAI. Check usage before trying again.
         </p>
       )}
-      <button type="button" className="primary" onClick={back}>
-        Back to setup
-      </button>
+      <div className="turn">
+        <div className="call-controls">
+          <button type="button" className="secondary" onClick={back}>
+            Back to setup
+          </button>
+          {children}
+        </div>
+      </div>
     </>
   );
 }

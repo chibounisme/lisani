@@ -1,6 +1,6 @@
 # How to assess a whole conversation
 
-Choose [**End with feedback**](product.md#feedback-and-progress) to ask the current partner for three judgments on the completed conversation and one next step. **End conversation** skips that extra paid request. Both routes offer local measurements. An AI judgment can be wrong. Use the cited answers to check what the partner inferred.
+After a completed exchange, [**End conversation**](product.md#feedback-and-progress) between turns automatically requests three judgments and one next step from the current partner. If the speaker is offline or stops waiting, local measurements remain available. An AI judgment can be wrong. Use the cited answers to check what the partner inferred.
 
 ## Why the first turn matters
 
@@ -27,7 +27,7 @@ Use **Insufficient evidence** when information is missing. This includes a gener
 | Say no to a friend | The speaker declines. A reason or alternative is optional. | R18 accepts the request. Clarity and relevance can both be **Yes** while goal achievement is **No**. |
 | Personal rehearsal | Use the speaker’s explicit goal. | In R86 asking for one extra day succeeds even though the manager refuses. Securing approval would be a different goal. |
 
-Each judgment includes a reason in the partner language. A **Yes**, **Partly** or **No** requires one to three speaker answer numbers. [Review](../src/conversation/Assessment.tsx) links to each available answer with its preceding question and marks expired recordings. The next step should target the task. In R90, “Try explaining which part of the checkout change you handled” addresses the gap.
+Each judgment includes a reason in the partner language. A **Yes**, **Partly** or **No** requires one to three speaker answer numbers. [Review](../src/conversation/Assessment.tsx) shows a single answer with its preceding question. For multiple answers it links to the cited ones and marks expired recordings. The next step should target the task. In R90, “Try explaining which part of the checkout change you handled” addresses the gap.
 
 ## Preserve the complete exchange
 
@@ -35,7 +35,7 @@ Each judgment includes a reason in the partner language. A **Yes**, **Partly** o
 
 | Route | How the partner gets the exchange | When review stops |
 | --- | --- | --- |
-| [English text partner](../src-tauri/src/conversation/text.rs) | Ordinary turns use up to six recent pairs and 10,240 bytes. A separate [in-memory copy](../src-tauri/src/conversation/text/archive.rs) holds the opening, approved words and replies in order. Only the optional final request resends this complete dialogue with the scene. Audio stays local. | Above 256 answers or 65,536 UTF-8 bytes including the opening, Lisani clears the copy and declines the full review. |
+| [English text partner](../src-tauri/src/conversation/text.rs) | Ordinary turns use up to six recent pairs and 10,240 bytes. A separate [in-memory copy](../src-tauri/src/conversation/text/archive.rs) holds the opening, approved words and replies in order. The final feedback request resends this complete dialogue with the scene. Audio stays local. | Above 256 answers or 65,536 UTF-8 bytes including the opening, Lisani clears the copy and declines the full review. |
 | [Realtime voice partner](../src-tauri/src/conversation/realtime.rs) | Reviews the existing session. Lisani verifies that truncation is disabled and requires distinct receipts for the opening and each recording. No new recording goes to the partner. | Missing receipts, deleted or truncated items and context errors stop the request. [OpenAI documents](https://developers.openai.com/api/reference/resources/realtime/subresources/sessions/methods/create) the context limit with truncation disabled. |
 
 Both routes use the [same rubric](../src-tauri/src/conversation/feedback/prompt.rs). The text model uses [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs). The [native parser](../src-tauri/src/conversation/feedback.rs) checks the declared language, answer count, labels, short explanations, evidence numbers and one next step on both routes. It rejects out-of-range references and filters common unsupported delivery claims. A valid format cannot confirm that cited answers support a claim. Lisani never retries the paid request automatically.

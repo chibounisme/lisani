@@ -1,57 +1,50 @@
 import { Settings } from "lucide-react";
-import type { ReactNode, Ref } from "react";
+import type { ComponentProps, ReactNode, Ref } from "react";
+import { IconButton } from "../ui/IconButton";
+import { Recorder } from "../ui/Recorder";
 
-type Props = {
+type Props = Omit<ComponentProps<typeof Recorder>, "children"> & {
   settingsButton: Ref<HTMLButtonElement>;
   openSettings: () => void;
-  feedback?: () => void;
-  textPartner: boolean;
-  answerLimit: boolean;
+  exit: ReactNode;
+  active: boolean;
+  online: boolean;
   children: ReactNode;
 };
 
 export function TurnActions({
   settingsButton,
   openSettings,
-  feedback,
-  textPartner,
-  answerLimit,
+  exit,
+  active,
+  online,
   children,
+  ...recorder
 }: Props) {
-  return (
-    <>
-      <div className="actions justify-center">
-        <button
-          type="button"
-          className="quiet"
-          aria-label="OpenAI settings"
-          title="OpenAI settings"
-          ref={settingsButton}
-          onClick={openSettings}
-        >
-          <Settings />
-        </button>
-        {children}
+  function controls(button?: ReactNode) {
+    return (
+      <div className="call-controls">
+        {!active && (
+          <IconButton label="OpenAI settings" ref={settingsButton} onClick={openSettings}>
+            <Settings />
+          </IconButton>
+        )}
+        {button}
+        {!active && exit}
       </div>
-      {feedback && (
-        <div className="feedback-choice">
-          <button
-            type="button"
-            className="link"
-            aria-describedby="feedback-cost"
-            onClick={feedback}
-          >
-            End with feedback
-          </button>
-          <span id="feedback-cost" className="hint">
-            One extra paid reply ·{" "}
-            {textPartner ? "Resends the full approved dialogue" : "Reviews this conversation"}
-          </span>
-        </div>
+    );
+  }
+  return (
+    <div className="turn">
+      {!active && children}
+      {!online && !active ? (
+        <>
+          <p role="status">Reconnect to reply.</p>
+          {controls()}
+        </>
+      ) : (
+        <Recorder {...recorder}>{controls}</Recorder>
       )}
-      {answerLimit && (
-        <p className="hint">Replay keeps the last six answers. Review covers this conversation.</p>
-      )}
-    </>
+    </div>
   );
 }

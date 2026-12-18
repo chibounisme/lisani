@@ -1,4 +1,4 @@
-import { ChevronDown, Mic } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { audio, explain, type Microphone } from "../desktop";
 
@@ -71,7 +71,6 @@ export function MicrophoneSelect({
       <label className={compact ? "input-source" : "setting microphone-setting"} title={name}>
         {compact ? (
           <span aria-hidden="true">
-            <Mic />
             <bdi>{busy ? "Switching…" : name}</bdi>
             <ChevronDown />
           </span>

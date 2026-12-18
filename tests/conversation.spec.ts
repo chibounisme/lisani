@@ -3,7 +3,7 @@ import { begin, ready } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
 
-test("a manual turn waits for Done and ending sends no extra request", async ({ page }) => {
+test("a manual turn waits for Send reply and opens review on hangup", async ({ page }) => {
   await ready(page, {}, { speech: "unavailable" });
   await expect(page.getByRole("button", { name: "OpenAI settings", exact: true })).toBeVisible();
   expect(await stored(page, "conversationStarts")).toBeNull();
@@ -17,7 +17,7 @@ test("a manual turn waits for Done and ending sends no extra request", async ({ 
   await page.keyboard.press("Escape");
   expect(await stored(page, "conversationReplies")).toBe("1");
   await press(page, "Start speaking");
-  await press(page, "Done speaking");
+  await press(page, "Send reply");
   await expect(
     page.getByRole("heading", { name: "What time on Thursday works for you?" }),
   ).toBeVisible();
@@ -37,7 +37,7 @@ test("a transcript can only be sent from a reviewed recording", async ({ page })
   await begin(page);
   await expect(page.getByRole("button", { name: "Type a reply" })).toHaveCount(0);
   await press(page, "Start speaking");
-  await press(page, "Done speaking");
+  await press(page, "Review transcript");
   await expect(page.getByRole("heading", { name: "Check your words" })).toBeVisible();
   await expect(page.getByText(/checkout is broken/)).toBeVisible();
   await expect(page.getByRole("textbox")).toHaveCount(0);
@@ -45,7 +45,7 @@ test("a transcript can only be sent from a reviewed recording", async ({ page })
   await press(page, "Discard recording");
   await page.evaluate(() => sessionStorage.setItem("finalReading", "Not Tuesday. Thursday."));
   await press(page, "Start speaking");
-  await press(page, "Done speaking");
+  await press(page, "Review transcript");
   await expect(page.getByText("Not Tuesday. Thursday.")).toBeVisible();
   expect(await stored(page, "conversationReplies")).toBe("1");
   await press(page, "Send transcript");
@@ -71,7 +71,7 @@ test("GPT-6 Luna waits for transcript approval even with live captions turned of
   await press(page, "Start speaking");
   await expect(page.getByRole("meter")).toBeVisible();
   await expect(page.getByRole("button", { name: "Hide live transcript" })).toHaveCount(0);
-  await press(page, "Done speaking");
+  await press(page, "Review transcript");
   await expect(page.getByText(/checkout is broken/)).toBeVisible();
   await expect(page.getByRole("textbox")).toHaveCount(0);
   expect(await stored(page, "conversationReplies")).toBe("1");
@@ -93,7 +93,7 @@ test("denied microphone access leaves retry available without offering a typed a
   expect(await stored(page, "conversationReplies")).toBe("1");
   await page.evaluate(() => sessionStorage.setItem("granted", "yes"));
   await press(page, "Start speaking");
-  await press(page, "Done speaking");
+  await press(page, "Send reply");
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
   expect(await stored(page, "conversationTurn")).toBe(JSON.stringify({ kind: "audio", id: 1 }));
 });
@@ -143,7 +143,7 @@ test("Settings after a failed turn keeps the earlier recording available for rev
   await begin(page);
   await page.evaluate(() => sessionStorage.setItem("conversationFailure", "reply"));
   await press(page, "Start speaking");
-  await press(page, "Done speaking");
+  await press(page, "Send reply");
   await expect(page.getByRole("alert")).toContainText("could not reply");
   await press(page, "Back to setup");
   const review = page.getByRole("button", { name: "Review my answers" });
@@ -208,11 +208,11 @@ test("a silent take can be redone without sharing anything", async ({ page }) =>
   await begin(page);
   await page.evaluate(() => sessionStorage.setItem("noSpeech", "yes"));
   await press(page, "Start speaking");
-  await press(page, "Done speaking");
+  await press(page, "Send reply");
   await expect(page.getByRole("alert")).toContainText("Nothing sent");
   expect(await stored(page, "conversationReplies")).toBe("1");
   await page.evaluate(() => sessionStorage.removeItem("noSpeech"));
   await press(page, "Start speaking");
-  await press(page, "Done speaking");
+  await press(page, "Send reply");
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
 });

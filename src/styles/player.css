@@ -8,11 +8,8 @@
   min-width: 0;
 }
 .play {
-  border-radius: 50%;
-  width: 34px;
-  height: 34px;
-  flex: none;
-  padding: 0;
+  width: var(--spacing-control);
+  height: var(--spacing-control);
 }
 .play .lucide {
   height: 15px;

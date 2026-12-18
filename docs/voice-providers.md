@@ -35,11 +35,11 @@ If you previously selected Gemini or OpenRouter, **Use OpenAI** starts off, even
 
 ## Change or stop a conversation
 
-Between turns, select the **OpenAI settings** gear beside **End conversation**. Choose a model, adjust **Voice and practice** or open **Review scene** to check the details. **Cancel** keeps the current conversation. **Start conversation** closes it and sends the scene again without the previous dialogue. The new opening reply can cost money. Your last six answers remain available for review until you leave practice.
+Between turns, select the **OpenAI settings** gear beside the microphone. Choose a model, adjust **Voice and practice** or open **Review scene** to check the details. **Cancel** keeps the current conversation. **Start conversation** closes it and sends the scene again without the previous dialogue. The new opening reply can cost money. Your last six answers remain available for review until you leave practice.
 
 **Stop reply** ends the conversation and returns to setup. If you recorded an answer, choose **Review my answers** to listen back. After a failed request, **Back to setup** lets you start again. Lisani never repeats a failed paid request automatically.
 
-**End conversation** ends the call without requesting feedback. After a completed exchange, **End with feedback** asks the current partner for [an assessment](product.md#feedback-and-progress) in one extra paid request. GPT-6 Luna receives the scene and the full dialogue again, including all approved answers. Longer conversations can cost more. Realtime uses the existing voice session. Lisani sends no new recording, local measurements or private notes for feedback.
+**End conversation** or **Esc** between turns automatically [requests feedback](product.md#feedback-and-progress) after a completed exchange with this partner. This final request is billed separately. Ending offline or interrupting a reply skips it. GPT-6 Luna receives the scene and the full dialogue again, including all approved answers. Longer conversations can cost more. Realtime uses the existing voice session. Lisani sends no new recording, local measurements or private notes for feedback.
 
 If the complete dialogue exceeds the [review limits](conversation-review.md#preserve-the-complete-exchange), Lisani keeps the local measurements and skips the assessment. [Choose what to keep](product.md#choose-what-to-keep) when you finish.
 

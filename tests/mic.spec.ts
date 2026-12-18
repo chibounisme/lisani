@@ -23,7 +23,7 @@ test("the live microphone selector keeps one take and sends only on Done", async
   expect(await stored(page, "finished")).toBeNull();
   expect(await stored(page, "canceled")).toBeNull();
   expect(await stored(page, "conversationReplies")).toBe("1");
-  await press(page, "Done speaking");
+  await press(page, "Send reply");
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
   await expect(input(page)).toHaveValue("usb");
   expect(await stored(page, "conversationReplies")).toBe("2");
@@ -59,7 +59,7 @@ for (const action of ["cancel", "finish"]) {
     await expect.poll(() => stored(page, "switchRequested")).toBe("usb");
     await expect(input(page)).toBeDisabled();
     if (action === "cancel") await page.keyboard.press("Escape");
-    else await press(page, "Done speaking");
+    else await press(page, "Send reply");
     await press(page, "Start speaking");
     await expect(page.getByRole("meter")).toBeVisible();
     await page.evaluate(() => window.dispatchEvent(new Event("complete-switch")));

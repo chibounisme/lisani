@@ -8,7 +8,7 @@ Lisani is a desktop app for practising conversations out loud. Rehearse a job in
 
 [Run from source](CONTRIBUTING.md#start-the-app) · [Try the sample call](docs/product.md#try-a-sample-call) · [Contribute](CONTRIBUTING.md)
 
-AI calls use your own [OpenAI API key](docs/voice-providers.md). Charges can start before you speak. After your first exchange, **End with feedback** asks the partner to review the conversation in [one more paid reply](docs/voice-providers.md#change-or-stop-a-conversation).
+AI calls use your own [OpenAI API key](docs/voice-providers.md). Charges can start before you speak. Once your partner has answered you, ending the call between turns while online automatically requests [one more paid reply for feedback](docs/voice-providers.md#change-or-stop-a-conversation).
 
 ![Lisani asks “Does Tuesday work for you?” The microphone bars and live captions show the speaker answering “I would wait until Thursday.”](docs/assets/recorder.jpg)
 
@@ -26,7 +26,7 @@ OpenAI receives your scene. The default voice model also receives submitted reco
 | When you press **Esc** | What happens |
 | --- | --- |
 | While recording | Lisani discards the current take without sending it. |
-| Between turns after a completed exchange | Like **End conversation**, this ends the call without requesting feedback. |
+| Between turns after a completed exchange | Like **End conversation**, this ends the call and requests feedback if you’re online. |
 | While waiting for feedback | Like **Stop waiting**, this skips the assessment. The request may still cost money. |
 
 [Choose what to save in Progress](docs/product.md#choose-what-to-keep). [Usage](docs/product.md#usage) keeps local cost estimates separately, even if you finish without saving.

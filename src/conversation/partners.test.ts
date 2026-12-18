@@ -1,6 +1,17 @@
 import { expect, test } from "vitest";
 import { readPartner, setupFor } from "./partners";
 
+test("missing and invalid choices keep the normal voice and manual turn defaults", () => {
+  for (const saved of [undefined, { speed: 2, difficulty: "fast", mode: "auto", patience: 0 }]) {
+    expect(readPartner(saved)).toMatchObject({
+      speed: 1,
+      difficulty: "everyday",
+      mode: "manual",
+      patience: 6,
+    });
+  }
+});
+
 test("old selections turn off without losing the speaker’s OpenAI or practice settings", () => {
   const saved = {
     openai: "gpt-6-luna",
