@@ -2,136 +2,87 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.provider-choices {
-  display: grid;
-  grid-template-columns: 1fr 1.25fr 1fr;
-  padding: 4px;
-  gap: 3px;
-  margin-bottom: 8px;
-  border-radius: 13px;
-  background: var(--subtle);
-}
-.provider-choices button {
-  color: var(--muted);
-  border-radius: 10px;
-  font-weight: 530;
-  font-size: 0.88rem;
-  padding: 8px 4px;
-}
 .partner-settings .setting > button {
   flex-shrink: 0;
 }
-.provider-choices button:hover {
-  color: var(--ink);
-  background: var(--hover);
+.partner-settings > .segments {
+  margin-block-end: 8px;
 }
-.provider-choices button[aria-pressed="true"] {
-  color: var(--accent);
-  background: var(--surface);
-  box-shadow: 0 1px 4px var(--line);
+.partner-settings .check {
+  @apply my-2 flex items-start gap-2 text-control;
 }
 .popover-content > .primary {
   width: 100%;
   margin-block-start: 12px;
 }
 .popover-content > p {
-  margin-block-start: 9px;
+  margin-block-start: 8px;
 }
 .partner-options > summary {
-  cursor: pointer;
-  color: var(--accent);
-  font-size: 0.93rem;
-  padding-block: 10px;
-  border-block-end: 1px solid var(--line);
-}
-.partner-settings .check {
-  display: flex;
-  align-items: start;
-  gap: 8px;
-  font-size: 0.91rem;
-  margin-block: 8px;
+  border-block-end: 1px solid var(--color-line);
 }
 .partner-actions {
   padding-block: 10px;
 }
 .partner-options .setting + .setting {
-  border-block-start: 1px solid var(--line);
+  border-block-start: 1px solid var(--color-line);
 }
 .scene-preview,
 .conversation-words {
-  width: min(88%, 624px);
   overflow-wrap: anywhere;
   margin: auto;
-  padding-block: 24px 54px;
+  padding-block: 24px var(--spacing-toolbar);
 }
 .scene-preview {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
   text-align: center;
 }
-.scene-preview h1 {
-  font-size: clamp(1.7rem, 3.2vw, 2.4rem);
-  font-weight: 580;
+.scene-preview > p,
+.scene-preview > .quiet {
+  margin-block: 12px;
 }
 .scene-summary {
   text-align: start;
   padding: 6px;
 }
 .scene-summary p {
-  color: var(--ink);
-  font-size: 1.1rem;
+  color: var(--color-ink);
+  font-size: var(--text-reading);
 }
 .conversation-scene {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 6px 16px;
-  margin: 14px 0 0;
-  font-size: 0.94rem;
-  padding-block-start: 14px;
-  border-block-start: 1px solid var(--line);
-  color: var(--muted);
+  margin: 16px 0 0;
+  font-size: var(--text-control);
+  padding-block-start: 16px;
+  border-block-start: 1px solid var(--color-line);
+  color: var(--color-muted);
 }
 .conversation-scene dt {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 .conversation-scene dd {
   margin: 0;
 }
-.conversation-words > p,
-.conversation-words .player {
-  margin-block-start: 10px;
-}
-.conversation-words .actions {
-  margin-top: 18px;
+.conversation-words .surface > .actions {
+  margin-block-start: 16px;
   justify-content: flex-end;
 }
 .partner-controls {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-inline-end: auto;
-}
-.partner-controls > .hint {
-  font-size: 0.82rem;
-}
-.conversation-words > h1 {
-  text-align: center;
+  @apply me-auto flex items-center gap-2;
 }
 .conversation:has(.scene-preview, .conversation-words) {
   display: flex;
   flex-direction: column;
-}
-.conversation > .toolbar {
-  flex-shrink: 0;
 }
 .conversation-actions {
   justify-content: center;
 }
 .partner-question {
   overflow-wrap: anywhere;
-  margin-block: 14px;
 }
 .focus .app-logo {
   width: 60px;
@@ -140,11 +91,6 @@
 @media (max-height: 650px) {
   .scene-preview,
   .conversation-words {
-    padding-block: 10px 18px;
-  }
-}
-@media (prefers-contrast: more), (forced-colors: active) {
-  .provider-choices button[aria-pressed="true"] {
-    text-decoration: underline;
+    padding-block: 12px 16px;
   }
 }

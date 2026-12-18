@@ -5,7 +5,6 @@ import { StepTitle } from "../ui/StepTitle";
 import { BreathSetup } from "./BreathSetup";
 import { BreathWave } from "./BreathWave";
 import { useGuide } from "./useGuide";
-import "../styles/breath.css";
 
 type Props = {
   onExit: () => void;
@@ -36,7 +35,7 @@ export function Breath({ onExit, standalone, error }: Props) {
 
   return (
     <main className="breath" aria-label="Quick breath">
-      <div className="breath-top" data-tauri-drag-region={standalone ? undefined : ""}>
+      <div className="toolbar breath-top" data-tauri-drag-region={standalone ? undefined : ""}>
         <button type="button" className="quiet" aria-keyshortcuts="Escape" onClick={onExit}>
           Done
         </button>

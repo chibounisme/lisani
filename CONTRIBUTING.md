@@ -11,6 +11,8 @@ npm run tauri dev
 
 The first build fetches native dependencies. Try **Quick breath** without a key or model. For a conversation, follow [the practice guide](docs/product.md). The automated checks use fictional credentials. Running `npm run dev` alone starts the browser preview without the native bridge.
 
+For a screen or control, follow the [Lisani design system](DESIGN.md).
+
 ## Set up the checks
 
 Install [Gitleaks](https://github.com/gitleaks/gitleaks) on your PATH or run `bash scripts/ci-tools.sh` for a [checksum-verified copy](scripts/ci-tools.sh) in `.local/bin`. The second option also installs workflow tools on Linux x64. Before running the checks on a fresh checkout, fetch the locked crates for your host.

@@ -8,19 +8,19 @@
   gap: 8px;
   max-inline-size: min(400px, calc(100% - 32px));
   padding: 8px;
-  padding-inline-start: 14px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  padding-inline-start: 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
   box-shadow: var(--shadow);
-  font-size: 0.94rem;
+  font-size: var(--text-control);
   overflow-wrap: anywhere;
 }
 .notice > svg {
-  color: var(--accent);
+  color: var(--color-accent);
 }
 .notice > .lucide-circle-alert {
-  color: var(--red);
+  color: var(--color-danger);
 }
 .notice .link {
   flex-shrink: 0;

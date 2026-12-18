@@ -1,17 +1,34 @@
+.settings {
+  @apply px-5 py-3;
+}
 .settings > .tabs {
-  border-block-end: 1px solid var(--line);
+  @apply justify-center gap-2;
   margin-block-end: 8px;
 }
-.settings .settings-dialog {
-  border-block-start: 1px solid var(--line);
+.model .setting > button {
+  flex-shrink: 0;
+}
+.settings > .tabs button {
+  @apply min-h-control rounded-panel px-4 font-medium;
+  border: 0;
+}
+.settings > .tabs button:hover {
+  background: var(--color-hover);
+}
+.settings > .tabs button[aria-pressed="true"] {
+  @apply bg-tint text-accent;
+}
+@media (forced-colors: active) {
+  .settings > .tabs button[aria-pressed="true"] {
+    text-decoration: underline;
+  }
+}
+button.setting {
+  border-block-start: 1px solid var(--color-line);
   border-radius: 0;
 }
-.settings-dialog:hover {
-  background: var(--hover);
-}
-.settings-dialog .lucide {
-  color: var(--muted);
-  width: 14px;
+button.setting:hover {
+  background: var(--color-hover);
 }
 #settings-panel {
   display: grid;
@@ -22,45 +39,34 @@
   min-width: 0;
 }
 .settings-group + .settings-group {
-  border-block-start: 1px solid var(--line);
+  border-block-start: 1px solid var(--color-line);
 }
 .setting {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  min-height: 48px;
-  padding-block: 8px;
-  font-size: 0.95rem;
+  @apply flex min-h-11 items-center justify-between gap-3 py-2 text-body;
 }
 .setting strong {
-  font-weight: 570;
+  font-weight: var(--font-weight-medium);
 }
 .setting select {
   flex-shrink: 0;
   max-width: min(50%, 216px);
-  font-size: 0.92rem;
+  font-size: var(--text-control);
 }
 .microphone-setting select {
   max-width: min(65%, 24rem);
 }
-.setting p,
+.setting p:not([role="alert"]),
 .setting .sub {
   display: block;
-  color: var(--muted);
-  font-size: 0.86rem;
-  margin-top: 3px;
+  color: var(--color-muted);
+  font-size: var(--text-caption);
+  margin-block-start: 4px;
 }
 .voice-picker .sub:last-child {
   /* Reserve the preview button's space while the system loads its voices. */
   min-block-size: calc(1lh + 30px);
 }
-.setting .tabs button {
-  padding: 4px 10px;
-  min-height: 26px;
-}
-.installed .lucide,
-.setting .tabs .lucide {
+.installed .lucide {
   width: 15px;
   height: 15px;
 }
@@ -68,7 +74,7 @@ label.setting:has(input[role="switch"]:enabled) {
   cursor: pointer;
 }
 .settings-group > :is(.setting, .model, details) + :is(.setting, .model, details) {
-  border-block-start: 1px solid var(--line);
+  border-block-start: 1px solid var(--color-line);
 }
 .settings-group > .hint,
 .settings-group > .secondary,
@@ -85,32 +91,29 @@ label.setting:has(input[role="switch"]:enabled) {
 .permission {
   margin-block: 8px;
   display: grid;
-  gap: 9px;
+  gap: 8px;
   justify-items: start;
-  font-size: 0.91rem;
+  font-size: var(--text-control);
 }
 .settings-group .openai-settings:has(.provider-key) {
-  padding-block-end: 10px;
+  padding-block-end: 12px;
 }
 .model-status {
   min-inline-size: 0;
   flex: 1;
   overflow-wrap: anywhere;
 }
-.model .setting > button {
-  flex-shrink: 0;
-}
 .installed {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin-block-start: 3px;
-  color: var(--accent);
-  font-size: 0.86rem;
+  margin-block-start: 4px;
+  color: var(--color-accent);
+  font-size: var(--text-caption);
 }
 progress {
   width: 100%;
-  accent-color: var(--accent);
+  accent-color: var(--color-accent);
 }
 .model progress {
   display: block;
@@ -118,11 +121,19 @@ progress {
   margin-block-start: 4px;
 }
 @media (max-height: 690px) {
-  .settings .setting {
-    min-height: 36px;
-    padding-block: 4px;
+  .settings {
+    @apply py-2;
   }
-  .settings .page-title {
-    margin-block-end: 8px;
+  .settings-group {
+    padding-block: 0;
+  }
+  .settings .installed {
+    display: inline-flex;
+    margin-block-start: 0;
+    margin-inline-start: 8px;
+    vertical-align: middle;
+  }
+  .settings .setting {
+    @apply min-h-control py-1;
   }
 }

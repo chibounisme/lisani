@@ -1,5 +1,3 @@
-import "../styles/signal-bars.css";
-
 const full = Array.from({ length: 49 }, (_, i) => i - 24);
 export function SignalBars({ levels }: { levels: number[] }) {
   return (

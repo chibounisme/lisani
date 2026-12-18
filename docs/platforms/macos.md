@@ -1,6 +1,6 @@
 # Run Lisani on macOS
 
-Use an Apple silicon Mac with macOS 13 or later. The [Mac bundle](../../src-tauri/tauri.macos.conf.json) uses the system WebKit and records through Core Audio.
+Use an Apple silicon Mac with current macOS and Safari updates. The [Mac bundle](../../src-tauri/tauri.macos.conf.json) uses the system WebKit and records through Core Audio. Check the [browser targets](../../DESIGN.md#tailwind-and-browser-support) when testing an older Mac.
 
 ## Build from source
 

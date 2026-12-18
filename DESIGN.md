@@ -1,0 +1,133 @@
+# Lisani design system
+
+Start with [Today](src/shell/Today.tsx). A speaker sees the Lisani mark, one question, a writing surface and a clear action. Keep that order when the content changes. A list can take the place of the composer and a short title can take the place of the question.
+
+## Before changing the UI
+
+Compare the affected screen with Today at the same window size and text setting. Follow the shared implementation for exact values. Keep intentional differences, such as the fixed recording controls, with the task they support.
+
+| To change | Start here | Check the result |
+| --- | --- | --- |
+| Type, color, spacing or rounding | [Theme](src/styles/theme.css) and [base styles](src/styles/base.css) | Check both themes and Larger text on Today and on the affected page. |
+| Page structure | [Shell](src/shell/App.tsx), [layout](src/styles/layout.css) and [Today styles](src/styles/home.css) | The mark, title and panel share one center. The sidebar stays still when a scrollbar appears. |
+| A recurring control | [Shared components](src/ui), [buttons](src/styles/controls.css) and [fields](src/styles/forms.css) | Compare focus, hover, selected, disabled and error states wherever the control appears. |
+| Navigation | [Page changes](src/ui/changeView.ts) and [motion](src/styles/transition.css) | Check the forward and return paths by mouse and keyboard. |
+
+Keep feature-specific layout in its own stylesheet. If two screens need the same control, share the component in `src/ui`. Change a shared value at its source so larger text, dark mode and accessibility preferences continue to work together.
+
+## Build a page
+
+The [shell](src/shell/App.tsx) supplies navigation, the scroll region and the centered `.page` column. Use [PageHeader](src/ui/PageHeader.tsx) once. Put the content in one `.surface` and group related choices with dividers. Put secondary destinations in a `.shortcuts-row` below it.
+
+```tsx
+<PageHeader title={pages.practice} />
+<section className="surface row-list" aria-label={navigation.conversations}>
+  <ListRow
+    id={`exercise-${call.id}`}
+    icon={Phone}
+    title={call.title}
+    detail={call.intro}
+    onSelect={(button) => begin(call, button)}
+  />
+</section>
+<div className="shortcuts-row">
+  <NewRehearsal open={rehearse} />
+</div>
+```
+
+See the [full Practice screen](src/shell/Library.tsx) for keyboard focus and scroll restoration.
+
+| Screen | What stays consistent | What changes with the task |
+| --- | --- | --- |
+| Today and offline | Centered mark, display heading and primary action | Center vertically with space below for the waves. Keep the draft and its controls together. |
+| Practice and Progress | The same column, row titles, details, dividers and chevrons | Practice has scene icons. Progress shows saved content indicators and a distinct empty state. |
+| Settings | One surface under the page title | Keep section choices above the fields. Align each label with its control and keep details under the label. |
+| Rehearsal and Review | Use `<PageHeader step … />` to focus and announce a new step. Keep the composer or review in the same column. | During a turn, reserve space for the meter and captions so the recording button stays under the pointer. |
+| Quick breath | Same canvas, control colors, cue typography and segmented choices | The wave shows breathing rhythm. Keep the clock, cue, pause control and exit available in the small tray window. |
+
+## Layout and type
+
+[Theme tokens](src/styles/theme.css) define the values. [Layout](src/styles/layout.css) defines how the pieces fit. Use Tailwind spacing in multiples of 4px. Keep the rhythm independent of the root text size.
+
+- Use 4px for closely related details, 8px between controls, 12px between a row icon and its label, 16–20px inside a surface and 24px between a heading and its surface.
+- Use `min-h-control` for regular buttons, `min-h-action` for prominent actions and `min-h-row` for list rows. Let labels wrap and rows grow. Use logical padding and margins so the leading edge follows the window direction.
+- The column is at most 624px wide with 32px side gutters. Keep the 54px [title bar](src/styles/shell.css) clear for dragging and system window controls. Below 691px in height, tighten rows and heading gaps. Let long content scroll vertically.
+- Use `rounded-small` for quiet controls, `rounded-control` for fields, `rounded-panel` for grouped choices and `rounded-surface` for the composer and page panels. Use the shared shadow once per surface.
+
+Use the system font. **Settings → General → Larger text** changes the root from 14px to 17px. The display and prompt sizes combine viewport width with rem units.
+
+| Tailwind role | Use |
+| --- | --- |
+| `text-display` | Main page title and breathing cue |
+| `text-prompt` | Spoken prompt and compact heading |
+| `text-page` | Base heading size outside a display header |
+| `text-section` | Section and dialog heading |
+| `text-reading` | Speaker text, captions and transcripts |
+| `text-body` | Primary row label, regular copy and prominent action |
+| `text-control` | Standard control, tab or select |
+| `text-caption` | Hint, date, timer and secondary row detail |
+
+Use `font-medium` for labels. Keep long text at body weight. Use tabular numbers for running time and measurements. Follow [language and direction](docs/engineering.md#language-and-direction) for mixed scripts, mirrored navigation and left-to-right playback.
+
+## Color and motion
+
+Use semantic names from the [light and dark palettes](src/styles/theme.css). Tailwind utilities and CSS read the same variables. For example, `text-ink` uses `var(--color-ink)`.
+
+| Role | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `ink` | Navy | Ivory | Titles, answers and important values |
+| `muted` and `faint` | Slate | Pale blue | Supporting text and placeholders |
+| `accent` | Blue | Gold | Interactive text, focus, selected controls |
+| `strong` and `on-action` | Navy and ivory | Gold and navy | Primary fill and its foreground |
+| `surface`, `glass-fill`, `subtle` | White and soft blue | Deep blue | Opaque overlays, translucent panels and inset content |
+| `line` and `edge` | Blue-gray | Pale blue | Separators and stronger input boundaries |
+| `hover` and `tint` | Cool blue | Lighter navy | Hover and selection |
+| `danger` | Crimson | Pink | Errors, clipping and destructive actions |
+
+[Appearance](src/ui/useAppearance.ts) resolves System, Light and Dark to `data-theme` for both windows. Preserve the [contrast and transparency rules](src/styles/material.css). Pair a state color with text, an icon or a visible selection indicator.
+
+The [background waves](src/shell/Waves.tsx) move only on Today. Pause them while typing or choosing options. Respect **Settings → General → Show background waves**. Keep them still and quieter behind lists. With reduced motion, keep them still everywhere. Hide them when increased contrast or forced colors are active. Keep [Quick breath](src/breath/BreathWave.tsx) synchronized with its own timer.
+
+## Move between pages
+
+Use [changeView](src/ui/changeView.ts) for one navigation, including its return path. It commits the React update inside the browser’s [View Transitions API](https://developer.mozilla.org/en-US/docs/Web/API/Document/startViewTransition). Pass a second function to restore focus or scroll after the new content mounts.
+
+```tsx
+changeView(() => setPage("today"), () => content.current?.querySelector("textarea")?.focus());
+```
+
+- The [transition styles](src/styles/transition.css) name the logo, waves, page and session. Render only one visible element per name. Keep the sidebar outside the snapshots so it remains visible and interactive while the logo moves to its new position.
+- Fade the outgoing page over 100ms. Bring the next page in over 200ms with 8px of travel. Navigation stays available during the animation. A second choice can interrupt the first.
+- Keep clock ticks, audio capture and streaming updates independent of animation timing. When motion is reduced or the API is unavailable, change the view immediately and restore focus the same way.
+
+## Choose a component
+
+- [ListRow](src/ui/ListRow.tsx) is one button with a title, optional detail, icon and status indicators. Keep nested actions outside the button.
+- [NewRehearsal](src/ui/NewRehearsal.tsx) opens the same Today draft from Practice and Progress. Use [the button styles](src/styles/controls.css) on native buttons. Use `primary prominent` for the main task, `primary` for a local confirmation, `secondary` for an alternative, `quiet` or `link` for a lighter action and `primary danger` for a destructive confirmation.
+- [SegmentedControl](src/ui/SegmentedControl.tsx) shows a short set of choices. Use a labeled native select for longer lists and a switch for an independent preference. Use [field styles](src/styles/forms.css) with real labels. Keep the choice visible in forced colors.
+- Use [Popover](src/ui/Popover.tsx) for temporary choices beside the composer. Use [Dialog](src/ui/Dialog.tsx) for a task that needs its own focus, such as confirming a deletion. Escape should cancel the innermost task and return focus to the opener.
+- Use [Lucide](https://lucide.dev/guide/packages/lucide-react) for interface icons. Give icon-only buttons accessible names. Mirror directional navigation icons and keep the [Lisani mark](src/ui/AppLogo.tsx) upright.
+
+## Tailwind and browser support
+
+React renders both Tauri windows. [Vite](vite.config.ts) builds Tailwind 4 through the [official plugin](https://tailwindcss.com/docs/installation/using-vite). [The CSS entry point](src/styles.css) imports the theme, [desktop base rules](src/styles/base.css), components and utilities in that order. The app supplies its own reset to preserve native form, dialog and focus behavior. See [Tailwind’s separate imports](https://tailwindcss.com/docs/preflight#disabling-preflight).
+
+Use complete class names in React so Tailwind can find them. Put reusable component rules in `src/styles` and import them through `src/styles.css` with `layer(components)`. Change shared values in `@theme` and put dark overrides beside the light palette. Keep one-off layout utilities in the component that uses them.
+
+The [Browserslist queries](package.json) select the latest released Safari, Chrome and Edge in the locked browser data. Run `npx --no-install browserslist` to print the resolved versions. [Vite](https://vite.dev/config/build-options.html#build-csstarget) uses these targets for JavaScript and CSS. Keep the [system webview](https://v2.tauri.app/reference/webview-versions/) current and refresh the browser data when updating the toolchain. Playwright uses its own WebKit and Chromium builds.
+
+## Verify a change
+
+After [local setup](CONTRIBUTING.md#start-the-app), run the shared checks from the repository root. Give each concurrent [Playwright run](docs/testing.md#run-playwright-in-parallel) its own output directory.
+
+```sh
+npm run lint
+npm run build
+npm run e2e -- --output=.local/playwright/design-review \
+  tests/design.spec.ts tests/material.spec.ts tests/transitions.spec.ts \
+  tests/direction.spec.ts tests/accessibility.spec.ts
+```
+
+Check Today, Practice, Progress and Settings at 1136 × 782 and 760 × 580, then Quick breath at 360 × 420. Try both themes, larger text, mixed scripts, reduced motion and increased contrast. Tab to a control, activate it and cancel. The next action should stay visible and focus should return to a useful control.
+
+The [appearance test](tests/material.spec.ts) walks the sidebar and compares each page with Today’s composer in both themes. It checks the centered heading, panel position, width, fill, radius and shadow. When adding a page, cover its [heading and rows](tests/design.spec.ts), [navigation](tests/transitions.spec.ts) and an empty or unavailable state. For a shared change, update this guide and the relevant test together. Use fictional scenes and simulated audio for screenshots.

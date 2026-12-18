@@ -6,7 +6,7 @@ Choose **Set up AI partner** to select a [conversation partner](voice-providers.
 
 For a ready-made scene, choose **Practice call** to move an appointment or open **Practice** for all six scenes. Review the scene, then choose **Start conversation**. Your partner plays the other person.
 
-The background waves pause while you type. To hide them, turn off **Settings → General → Show waves on Today**. With reduced motion enabled on your computer, the waves stay still.
+The background waves move only on Today. They pause while you type and stay still when you turn on reduced motion. To hide them, turn off **Settings → General → Show background waves**.
 
 ## Answer in your own time
 

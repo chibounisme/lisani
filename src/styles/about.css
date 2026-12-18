@@ -2,21 +2,20 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 14rem;
   margin-block-start: 12px;
   text-align: center;
 }
 .about .arabic-name {
-  color: var(--ink);
-  font-size: 1.9rem;
+  color: var(--color-ink);
   margin-block: -8px 0;
 }
 .about-release {
   display: grid;
   gap: 12px;
   text-align: start;
-  border-block-start: 1px solid var(--line);
+  border-block-start: 1px solid var(--color-line);
   padding-block-start: 16px;
-  margin-block-start: 6px;
+  margin-block-start: 8px;
 }

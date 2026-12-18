@@ -7,12 +7,17 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  background: var(--pane);
+  background: var(--color-pane);
+  backdrop-filter: var(--frost);
+}
+.focus,
+.scene-preview,
+.conversation-words {
+  width: min(100% - 2 * var(--spacing-gutter), var(--container-page));
 }
 .focus {
-  min-height: calc(100dvh - 54px);
+  min-height: calc(100dvh - var(--spacing-toolbar));
   padding-block: 24px 48px;
-  width: min(88%, 620px);
   margin-inline: auto;
   text-align: center;
   display: flex;
@@ -23,14 +28,14 @@
 }
 .focus h1,
 .focus .spoken-line {
-  font-size: clamp(1.65rem, 3.1vw, 2.15rem);
-  font-weight: 530;
+  font-size: var(--text-prompt);
+  font-weight: var(--font-weight-medium);
   line-height: 1.36;
   letter-spacing: -0.024em;
   text-wrap: balance;
   overflow-wrap: anywhere;
   text-align: center;
-  color: var(--ink);
+  color: var(--color-ink);
   max-height: max(5.5em, 33dvh);
   overflow: auto;
   scrollbar-width: thin;

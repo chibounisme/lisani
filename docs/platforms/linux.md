@@ -1,6 +1,6 @@
 # Run Lisani on Linux
 
-The Debian package targets Ubuntu 24.04 on x64 with AVX2 or ARM64. [WebKitGTK](https://v2.tauri.app/start/prerequisites/) renders the window. [CPAL](https://github.com/RustAudio/cpal) needs the ALSA development files even on a PipeWire desktop.
+The Debian package targets Ubuntu 24.04 on x64 with AVX2 or ARM64. [WebKitGTK](https://v2.tauri.app/start/prerequisites/) renders the window. [CPAL](https://github.com/RustAudio/cpal) needs the ALSA development files even on a PipeWire desktop. Install available WebKitGTK updates before checking the [browser targets](../../DESIGN.md#tailwind-and-browser-support).
 
 ## Build from source
 

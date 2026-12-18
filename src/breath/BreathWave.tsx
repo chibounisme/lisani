@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef } from "react";
-import "../styles/breath-wave.css";
 
 // The brightest strand passes through the marker at (500, 30).
 function strands(id: string, curve: (t: number) => string) {

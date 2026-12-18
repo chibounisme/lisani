@@ -22,13 +22,13 @@ test("the installed name reads right to left without changing the window directi
 }) => {
   await openDesktop(page, { mac: true });
   await press(page, "Settings");
-  await press(page, "Settings");
   await press(page, "About Lisani");
   const name = page.locator('bdi[lang="ar"]', { hasText: "لساني" });
   await expect(name).toBeVisible();
   await expect(name).toHaveCSS("direction", "rtl");
   await expect(page.locator("html")).toHaveCSS("direction", "ltr");
   await press(page, "Close");
+  await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
 });
 
 for (const contrast of ["no-preference", "more"] as const) {
@@ -89,16 +89,33 @@ test("the View menu hides and restores navigation with the title bar clear", asy
   }
 });
 
-test("browsing pages share one heading alignment in both appearances", async ({ page }) => {
+test("page surfaces and centered headings follow Today in both appearances", async ({ page }) => {
   await openDesktop(page);
+  const surface = () =>
+    page
+      .getByRole("main")
+      .locator(".surface")
+      .evaluate((element) => {
+        const { backgroundColor, borderRadius, boxShadow } = getComputedStyle(element);
+        const { x, width } = element.getBoundingClientRect();
+        return { backgroundColor, borderRadius, boxShadow, x, width };
+      });
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
-    const positions = [];
-    for (const name of ["Practice", "Progress", "Settings"]) {
+    await press(page, "Today");
+    const composer = await surface();
+    const links = page.getByRole("navigation").getByRole("button");
+    for (const name of await links.allTextContents()) {
+      if (name === "Today") continue;
       await press(page, name);
       const heading = page.getByRole("heading", { name, exact: true });
-      positions.push((await heading.boundingBox())?.x);
+      await expect(heading).toHaveCSS("text-align", "center");
+      const center = await heading.evaluate((title) => {
+        const { x, width } = title.getBoundingClientRect();
+        return x + width / 2;
+      });
+      expect(center).toBeCloseTo(composer.x + composer.width / 2);
+      expect(await surface(), name).toEqual(composer);
     }
-    expect(new Set(positions).size).toBe(1);
   }
 });

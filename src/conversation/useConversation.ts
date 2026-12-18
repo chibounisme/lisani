@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { audio, explain, type Take } from "../desktop";
 import { type Answer, quality } from "../practice/useAnswers";
+import { changeView } from "../ui/changeView";
 import { stopSpeaking } from "../ui/ReadAloud";
 import { ConversationClient, replyIssue, type Scene, type Setup, type Turn } from "./api";
 import { usesText } from "./partners";
@@ -32,7 +33,7 @@ export type Response = {
 };
 const typed: Answer = { take: null, pending: false, text: "", segments: [] };
 
-export function useConversation() {
+export function useConversation(onExit: () => void) {
   const [phase, show] = useState<Phase>({ kind: "setup" });
   const [session, select] = useState<{ setup: Setup; goal: string }>();
   const [answers, keep] = useState<Response[]>([]);
@@ -59,10 +60,13 @@ export function useConversation() {
     if (active) void active.close().catch(explain);
     checking.current = null;
     pending.current = false;
-    show({ kind: "setup" });
-    select(undefined);
-    keep([]);
-    charge(0);
+    await changeView(() => {
+      show({ kind: "setup" });
+      select(undefined);
+      keep([]);
+      charge(0);
+      onExit();
+    });
   }
 
   async function end(destination: "setup" | "review" | (() => void)) {
@@ -73,8 +77,10 @@ export function useConversation() {
     try {
       await active?.close();
       pending.current = false;
-      if (typeof destination === "function") destination();
-      else show({ kind: destination });
+      await changeView(() => {
+        if (typeof destination === "function") destination();
+        else show({ kind: destination });
+      });
     } catch (error) {
       pending.current = false;
       current.current = active;
@@ -90,8 +96,13 @@ export function useConversation() {
     if (current.current !== client || pending.current) return;
     pending.current = true;
     stopSpeaking();
-    show({ kind: "partner", line: "", speaking: false });
     try {
+      const waiting = () => {
+        if (current.current === client) show({ kind: "partner", line: "", speaking: false });
+      };
+      if (turn.kind === "text") await changeView(waiting);
+      else waiting();
+      if (current.current !== client) return;
       if (response) {
         const oldest = answers.length >= 6 ? answers[0]?.answer.take : null;
         keep([
@@ -157,7 +168,11 @@ export function useConversation() {
     checking.current = null;
     try {
       if (take) await audio.discard(take.id);
-      if (current.current === client) show({ ...prompt, error });
+      const resume = () => {
+        if (current.current === client) show({ ...prompt, error });
+      };
+      if (phase.kind === "edit") await changeView(resume);
+      else resume();
     } catch (cause) {
       if (current.current === client) show({ kind: "failed", error: explain(cause) });
     }
@@ -188,22 +203,21 @@ export function useConversation() {
         await ask(client, { kind: "audio", id: take.id }, { answer, prompt });
         return;
       }
+      let note: string | undefined;
       try {
-        const segments = await audio.transcript(take.id);
-        if (!active()) return;
-        const text = segments
+        answer.segments = await audio.transcript(take.id);
+        answer.text = answer.segments
           .map((s) => s.text)
           .join(" ")
           .trim();
-        show({
-          kind: "edit",
-          prompt,
-          answer: { ...answer, segments, text },
-          note: text ? undefined : "Couldn’t make out the words. Type them or record again.",
-        });
+        if (!answer.text) note = "Couldn’t make out the words. Type them or record again.";
       } catch (error) {
-        if (active()) show({ kind: "edit", prompt, answer, note: explain(error) });
+        note = explain(error);
       }
+      if (!active()) return;
+      await changeView(() => {
+        if (active()) show({ kind: "edit", prompt, answer, note });
+      });
     } catch (error) {
       if (active()) await release(prompt, take, explain(error));
     } finally {
@@ -212,10 +226,12 @@ export function useConversation() {
   }
 
   function type() {
-    if (phase.kind === "ready") {
-      stopSpeaking();
-      show({ kind: "edit", prompt: { ...phase, auto: false }, answer: typed });
-    }
+    if (phase.kind !== "ready") return;
+    stopSpeaking();
+    changeView(() => {
+      const next: Phase = { kind: "edit", prompt: { ...phase, auto: false }, answer: typed };
+      show((previous) => (previous === phase ? next : previous));
+    });
   }
 
   async function edit(text?: string) {
@@ -229,18 +245,6 @@ export function useConversation() {
     await ask(client, { kind: "text", text }, { answer: approved, prompt });
   }
 
-  return {
-    phase,
-    setup: session?.setup,
-    answers,
-    cost,
-    start,
-    recorded,
-    type,
-    edit,
-    discard,
-    end,
-    close,
-    mute,
-  };
+  const setup = session?.setup;
+  return { phase, setup, answers, cost, start, recorded, type, edit, discard, end, close, mute };
 }

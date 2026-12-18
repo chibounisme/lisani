@@ -81,7 +81,7 @@ export function Rehearsal({ scene, change, start, temporary, ...options }: Props
 
   return (
     <div className="rehearsal">
-      <div className="composer">
+      <div className="composer surface">
         {change ? (
           <textarea
             ref={field}
@@ -124,7 +124,7 @@ export function Rehearsal({ scene, change, start, temporary, ...options }: Props
           )}
           <button
             type="button"
-            className="primary"
+            className="primary prominent"
             onClick={begin}
             disabled={secret || !partner.online}
           >

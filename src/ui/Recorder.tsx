@@ -48,7 +48,7 @@ export function Recorder({
     <div className={active ? "recorder live" : "recorder"}>
       <button
         type="button"
-        className="primary record-button"
+        className="primary prominent record-button"
         ref={button}
         title={active ? `${recordKeys} · Esc to discard` : recordKeys}
         aria-keyshortcuts={mac ? "Meta+Enter" : "Control+Enter"}
@@ -68,7 +68,7 @@ export function Recorder({
         busy={switching}
         disabled={locked}
       />
-      <span className="visually-hidden" role="status">
+      <span className="sr-only" role="status">
         {active && input ? `Microphone on. ${input.name}. Escape discards this take.` : ""}
       </span>
       {failure?.device === device && <p role="alert">{failure.message}</p>}

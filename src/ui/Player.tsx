@@ -143,8 +143,8 @@ export function Player({
         >
           <defs>
             <linearGradient id={waveId}>
-              <stop offset={offset / take.durationMs} stopColor="var(--accent)" />
-              <stop offset={offset / take.durationMs} stopColor="var(--wave)" />
+              <stop offset={offset / take.durationMs} stopColor="var(--color-accent)" />
+              <stop offset={offset / take.durationMs} stopColor="var(--color-wave)" />
             </linearGradient>
           </defs>
           <path stroke={`url(#${waveId})`} strokeWidth="2.4" strokeLinecap="round" d={wave} />

@@ -12,40 +12,33 @@ dialog:has(.finish-options) {
 }
 .finish-options label,
 .saved-ratings > div {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  font-size: 0.93rem;
+  @apply flex min-h-action items-center gap-2 text-control;
 }
 .finish-options .check {
   cursor: pointer;
 }
 .finish-options .check:first-child {
-  font-weight: 600;
-}
-.check input {
-  margin: 0;
+  font-weight: var(--font-weight-semibold);
 }
 .finish-options .hint {
   margin: -4px 0 12px;
-  margin-inline-start: 26px;
+  margin-inline-start: 25px;
 }
 .finish-options [role="status"] {
   margin-block: 8px;
-  font-size: 0.9rem;
+  font-size: var(--text-control);
 }
 .keep-take,
 .rating,
 .saved-ratings > div {
   justify-content: space-between;
-  padding-block: 5px;
+  padding-block: 4px;
 }
 .keep-take,
 .finish-options .check:not(:first-child),
 .finish-options details,
 .saved-ratings > div + div {
-  border-block-start: 1px solid var(--line);
+  border-block-start: 1px solid var(--color-line);
 }
 .keep-take select {
   width: min(70%, 300px);
@@ -58,49 +51,24 @@ dialog:has(.finish-options) {
   display: grid;
   margin-block: 8px;
 }
-summary {
-  cursor: pointer;
-  font-weight: 540;
-  color: var(--accent);
-}
-.finish-options summary,
-.saved-practice summary {
-  padding-block: 10px;
-  font-size: 0.93rem;
-}
 .history > .quiet {
-  margin-block-start: 16px;
-  color: var(--red);
-}
-.history-list .exercise-row {
-  color: var(--muted);
-}
-.history-label {
-  display: grid;
-  gap: 2px;
-  margin-inline-end: auto;
-  font-size: 0.84rem;
-}
-.history-label strong {
-  color: var(--ink);
-}
-.history-list .lucide {
-  width: 16px;
-  height: 16px;
+  margin: 16px auto 0;
+  display: flex;
+  color: var(--color-danger);
 }
 .saved {
   display: grid;
-  gap: 14px;
+  gap: 16px;
   min-width: 0;
 }
 .saved-practice {
-  margin-top: 5px;
+  margin-block-start: 8px;
 }
 .saved-practice > .link {
   justify-self: start;
 }
 .saved h3 {
-  font-size: 1rem;
+  font-size: var(--text-body);
   margin-bottom: 4px;
 }
 .saved-ratings {
@@ -109,14 +77,14 @@ summary {
 .saved-ratings dd {
   margin: 0;
   white-space: nowrap;
-  font-weight: 550;
+  font-weight: var(--font-weight-medium);
 }
 .saved-actions {
-  border-block-start: 1px solid var(--line);
+  border-block-start: 1px solid var(--color-line);
   padding-block-start: 12px;
 }
 .saved-actions .quiet {
-  color: var(--red);
+  color: var(--color-danger);
 }
 dialog:has(.saved) {
   width: min(90%, 540px);
@@ -127,15 +95,11 @@ dialog:has(.saved) {
   gap: 8px;
   text-align: center;
   justify-items: center;
-  max-width: 350px;
-  margin: 13vh auto 0;
+  padding: clamp(24px, 7dvh, 60px) 20px;
 }
-.empty .lucide {
-  width: 32px;
-  height: 32px;
-  color: var(--accent);
-  margin-bottom: 5px;
+.history .empty > .lucide {
+  @apply mb-1 size-8 text-accent;
 }
-.empty button {
-  margin-top: 8px;
+.history .empty button {
+  margin-block-start: 12px;
 }

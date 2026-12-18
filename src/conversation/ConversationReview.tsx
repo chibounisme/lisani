@@ -5,7 +5,8 @@ import { PracticeBar } from "../practice/PracticeBar";
 import { useAnswers } from "../practice/useAnswers";
 import type { Preferences } from "../preferences";
 import { Finish } from "../progress/Finish";
-import { StepTitle } from "../ui/StepTitle";
+import { changeView } from "../ui/changeView";
+import { PageHeader } from "../ui/PageHeader";
 import { useOnline } from "../ui/useOnline";
 import type { Scenario } from "./scenes";
 import type { Response } from "./useConversation";
@@ -53,43 +54,44 @@ export function ConversationReview({ responses, settings, scenario, close }: Pro
   return (
     <div className="session">
       <PracticeBar busy={finish} hasAnswers close={close} />
-      <main className="review page">
-        <div className="bar">
-          <StepTitle>Review</StepTitle>
-          <span className="hint">{scenario.title}</span>
-        </div>
-        {turns.length > 1 && (
-          <fieldset className="tabs" aria-label="Your answers">
-            {turns.map(({ label }, i) => (
-              <button
-                key={label}
-                type="button"
-                aria-pressed={index === i}
-                onClick={() => select(i)}
-              >
-                {label}
-              </button>
-            ))}
-          </fieldset>
-        )}
-        {response.prompt && (
-          <p className="partner-question" dir="auto">
-            {response.prompt}
-          </p>
-        )}
-        <AnswerReview
-          key={index}
-          answer={answer}
-          goal={scenario.id === "personal" ? response.goal : undefined}
-          english={settings.english && response.english}
-          provider={online && settings.provider && response.coaching}
-          change={(patch) => change(index, patch)}
-          task={scenario.id === "personal" ? scenario.title : response.prompt || scenario.title}
-        />
-        <div className="actions review-actions">
-          <button type="button" className="primary" onClick={() => setFinish(true)}>
-            Finish
-          </button>
+      <main className="page">
+        <PageHeader step title="Review" subtitle={scenario.title} />
+        <div className="surface review">
+          {turns.length > 1 && (
+            <fieldset className="tabs" aria-label="Your answers">
+              {turns.map(({ label }, i) => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={index === i}
+                  onClick={() => {
+                    if (index !== i) changeView(() => select(i));
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </fieldset>
+          )}
+          {response.prompt && (
+            <p className="partner-question" dir="auto">
+              {response.prompt}
+            </p>
+          )}
+          <AnswerReview
+            key={index}
+            answer={answer}
+            goal={scenario.id === "personal" ? response.goal : undefined}
+            english={settings.english && response.english}
+            provider={online && settings.provider && response.coaching}
+            change={(patch) => change(index, patch)}
+            task={scenario.id === "personal" ? scenario.title : response.prompt || scenario.title}
+          />
+          <div className="actions review-actions">
+            <button type="button" className="primary prominent" onClick={() => setFinish(true)}>
+              Finish
+            </button>
+          </div>
         </div>
       </main>
       {finish && (

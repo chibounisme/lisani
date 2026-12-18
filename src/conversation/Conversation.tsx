@@ -1,9 +1,11 @@
 import { Pencil, Square } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { explain } from "../desktop";
 import { format } from "../i18n/format";
 import { PracticeBar } from "../practice/PracticeBar";
 import { AppLogo } from "../ui/AppLogo";
+import { changeView } from "../ui/changeView";
+import { PageHeader } from "../ui/PageHeader";
 import { ReadAloud } from "../ui/ReadAloud";
 import { Recorder } from "../ui/Recorder";
 import { StepTitle } from "../ui/StepTitle";
@@ -11,7 +13,6 @@ import { useOnline } from "../ui/useOnline";
 import { ChangePartner } from "./ChangePartner";
 import { CheckWords } from "./CheckWords";
 import { ConversationReview } from "./ConversationReview";
-import { enterConversation } from "./enterConversation";
 import { type Options, providers, usesText } from "./partners";
 import { Rehearsal } from "./Rehearsal";
 import type { Scenario } from "./scenes";
@@ -22,11 +23,9 @@ export function Conversation({
   conversation,
   settings,
   update,
-  onExit,
 }: Options & {
   scenario: Scenario;
   conversation: ReturnType<typeof useConversation>;
-  onExit: () => void;
 }) {
   const online = useOnline();
   const [scene, change] = useState(scenario.scene);
@@ -49,10 +48,8 @@ export function Conversation({
   const checking = phase.kind === "checking";
   const name = partner.provider === "off" ? "" : providers[partner.provider];
 
-  async function close(quit = false) {
-    await conversation.close(quit);
-    onExit();
-  }
+  const { close } = conversation;
+  const preview = useRef<HTMLElement>(null);
   function finish() {
     if (hasAnswers) void end("review");
     else void close().catch((e) => report(explain(e)));
@@ -93,7 +90,7 @@ export function Conversation({
             />
             {cost !== null && cost > 0 && (
               <span className="hint" title="Estimated API cost">
-                <span className="visually-hidden">Estimated API cost </span>
+                <span className="sr-only">Estimated API cost </span>
                 <bdi>~US${format.dollars(cost)}</bdi>
               </span>
             )}
@@ -106,9 +103,8 @@ export function Conversation({
         </p>
       )}
       {phase.kind === "setup" ? (
-        <main className="scene-preview">
-          <AppLogo />
-          <StepTitle>{personal ? "What do you want to say?" : scenario.title}</StepTitle>
+        <main className="scene-preview" ref={preview}>
+          <PageHeader step title={personal ? "What do you want to say?" : scenario.title} />
           {hasAnswers && (
             <p role="status">Only the scene is shared again. Earlier answers stay in Review.</p>
           )}
@@ -119,14 +115,15 @@ export function Conversation({
             settings={{ ...settings, partner }}
             update={configure}
             start={(config) =>
-              void enterConversation(() => {
+              changeView(() => {
+                if (!preview.current) return;
                 if (partner !== settings.partner) update({ partner });
                 start(config, scene);
               })
             }
           />
           {hasAnswers && (
-            <button className="quiet" type="button" onClick={finish}>
+            <button className="quiet mt-3" type="button" onClick={finish}>
               Review my answers
             </button>
           )}

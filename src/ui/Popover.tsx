@@ -1,6 +1,5 @@
 import { type ReactNode, useEffectEvent, useId, useLayoutEffect, useRef } from "react";
 import { usePauseNotices } from "./Notices";
-import "../styles/popover.css";
 
 type Props = {
   title: string;

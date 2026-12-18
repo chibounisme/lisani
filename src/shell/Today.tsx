@@ -3,7 +3,7 @@ import type { Scene, Setup } from "../conversation/api";
 import type { Options } from "../conversation/partners";
 import { Rehearsal } from "../conversation/Rehearsal";
 import { call, type Scenario } from "../conversation/scenes";
-import { AppLogo } from "../ui/AppLogo";
+import { PageHeader } from "../ui/PageHeader";
 
 type Props = Options & {
   scene: Scene;
@@ -15,14 +15,13 @@ type Props = Options & {
 export function Today({ start, rehearse, ...props }: Props) {
   return (
     <div className="today">
-      <AppLogo />
-      <h1>What do you want to say?</h1>
+      <PageHeader title="What do you want to say?" />
       <Rehearsal {...props} start={rehearse} />
       <div className="shortcuts-row">
-        <button type="button" onClick={() => start(call)}>
+        <button type="button" className="shortcut" onClick={() => start(call)}>
           <Phone /> {call.title}
         </button>
-        <button type="button" onClick={() => start("breath")}>
+        <button type="button" className="shortcut" onClick={() => start("breath")}>
           <Wind /> Quick breath
         </button>
       </div>
@@ -33,10 +32,9 @@ export function Today({ start, rehearse, ...props }: Props) {
 export function Offline({ breathe }: { breathe: () => void }) {
   return (
     <div className="today">
-      <AppLogo />
-      <h1>You’re offline</h1>
+      <PageHeader title="You’re offline" />
       <p>Reconnect to rehearse.</p>
-      <button type="button" className="primary" onClick={breathe}>
+      <button type="button" className="primary prominent" onClick={breathe}>
         <Wind /> Quick breath
       </button>
     </div>

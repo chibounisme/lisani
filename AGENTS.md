@@ -26,6 +26,7 @@ In T3, use `cd "$T3CODE_PROJECT_ROOT" && node scripts/finish-worktree.mjs` as th
 
 ## Design and test the change
 
+- For UI changes, follow [DESIGN.md](DESIGN.md).
 - Put state where the decision happens. Derive a value from existing state when possible. For mutually exclusive phases, use a single [state or reducer](https://react.dev/learn/choosing-the-state-structure). Keep speech rules deterministic and separate from rendering and storage.
 - Keep a resource and its cleanup together. Test a late result after a cancel, a different take, a reload or a window close. Exercise native permissions in the real window. A browser fixture bypasses the access rules. For speech, run both the silent and synthetic [window checks](docs/testing.md#know-what-ran). Keep provider tests local and use fictional credentials.
 - Follow [language and direction](docs/engineering.md#language-and-direction). Preserve stable identifiers. Check the smallest window with larger text, mixed scripts, mirrored navigation and long labels. Keep dates and numbers in data independent of the display format.

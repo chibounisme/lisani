@@ -4,7 +4,6 @@ import logo from "../assets/lisani.png";
 import { explain } from "../desktop";
 import { format } from "../i18n/format";
 import { Dialog } from "../ui/Dialog";
-import "../styles/about.css";
 
 type Build = { version: string; enabled: boolean };
 type Release = { version: string; notes: string };

@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import "../styles/waves.css";
 
 // Interpolate the control points once. Each ribbon moves as a single layer.
 function ribbon(id: string, curve: (offset: number) => string) {
@@ -41,7 +40,7 @@ const far = ribbon(
     S1190 ${64 - 174 * t} 1440 ${190 + 30 * t}`,
 );
 
-export function Waves() {
+export function Waves({ still }: { still: boolean }) {
   const backdrop = useRef<HTMLDivElement>(null);
   useEffect(() => {
     function visibility() {
@@ -52,7 +51,7 @@ export function Waves() {
     return () => document.removeEventListener("visibilitychange", visibility);
   }, []);
   return (
-    <div className="waves" ref={backdrop} aria-hidden="true">
+    <div className="waves" data-still={still || undefined} ref={backdrop} aria-hidden="true">
       {far}
       {near}
     </div>

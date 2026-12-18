@@ -4,20 +4,13 @@
   inset: auto;
   margin: 0;
   width: min(396px, 100vw - 24px);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: 0 17px 12px;
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow:
-    0 4px 12px #1d356e0f,
-    0 18px 54px #0c1b4326;
+  padding: 0 16px 12px;
   text-align: start;
-  font-size: 1rem;
+  font-size: var(--text-body);
   font-weight: 400;
   overflow: auto;
   overscroll-behavior: contain;
-  scroll-padding-block: 54px 12px;
+  scroll-padding-block: var(--spacing-toolbar) 12px;
   scrollbar-width: thin;
   transform-origin: top;
 }
@@ -29,13 +22,13 @@
   justify-content: space-between;
   align-items: center;
   position: sticky;
-  background: var(--surface);
-  padding: 9px 0;
+  background: var(--color-surface);
+  padding-block: 8px;
   top: 0;
   z-index: 1;
 }
 .popover-head h2 {
-  font-size: 1rem;
+  font-size: var(--text-body);
   letter-spacing: -0.014em;
 }
 .popover-head .link {

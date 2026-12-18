@@ -14,7 +14,7 @@ export function BreathSetup({ previous, start }: Props) {
     <div className="breath-setup">
       <div className="breath-choice">
         <span id="rhythm">Rhythm</span>
-        <fieldset aria-labelledby="rhythm">
+        <fieldset className="segments" aria-labelledby="rhythm">
           {counts.map((count) => (
             <label key={count}>
               <input
@@ -32,7 +32,7 @@ export function BreathSetup({ previous, start }: Props) {
       </div>
       <div className="breath-choice">
         <span id="duration">Duration</span>
-        <fieldset aria-labelledby="duration">
+        <fieldset className="segments" aria-labelledby="duration">
           {([1, 5] as const).map((length) => (
             <label key={length}>
               <input
@@ -48,7 +48,7 @@ export function BreathSetup({ previous, start }: Props) {
       </div>
       <button
         type="button"
-        className="primary breath-start"
+        className="primary prominent breath-start"
         onClick={() => start({ minutes, pace })}
       >
         <Play aria-hidden="true" /> {previous ? "Start again" : "Start"}

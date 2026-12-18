@@ -3,17 +3,14 @@
   justify-items: center;
   align-content: start;
   grid-template-columns: minmax(0, 1fr);
-  gap: 7px;
+  gap: 8px;
   width: min(100%, 520px);
+  margin-inline: auto;
   /* Reserve space for the signal and two lines so speaking controls stay under the pointer. */
   min-height: calc(138px + 3.2rem);
-  margin-inline: auto;
 }
 .record-button {
   min-width: 11.3rem;
-  min-height: 40px;
-  border-radius: 12px;
-  gap: 9px;
 }
 .record-button .lucide-square {
   width: 14px;
@@ -24,16 +21,16 @@
   position: relative;
   max-width: min(100%, 26rem);
   min-width: 0;
-  border-radius: 9px;
-  color: var(--muted);
+  border-radius: var(--radius-control);
+  color: var(--color-muted);
   cursor: pointer;
 }
 .input-source > span {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   padding: 6px 10px;
-  font-size: 0.9rem;
+  font-size: var(--text-control);
 }
 .input-source bdi {
   overflow: hidden;
@@ -46,11 +43,11 @@
 }
 .input-source:hover,
 .input-source:focus-within {
-  color: var(--ink);
-  background: var(--hover);
+  color: var(--color-ink);
+  background: var(--color-hover);
 }
 .input-source:has(:focus-visible) {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 .input-source select {
@@ -66,19 +63,19 @@
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   text-align: center;
-  gap: 10px;
+  gap: 8px;
 }
 .signal-row {
   width: min(100%, 380px);
   display: grid;
   grid-template-columns: minmax(3.4rem, 1fr) minmax(0, 242px) minmax(3.4rem, 1fr);
   align-items: center;
-  column-gap: 10px;
+  column-gap: 8px;
   min-height: 30px;
-  color: var(--muted);
+  color: var(--color-muted);
 }
 .signal-row [role="timer"] {
-  font-size: 0.82rem;
+  font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
   justify-self: center;
 }
@@ -88,7 +85,7 @@
 }
 .signal {
   grid-column: 2;
-  color: var(--wave);
+  color: var(--color-wave);
 }
 .signal meter {
   position: absolute;
@@ -97,25 +94,25 @@
   clip-path: inset(50%);
 }
 .signal[data-speaking="true"] {
-  color: var(--accent);
+  color: var(--color-accent);
 }
 .signal[data-clipping="true"],
 .level-warning {
-  color: var(--red);
+  color: var(--color-danger);
 }
 .level-warning,
 .pause-notice {
-  font-size: 0.9rem;
+  font-size: var(--text-control);
 }
 .pause-notice {
   display: flex;
   gap: 8px;
   align-items: center;
-  color: var(--muted);
+  color: var(--color-muted);
 }
 .pause-notice button {
-  color: var(--accent);
-  background: var(--hover);
+  color: var(--color-accent);
+  background: var(--color-hover);
 }
 .captions {
   position: relative;
@@ -133,11 +130,11 @@
 }
 .live-words {
   line-height: 1.5;
-  font-size: 1.05rem;
+  font-size: var(--text-reading);
   max-height: 4.5em;
   text-align: center;
   text-wrap: balance;
-  color: var(--ink);
+  color: var(--color-ink);
   overflow-y: auto;
   scrollbar-gutter: stable both-edges;
   scrollbar-width: thin;
@@ -145,10 +142,10 @@
 }
 .live-words:focus-visible {
   outline-offset: -2px;
-  border-radius: 6px;
+  border-radius: var(--radius-small);
 }
 .live-words span {
-  color: var(--muted);
+  color: var(--color-muted);
 }
 @media (prefers-reduced-motion: reduce) {
   .signal meter {

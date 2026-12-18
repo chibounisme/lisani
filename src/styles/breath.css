@@ -1,35 +1,13 @@
 .breath {
-  background:
-    radial-gradient(ellipse 86% 76% at 5% 98%, #d8edff, transparent),
-    radial-gradient(ellipse 72% 76% at 100% 100%, #fff0d5, transparent), #f7f9ff;
   display: flex;
   flex-direction: column;
   height: 100dvh;
   overflow: auto;
   text-align: center;
-  scroll-padding-block-start: 54px;
-}
-[data-theme="dark"] .breath {
-  background:
-    radial-gradient(ellipse 84% 83% at 10% 103%, #133960, transparent),
-    radial-gradient(ellipse 66% 74% at 97% 104%, #342d42, transparent), #0d142a;
-}
-.breath-top {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding-inline: var(--window-inset, 16px) 16px;
-  min-height: 54px;
-  flex: none;
-}
-html[data-mac][dir="rtl"] .breath-top {
-  padding-inline: 16px 96px;
+  scroll-padding-block-start: var(--spacing-toolbar);
 }
 .breath-top button {
-  min-height: 34px;
-  padding-inline: 12px;
-  font-size: 0.98rem;
-  font-weight: 520;
+  @apply min-h-control px-3 text-body font-medium;
 }
 .breath > [role="alert"] {
   padding: 4px 16px;
@@ -43,8 +21,8 @@ html[data-mac][dir="rtl"] .breath-top {
   align-items: center;
 }
 .breath-content h1 {
-  font-size: clamp(2rem, 4.6vw, 3rem);
-  font-weight: 520;
+  font-size: var(--text-display);
+  font-weight: var(--font-weight-medium);
   text-wrap: balance;
   max-width: 95%;
 }
@@ -52,30 +30,27 @@ html[data-mac][dir="rtl"] .breath-top {
   width: min(92%, 460px);
   display: grid;
   justify-items: center;
-  gap: 18px;
+  gap: 16px;
 }
 .breath-choice {
   width: min(100%, 24rem);
   display: grid;
-  grid-template-columns: 1fr 58%;
+  grid-template-columns: minmax(0, 1fr) 58%;
+  column-gap: 8px;
   grid-template-rows: 1fr auto;
   text-align: start;
   align-items: center;
-  font-size: 1.02rem;
-  font-weight: 510;
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
 }
 .breath-choice small {
-  color: var(--muted);
+  color: var(--color-muted);
   font-weight: 400;
-  font-size: 0.88rem;
+  text-align: match-parent;
+  font-size: var(--text-caption);
 }
 .breath-choice fieldset {
   grid-area: 1 / 2 / 3 / 3;
-  display: flex;
-  gap: 3px;
-  padding: 3px;
-  background: var(--hover);
-  border-radius: 13px;
 }
 .breath-choice label {
   position: relative;
@@ -93,40 +68,15 @@ html[data-mac][dir="rtl"] .breath-top {
 .breath-choice label span {
   display: grid;
   place-items: center;
-  min-height: 34px;
-  border-radius: 10px;
-  color: var(--muted);
-  font-size: 0.94rem;
   text-align: center;
 }
-.breath-choice input:hover + span {
-  background: var(--hover);
-}
-.breath-choice input:checked + span {
-  background: var(--surface);
-  box-shadow: 0 1px 5px #0d0d3b1a;
-  color: var(--ink);
-  font-weight: 620;
-}
-.breath-choice input:focus-visible + span {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-}
-[data-theme="dark"] .breath-choice input:checked + span {
-  background: var(--ink);
-  color: var(--surface);
-}
 .breath-setup .breath-start {
-  gap: 9px;
-  min-height: 44px;
   min-width: 154px;
   margin-block-start: 12px;
-  border-radius: 24px;
-  font-size: 1.02rem;
 }
 .breath-note {
   text-align: center;
-  font-size: 0.88rem;
+  font-size: var(--text-caption);
   text-wrap: balance;
 }
 .breath-session {
@@ -137,10 +87,10 @@ html[data-mac][dir="rtl"] .breath-top {
   font-size: clamp(4rem, 10dvh, 6rem);
   font-weight: 330;
   min-height: 1.15em;
-  margin-block-start: 10px;
+  margin-block-start: 8px;
 }
 .breath-count small {
-  color: var(--muted);
+  color: var(--color-muted);
   font-weight: 400;
   font-size: 0.4em;
   margin-inline-start: 0.1em;
@@ -149,17 +99,17 @@ html[data-mac][dir="rtl"] .breath-top {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-block-start: 14px;
-  font-size: 1.12rem;
-  font-weight: 500;
+  margin-block-start: 12px;
+  font-size: var(--text-reading);
+  font-weight: var(--font-weight-medium);
 }
 .breath-clock button {
   position: relative;
   height: 44px;
   width: 44px;
-  background: var(--glass-fill);
-  color: var(--ink);
-  border: 1px solid var(--line);
+  background: var(--color-glass-fill);
+  color: var(--color-ink);
+  border: 1px solid var(--color-line);
   border-radius: 50%;
 }
 .breath-progress {
@@ -170,11 +120,11 @@ html[data-mac][dir="rtl"] .breath-top {
   pointer-events: none;
   transform: rotate(-90deg);
   fill: none;
-  stroke: var(--accent);
+  stroke: var(--color-accent);
   stroke-width: 1.75;
 }
 .breath-clock button:hover {
-  background: var(--surface);
+  background: var(--color-surface);
 }
 .breath-clock .lucide,
 .breath-start .lucide {
@@ -182,16 +132,9 @@ html[data-mac][dir="rtl"] .breath-top {
   height: 15px;
   fill: currentColor;
 }
-@media (prefers-contrast: more), (forced-colors: active) {
-  [data-theme] .breath {
-    background: var(--subtle);
-  }
-  .breath-choice fieldset,
-  .breath-choice input:checked + span {
-    border: 1px solid;
-  }
-  .breath-choice input:checked + span {
-    text-decoration: underline;
+@media (max-height: 690px) {
+  .breath-content {
+    padding-block: 8px;
   }
 }
 @media (max-width: 520px), (max-height: 520px) {
@@ -203,25 +146,21 @@ html[data-mac][dir="rtl"] .breath-top {
     padding-block: 2px 12px;
   }
   .breath-content h1 {
-    font-size: 1.65rem;
+    font-size: var(--text-prompt);
   }
   .breath-setup {
-    gap: 12px;
+    gap: 8px;
   }
   .breath-choice {
-    font-size: 0.95rem;
-    grid-template-columns: 38% 62%;
+    font-size: var(--text-control);
+    grid-template-columns: minmax(0, 1fr) 62%;
   }
   .breath-choice label span {
-    font-size: 0.85rem;
+    font-size: var(--text-caption);
     min-height: 30px;
   }
   .breath-setup .breath-start {
-    min-height: 40px;
     margin-block-start: 2px;
-  }
-  .breath-note {
-    font-size: 0.8rem;
   }
   .breath-count {
     font-size: 3.5rem;

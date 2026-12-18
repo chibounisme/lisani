@@ -1,9 +1,7 @@
 import { useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import { Breath } from "../breath/Breath";
 import type { Setup } from "../conversation/api";
 import { Conversation } from "../conversation/Conversation";
-import { enterConversation } from "../conversation/enterConversation";
 import { call, personal, type Scenario } from "../conversation/scenes";
 import { useConversation } from "../conversation/useConversation";
 import { audio, explain } from "../desktop";
@@ -11,6 +9,7 @@ import { ProviderAccess } from "../openai/Access";
 import { Progress } from "../progress/Progress";
 import { About } from "../settings/About";
 import { Settings, type SettingsSection } from "../settings/Settings";
+import { changeView } from "../ui/changeView";
 import { NoticeProvider, Notices } from "../ui/Notices";
 import { useOnline } from "../ui/useOnline";
 import { Library, type LibraryView } from "./Library";
@@ -42,44 +41,42 @@ function Desktop({
   const [settingsSection, setSettingsSection] = useState<SettingsSection>("general");
   const [page, setPage] = useState<Page>("today");
   const [draft, setDraft] = useState(personal.scene);
-  const conversation = useConversation();
   const [library, setLibrary] = useState<LibraryView>(null);
   const content = useRef<HTMLElement>(null);
   const [collapsed, collapse] = useState(false);
   const [dialog, show] = useState<"shortcuts" | "about" | null>(null);
   const [session, setSession] = useState<Scenario | "breath" | null>(null);
+  const conversation = useConversation(() => setSession(null));
   const starting = useRef(false);
   const online = useOnline();
-  function navigate(to: Page) {
+  function navigate(to: Page, after?: () => void) {
     if (session || starting.current || document.querySelector("dialog[open]")) return;
-    if (to !== "settings") setSettingsSection("general");
-    setLibrary(null);
-    setPage(to);
+    if (page === to && !document.activeViewTransition) {
+      after?.();
+      return;
+    }
+    changeView(() => {
+      if (to !== "settings") setSettingsSection("general");
+      setLibrary(null);
+      setPage(to);
+    }, after);
   }
   function rehearse() {
-    flushSync(() => navigate("today"));
-    content.current?.querySelector("textarea")?.focus();
+    navigate("today", () => content.current?.querySelector("textarea")?.focus());
   }
   async function start(exercise: Scenario | "breath", setup?: Setup) {
     if (starting.current) return;
-    if (exercise === "breath") {
-      setSession(exercise);
-      return;
-    }
-    if (!online) {
+    if (exercise !== "breath" && !online) {
       navigate("today");
       return;
     }
     starting.current = true;
     try {
-      await audio.begin();
-      show(null);
-      if (!setup) {
+      if (exercise !== "breath") await audio.begin();
+      await changeView(() => {
+        show(null);
         setSession(exercise);
-        return;
-      }
-      await enterConversation(() => {
-        setSession(exercise);
+        if (exercise === "breath" || !setup) return;
         setDraft(personal.scene);
         conversation.start(setup, exercise.scene);
       });
@@ -109,7 +106,7 @@ function Desktop({
         break;
       case "sidebar":
         if (document.activeElement?.closest(".sidebar")) content.current?.focus();
-        collapse(!collapsed);
+        changeView(() => collapse((hidden) => !hidden));
         break;
       case "rehearsal":
         rehearse();
@@ -120,7 +117,7 @@ function Desktop({
         break;
     }
   });
-  if (session === "breath") return <Breath onExit={() => setSession(null)} />;
+  if (session === "breath") return <Breath onExit={() => changeView(() => setSession(null))} />;
   if (session)
     return (
       <Conversation
@@ -128,12 +125,11 @@ function Desktop({
         conversation={conversation}
         settings={settings}
         update={update}
-        onExit={() => setSession(null)}
       />
     );
   return (
     <div className="shell">
-      {page === "today" && settings.waves && <Waves />}
+      {settings.waves && <Waves still={page !== "today"} />}
       <header className="topbar" data-tauri-drag-region="" />
       {!collapsed && <Sidebar page={page} navigate={navigate} />}
       <main className="content" ref={content} tabIndex={-1} key={page} data-page={page}>
@@ -171,7 +167,9 @@ function Desktop({
             <Settings
               section={settingsSection}
               about={() => show("about")}
-              selectSection={setSettingsSection}
+              selectSection={(next) => {
+                if (next !== settingsSection) changeView(() => setSettingsSection(next));
+              }}
               settings={settings}
               update={update}
             />

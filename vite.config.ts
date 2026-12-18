@@ -1,9 +1,11 @@
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import browserslist from "browserslist";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  plugins: [react()],
-  build: { target: ["safari16", "chrome110"] },
+  plugins: [react(), tailwindcss()],
+  build: { target: browserslist().map((browser) => browser.replace(" ", "")) },
   server: {
     host: "127.0.0.1",
     port: 1420,

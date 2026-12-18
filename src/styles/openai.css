@@ -1,8 +1,8 @@
 .openai-preview,
 .openai-advice {
   display: grid;
-  gap: 13px;
-  margin-block-start: 14px;
+  gap: 12px;
+  margin-block-start: 16px;
   min-width: 0;
 }
 .provider-key .setting,
@@ -23,14 +23,14 @@
 .key-saved .lucide {
   width: 15px;
   height: 15px;
-  color: var(--accent);
+  color: var(--color-accent);
 }
 .saved-keys {
   margin-block-start: 12px;
   min-width: min(72vw, 370px);
 }
 .saved-key + .saved-key {
-  border-block-start: 1px solid var(--line);
+  border-block-start: 1px solid var(--color-line);
 }
 .saved-key .setting > div:first-child {
   flex: 1 1 150px;
@@ -39,29 +39,27 @@
   margin-inline-start: auto;
 }
 .remove-key {
-  color: var(--red);
+  color: var(--color-danger);
 }
 .provider-key .actions,
 .openai-check .actions {
   justify-content: flex-start;
 }
 .model-check summary {
-  cursor: pointer;
-  color: var(--accent);
-  min-height: 27px;
+  padding-block: 4px;
 }
 .openai-check {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 .openai-check select {
   flex: 1 1 175px;
 }
 .openai-preview {
-  font-size: 0.94rem;
+  font-size: var(--text-control);
 }
 .openai-preview h3 {
-  font-size: 0.94rem;
+  font-size: var(--text-control);
   margin-block-end: 4px;
 }
 .openai-preview select {
@@ -76,9 +74,9 @@
 .openai-preview .quotation {
   max-block-size: 24vh;
   overflow: auto;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--subtle);
+  padding: 12px;
+  border-radius: var(--radius-control);
+  background: var(--color-subtle);
 }
 .include-timing {
   display: flex;
@@ -88,31 +86,31 @@
 }
 .include-timing .sub {
   display: block;
-  font-size: 0.91em;
-  color: var(--muted);
+  font-size: var(--text-control);
+  color: var(--color-muted);
   margin-block-start: 2px;
 }
 .openai-advice {
-  background: var(--tint);
-  border-radius: 18px;
-  padding: 18px 20px 12px;
-  gap: 9px;
+  background: var(--color-tint);
+  border-radius: var(--radius-panel);
+  padding: 16px 20px 12px;
+  gap: 8px;
   margin: 0;
   width: 100%;
 }
 .openai-advice blockquote {
-  line-height: 1.47;
+  line-height: var(--leading-body);
   margin: 0;
-  padding-inline-start: 10px;
-  border-inline-start: 2px solid var(--accent);
-  font-size: 0.96rem;
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--color-accent);
+  font-size: var(--text-control);
 }
 .openai-advice h3 {
-  font-size: 1rem;
+  font-size: var(--text-body);
   margin-top: 4px;
 }
 .openai-advice p {
-  color: var(--ink);
+  color: var(--color-ink);
 }
 .openai-advice .link {
   justify-self: start;

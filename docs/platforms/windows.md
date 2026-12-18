@@ -1,6 +1,6 @@
 # Run Lisani on Windows
 
-Use Windows 11 x64 with an AVX2 processor. Lisani uses WebView2 for the window and WASAPI for recording. The [NSIS installer](../../src-tauri/tauri.windows.conf.json) installs for the current user.
+Use Windows 11 x64 with an AVX2 processor. Lisani uses WebView2 for the window and WASAPI for recording. The [NSIS installer](../../src-tauri/tauri.windows.conf.json) installs for the current user. Keep the [WebView2 Runtime](../../DESIGN.md#tailwind-and-browser-support) up to date.
 
 ## Build from source
 

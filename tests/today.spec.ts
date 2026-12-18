@@ -111,7 +111,11 @@ test("the waves move only on Today and pause while writing or choosing a partner
   await page.emulateMedia({ contrast: "more" });
   await expect(backdrop).toBeHidden();
   await press(page, "Practice");
-  await expect(backdrop).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "no-preference", contrast: "no-preference" });
+  await expect(backdrop).toBeVisible();
+  await expect.poll(motion).toEqual([]);
+  await press(page, "Today");
+  await expect.poll(motion).toEqual(["running", "running"]);
 });
 
 test("hiding waves keeps the gradient and survives a restart without saving the draft", async ({
@@ -121,7 +125,8 @@ test("hiding waves keeps the gradient and survives a restart without saving the 
   const draft = page.getByRole("textbox", { name: question });
   await draft.fill("Ask for an extension.");
   await press(page, "Settings");
-  await page.getByRole("switch", { name: "Show waves on Today" }).uncheck();
+  await page.getByRole("switch", { name: "Show background waves" }).uncheck();
+  await expect(page.locator(".waves")).toHaveCount(0);
   await press(page, "Today");
   await expect(draft).toHaveValue("Ask for an extension.");
   await page.reload();

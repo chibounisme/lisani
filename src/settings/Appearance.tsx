@@ -1,10 +1,11 @@
 import { Monitor, Moon, Sun } from "lucide-react";
 import type { Preferences } from "../preferences";
+import { SegmentedControl } from "../ui/SegmentedControl";
 
 const choices = [
-  ["system", "System", Monitor],
-  ["light", "Light", Sun],
-  ["dark", "Dark", Moon],
+  { id: "system", label: "System", icon: Monitor },
+  { id: "light", label: "Light", icon: Sun },
+  { id: "dark", label: "Dark", icon: Moon },
 ] as const;
 
 export function Appearance({
@@ -17,14 +18,7 @@ export function Appearance({
   return (
     <div className="setting">
       <span>Theme</span>
-      <fieldset aria-label="Theme" className="tabs">
-        {choices.map(([id, label, Icon]) => (
-          <button type="button" key={id} aria-pressed={theme === id} onClick={() => change(id)}>
-            <Icon />
-            {label}
-          </button>
-        ))}
-      </fieldset>
+      <SegmentedControl label="Theme" options={choices} value={theme} onSelect={change} />
     </div>
   );
 }

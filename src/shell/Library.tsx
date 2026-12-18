@@ -1,62 +1,30 @@
 import {
-  ArrowRight,
   BriefcaseBusiness,
-  ChevronRight,
+  CalendarClock,
+  Hand,
   type LucideIcon,
   MessagesSquare,
   Phone,
+  Rocket,
   Wind,
 } from "lucide-react";
 import { useLayoutEffect } from "react";
 import { call, type Scenario, scenarios } from "../conversation/scenes";
 import { navigation, pages } from "../i18n/messages";
+import { ListRow } from "../ui/ListRow";
+import { NewRehearsal } from "../ui/NewRehearsal";
+import { PageHeader } from "../ui/PageHeader";
 
 type Actions = { start: (exercise: Scenario | "breath") => void; rehearse: () => void };
 
-function NewRehearsal({ open }: { open: () => void }) {
-  return (
-    <button
-      type="button"
-      className="primary"
-      onClick={(event) => {
-        event.currentTarget.focus({ preventScroll: true });
-        open();
-      }}
-    >
-      {navigation.newRehearsal} <ArrowRight />
-    </button>
-  );
-}
-
-function Row({
-  icon: Icon,
-  title,
-  id,
-  choose,
-  detail,
-}: {
-  icon: LucideIcon;
-  title: string;
-  id: string;
-  choose: (button: HTMLButtonElement) => void;
-  detail?: string;
-}) {
-  return (
-    <button
-      type="button"
-      className="exercise-row"
-      id={id}
-      onClick={(event) => choose(event.currentTarget)}
-    >
-      <Icon />
-      <span className="exercise-label">
-        <strong>{title}</strong>
-        {detail && <small>{detail}</small>}
-      </span>
-      <ChevronRight className="trailing" />
-    </button>
-  );
-}
+const icons: Record<string, LucideIcon> = {
+  [call.id]: Phone,
+  interview: BriefcaseBusiness,
+  discussion: MessagesSquare,
+  boundary: Hand,
+  release: Rocket,
+  plans: CalendarClock,
+};
 
 export type LibraryView = { id: string; scroll: number } | null;
 
@@ -85,31 +53,29 @@ export function Library({
   }
   return (
     <>
-      <header className="page-title">
-        <h1>{pages.practice}</h1>
-        <NewRehearsal open={rehearse} />
-      </header>
-      <section aria-label={navigation.conversations}>
+      <PageHeader title={pages.practice} />
+      <section className="surface row-list" aria-label={navigation.conversations}>
         {[call, ...scenarios].map((item) => (
-          <Row
+          <ListRow
             key={item.id}
             id={`exercise-${item.id}`}
-            icon={
-              item === call ? Phone : item.id === "interview" ? BriefcaseBusiness : MessagesSquare
-            }
+            icon={icons[item.id]}
             title={item.title}
             detail={item.intro}
-            choose={(button) => begin(item, button)}
+            onSelect={(button) => begin(item, button)}
           />
         ))}
       </section>
-      <div className="quick">
-        <Row
+      <div className="shortcuts-row">
+        <NewRehearsal open={rehearse} />
+        <button
           id="exercise-breath"
-          icon={Wind}
-          title="Quick breath"
-          choose={(button) => begin("breath", button)}
-        />
+          type="button"
+          className="shortcut"
+          onClick={(event) => begin("breath", event.currentTarget)}
+        >
+          <Wind /> Quick breath
+        </button>
       </div>
     </>
   );

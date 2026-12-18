@@ -10,7 +10,6 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import "../styles/notices.css";
 
 type Notice = {
   id?: string;
@@ -117,7 +116,7 @@ export function Notices({ viewProgress }: Props) {
   return (
     <fieldset
       aria-label={current ? "Notification" : undefined}
-      className={current ? "notice" : "visually-hidden"}
+      className={current ? "notice" : "sr-only"}
       onPointerEnter={() => hover(true)}
       onPointerLeave={() => hover(false)}
       onFocus={() => focus(current)}

@@ -1,0 +1,136 @@
+/* Preserve native dialog, form and focus behavior in the desktop webviews. */
+:root {
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+:root.large {
+  font-size: 17px;
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: var(--color-ink);
+  background: var(--color-subtle);
+  -webkit-font-smoothing: antialiased;
+}
+body,
+input,
+button,
+textarea,
+select {
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+button,
+input,
+textarea,
+select {
+  color: inherit;
+  font-family: inherit;
+}
+button {
+  overflow-wrap: anywhere;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-small);
+  padding: 0;
+  user-select: none;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button:not(.primary) {
+    transition:
+      background 0.15s,
+      box-shadow 0.15s;
+  }
+}
+button[aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.65;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+button:active:not(:disabled) {
+  opacity: 0.8;
+}
+.arabic-name {
+  display: block;
+  font-family: "Geeza Pro", "Noto Naskh Arabic", "Segoe UI", serif;
+  font-weight: var(--font-weight-medium);
+  font-size: 1.9rem;
+  line-height: var(--leading-body);
+  letter-spacing: normal;
+}
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+h1,
+h2,
+h3 {
+  line-height: var(--leading-heading);
+  letter-spacing: -0.035em;
+  font-weight: var(--font-weight-heading);
+}
+h1 {
+  font-size: var(--text-page);
+}
+h2 {
+  font-size: var(--text-section);
+}
+h3 {
+  font-size: var(--text-body);
+  letter-spacing: -0.015em;
+}
+p {
+  color: var(--color-muted);
+}
+p[role="alert"] {
+  color: var(--color-danger);
+}
+.lucide {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.8;
+}
+
+[dir="auto"],
+.setting {
+  overflow-wrap: anywhere;
+}
+[dir="auto"]:is(input, textarea, .quotation) {
+  text-align: start;
+}
+p,
+.sub {
+  unicode-bidi: plaintext;
+  text-align: match-parent;
+}
+code,
+kbd {
+  direction: ltr;
+  unicode-bidi: isolate;
+}

@@ -1,4 +1,14 @@
 @media (prefers-reduced-motion: no-preference) {
+  :root {
+    view-transition-name: none;
+  }
+  .content {
+    view-transition-name: page;
+  }
+  .session,
+  .breath {
+    view-transition-name: session;
+  }
   .waves {
     view-transition-name: rehearsal-waves;
   }
@@ -6,41 +16,54 @@
     view-transition-name: lisani;
   }
   ::view-transition {
-    background: var(--canvas);
-    background-color: var(--subtle);
+    pointer-events: none;
+  }
+  ::view-transition-group(*) {
+    animation-duration: 240ms;
+    animation-timing-function: cubic-bezier(0.22, 0.75, 0.25, 1);
   }
   ::view-transition-group(lisani) {
-    animation-duration: 590ms;
-    animation-timing-function: cubic-bezier(0.44, 0.04, 0.18, 1);
+    animation-duration: 300ms;
     z-index: 2;
   }
-  ::view-transition-old(root) {
-    animation: leave-today 240ms cubic-bezier(0.38, 0, 0.42, 1) both;
+  ::view-transition-old(lisani):not(:only-child) {
+    animation: none;
+    mix-blend-mode: normal;
   }
-  ::view-transition-new(root) {
-    animation: enter-session 440ms 245ms cubic-bezier(0.18, 0.8, 0.24, 1) both;
+  ::view-transition-new(lisani):not(:only-child) {
+    animation: none;
+    opacity: 0;
   }
-  ::view-transition-old(rehearsal-waves) {
-    animation: wave-lift 720ms cubic-bezier(0.32, 0.02, 0.22, 1) both;
+  ::view-transition-old(page),
+  ::view-transition-old(session) {
+    animation: page-out 100ms ease-in-out both;
   }
-  @supports not selector(::view-transition-new(root)) {
-    .conversation .focus {
-      animation: enter-session 440ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  :root:has(.content)::view-transition-new(page),
+  :root:has(.session, .breath)::view-transition-new(session) {
+    animation: page-in 200ms 85ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .breath-session {
+    transition: opacity 200ms ease-out;
+    @starting-style {
+      opacity: 0;
     }
   }
-}
-@keyframes leave-today {
-  to {
-    opacity: 0;
-    transform: scale(0.975) translateY(-12px);
-    filter: blur(5px);
+
+  :root:has(.conversation .focus)::view-transition-old(rehearsal-waves) {
+    animation: wave-lift 520ms cubic-bezier(0.32, 0.02, 0.22, 1) both;
   }
 }
-@keyframes enter-session {
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+}
+@keyframes page-in {
   from {
     opacity: 0;
-    transform: translateY(24px) scale(0.985);
-    filter: blur(6px);
+    transform: translateY(8px);
   }
 }
 @keyframes wave-lift {
@@ -51,6 +74,5 @@
   to {
     opacity: 0;
     transform: translateY(-30vh) scale(1.2, 0.15);
-    filter: blur(3px);
   }
 }

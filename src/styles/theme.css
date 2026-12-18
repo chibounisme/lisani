@@ -1,25 +1,60 @@
+@theme {
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-weight-medium: 550;
+  --font-weight-heading: 650;
+  --text-caption: 0.875rem;
+  --text-control: 0.9375rem;
+  --text-body: 1rem;
+  --text-reading: 1.125rem;
+  --text-section: 1.15rem;
+  --text-page: 1.55rem;
+  --text-prompt: clamp(1.65rem, 1.2rem + 1.2vw, 2.15rem);
+  --text-display: clamp(2rem, 1.5rem + 1.8vw, 3.1rem);
+  --leading-body: 1.45;
+  --leading-heading: 1.18;
+  --leading-reading: 1.55;
+
+  --spacing: 4px;
+  --spacing-control: 34px;
+  --spacing-action: 40px;
+  --spacing-row: 52px;
+  --spacing-gutter: 32px;
+  --spacing-toolbar: 54px;
+  --container-page: 624px;
+  --radius-small: 8px;
+  --radius-control: 10px;
+  --radius-panel: 16px;
+  --radius-surface: 24px;
+
+  --color-surface: #fff;
+  --color-subtle: #f1f5fc;
+  --color-ink: #0c1b43;
+  --color-muted: #435577;
+  --color-faint: #5d6d87;
+  --color-line: #1d356e21;
+  --color-edge: #6b7d9b;
+  --color-hover: #294d9512;
+  --color-accent: #294e93;
+  --color-strong: #1d356e;
+  --color-on-action: #fffdf2;
+  --color-tint: #e0eafc;
+  --color-wave: #7087ac;
+  --color-danger: #b3263b;
+  --color-pane: #fbfcffde;
+  --color-glass-fill: #ffffffd6;
+  --color-rim: #fff;
+}
+
 :root {
-  font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   color-scheme: light;
-  font-size: 14px;
-  --surface: #fff;
-  --subtle: #f1f5fc;
-  --ink: #0c1b43;
-  --muted: #435577;
-  --faint: #5d6d87;
-  --line: #1d356e21;
-  --edge: #6b7d9b;
-  --hover: #294d9512;
-  --accent: #294e93;
-  --strong: #1d356e;
-  --on-action: #fffdf2;
-  --tint: #e0eafc;
-  --wave: #7087ac;
-  --red: #b3263b;
-  --pane: #fbfcffde;
-  --glass-fill: #ffffffd6;
-  --rim: #fff;
   --shadow: 0 2px 6px #0c1b4308, 0 14px 40px #1d356e0e;
+  --shadow-overlay: 0 4px 12px #1d356e0f, 0 18px 54px #0c1b4326;
+  --shadow-action: 0 3px 10px #0c1b4327;
+  --scrim: #0c1b4338;
   --frost: blur(24px) saturate(135%);
   --sky: #77a9f9;
   --blue: #4268b3;
@@ -34,24 +69,27 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --surface: #142444;
-  --subtle: #0c1932;
-  --ink: #fffdf2;
-  --muted: #c3d1eb;
-  --faint: #a7b9d9;
-  --line: #afc6ff2e;
-  --edge: #8fa6d3;
-  --hover: #afc6ff1a;
-  --accent: #ffdf96;
-  --strong: #ffca6b;
-  --on-action: #0c1b43;
-  --tint: #2a416d;
-  --wave: #96b2e3;
-  --red: #ffa2ab;
-  --pane: #0e1d3cde;
-  --glass-fill: #1b3057d9;
-  --rim: #afc6ff1f;
+  --color-surface: #142444;
+  --color-subtle: #0c1932;
+  --color-ink: #fffdf2;
+  --color-muted: #c3d1eb;
+  --color-faint: #a7b9d9;
+  --color-line: #afc6ff2e;
+  --color-edge: #8fa6d3;
+  --color-hover: #afc6ff1a;
+  --color-accent: #ffdf96;
+  --color-strong: #ffca6b;
+  --color-on-action: #0c1b43;
+  --color-tint: #2a416d;
+  --color-wave: #96b2e3;
+  --color-danger: #ffa2ab;
+  --color-pane: #0e1d3cde;
+  --color-glass-fill: #1b3057d9;
+  --color-rim: #afc6ff1f;
   --shadow: 0 2px 6px #030b1e20, 0 16px 46px #020c2538;
+  --shadow-overlay: 0 4px 12px #030b1e33, 0 18px 54px #020c2566;
+  --shadow-action: 0 3px 10px #030b1e4d;
+  --scrim: #030b1e80;
   --sky: #79b2ff;
   --blue: #90afff;
   --gold: #ffdf96;
@@ -61,138 +99,4 @@
     radial-gradient(ellipse 75% 72% at 0 100%, #1f4183, transparent),
     radial-gradient(ellipse 66% 72% at 100% 102%, #59432d, transparent),
     linear-gradient(174deg, #091632, #0c1b39 42%, #192f5e);
-}
-
-:root.large {
-  font-size: 17px;
-}
-
-* {
-  box-sizing: border-box;
-}
-body {
-  margin: 0;
-  color: var(--ink);
-  background: var(--subtle);
-  -webkit-font-smoothing: antialiased;
-}
-body,
-input,
-button,
-textarea,
-select {
-  font-size: 1rem;
-  line-height: 1.45;
-}
-button,
-input,
-textarea,
-select {
-  color: inherit;
-  font-family: inherit;
-}
-button {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  background: none;
-  border: 0;
-  border-radius: 8px;
-  padding: 0;
-  user-select: none;
-  cursor: pointer;
-}
-@media (prefers-reduced-motion: no-preference) {
-  button:not(.primary) {
-    transition:
-      background 0.15s,
-      box-shadow 0.15s;
-  }
-}
-button[aria-disabled="true"] {
-  cursor: progress;
-  opacity: 0.65;
-}
-button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-button:active:not(:disabled) {
-  opacity: 0.8;
-}
-.arabic-name {
-  display: block;
-  font-family: "Geeza Pro", "Noto Naskh Arabic", "Segoe UI", serif;
-  font-weight: 500;
-  font-size: 1.68rem;
-  line-height: 1.45;
-  letter-spacing: normal;
-}
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-h1[tabindex="-1"]:focus {
-  outline: none;
-}
-:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 3px;
-}
-h1,
-h2,
-h3,
-p {
-  margin: 0;
-  text-wrap: pretty;
-}
-h1,
-h2,
-h3 {
-  line-height: 1.18;
-  letter-spacing: -0.035em;
-  font-weight: 650;
-}
-h1 {
-  font-size: 1.55rem;
-}
-h2 {
-  font-size: 1.14rem;
-}
-p {
-  color: var(--muted);
-}
-p[role="alert"] {
-  color: var(--red);
-}
-.lucide {
-  flex-shrink: 0;
-  width: 17px;
-  height: 17px;
-  stroke-width: 1.8;
-}
-
-[dir="auto"],
-.exercise-row,
-.setting {
-  overflow-wrap: anywhere;
-}
-[dir="auto"]:is(input, textarea, .quotation) {
-  text-align: start;
-}
-p,
-.sub {
-  unicode-bidi: plaintext;
-  text-align: match-parent;
-}
-code,
-kbd {
-  direction: ltr;
-  unicode-bidi: isolate;
 }

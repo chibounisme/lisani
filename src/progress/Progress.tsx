@@ -1,8 +1,11 @@
-import { ChevronRight, FileText, History, Trash2, Volume2 } from "lucide-react";
+import { FileText, History, Trash2, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { explain } from "../desktop";
 import { format } from "../i18n/format";
 import { pages } from "../i18n/messages";
+import { ListRow } from "../ui/ListRow";
+import { NewRehearsal } from "../ui/NewRehearsal";
+import { PageHeader } from "../ui/PageHeader";
 import { DeleteHistory } from "./DeleteHistory";
 import { type HistoryItem, history, title } from "./history";
 import { SavedPractice } from "./SavedPractice";
@@ -27,41 +30,30 @@ export function Progress({ rehearse }: { rehearse?: () => void }) {
   }, []);
   return (
     <div className="history">
-      <header className="page-title">
-        <h1>{pages.progress}</h1>
-      </header>
+      <PageHeader title={pages.progress} />
       {error && <p role="alert">{error}</p>}
       {entries?.length === 0 && (
-        <div className="empty">
+        <div className="surface empty">
           <History />
           <h2>No saved practices yet</h2>
-          {rehearse && (
-            <button type="button" className="primary" onClick={rehearse}>
-              New rehearsal
-            </button>
-          )}
+          {rehearse && <NewRehearsal open={rehearse} />}
         </div>
       )}
       {!!entries?.length && (
-        <div className="history-list">
+        <div className="surface row-list">
           {entries.map((entry) => (
-            <button
-              type="button"
-              className="exercise-row"
+            <ListRow
               key={entry.id}
-              onClick={() => select(entry)}
-            >
-              <span className="history-label">
-                <strong>
-                  {title(entry)}
-                  {entry.summary?.followUp && " · Follow-up"}
-                </strong>
-                <bdi>{format.stamp(entry.createdMs)}</bdi>
-              </span>
-              {entry.hasAudio && <Volume2 aria-label="Audio saved" />}
-              {entry.hasText && <FileText aria-label="Text saved" />}
-              <ChevronRight />
-            </button>
+              title={title(entry) + (entry.summary?.followUp ? " · Follow-up" : "")}
+              detail={format.stamp(entry.createdMs)}
+              indicators={
+                <>
+                  {entry.hasAudio && <Volume2 aria-label="Audio saved" />}
+                  {entry.hasText && <FileText aria-label="Text saved" />}
+                </>
+              }
+              onSelect={() => select(entry)}
+            />
           ))}
         </div>
       )}

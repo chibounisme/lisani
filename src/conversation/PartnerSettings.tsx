@@ -1,5 +1,6 @@
 import { EnglishModel } from "../settings/EnglishModel";
 import { ProviderKey } from "../ui/ProviderKey";
+import { SegmentedControl } from "../ui/SegmentedControl";
 import { Choice, PartnerOptions, turnHint } from "./PartnerOptions";
 import { ProviderLink } from "./ProviderLink";
 import { names, type Options, providers, sharing, usesText } from "./partners";
@@ -35,21 +36,12 @@ export function PartnerPicker({
 }) {
   return (
     <div className="partner-settings">
-      <div className="provider-choices">
-        {choices.map((provider) => {
-          const selected = partner.provider === provider;
-          return (
-            <button
-              type="button"
-              key={provider}
-              aria-pressed={selected}
-              onClick={() => partner.choose(selected ? "off" : provider)}
-            >
-              {providers[provider]}
-            </button>
-          );
-        })}
-      </div>
+      <SegmentedControl
+        label="Provider"
+        options={choices.map((id) => ({ id, label: providers[id] }))}
+        value={partner.provider}
+        onSelect={(id) => partner.choose(id === partner.provider ? "off" : id)}
+      />
       <ProviderSettings partner={partner} active={active} key={partner.provider} />
     </div>
   );

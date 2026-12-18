@@ -2,54 +2,43 @@ body {
   min-height: 100dvh;
 }
 .shell,
-.session {
-  background-color: var(--subtle);
+.session,
+.breath {
+  background-color: var(--color-subtle);
   background-image: var(--canvas);
 }
 :root[data-glass] body {
-  background: color-mix(in srgb, var(--subtle) 63%, transparent);
-}
-.glass {
-  background-color: var(--glass-fill);
-  border: 1px solid var(--line);
-  box-shadow:
-    inset 0 1px var(--rim),
-    var(--shadow);
-}
-.toolbar,
-.glass {
-  -webkit-backdrop-filter: var(--frost);
-  backdrop-filter: var(--frost);
+  background: color-mix(in srgb, var(--color-subtle) 63%, transparent);
 }
 :root[data-solid] {
-  --pane: var(--surface);
-  --glass-fill: var(--surface);
+  --color-pane: var(--color-surface);
+  --color-glass-fill: var(--color-surface);
   --frost: none;
 }
 :root[data-solid] body {
-  background: var(--subtle);
+  background: var(--color-subtle);
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root,
   :root[data-theme] {
-    --pane: var(--surface);
-    --glass-fill: var(--surface);
+    --color-pane: var(--color-surface);
+    --color-glass-fill: var(--color-surface);
     --frost: none;
   }
   :root[data-glass] body {
-    background: var(--subtle);
+    background: var(--color-subtle);
   }
 }
 @media (prefers-contrast: more) {
   :root[data-theme] {
-    --line: var(--muted);
-    --edge: var(--ink);
-    --muted: var(--ink);
+    --color-line: var(--color-muted);
+    --color-edge: var(--color-ink);
+    --color-muted: var(--color-ink);
   }
   .secondary:not(:focus-visible),
   .primary:not(:focus-visible),
   .tabs button[aria-pressed="true"]:not(:focus-visible) {
-    outline: 1px solid var(--muted);
+    outline: 1px solid var(--color-muted);
   }
 }
 @media (prefers-contrast: more), (forced-colors: active) {

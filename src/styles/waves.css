@@ -8,6 +8,10 @@
   -webkit-mask-image: var(--fade);
   mask-image: var(--fade);
 }
+.waves[data-still] {
+  height: min(32dvh, 360px);
+  opacity: 0.55;
+}
 .waves:dir(rtl) {
   transform: scaleX(-1);
 }
@@ -23,10 +27,10 @@
   transform: translateY(6%);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .waves svg {
+  .waves:not([data-still]) svg {
     animation: swell 13s ease-in-out -4s infinite alternate;
   }
-  .waves svg:first-child {
+  .waves:not([data-still]) svg:first-child {
     animation: drift 18s ease-in-out -12s infinite alternate;
   }
   .shell:has(dialog[open], .popover, .composer textarea:focus) .waves svg {
