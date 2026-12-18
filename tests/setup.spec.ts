@@ -1,24 +1,112 @@
 import { expect, test } from "@playwright/test";
-import { openDesktop, press } from "./desktop";
+import { introduce, openDesktop, press } from "./desktop";
 import { command, stored } from "./features";
+import { connect, enterKey } from "./onboarding";
 
-test("skipping the sample goes straight to the rehearsal form without recording", async ({
+test("preferences, Escape and desktop commands cannot reveal another page during setup", async ({
   page,
 }) => {
-  await openDesktop(page, { firstRun: true, denied: true, speech: "unavailable" });
-  await press(page, "Skip to Today");
-  await expect(page.getByRole("heading", { name: "What do you want to say?" })).toBeVisible();
-  await expect(page.locator("main .primary")).toHaveText("Start rehearsing");
-  await press(page, "Start rehearsing");
-  await expect(page.getByRole("textbox", { name: "What do you want to say?" })).toBeFocused();
-  await expect(page.getByRole("textbox")).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Set up AI partner" })).toHaveCount(0);
-  await expect(page.getByRole("switch", { name: "Use OpenAI" })).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: /Start speaking|Start conversation|Record/ }),
-  ).toHaveCount(0);
+  await page.addInitScript(() => {
+    localStorage.setItem("lisani.preferences.v1", JSON.stringify({ firstRun: false }));
+    new MutationObserver(() => {
+      if (
+        document.querySelector("nav, .today, main:not([data-page=onboarding]), .session, .breath")
+      )
+        sessionStorage.setItem("otherPage", "shown");
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await openDesktop(page, { firstRun: true });
+  const welcome = page.getByRole("heading", { name: "Welcome to Lisani" });
+  await expect(welcome).toBeFocused();
+  await expect(page.getByRole("button", { name: /Skip|Finish setup|Back/ })).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Start rehearsing" })).toBeVisible();
+  for (const id of [
+    "today",
+    "practice",
+    "progress",
+    "usage",
+    "settings",
+    "call",
+    "breath",
+    "rehearsal",
+    "sidebar",
+    "about",
+    "shortcuts",
+  ]) {
+    await command(page, id);
+    await expect(welcome).toBeVisible();
+  }
+  await introduce(page);
+  const key = page.getByRole("heading", { name: "Set up OpenAI" });
+  await expect(key).toBeFocused();
+  await enterKey(page);
+  await command(page, "today");
+  await press(page, "Continue");
+  await command(page, "settings");
+  const firstCall = page.getByRole("heading", { name: "Your first call, Mira" });
+  await expect(firstCall).toBeFocused();
+  const back = page.getByRole("button", { name: "Back", exact: true });
+  await expect(back).toBeInViewport({ ratio: 1 });
+  expect(
+    await back.evaluate((button) => button.getBoundingClientRect().right < innerWidth / 2),
+  ).toBe(true);
+  await expect(page.getByRole("button", { name: "Finish setup" })).toBeEnabled();
+  await command(page, "call");
+  await expect(firstCall).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(key).toBeFocused();
+  await expect(page.getByRole("button", { name: "Continue" })).toBeEnabled();
+  await page.reload();
+  await expect(welcome).toBeFocused();
+  for (const name of [
+    "otherPage",
+    "studio",
+    "conversationStarts",
+    "openaiRestores",
+    "setupComplete",
+  ])
+    expect(await stored(page, name)).toBeNull();
+});
+
+test("finishing requires a confirmed key and successful save, then survives a restart", async ({
+  page,
+}) => {
+  await openDesktop(page, { firstRun: true });
+  await introduce(page);
+  const field = page.getByLabel("OpenAI API key", { exact: true });
+  await expect(field).toHaveAttribute("type", "password");
+  await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
+  await page.evaluate(() => sessionStorage.setItem("keyError", "Couldn’t save your key."));
+  await connect(page);
+  await expect(page.getByRole("alert")).toContainText("Couldn’t save your key");
+  await expect(field).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Finish setup" })).toHaveCount(0);
+  await page.evaluate(() => sessionStorage.removeItem("keyError"));
+  await connect(page);
+  await page.evaluate(() => sessionStorage.setItem("refuseSetup", "yes"));
+  await press(page, "Finish setup");
+  await expect(page.getByRole("alert")).toHaveText("Couldn’t save setup.");
+  await expect(page.locator(".sidebar, .today")).toHaveCount(0);
+  await press(page, "Start call");
+  await expect(page.getByRole("alert")).toHaveText("Couldn’t save setup.");
+  expect(await stored(page, "studio")).toBeNull();
+  expect(await stored(page, "setupComplete")).toBeNull();
+  await page.evaluate(() => sessionStorage.removeItem("refuseSetup"));
+  await press(page, "Finish setup");
+  const today = page.getByRole("heading", { name: "What do you want to say?" });
+  await expect(today).toBeVisible();
+  await page.reload();
+  await expect(today).toBeVisible();
+  await press(page, "Settings");
+  await expect(page.getByRole("button", { name: "Sample call and setup" })).toHaveCount(0);
+  await press(page, "Providers");
+  await press(page, "Manage");
+  await press(page, "Remove OpenAI key");
+  await press(page, "Remove key");
+  await expect(page.getByRole("button", { name: "Add key" })).toBeVisible();
+  await page.reload();
+  await expect(today).toBeVisible();
   expect(await stored(page, "micStarts")).toBeNull();
   expect(await stored(page, "conversationStarts")).toBeNull();
 });

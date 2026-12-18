@@ -1,5 +1,5 @@
 import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
-import { actions } from "../i18n/messages";
+import { useI18n } from "../i18n/useI18n";
 import { usePauseNotices } from "./Notices";
 
 export type DeleteActions = {
@@ -18,6 +18,7 @@ export function ConfirmDelete({
   cancel,
   confirm,
 }: DeleteActions & { title: string; label: string; children: ReactNode }) {
+  const { actions } = useI18n();
   const heading = useId();
   const detail = useId();
   const back = useRef<HTMLButtonElement>(null);

@@ -1,7 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 import { begin, ready, reply } from "./conversation";
-import { openDesktop, press } from "./desktop";
+import { introduce, openDesktop, press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
+import { connect } from "./onboarding";
 
 async function watchTransitions(page: Page) {
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -157,11 +158,11 @@ test("an interview animates through review and Finish, then returns to its libra
 test("setup and Quick breath animate without starting a recording", async ({ page }) => {
   await watchTransitions(page);
   await openDesktop(page, { firstRun: true });
-  await press(page, "Add key");
-  await press(page, "Use OpenAI");
+  await introduce(page);
+  await connect(page);
   await expectTransition(page, "onboarding");
-  await expect(page.getByRole("heading", { name: "Set up your microphone" })).toBeFocused();
-  await press(page, "Skip to Today");
+  await expect(page.getByRole("heading", { name: "Your first call, Mira" })).toBeFocused();
+  await press(page, "Finish setup");
   await expectTransition(page, "today");
   await press(page, "Quick breath");
   await expect(page.locator("main.breath")).toBeVisible();

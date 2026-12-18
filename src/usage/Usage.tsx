@@ -3,8 +3,9 @@ import { ChartPie, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ProviderLink } from "../conversation/ProviderLink";
-import { explain } from "../desktop";
-import { pages } from "../i18n/messages";
+import { explain as nativeError } from "../desktop";
+import { usage } from "../i18n/usage";
+import { useI18n } from "../i18n/useI18n";
 import { ConfirmDelete } from "../ui/ConfirmDelete";
 import { useNotice } from "../ui/Notices";
 import { PageHeader } from "../ui/PageHeader";
@@ -16,6 +17,8 @@ import { Trend } from "./Trend";
 import { type Range, ranges, type UsageRecord, usageReport } from "./totals";
 
 function Dashboard({ records }: { records: UsageRecord[] }) {
+  const { language } = useI18n();
+  const copy = usage[language];
   const [range, changeRange] = useState<Range>("week");
   const [model, choose] = useState("");
   const report = usageReport(records, range, model, Date.now());
@@ -24,19 +27,19 @@ function Dashboard({ records }: { records: UsageRecord[] }) {
     <>
       <div className="settings-group">
         <div className="setting">
-          <span>Date range</span>
+          <span>{copy.dateRange}</span>
           <SegmentedControl
-            label="Date range"
-            options={ranges}
+            label={copy.dateRange}
+            options={ranges.map((id) => ({ id, label: copy.ranges[id] }))}
             value={range}
             onSelect={changeRange}
           />
         </div>
         {models.size > 1 && (
           <label className="setting">
-            Filter by model
+            {copy.filter}
             <select value={model} onChange={(event) => choose(event.target.value)}>
-              <option value="">All models</option>
+              <option value="">{copy.all}</option>
               {Array.from(models, (id) => (
                 <option key={id} value={id}>
                   {modelName(id)}
@@ -51,16 +54,11 @@ function Dashboard({ records }: { records: UsageRecord[] }) {
         <>
           <Breakdown report={report} />
           <Sessions key={range + model} sessions={report.sessions} />
-          {report.stats.priced > 0 && (
-            <p className="hint mt-3">
-              USD estimates cover completed replies on this device. OpenAI may also charge for
-              interrupted requests.
-            </p>
-          )}
+          {report.stats.priced > 0 && <p className="hint mt-3">{copy.estimate}</p>}
         </>
       ) : (
         <div className="usage-empty">
-          <p role="status">No sessions match these filters.</p>
+          <p role="status">{copy.noMatches}</p>
           <button
             type="button"
             className="link"
@@ -69,7 +67,7 @@ function Dashboard({ records }: { records: UsageRecord[] }) {
               choose("");
             }}
           >
-            Show all usage
+            {copy.showAll}
           </button>
         </div>
       )}
@@ -83,6 +81,8 @@ let clearing: Promise<void> | undefined;
 type Removal = { phase: "confirm"; error?: string } | { phase: "busy" };
 
 function ClearUsage({ cleared }: { cleared: () => void }) {
+  const { language, explain } = useI18n();
+  const copy = usage[language];
   const opener = useRef<HTMLButtonElement>(null);
   const [removal, set] = useState<Removal>();
   const trigger = useRef<HTMLDivElement>(null);
@@ -100,7 +100,7 @@ function ClearUsage({ cleared }: { cleared: () => void }) {
       await invoke("clear_usage", { confirmed: true });
       cleared();
     } catch (cause) {
-      const error = explain(cause);
+      const error = nativeError(cause);
       set({ phase: "confirm", error });
       if (!trigger.current) notify({ id: "usage", message: error, error: true });
     } finally {
@@ -116,24 +116,23 @@ function ClearUsage({ cleared }: { cleared: () => void }) {
         ref={opener}
         onClick={() => set({ phase: "confirm" })}
       >
-        <Trash2 /> Clear usage
+        <Trash2 /> {copy.clear}
       </button>
     );
 
   return (
     <div className="w-full px-2" ref={trigger}>
       <ConfirmDelete
-        title="Clear all usage?"
-        label="Delete usage"
+        title={copy.clearTitle}
+        label={copy.delete}
         busy={removal.phase === "busy"}
-        error={removal.phase === "confirm" ? removal.error : undefined}
+        error={removal.phase === "confirm" && removal.error ? explain(removal.error) : undefined}
         cancel={close}
         confirm={() => {
           clearing ??= remove();
         }}
       >
-        Permanently delete usage for every model and date on this device. Saved practices and OpenAI
-        billing stay unchanged.
+        {copy.warning}
       </ConfirmDelete>
     </div>
   );
@@ -142,6 +141,8 @@ function ClearUsage({ cleared }: { cleared: () => void }) {
 type Result = { records: UsageRecord[] } | { error: string };
 
 export function Usage() {
+  const { language, pages, explain } = useI18n();
+  const copy = usage[language];
   const [result, set] = useState<Result>();
   const empty = useRef<HTMLHeadingElement>(null);
   const notify = useNotice();
@@ -155,7 +156,7 @@ export function Usage() {
         const records = await invoke<UsageRecord[]>("list_usage");
         if (current) set({ records });
       } catch (error) {
-        if (current) set({ error: explain(error) });
+        if (current) set({ error: nativeError(error) });
       }
     }
     void load();
@@ -166,19 +167,19 @@ export function Usage() {
   function cleared() {
     flushSync(() => set({ records: [] }));
     empty.current?.focus();
-    notify({ id: "usage", message: "Usage cleared." });
+    notify({ id: "usage", message: (language) => usage[language].cleared });
   }
   return (
     <>
       <PageHeader title={pages.usage} />
       <div className="surface usage p-5">
         {!result ? (
-          <p role="status">Loading usage…</p>
+          <p role="status">{copy.loading}</p>
         ) : "error" in result ? (
           <div className="actions">
-            <p role="alert">{result.error}</p>
+            <p role="alert">{explain(result.error)}</p>
             <button className="secondary" type="button" onClick={() => set(undefined)}>
-              Try again
+              {copy.retry}
             </button>
           </div>
         ) : result.records.length ? (
@@ -187,13 +188,13 @@ export function Usage() {
           <div className="usage-empty">
             <ChartPie />
             <h2 tabIndex={-1} ref={empty}>
-              No usage yet
+              {copy.empty}
             </h2>
           </div>
         )}
         <footer>
           <div className="actions justify-center">
-            <ProviderLink page="openaiUsage">OpenAI usage</ProviderLink>
+            <ProviderLink page="openaiUsage">{copy.openai}</ProviderLink>
             {result && ("error" in result || result.records.length > 0) && (
               <ClearUsage cleared={cleared} />
             )}

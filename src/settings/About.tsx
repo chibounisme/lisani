@@ -1,7 +1,7 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
-import { explain } from "../desktop";
-import { format } from "../i18n/format";
+import { shell } from "../i18n/shell";
+import { useI18n } from "../i18n/useI18n";
 
 type Build = { version: string; enabled: boolean };
 type Release = { version: string; notes: string };
@@ -15,6 +15,8 @@ type Update =
 let pendingCheck: Promise<Release | null> | undefined;
 
 export function About({ onInstall }: { onInstall: (installing: boolean) => void }) {
+  const { language, format, explain } = useI18n();
+  const copy = shell[language];
   const [build, setBuild] = useState<Build>();
   const [update, setUpdate] = useState<Update>({ phase: "ready" });
   const active = useRef(false);
@@ -36,7 +38,7 @@ export function About({ onInstall }: { onInstall: (installing: boolean) => void 
     return () => {
       active.current = false;
     };
-  }, []);
+  }, [explain]);
 
   async function check() {
     if (!build?.enabled || update.phase === "checking" || installer.current) return;
@@ -79,50 +81,41 @@ export function About({ onInstall }: { onInstall: (installing: boolean) => void 
       </bdi>
       {build && (
         <p>
-          Version <bdi>{build.version}</bdi>
+          {copy.version} <bdi dir="ltr">{build.version}</bdi>
         </p>
       )}
       {update.phase === "failed" && <p role="alert">{update.message}</p>}
       {update.phase === "installing" ? (
         <>
-          <progress aria-label="Installing update" />
-          <p>
-            Downloading and verifying the update. {format.decimal(update.bytes / 1e6)} MB received.
-          </p>
+          <progress aria-label={copy.installing} />
+          <p>{copy.downloading(format.decimal(update.bytes / 1e6))}</p>
         </>
       ) : update.phase === "available" ? (
         <div className="about-release">
-          <h2>
-            Version <bdi>{update.release.version}</bdi> is available
-          </h2>
+          <h2>{copy.newVersion(update.release.version)}</h2>
           {update.release.notes && (
             <p className="quotation" dir="auto">
               {update.release.notes}
             </p>
           )}
-          <p>
-            Lisani will download the update, verify its signature and version, then restart. Your
-            practices stay on this device.
-          </p>
+          <p>{copy.installHelp}</p>
           <div className="actions">
             <button
               type="button"
               className="secondary"
               onClick={() => setUpdate({ phase: "ready" })}
             >
-              Later
+              {copy.later}
             </button>
             <button type="button" className="primary" onClick={install}>
-              Install and restart
+              {copy.install}
             </button>
           </div>
         </div>
       ) : build?.enabled ? (
         <>
           <p role="status" className="hint">
-            {update.phase === "current"
-              ? "Lisani is up to date."
-              : "Checks GitHub only when you ask."}
+            {update.phase === "current" ? copy.current : copy.updates}
           </p>
           <button
             type="button"
@@ -130,7 +123,7 @@ export function About({ onInstall }: { onInstall: (installing: boolean) => void 
             onClick={check}
             disabled={update.phase === "checking"}
           >
-            {update.phase === "checking" ? "Checking…" : "Check for updates"}
+            {update.phase === "checking" ? copy.checking : copy.check}
           </button>
         </>
       ) : null}

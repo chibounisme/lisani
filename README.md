@@ -6,9 +6,9 @@
 
 Lisani is a desktop app for practising conversations out loud. Rehearse a job interview, ask for more time or move an appointment. Listen back to your answers and decide what to keep.
 
-[Run from source](CONTRIBUTING.md#start-the-app) · [Try the sample call](docs/product.md#try-a-sample-call) · [Contribute](CONTRIBUTING.md)
+[Run from source](CONTRIBUTING.md#start-the-app) · [Your first call](docs/product.md#your-first-call) · [Contribute](CONTRIBUTING.md)
 
-AI calls use your own [OpenAI API key](docs/voice-providers.md). Charges can start before you speak. Once your partner has answered you, ending the call between turns while online automatically requests [one more paid reply for feedback](docs/voice-providers.md#change-or-stop-a-conversation).
+First launch requires your own [OpenAI API key](docs/voice-providers.md) and microphone access. Setup is free. Starting a call can incur charges before you speak. Once your partner has answered you, ending the call between turns while online automatically requests [one more paid reply for feedback](docs/voice-providers.md#change-or-stop-a-conversation).
 
 ![Lisani asks “Does Tuesday work for you?” The microphone bars and live captions show the speaker answering “I would wait until Thursday.”](docs/assets/recorder.jpg)
 
@@ -16,8 +16,10 @@ AI calls use your own [OpenAI API key](docs/voice-providers.md). Charges can sta
 
 [Build the desktop app](CONTRIBUTING.md#start-the-app) on macOS, Windows or Ubuntu. Installers stay local.
 
-- [**Quick breath**](docs/product.md#quick-breath) works offline without a key or microphone. Choose **Skip to Today** and select the wind icon at the top right. Choose **Start** for a four-second countdown. The wave and controls appear on the first inhale. Press **Esc** to return.
-- For a conversation, connect a microphone and go online. Try moving an appointment in the [sample call](docs/product.md#try-a-sample-call) or [describe your own situation](docs/product.md#start-an-ai-conversation).
+- [Choose English or Arabic](docs/product.md#change-the-app-language) at any setup step or in **Settings → General → App language**.
+- Choose **Get started** to [set up your profile, OpenAI and microphone](docs/product.md#your-first-call). Your profile stays on this device. Enter your project key in the masked field and choose **Continue** to save it in this device’s credential manager. You can also use a saved key.
+- Choose **Start call** to introduce yourself and say why you want to use Lisani. To finish without a paid request, choose **Finish setup**. You can [describe your own situation](docs/product.md#start-an-ai-conversation) on **Today**.
+- After setup, [**Quick breath**](docs/product.md#quick-breath) works offline. The wind icon on **Today** or **Practice** and the tray shortcut open the same guide in the main window. Choose **Start** for a four-second countdown. On the first inhale, the ring opens into a wave and the controls appear. Press **Esc** to return.
 
 ## What happens during a call?
 
@@ -37,4 +39,4 @@ Lisani uses React and TypeScript in a Tauri window. Rust handles recording, stor
 
 [Set up the checks](CONTRIBUTING.md#set-up-the-checks) · [Follow a recording](docs/engineering.md#follow-a-recording) · [Design a screen](DESIGN.md) · [Pick a test](docs/testing.md#pick-a-test) · [Review speech evidence](docs/research.md)
 
-[Report a problem](https://github.com/chibounisme/lisani/issues) with your Lisani version, operating system and steps to reproduce it using a fictional situation. Leave out recordings, transcripts and keys.
+[Report a problem](https://github.com/chibounisme/lisani/issues) with your Lisani version, operating system and steps to reproduce it using a fictional situation. Leave out profiles, recordings, transcripts and keys.

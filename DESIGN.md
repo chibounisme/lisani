@@ -17,11 +17,13 @@ Keep feature-specific layout in its own stylesheet. If two screens need the same
 
 ## Build a page
 
-The [shell](src/shell/App.tsx) supplies navigation, the scroll region and the centered `.page` column. Use [PageHeader](src/ui/PageHeader.tsx) once. Put the content in one `.surface` and group related choices with dividers. Put secondary destinations in a `.shortcuts-row` below it.
+After setup, the [shell](src/shell/App.tsx) supplies navigation, the scroll region and the centered `.page` column. Use [PageHeader](src/ui/PageHeader.tsx) once. Put the content in one `.surface` and group related choices with dividers. Put secondary destinations in a `.shortcuts-row` below it.
 
 Keep page and section headings free of buttons. Group actions below the content they affect, with **Cancel** beside the primary action. Show at most one **Cancel** button per screen. Opening the key removal prompt stops any voice test and hides the conversation actions until the prompt closes.
 
-Omit instructions that repeat a label or the available actions. Show empty states without unavailable filters. Keep cost and data-sharing details in setup and the provider guide.
+Omit instructions that repeat a label or the available actions. Show empty states without unavailable filters.
+
+During setup, put fields directly on the background. Use plain text buttons in the theme’s ink color. Ask only for a name and gender on the profile step. On the [OpenAI step](src/onboarding/KeySetup.tsx), show the masked field or saved key status, what goes to OpenAI and the **Get an API key** link. **Continue** goes straight to the microphone after the key is saved or restored. Put the cost warning beside **Start call**.
 
 Show window errors in [Notices](src/ui/Notices.tsx) so the page heading stays in place.
 
@@ -45,12 +47,12 @@ See the [full Practice screen](src/shell/Library.tsx) for keyboard focus and scr
 | Screen | What stays consistent | What changes with the task |
 | --- | --- | --- |
 | Today and offline | Centered mark, display heading and primary action | Center vertically with space below for the waves. Use one growing text box for a personal rehearsal. Show an example until the speaker types. Keep **Start rehearsing** as the only action in the box and **Settings** in the sidebar. |
-| First launch | Keep the centered header and prominent action for each step. | Keep Back and Skip to Today below the content and preserve the draft when leaving setup. |
+| First launch | Center each heading and form. Keep **English** and **العربية** at the top of [Welcome](src/onboarding/Welcome.tsx) and each later step, on the right in English and on the left in Arabic. Underline the selected language. | Only the key and microphone steps have **Back** at the top leading corner. Back and Esc move one step toward the profile. On the microphone screen, group **Start call** and **Finish setup** in a compact row once the input is ready. |
 | Practice and Progress | The same column, row titles, details, dividers and chevrons | Practice has scene icons. Progress shows saved content indicators and a distinct empty state. |
 | Usage | Keep the filters and totals in one surface. | Use a segmented date range and tabular numbers. Offer a filter for multiple models and compare models only when multiple models are visible. |
-| Settings | One surface under the page title | Keep section choices above the fields. Align each label with its control and keep details under the label. |
+| Settings | One surface under the page title | Keep section choices above the fields. Align labels with controls. Place **About Lisani** in the footer below every section, beside **Back to Today** when returning to a draft. |
 | Rehearsal and Review | Use `<PageHeader step … />` to focus and announce a new step. Keep the composer or review in the same column. | Keep the question, meter and captions together. Anchor the call controls at the bottom. Keep the microphone and stop square in the same 44px target across turns. |
-| Quick breath | The wind button on Today and Practice opens a full page | Center the four-second countdown. Keep the corner close button available. Bring in the wave, clock, Pause and Stop on the first inhale. Match the bottom controls to the call controls, including in the tray window. |
+| Quick breath | Open the same full-page guide from Today, Practice or the tray | Center the four-second countdown and keep the corner close button available. On the first inhale, show the wave, clock, Pause and Stop. Match the bottom controls to the call controls. |
 
 ## Layout and type
 
@@ -76,7 +78,7 @@ Use the system font with a 14px root. In layout tests, increase the root to 17px
 
 Use `font-medium` for labels. Keep long text at body weight. Use tabular numbers for running time and measurements. Follow [language and direction](docs/engineering.md#language-and-direction) for mixed scripts, mirrored navigation and left-to-right playback.
 
-In the sample call sentence, use a system monospace font. Underline only the two selectable phrases. Slide, fade and blur their words on change. With reduced motion, replace them immediately.
+Keep natural spacing between joined Arabic letters and allow room for marks above and below the baseline. In the first call heading, isolate the speaker’s name with `<bdi>` and let long names wrap.
 
 ## Color and motion
 
@@ -93,9 +95,13 @@ Use semantic names from the [light and dark palettes](src/styles/theme.css). Tai
 | `hover` and `tint` | Cool blue | Lighter navy | Hover and selection |
 | `danger` | Crimson | Pink | Errors, clipping and destructive actions |
 
-[Appearance](src/ui/useAppearance.ts) resolves System, Light and Dark to `data-theme` for both windows. Preserve the [contrast and transparency rules](src/styles/material.css). Pair a state color with text, an icon or a visible selection indicator.
+[Appearance](src/ui/useAppearance.ts) resolves System, Light and Dark to `data-theme`. Preserve the [contrast and transparency rules](src/styles/material.css). Pair a state color with text, an icon or a visible selection indicator.
 
-The [background waves](src/shell/Waves.tsx) move on Today and the sample call sentence. Keep them still and quieter behind lists. With reduced motion, keep them still everywhere. Hide them when increased contrast or forced colors are active. Keep [Quick breath](src/breath/BreathWave.tsx) synchronized with its own timer.
+On [Welcome](src/styles/onboarding.css), reveal the logo from the gold star, then bring in the title, subtitle and **Get started**. With reduced motion, show the complete screen immediately.
+
+The [background waves](src/shell/Waves.tsx) move on Welcome, Your first call and Today. Keep them still and quieter behind lists. With reduced motion, keep them still everywhere. Hide them when increased contrast or forced colors are active.
+
+In [Quick breath](src/breath/BreathWave.tsx), trace a ring around the countdown from the top down both sides. On the first inhale, [unfurl the ring](src/breath/unfold.ts) into the crest of the wave. Keep both movements synchronized with the guide timer. With reduced motion, switch from a still ring to a still wave.
 
 ## Move between pages
 
@@ -121,7 +127,7 @@ For tabs within a page, update the selection directly. The [shared tab indicator
 
 ## Tailwind and browser support
 
-React renders both Tauri windows. [Vite](vite.config.ts) builds Tailwind 4 through the [official plugin](https://tailwindcss.com/docs/installation/using-vite). [The CSS entry point](src/styles.css) imports the theme, [desktop base rules](src/styles/base.css), components and utilities in that order. The app supplies its own reset to preserve native form, dialog and focus behavior. See [Tailwind’s separate imports](https://tailwindcss.com/docs/preflight#disabling-preflight).
+React renders the app in one Tauri window. [Vite](vite.config.ts) builds Tailwind 4 through the [official plugin](https://tailwindcss.com/docs/installation/using-vite). [The CSS entry point](src/styles.css) imports the theme, [desktop base rules](src/styles/base.css), components and utilities in that order. The app supplies its own reset to preserve native form, dialog and focus behavior. See [Tailwind’s separate imports](https://tailwindcss.com/docs/preflight#disabling-preflight).
 
 Use complete class names in React so Tailwind can find them. Put reusable component rules in `src/styles` and import them through `src/styles.css` with `layer(components)`. Change shared values in `@theme` and put dark overrides beside the light palette. Keep one-off layout utilities in the component that uses them.
 
@@ -136,9 +142,11 @@ npm run lint
 npm run build
 npm run e2e -- --output=.local/playwright/design-review \
   tests/design.spec.ts tests/material.spec.ts tests/transitions.spec.ts \
-  tests/direction.spec.ts tests/accessibility.spec.ts
+  tests/direction.spec.ts tests/accessibility.spec.ts \
+  tests/language.spec.ts tests/languageLayout.spec.ts \
+  tests/arabicConversation.spec.ts tests/arabicReview.spec.ts
 ```
 
-Check first launch, Today, Practice, Progress, Usage and Settings at 1136 × 782 and 760 × 580, then Quick breath at 360 × 420. Try both themes, larger text, mixed scripts, reduced motion and increased contrast. Tab to a control, activate it and cancel. The next action should stay visible and focus should return to a useful control.
+Check first launch, Today, Practice, Quick breath, Progress, Usage and Settings at 1136 × 782 and 760 × 580. Try both themes, larger text, mixed scripts, reduced motion and increased contrast. Tab to a control, activate it and cancel. The next action should stay visible and focus should return to a useful control.
 
 The [appearance test](tests/material.spec.ts) walks the sidebar and compares each page with Today’s composer in both themes. It checks the centered heading, panel position, width, fill, radius and shadow. When adding a page, cover its [heading and rows](tests/design.spec.ts), [navigation](tests/transitions.spec.ts) and an empty or unavailable state. For a shared change, update this guide and the relevant test together. Use fictional scenes and simulated audio for screenshots.

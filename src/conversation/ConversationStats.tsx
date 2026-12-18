@@ -1,46 +1,32 @@
 import { useState } from "react";
-import { format } from "../i18n/format";
-import { timing, turnModes } from "../i18n/messages";
+import { benchmark } from "../i18n/benchmark";
+import { useI18n } from "../i18n/useI18n";
 import { useComparisons } from "../practice/DeliveryStats";
 import { type HistoryItem, previousConversation } from "../progress/history";
-import { type Benchmark, deliveryRates, dimensions, type Rating } from "./benchmark";
+import { type Benchmark, deliveryRates, dimensions } from "./benchmark";
 import { names, type Partner } from "./partners";
 
-export const outcomes = {
-  clarity: "Message clarity",
-  relevance: "Relevance",
-  goal: "Goal achieved",
-};
-export const labels: Record<Rating, string> = {
-  yes: "Yes",
-  partly: "Partly",
-  no: "No",
-  insufficient: "Insufficient evidence",
-};
-
-function values(totals: Benchmark) {
+function values(totals: Benchmark, { format, language, timing }: ReturnType<typeof useI18n>) {
+  const copy = benchmark[language];
   const { speechShare, gapsPerMinute, pace, pitch, level } = deliveryRates(totals);
   const ending = (value: string | null, n: number) =>
     `${value ?? timing.missing} (${format.count(n)}/${format.count(totals.answers)})`;
   return {
-    "Completed answers": format.count(totals.answers),
-    "Recorded time": timing.seconds(totals.recordingMs),
-    "Time from first to last speech": timing.seconds(totals.spanMs),
-    "Speech time": timing.seconds(totals.speechMs),
-    "Speech share": format.percent(speechShare),
-    "Internal gaps": format.count(totals.gaps),
-    "Time in gaps": timing.seconds(totals.gapMs),
-    "Gaps per minute": gapsPerMinute == null ? null : format.decimal(gapsPerMinute),
-    "Words per minute": pace == null ? null : format.count(pace),
-    "Pitch movement at endings": ending(
-      pitch == null ? null : `${format.decimal(pitch)} st`,
-      totals.pitchTurns,
-    ),
-    "Ending level change": ending(
-      level == null ? null : `${level > 0 ? "+" : ""}${format.decimal(level)} dB`,
+    completed: format.count(totals.answers),
+    recording: timing.seconds(totals.recordingMs),
+    span: timing.seconds(totals.spanMs),
+    speech: timing.seconds(totals.speechMs),
+    share: format.percent(speechShare),
+    gaps: format.count(totals.gaps),
+    gapTime: timing.seconds(totals.gapMs),
+    frequency: gapsPerMinute == null ? null : format.decimal(gapsPerMinute),
+    pace: pace == null ? null : format.count(pace),
+    pitch: ending(pitch == null ? null : copy.semitones(format.decimal(pitch)), totals.pitchTurns),
+    level: ending(
+      level == null ? null : copy.decibels(`${level > 0 ? "+" : ""}${format.decimal(level)}`),
       totals.endingTurns,
     ),
-  };
+  } satisfies Record<keyof typeof copy.metrics, string | null>;
 }
 
 type Props = {
@@ -60,6 +46,9 @@ export function ConversationStats({
   beforeId,
   replayable,
 }: Props) {
+  const i18n = useI18n();
+  const { format, timing, turnModes, languageName, difficultyName } = i18n;
+  const copy = benchmark[i18n.language];
   const [open, expand] = useState(false);
   const [confirmed, confirm] = useState(false);
   const loaded = useComparisons(!saved && open);
@@ -67,40 +56,41 @@ export function ConversationStats({
   const match = previousConversation(totals, exercise, language, entries ?? [], beforeId);
   const personal = exercise === "conversation-personal";
   const previous = personal && !confirmed ? undefined : match?.totals;
-  const current = values(totals);
-  const last: Record<string, string | null> | undefined = previous && values(previous);
-  const rows: [string, string | null | undefined, string | null | undefined][] = [];
+  const current = values(totals, i18n);
+  const measurements: Record<string, string | null> = current;
+  const last: Record<string, string | null> | undefined = previous && values(previous, i18n);
+  type Value = string | null | undefined;
+  const rows: [string, string, Value, Value][] = [];
+  const { outcomes, labels } = copy;
   if (totals.assessment || previous?.assessment) {
     for (const key of dimensions) {
       const a = totals.assessment?.[key];
       const b = previous?.assessment?.[key];
-      rows.push([`AI · ${outcomes[key]}`, a && labels[a], b && labels[b]]);
+      rows.push([key, copy.ai(outcomes[key]), a && labels[a], b && labels[b]]);
     }
   }
-  for (const [label, value] of Object.entries(current)) {
-    rows.push([label, value, last?.[label]]);
+  for (const [id, label] of Object.entries(copy.metrics)) {
+    rows.push([id, label, measurements[id], last?.[id]]);
   }
   return (
-    <section className="conversation-stats" aria-label="Whole conversation">
+    <section className="conversation-stats" aria-label={copy.whole}>
       <div className="bar">
-        <h2>Whole conversation</h2>
+        <h2>{copy.whole}</h2>
         <span className="hint">
-          {format.count(totals.answers)} {totals.answers === 1 ? "answer" : "answers"}
+          {copy.answers(totals.answers)}
           {replayable != null &&
             replayable < totals.answers &&
-            ` · ${format.count(replayable)} available to replay`}
+            ` · ${copy.replayable(format.count(replayable))}`}
         </span>
       </div>
-      <p className="hint">
-        {current["Speech share"]} detected speech · {format.count(totals.gaps)}{" "}
-        {totals.gaps === 1 ? "internal gap" : "internal gaps"}
-      </p>
+      <p className="hint">{copy.detection(current.share, totals.gaps)}</p>
       <details onToggle={(e) => expand(e.currentTarget.open)}>
-        <summary>Conversation benchmark</summary>
+        <summary>{copy.benchmark}</summary>
         {open && (
           <div className="stats">
             <p className="hint">
-              {language} · {names[totals.model]} · {totals.difficulty} · {turnModes[totals.mode]}
+              {languageName(language)} · <bdi>{names[totals.model]}</bdi> ·{" "}
+              {difficultyName(totals.difficulty)} · {turnModes[totals.mode]}
             </p>
             {match &&
               (personal ? (
@@ -110,24 +100,24 @@ export function ConversationStats({
                     checked={confirmed}
                     onChange={(e) => confirm(e.target.checked)}
                   />
-                  Compare with {format.stamp(match.createdMs)} · Same task and goal
+                  {copy.compare(format.stamp(match.createdMs))}
                 </label>
               ) : (
-                <p className="hint">Previous conversation · {format.stamp(match.createdMs)}</p>
+                <p className="hint">{copy.previous(format.stamp(match.createdMs))}</p>
               ))}
-            {!entries && <p role="status">Couldn’t load previous conversations.</p>}
-            <table aria-label="Conversation benchmark">
+            {!entries && <p role="status">{copy.loadError}</p>}
+            <table aria-label={copy.benchmark}>
               <thead>
                 <tr>
-                  <th scope="col">Measure</th>
-                  <th scope="col">This conversation</th>
-                  {previous && <th scope="col">Previous</th>}
+                  <th scope="col">{timing.measure}</th>
+                  <th scope="col">{copy.current}</th>
+                  {previous && <th scope="col">{timing.previous}</th>}
                 </tr>
               </thead>
               <tbody>
-                {rows.map(([title, value, prior]) =>
+                {rows.map(([id, title, value, prior]) =>
                   value == null && prior == null ? null : (
-                    <tr key={title}>
+                    <tr key={id}>
                       <th scope="row">{title}</th>
                       <td>
                         <bdi>{value ?? timing.missing}</bdi>
@@ -142,22 +132,9 @@ export function ConversationStats({
                 )}
               </tbody>
             </table>
-            <p className="hint">
-              Rates use the time from first to last detected speech in each answer. Gaps last at
-              least {format.decimal(0.4)} seconds. Partner speech and time between answers are
-              excluded.
-            </p>
-            {language === "English" && current["Words per minute"] == null && (
-              <p className="hint">
-                Pace needs an English transcript for every answer, at least eight words in total and
-                five seconds from first to last speech across answers.
-              </p>
-            )}
-            <p className="hint">
-              Endings show average pitch movement in semitones (st) and level change relative to
-              earlier speech. Counts show how many answers could be measured. A weak signal or a
-              microphone change can leave an ending unavailable.
-            </p>
+            <p className="hint">{copy.rates(format.decimal(0.4))}</p>
+            {language === "English" && current.pace == null && <p className="hint">{copy.pace}</p>}
+            <p className="hint">{copy.endings}</p>
           </div>
         )}
       </details>

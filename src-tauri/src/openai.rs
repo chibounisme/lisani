@@ -61,6 +61,27 @@ pub async fn provider_status<R: tauri::Runtime>(
     Edit::Inspect.run(&app, provider, revision).await
 }
 
+#[tauri::command]
+pub async fn save_onboarding_key<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    revision: u32,
+    key: String,
+) -> Result<Status, &'static str> {
+    // Move the inline field into zeroizing storage before any fallible work.
+    let secret = Secret::new(key);
+    let provider = Provider::Openai;
+    let _edit = provider.credentials(&app)?.start_edit(revision)?;
+    if crate::onboarding::onboarding_complete(app.clone()) {
+        return Err("Restart Lisani to continue.");
+    }
+    Edit::Save {
+        secret,
+        replacing: false,
+    }
+    .run(&app, provider, revision)
+    .await
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum KeyAction {

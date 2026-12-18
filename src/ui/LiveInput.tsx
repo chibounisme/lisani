@@ -1,7 +1,8 @@
 import { ArrowDown, Captions, CaptionsOff } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Caption, Meter } from "../desktop";
-import { format } from "../i18n/format";
+import { recording } from "../i18n/Recording";
+import { useI18n } from "../i18n/useI18n";
 import { IconButton } from "./IconButton";
 import { keyboardScroll } from "./keyboardScroll";
 import { SignalBars } from "./SignalBars";
@@ -10,6 +11,8 @@ import { useMeter } from "./useMeter";
 import { usePreview } from "./usePreview";
 
 function LiveWords({ recordingId }: { recordingId: number }) {
+  const { language, explain } = useI18n();
+  const copy = recording[language];
   const [words, setWords] = useState<Caption>();
   const [error, report] = useState("");
   const line = useRef<HTMLParagraphElement>(null);
@@ -25,7 +28,7 @@ function LiveWords({ recordingId }: { recordingId: number }) {
   if (error)
     return (
       <p role="status" className="hint">
-        {error}
+        {explain(error)}
       </p>
     );
   if (!words?.text) return null;
@@ -35,7 +38,7 @@ function LiveWords({ recordingId }: { recordingId: number }) {
         className="live-words"
         role="log"
         ref={line}
-        aria-label="Live transcript"
+        aria-label={copy.live}
         aria-live="off"
         onScroll={({ currentTarget: el }) =>
           setReading(el.scrollHeight - el.clientHeight - el.scrollTop > 3)
@@ -43,16 +46,12 @@ function LiveWords({ recordingId }: { recordingId: number }) {
         dir="auto"
       >
         {words.stable}
-        <span role="note" aria-label="Draft words" title="Draft words">
+        <span role="note" aria-label={copy.draft} title={copy.draft}>
           {words.text.slice(words.stable.length)}
         </span>
       </p>
       {reading && (
-        <IconButton
-          className="latest"
-          label="Jump to latest words"
-          onClick={() => setReading(false)}
-        >
+        <IconButton className="latest" label={copy.latest} onClick={() => setReading(false)}>
           <ArrowDown />
         </IconButton>
       )}
@@ -61,12 +60,13 @@ function LiveWords({ recordingId }: { recordingId: number }) {
 }
 
 function Signal({ meter }: { meter: Meter }) {
+  const { language } = useI18n();
   const level = Math.round(Math.min(1, Math.max(0, meter.level)) * 100);
   return (
     <div className="signal" data-speaking={meter.speech} data-clipping={meter.clipping}>
       <div className="trace">
         <SignalBars levels={meter.levels} />
-        <meter aria-label="Microphone level" min={0} max={100} value={level} />
+        <meter aria-label={recording[language].level} min={0} max={100} value={level} />
       </div>
     </div>
   );
@@ -85,6 +85,8 @@ export function LiveInput({
   onEnd: (reason: End) => void;
   focusDone: () => void;
 }) {
+  const { language, format } = useI18n();
+  const copy = recording[language];
   const [until] = useState(() => performance.now() + turnLimit);
   const [remaining, setRemaining] = useState(turnLimit / 1000);
   const [countdown, setCountdown] = useState<number | "manual">();
@@ -107,12 +109,12 @@ export function LiveInput({
   );
   const [visible, show] = useState(true);
   const captions = english && !!meter;
-  const title = visible ? "Hide live transcript" : "Show live transcript";
+  const title = visible ? copy.hide : copy.show;
   return (
     <div className="live-input">
       <div className="signal-row">
-        <span role="timer" aria-label="Time left" title="Time left">
-          <bdi>{format.duration(remaining * 1000)}</bdi>
+        <span role="timer" aria-label={copy.timeLeft} title={copy.timeLeft}>
+          <bdi dir="ltr">{format.duration(remaining * 1000)}</bdi>
         </span>
         {meter && <Signal meter={meter} />}
         {captions && (
@@ -123,13 +125,15 @@ export function LiveInput({
       </div>
       {meter?.clipping && (
         <p role="status" className="level-warning">
-          Input too loud. Move back a little.
+          {copy.loud}
         </p>
       )}
       {turn.mode === "natural" && typeof countdown === "number" && (
         <div className="pause-notice">
           <span role="status">
-            {turn.reviewWords ? "Review in" : "Sending in"} {format.count(countdown)} s
+            {turn.reviewWords
+              ? copy.reviewIn(format.count(countdown))
+              : copy.sendIn(format.count(countdown))}
           </span>
           <button
             type="button"
@@ -139,7 +143,7 @@ export function LiveInput({
               focusDone();
             }}
           >
-            Keep talking
+            {copy.keepTalking}
           </button>
         </div>
       )}

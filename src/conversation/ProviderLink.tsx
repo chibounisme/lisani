@@ -1,11 +1,13 @@
 import { invoke } from "@tauri-apps/api/core";
 import { ExternalLink } from "lucide-react";
 import { useState } from "react";
-import { explain } from "../desktop";
+import { explain as errorText } from "../desktop";
+import { useI18n } from "../i18n/useI18n";
 
 type Page = "openai" | "openaiUsage";
 
 export function ProviderLink({ page, children }: { page: Page; children: string }) {
+  const { explain } = useI18n();
   const [error, report] = useState("");
   return (
     <>
@@ -14,12 +16,12 @@ export function ProviderLink({ page, children }: { page: Page; children: string 
         className="link"
         onClick={() => {
           report("");
-          invoke("open_provider_page", { page }).catch((cause) => report(explain(cause)));
+          invoke("open_provider_page", { page }).catch((cause) => report(errorText(cause)));
         }}
       >
         {children} <ExternalLink />
       </button>
-      {error && <span role="alert">{error}</span>}
+      {error && <span role="alert">{explain(error)}</span>}
     </>
   );
 }

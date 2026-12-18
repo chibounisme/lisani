@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
-import { format } from "../i18n/format";
-import { timing } from "../i18n/messages";
+import { useI18n } from "../i18n/useI18n";
 import { type HistoryItem, history, previousAnswer } from "../progress/history";
 import { rates, type Summary } from "./feedback";
 
 const metrics = ["recording", "speech", "share", "gaps", "frequency", "pace"] as const;
 
-function values(summary: Summary) {
+function values(summary: Summary, { format, timing }: ReturnType<typeof useI18n>) {
   const { durationMs, speechMs, gaps, wpm } = summary;
   const normalized = rates(summary);
   return {
@@ -22,19 +21,23 @@ function values(summary: Summary) {
 type Props = { summary: Summary; previous?: ReturnType<typeof previousAnswer> };
 
 export function ComparisonNote({ previous }: Pick<Props, "previous">) {
+  const { format, timing, languageName } = useI18n();
   if (!previous?.summary.language) return null;
   const { language, followUp, exercise } = previous.summary;
   return (
     <p className="hint">
-      {timing.comparison(language, followUp)} <bdi>{format.stamp(previous.createdMs)}</bdi>
+      {timing.comparison(languageName(language), followUp)}{" "}
+      <bdi>{format.stamp(previous.createdMs)}</bdi>
       {exercise === "conversation-personal" && timing.personal}
     </p>
   );
 }
 
 export function DeliveryStats({ summary, previous }: Props) {
-  const current = values(summary);
-  const last = previous && values(previous.summary);
+  const i18n = useI18n();
+  const { timing } = i18n;
+  const current = values(summary, i18n);
+  const last = previous && values(previous.summary, i18n);
   return (
     <div className="stats">
       <table aria-label={timing.title}>
@@ -95,6 +98,7 @@ export function useComparisons(enabled = true) {
 }
 
 export function ReviewTiming({ summary }: { summary: Summary }) {
+  const { timing } = useI18n();
   const entries = useComparisons();
   const previous = previousAnswer(summary, entries ?? []);
   return (

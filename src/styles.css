@@ -10,7 +10,6 @@
 @import "./styles/shell.css" layer(components);
 @import "./styles/home.css" layer(components);
 @import "./styles/onboarding.css" layer(components);
-@import "./styles/phrase-wheel.css" layer(components);
 @import "./styles/waves.css" layer(components);
 @import "./styles/transition.css" layer(components);
 @import "./styles/practice.css" layer(components);

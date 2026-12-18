@@ -63,14 +63,8 @@ export function totals(rows: UsageRecord[]) {
 
 export type Totals = ReturnType<typeof totals>;
 
-export const ranges = [
-  { id: "week", label: "7 days" },
-  { id: "month", label: "30 days" },
-  { id: "current", label: "This month" },
-  { id: "all", label: "All time" },
-] as const;
-
-export type Range = (typeof ranges)[number]["id"];
+export const ranges = ["week", "month", "current", "all"] as const;
+export type Range = (typeof ranges)[number];
 
 function day(ms: number, offset = 0) {
   const date = new Date(ms);

@@ -23,7 +23,9 @@ For **Live captions** and GPT-6 Luna, Lisani looks for an installed Microsoft de
 
 Try the keyboard journey with [Narrator](https://support.microsoft.com/en-us/accessibility/copilot/introduction-to-microsoft-narrator). Check the title bar, the File and View menus, and 150% display scaling. The [speech fixture](../../scripts/speech-fixture.ps1) uses a locally installed English voice available to Windows PowerShell. Without one, use `npm run test:window`.
 
-Try **Quick Breath** in the notification area. Check that it works without a network connection or microphone. For [partner setup](../voice-providers.md), the native credential dialog takes the project key in the Password field.
+During [initial setup](../product.md#your-first-call), paste the key into Lisani’s masked **OpenAI API key** field. Later, [adding or replacing a key](../voice-providers.md#change-or-remove-a-key) uses the native credential dialog’s **Password** field.
+
+After setup, minimize Lisani and choose **Quick Breath** from the notification area. The main window should return with the [guide](../product.md#quick-breath) filling it. Check that it works offline and leaves the microphone off.
 
 ## Test a package
 

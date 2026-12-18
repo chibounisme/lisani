@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { callMessages } from "../i18n/conversation";
+import { useI18n } from "../i18n/useI18n";
 import { StepTitle } from "../ui/StepTitle";
 
 export function FailedTurn({
@@ -12,19 +14,17 @@ export function FailedTurn({
   back: () => void;
   children: ReactNode;
 }) {
+  const { language } = useI18n();
+  const copy = callMessages[language];
   return (
     <>
-      <StepTitle>Conversation ended</StepTitle>
+      <StepTitle>{copy.ended}</StepTitle>
       <p role="alert">{error}</p>
-      {!unsent && (
-        <p className="hint">
-          The request may have reached OpenAI. Check usage before trying again.
-        </p>
-      )}
+      {!unsent && <p className="hint">{copy.mayHaveSent}</p>}
       <div className="turn">
         <div className="call-controls">
           <button type="button" className="secondary" onClick={back}>
-            Back to setup
+            {copy.back}
           </button>
           {children}
         </div>

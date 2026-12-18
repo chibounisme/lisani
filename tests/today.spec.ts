@@ -142,7 +142,7 @@ test("the waves move only on Today and pause while writing", async ({ page }) =>
   await expect.poll(motion).toEqual(["running", "running"]);
 });
 
-test("an old preference cannot hide waves on Today or in setup", async ({ page }) => {
+test("an old preference cannot hide waves on Today", async ({ page }) => {
   await openDesktop(page);
   await page.evaluate(() =>
     localStorage.setItem("lisani.preferences.v1", JSON.stringify({ waves: false })),
@@ -153,9 +153,9 @@ test("an old preference cannot hide waves on Today or in setup", async ({ page }
   const draft = page.getByRole("textbox", { name: question });
   await draft.fill("Ask for an extension.");
   await press(page, "Settings");
-  await press(page, "Sample call and setup");
-  await expect(page.locator(".onboarding .waves")).toBeVisible();
-  await press(page, "Skip to Today");
+  await press(page, "About Lisani");
+  await press(page, "Back to Settings");
+  await press(page, "Today");
   await expect(draft).toHaveValue("Ask for an extension.");
   await page.reload();
   await expect(draft).toHaveValue("");

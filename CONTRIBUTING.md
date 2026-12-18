@@ -17,9 +17,9 @@ npm ci --ignore-scripts
 npm run tauri dev
 ```
 
-The first build fetches native dependencies and opens the desktop window. On a fresh profile, choose **Skip to Today → Quick breath → Start**. Look for **Get ready** and a countdown. Press Esc to return to Today. This check needs no provider key or microphone.
+The first build fetches native dependencies and opens the desktop window. On **Welcome to Lisani**, choose **Get started**. Enter a fictional name, choose **Prefer not to say** and select **Continue**. If there’s no saved key, leave **OpenAI API key** blank and check that you can’t advance. Press Esc to return to the profile. To test the full flow with a fictional key and simulated input, run `npm run test:window` after [setting up the checks](#set-up-the-checks).
 
-For a real conversation, read [what goes to OpenAI](docs/voice-providers.md#choose-what-to-share) before starting the [sample call](docs/product.md#try-a-sample-call). Automated checks use local fixtures and fictional credentials. `npm run dev` alone opens a Vite server for browser previews without the native bridge.
+Read [what goes to OpenAI](docs/voice-providers.md#choose-what-to-share) before starting [your first call](docs/product.md#your-first-call). Automated checks use local fixtures and fictional credentials. `npm run dev` alone opens a Vite server for browser previews without the native bridge.
 
 ## Find the code
 

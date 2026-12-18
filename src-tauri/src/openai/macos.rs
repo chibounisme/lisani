@@ -1,7 +1,7 @@
 use super::{
     CANCELLED, Secret,
     credentials::{CHECK_FAILED, READ_FAILED, REMOVE_FAILED, SAVE_FAILED, Store, SystemStore},
-    keys::{ACCOUNT, SERVICE, prompt_detail, prompt_title},
+    keys::{ACCOUNT, Prompt, SERVICE},
 };
 use objc2::{MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{NSAlert, NSAlertFirstButtonReturn, NSApplication, NSSecureTextField};
@@ -29,24 +29,20 @@ pub(super) fn cancel_prompt<R: tauri::Runtime>(app: &tauri::AppHandle<R>, revisi
     });
 }
 
-pub(super) fn prompt(replacing: bool, revision: u32) -> Result<Secret, &'static str> {
+pub(super) fn prompt(copy: Prompt, revision: u32) -> Result<Secret, &'static str> {
     let main = MainThreadMarker::new().ok_or("Reopen Settings to enter your key.")?;
     let alert = NSAlert::new(main);
-    alert.setMessageText(&NSString::from_str(prompt_title(replacing)));
-    alert.setInformativeText(&NSString::from_str(prompt_detail(replacing)));
+    alert.setMessageText(&NSString::from_str(copy.title));
+    alert.setInformativeText(&NSString::from_str(copy.detail));
     let field = NSSecureTextField::initWithFrame(
         NSSecureTextField::alloc(main),
         NSRect::new(NSPoint::new(0., 0.), NSSize::new(310., 25.)),
     );
-    field.setPlaceholderString(Some(&NSString::from_str(ACCOUNT)));
+    field.setPlaceholderString(Some(&NSString::from_str(copy.placeholder)));
     alert.setAccessoryView(Some(&field));
     alert.window().setInitialFirstResponder(Some(&field));
-    alert.addButtonWithTitle(&NSString::from_str(if replacing {
-        "Replace key"
-    } else {
-        "Save key"
-    }));
-    alert.addButtonWithTitle(&NSString::from_str("Cancel"));
+    alert.addButtonWithTitle(&NSString::from_str(copy.confirm));
+    alert.addButtonWithTitle(&NSString::from_str(copy.cancel));
     PROMPT.set(Some(revision));
     let accepted = alert.runModal() == NSAlertFirstButtonReturn;
     PROMPT.set(None);

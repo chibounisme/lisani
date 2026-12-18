@@ -1,5 +1,7 @@
 import { Settings } from "lucide-react";
 import type { ComponentProps, ReactNode, Ref } from "react";
+import { callMessages } from "../i18n/conversation";
+import { useI18n } from "../i18n/useI18n";
 import { IconButton } from "../ui/IconButton";
 import { Recorder } from "../ui/Recorder";
 
@@ -21,11 +23,13 @@ export function TurnActions({
   children,
   ...recorder
 }: Props) {
+  const { language } = useI18n();
+  const copy = callMessages[language];
   function controls(button?: ReactNode) {
     return (
       <div className="call-controls">
         {!active && (
-          <IconButton label="OpenAI settings" ref={settingsButton} onClick={openSettings}>
+          <IconButton label={copy.settings} ref={settingsButton} onClick={openSettings}>
             <Settings />
           </IconButton>
         )}
@@ -39,7 +43,7 @@ export function TurnActions({
       {!active && children}
       {!online && !active ? (
         <>
-          <p role="status">Reconnect to reply.</p>
+          <p role="status">{copy.reconnectReply}</p>
           {controls()}
         </>
       ) : (

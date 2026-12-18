@@ -1,8 +1,10 @@
-import { ArrowLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, Info } from "lucide-react";
 import { useState } from "react";
 import { PartnerSettings } from "../conversation/PartnerSettings";
 import type { Options } from "../conversation/partners";
-import { pages } from "../i18n/messages";
+import { shell } from "../i18n/shell";
+import { useI18n } from "../i18n/useI18n";
+import { LanguagePicker } from "../ui/LanguagePicker";
 import { PageHeader } from "../ui/PageHeader";
 import { SettingSwitch } from "../ui/SettingSwitch";
 import { useEscape } from "../ui/useEscape";
@@ -10,20 +12,16 @@ import { Appearance } from "./Appearance";
 import { MicCheck } from "./MicCheck";
 import { useSpeech } from "./useSpeech";
 
-const sections = [
-  ["general", "General"],
-  ["providers", "Providers"],
-  ["conversation", "Conversation"],
-] as const;
-
-type SettingsSection = (typeof sections)[number][0];
+const sections = ["general", "providers", "conversation"] as const;
+type SettingsSection = (typeof sections)[number];
 type Props = Options & {
   backToToday?: () => void;
-  onSetup: () => void;
   about: (button: HTMLButtonElement) => void;
 };
 
-export function Settings({ settings, update, about, onSetup, backToToday }: Props) {
+export function Settings({ settings, update, about, backToToday }: Props) {
+  const { language, pages } = useI18n();
+  const copy = shell[language];
   const [section, selectSection] = useState<SettingsSection>(backToToday ? "providers" : "general");
   useEscape(!!backToToday, () => backToToday?.());
   const speech = useSpeech(section === "general");
@@ -32,8 +30,8 @@ export function Settings({ settings, update, about, onSetup, backToToday }: Prop
     <>
       <PageHeader title={pages.settings} step={!!backToToday} />
       <div className="settings surface">
-        <fieldset className="tabs" aria-label="Settings sections">
-          {sections.map(([id, label]) => (
+        <fieldset className="tabs" aria-label={copy.sections}>
+          {sections.map((id) => (
             <button
               key={id}
               id={`settings-${id}`}
@@ -42,64 +40,52 @@ export function Settings({ settings, update, about, onSetup, backToToday }: Prop
               aria-controls="settings-panel"
               onClick={() => selectSection(id)}
             >
-              {label}
+              {copy[id]}
             </button>
           ))}
         </fieldset>
         <section id="settings-panel" aria-labelledby={`settings-${section}`}>
           {section === "general" && (
-            <>
-              <div className="settings-group">
-                <Appearance theme={settings.theme} change={(theme) => update({ theme })} />
-                <MicCheck settings={settings} update={update} />
-                {speech.status === "ready" && (
-                  <SettingSwitch
-                    label="Live captions"
-                    detail="Use this device’s English speech recognition for captions and review."
-                    checked={settings.captions}
-                    onChange={(captions) => update({ captions })}
-                  />
-                )}
-                {speech.status === "permission" && (
-                  <button type="button" className="link" onClick={speech.request}>
-                    Allow English speech recognition
-                  </button>
-                )}
-                {speech.status === "denied" && (
-                  <p className="hint">
-                    To use live captions, allow speech recognition in System Settings.
-                  </p>
-                )}
+            <div className="settings-group settings-general">
+              <LanguagePicker change={(appLanguage) => update({ appLanguage })} />
+              <Appearance theme={settings.theme} change={(theme) => update({ theme })} />
+              <MicCheck settings={settings} update={update} />
+              {speech.status === "ready" && (
                 <SettingSwitch
-                  label="Offer to save a summary"
-                  checked={settings.history}
-                  onChange={(history) => update({ history })}
+                  label={copy.captions}
+                  detail={copy.captionsHelp}
+                  checked={settings.captions}
+                  onChange={(captions) => update({ captions })}
                 />
-              </div>
-              <button
-                type="button"
-                className="setting"
-                onClick={(event) => about(event.currentTarget)}
-              >
-                About Lisani <ChevronRight />
-              </button>
-              <button type="button" className="setting" onClick={onSetup}>
-                Sample call and setup <ChevronRight />
-              </button>
-            </>
+              )}
+              {speech.status === "permission" && (
+                <button type="button" className="link" onClick={speech.request}>
+                  {copy.allow}
+                </button>
+              )}
+              {speech.status === "denied" && <p className="hint">{copy.permissions}</p>}
+              <SettingSwitch
+                label={copy.summary}
+                checked={settings.history}
+                onChange={(history) => update({ history })}
+              />
+            </div>
           )}
           {(section === "providers" || section === "conversation") && (
             <PartnerSettings section={section} settings={settings} update={update} />
           )}
         </section>
       </div>
-      {backToToday && (
-        <div className="shortcuts-row">
+      <footer className="shortcuts-row">
+        {backToToday && (
           <button type="button" className="shortcut" onClick={backToToday}>
-            <ArrowLeft /> Back to Today
+            <ArrowLeft /> {copy.back(pages.today)}
           </button>
-        </div>
-      )}
+        )}
+        <button type="button" className="quiet" onClick={(event) => about(event.currentTarget)}>
+          <Info /> {copy.about}
+        </button>
+      </footer>
     </>
   );
 }

@@ -4,6 +4,10 @@
     "targets": [
       "app"
     ],
+    "resources": {
+      "resources/en.lproj/InfoPlist.strings": "en.lproj/InfoPlist.strings",
+      "resources/ar.lproj/InfoPlist.strings": "ar.lproj/InfoPlist.strings"
+    },
     "macOS": {
       "minimumSystemVersion": "13.0",
       "entitlements": "entitlements.plist"

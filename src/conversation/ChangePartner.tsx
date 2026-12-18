@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { callMessages } from "../i18n/conversation";
+import { useI18n } from "../i18n/useI18n";
 import { containsKey, type Scene, type Setup } from "./api";
 import { PartnerPage } from "./PartnerPage";
 import { SceneField } from "./Rehearsal";
@@ -13,6 +15,8 @@ type Props = {
 };
 
 export function ChangePartner({ personal, scene: original, settings, restart, close }: Props) {
+  const { language } = useI18n();
+  const copy = callMessages[language];
   const [scene, change] = useState(original);
   const partner = usePartnerSetup(settings);
   const secret = Object.values(scene).some(containsKey);
@@ -28,14 +32,11 @@ export function ChangePartner({ personal, scene: original, settings, restart, cl
         }}
       >
         <details className="partner-options mt-2">
-          <summary>Review scene</summary>
+          <summary>{copy.reviewScene}</summary>
           <SceneField scene={scene} change={personal ? change : undefined} />
         </details>
-        {secret && <p role="alert">Remove API keys from the scene before starting.</p>}
-        <p className="hint mt-2">
-          Starting ends this conversation. Only the scene is shared again. Your answers stay in
-          Review.
-        </p>
+        {secret && <p role="alert">{copy.secret}</p>}
+        <p className="hint mt-2">{copy.restart}</p>
       </PartnerPage>
     </main>
   );

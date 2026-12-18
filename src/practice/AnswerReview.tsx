@@ -2,7 +2,8 @@ import { Bookmark, ChevronDown, Play } from "lucide-react";
 import { useRef, useState } from "react";
 import type { Partner } from "../conversation/partners";
 import type { Span } from "../desktop";
-import { format } from "../i18n/format";
+import { review } from "../i18n/review";
+import { useI18n } from "../i18n/useI18n";
 import { type Playback, Player } from "../ui/Player";
 import { ReviewTiming } from "./DeliveryStats";
 import { summarize } from "./feedback";
@@ -28,6 +29,8 @@ export function AnswerReview({
   editing,
   edit,
 }: Props) {
+  const { language: displayLanguage, format, timing } = useI18n();
+  const copy = review[displayLanguage];
   const player = useRef<Playback>(null);
   const [expanded, toggle] = useState(false);
   const { delivery, take, text, bookmark } = answer;
@@ -43,16 +46,16 @@ export function AnswerReview({
         <div className="actions">
           <button type="button" className="link" onClick={() => playMark(bookmark)}>
             <Bookmark />
-            Your moment at {format.duration(bookmark)}
+            {copy.mark(format.duration(bookmark))}
           </button>
           <button type="button" className="quiet" onClick={() => change({ bookmark: undefined })}>
-            Remove mark
+            {copy.unmark}
           </button>
         </div>
       )}
       {answer.pending && (
         <p className="analysis-status" role="status">
-          Transcribing…
+          {copy.transcribing}
         </p>
       )}
       {answer.message && <p role="status">{answer.message}</p>}
@@ -66,7 +69,7 @@ export function AnswerReview({
           className="details-toggle"
           onClick={() => toggle(!expanded)}
         >
-          <ChevronDown /> Timing and delivery
+          <ChevronDown /> {copy.timing}
         </button>
       )}
       {expanded && (
@@ -77,27 +80,33 @@ export function AnswerReview({
               {movement && (
                 <p>
                   <button type="button" className="link" onClick={() => play(movement)}>
-                    <Play /> Pitch at {format.duration(movement.startMs)}
+                    <Play /> {copy.pitchAt(format.duration(movement.startMs))}
                   </button>{" "}
                   {Math.abs(movement.semitones) < 1
-                    ? "Pitch stayed about the same."
-                    : `Pitch ${movement.semitones > 0 ? "rose" : "fell"} about ${format.decimal(Math.abs(movement.semitones))} semitones.`}
+                    ? copy.pitchSame
+                    : copy.pitchChange(
+                        movement.semitones > 0,
+                        format.decimal(Math.abs(movement.semitones)),
+                      )}
                 </p>
               )}
               {ending && (
                 <p>
                   <button type="button" className="link" onClick={() => play(ending)}>
                     <Play />
-                    Ending at {format.duration(ending.startMs)}
+                    {copy.endingAt(format.duration(ending.startMs))}
                   </button>{" "}
                   {ending.differenceDb === 0
-                    ? "About the same level as earlier speech."
-                    : `About ${format.count(Math.abs(ending.differenceDb))} dB ${ending.differenceDb > 0 ? "louder" : "quieter"} than earlier speech.`}
+                    ? copy.levelSame
+                    : copy.levelChange(
+                        ending.differenceDb > 0,
+                        format.count(Math.abs(ending.differenceDb)),
+                      )}
                 </p>
               )}
               {delivery.gaps.length > 0 && (
                 <>
-                  <h3>Listen around a gap</h3>
+                  <h3>{copy.gaps}</h3>
                   <div className="chips">
                     {delivery.gaps.map((gap) => (
                       <button
@@ -107,8 +116,8 @@ export function AnswerReview({
                         onClick={() => play(gap)}
                       >
                         <Play />
-                        {format.duration(gap.startMs)} ·{" "}
-                        {format.decimal((gap.endMs - gap.startMs) / 1000)} s
+                        <bdi dir="ltr">{format.duration(gap.startMs)}</bdi> ·{" "}
+                        {timing.seconds(gap.endMs - gap.startMs)}
                       </button>
                     ))}
                   </div>
@@ -127,7 +136,7 @@ export function AnswerReview({
                   title={s.text}
                 >
                   <Play />
-                  Phrase {i + 1} · {format.duration(s.startMs)}
+                  {copy.phrase(format.count(i + 1), format.duration(s.startMs))}
                 </button>
               ))}
             </div>

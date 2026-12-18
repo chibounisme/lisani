@@ -10,13 +10,16 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import type { Language } from "../i18n/messages";
+import { shell } from "../i18n/shell";
+import { useI18n } from "../i18n/useI18n";
 import { IconButton } from "./IconButton";
 
 type Notice = {
   id?: string;
-  message: string;
+  message: string | ((language: Language) => string);
   error?: boolean;
-  action?: "progress" | { label: string; run: () => void };
+  action?: "progress" | { retrySave: () => void };
 };
 type Change = Notice | { dismiss: Notice } | { inline: string; active: boolean };
 type State = { items: Notice[]; inline: string[] };
@@ -98,9 +101,11 @@ function foreground() {
   return !document.hidden && document.hasFocus();
 }
 
-type Props = { viewProgress: () => void };
+type Props = { viewProgress?: () => void };
 
 export function Notices({ viewProgress }: Props) {
+  const { language, explain } = useI18n();
+  const copy = shell[language];
   const dispatch = useChanges();
   const pending = use(visible);
   const current = useSyncExternalStore(subscribe, foreground) ? pending : undefined;
@@ -113,10 +118,12 @@ export function Notices({ viewProgress }: Props) {
   }, [current, dispatch, hovered, focused]);
 
   const action =
-    current?.action === "progress" ? { label: "View", run: viewProgress } : current?.action;
+    current?.action === "progress"
+      ? viewProgress && { label: copy.view, run: viewProgress }
+      : current?.action && { label: copy.retrySave, run: current.action.retrySave };
   return (
     <fieldset
-      aria-label={current ? "Notification" : undefined}
+      aria-label={current ? copy.notification : undefined}
       className={current ? "notice" : "sr-only"}
       onPointerEnter={() => hover(true)}
       onPointerLeave={() => hover(false)}
@@ -124,7 +131,12 @@ export function Notices({ viewProgress }: Props) {
       onBlur={() => focus(undefined)}
     >
       {current && (current.error ? <CircleAlert /> : <Check />)}
-      <span role={current?.error ? "alert" : "status"}>{current?.message}</span>
+      <span role={current?.error ? "alert" : "status"}>
+        {current &&
+          (typeof current.message === "function"
+            ? current.message(language)
+            : explain(current.message))}
+      </span>
       {current && action && (
         <button
           type="button"
@@ -138,7 +150,7 @@ export function Notices({ viewProgress }: Props) {
         </button>
       )}
       {current && (
-        <IconButton label="Dismiss notification" onClick={() => dispatch({ dismiss: current })}>
+        <IconButton label={copy.dismiss} onClick={() => dispatch({ dismiss: current })}>
           <X />
         </IconButton>
       )}

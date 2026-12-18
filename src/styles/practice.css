@@ -1,4 +1,5 @@
 .session {
+  --call-footer: clamp(max(24px, 2rem), 4dvh, 36px);
   height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -8,12 +9,8 @@
   overflow: auto;
   scroll-padding-block: 12px;
 }
-.focus,
-.scene-preview,
-.conversation-words {
-  width: min(100% - 2 * var(--spacing-gutter), var(--container-page));
-}
 .focus {
+  width: min(100% - 2 * var(--spacing-gutter), var(--container-page));
   min-height: 100%;
   padding-block: 24px 48px;
   margin-inline: auto;
@@ -27,7 +24,17 @@
 .focus:has(.turn) {
   height: 100%;
   justify-content: flex-start;
-  padding-block-end: clamp(24px, 4dvh, 36px);
+  padding-block-end: var(--call-footer);
+}
+/* A blocked Quit uses the existing space below the recording controls. */
+.session:has(> .error) .focus:has(.turn) {
+  padding-block-end: 0;
+}
+.session:has(.focus .turn) > .error {
+  margin: 0 auto;
+  min-height: var(--call-footer);
+  display: grid;
+  place-items: center;
 }
 .focus:has(.turn)::before {
   content: "";
@@ -53,6 +60,12 @@
   font-family: inherit;
   letter-spacing: normal;
   line-height: 1.5;
+}
+@media (max-height: 780px) {
+  .focus h1,
+  .focus .spoken-line {
+    max-height: 4lh;
+  }
 }
 @media (max-height: 690px) {
   .focus {

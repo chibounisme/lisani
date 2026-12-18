@@ -1,6 +1,11 @@
 window.outcome = "";
 Promise.all(
   [
+    "set_app_language",
+    "onboarding_complete",
+    "finish_onboarding",
+    "history",
+    "begin_session",
     "start_recording",
     "switch_microphone",
     "microphone_access",
@@ -9,6 +14,7 @@ Promise.all(
     "cancel_microphone_check",
     "open_microphone_settings",
     "provider_status",
+    "save_onboarding_key",
     "speech_status",
     "request_speech_access",
     "live_transcript",

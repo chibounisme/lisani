@@ -1,19 +1,21 @@
 import { expect, test } from "@playwright/test";
-import { openDesktop, press } from "./desktop";
+import { introduce, openDesktop, press } from "./desktop";
 import { stored } from "./features";
+import { connect } from "./onboarding";
 
 test.use({ viewport: { width: 760, height: 580 }, deviceScaleFactor: 2 });
 
-test("README sample call from setup through discard, feedback and replay", async ({
+test("README Practice call from setup through discard, feedback and replay", async ({
   page,
 }, info) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await openDesktop(page, { firstRun: true, mac: true, micAccess: "prompt" });
-  await press(page, "Add key");
-  await press(page, "Use OpenAI");
+  await introduce(page);
+  await connect(page);
   await press(page, "Allow microphone");
-  await press(page, "Done");
-  await press(page, "Start sample call");
+  await press(page, "Finish setup");
+  await press(page, "Practice call");
+  await press(page, "Start conversation");
   await expect(page.getByRole("heading", { name: "Does Tuesday work for you?" })).toBeVisible();
   await press(page, "Start speaking");
   await expect(page.getByRole("log")).toContainText("I would wait until Thursday");
@@ -38,10 +40,15 @@ test("README sample call from setup through discard, feedback and replay", async
   await expect(page.getByRole("button", { name: "Pause playback" })).toBeVisible();
 });
 
-test("README offline path needs no provider or microphone", async ({ page, context }) => {
-  await openDesktop(page, { firstRun: true, denied: true, speech: "unavailable" });
+test("README offline path after setup starts no conversation or recording", async ({
+  page,
+  context,
+}) => {
+  await openDesktop(page, { firstRun: true });
+  await introduce(page);
+  await connect(page);
   await context.setOffline(true);
-  await press(page, "Skip to Today");
+  await press(page, "Finish setup");
   await press(page, "Quick breath");
   await press(page, "Start");
   await expect(page.getByRole("heading", { name: "Get ready" })).toBeVisible();

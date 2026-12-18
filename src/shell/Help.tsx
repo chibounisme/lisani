@@ -1,5 +1,6 @@
 import { ArrowLeft } from "lucide-react";
-import { pages } from "../i18n/messages";
+import { shell } from "../i18n/shell";
+import { useI18n } from "../i18n/useI18n";
 import { About } from "../settings/About";
 import { PageHeader } from "../ui/PageHeader";
 import { useEscape } from "../ui/useEscape";
@@ -17,14 +18,16 @@ type Props = {
 };
 
 export function Help({ topic, page, installing, onInstall, goBack }: Props) {
+  const { language, pages } = useI18n();
+  const copy = shell[language];
   useEscape(!installing, goBack);
   return (
     <div className="page">
-      <PageHeader step title={topic === "about" ? "About Lisani" : "Keyboard shortcuts"} />
+      <PageHeader step title={topic === "about" ? copy.about : copy.shortcuts} />
       {topic === "about" ? <About onInstall={onInstall} /> : <Shortcuts />}
       <div className="shortcuts-row">
         <button type="button" className="shortcut" disabled={installing} onClick={goBack}>
-          <ArrowLeft /> Back to {pages[page]}
+          <ArrowLeft /> {copy.back(pages[page])}
         </button>
       </div>
     </div>

@@ -31,6 +31,32 @@ pub(super) fn partner() -> Partner {
 }
 
 #[test]
+fn only_the_introductory_scene_requests_the_welcome_question_on_both_routes() {
+    let data = include_str!("../../../src/conversation/introduction.json");
+    let mut fields: serde_json::Value = serde_json::from_str(data).unwrap();
+    let intro: Scene = serde_json::from_value(fields.clone()).unwrap();
+    let personal = Scene::Personal {
+        situation: fields["situation"].as_str().unwrap().into(),
+    };
+    fields["goal"] = json!("Ask for an appointment.");
+    let other: Scene = serde_json::from_value(fields).unwrap();
+    let question = "Could you introduce yourself and tell me why you want to use Lisani?";
+    let mut realtime = partner().setup;
+    realtime.model = "gpt-realtime-2.1-mini".into();
+    realtime.voice = "marin".into();
+    realtime.language = "Arabic".into();
+    for (setup, route) in [(realtime, Route::Realtime), (partner().setup, Route::Text)] {
+        assert_eq!(setup.route(), Ok(route));
+        let prompt = setup.instructions(Some(&intro)).unwrap();
+        assert!(prompt.contains(question));
+        assert!(prompt.contains(&format!("Speak {}.", setup.language)));
+        for scene in [None, Some(&personal), Some(&other)] {
+            assert!(!setup.instructions(scene).unwrap().contains(question));
+        }
+    }
+}
+
+#[test]
 fn turns_never_accept_arbitrary_words_or_feedback_targets() {
     for turn in [
         json!({"kind":"opening"}),

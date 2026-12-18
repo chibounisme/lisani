@@ -8,7 +8,8 @@ export type Dimension = (typeof dimensions)[number];
 export type Rating = "yes" | "partly" | "no" | "insufficient";
 export type Judgment = { rating: Rating; reason: string; evidence: number[] };
 export type Assessment = { answers: number } & Record<Dimension, Judgment>;
-export type Feedback = { text: string; assessment: Assessment } | { error: string };
+export type Feedback =
+  { text: string; assessment: Assessment } | { error: "tooLong" | "incomplete" | "failed" };
 
 type Conditions = Pick<Setup, "model" | "difficulty"> & Pick<Partner, "mode">;
 export type Benchmark = Conditions & {
@@ -130,16 +131,13 @@ export async function assess(
       !last?.completed ||
       reply.assessment.answers !== last.number - last.offset
     )
-      return { error: "The partner couldn’t confirm the complete conversation." };
+      return { error: "incomplete" };
     return { text: reply.text, assessment: reply.assessment };
   } catch (cause) {
-    if (
-      cause === "The conversation is too long for a complete review." ||
-      cause === "The partner couldn’t confirm the complete conversation."
-    )
-      return { error: cause };
-    return {
-      error: "Your partner couldn’t give feedback. The last request may still incur a charge.",
-    };
+    if (cause === "The conversation is too long for a complete review.")
+      return { error: "tooLong" };
+    if (cause === "The partner couldn’t confirm the complete conversation.")
+      return { error: "incomplete" };
+    return { error: "failed" };
   }
 }

@@ -1,7 +1,8 @@
 import { ArrowRight } from "lucide-react";
-import { navigation } from "../i18n/messages";
+import { useI18n } from "../i18n/useI18n";
 
 export function NewRehearsal({ open }: { open: () => void }) {
+  const { navigation } = useI18n();
   return (
     <button
       type="button"

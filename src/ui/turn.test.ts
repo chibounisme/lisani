@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Capture, interruptedMessage, limitMessage, Pause, turnLimit, unusableTurn } from "./turn";
+import { Capture, Pause, turnLimit, unusableTurn } from "./turn";
 
 function frame(analyzedMs: number | null, speech = false) {
   return { speech, clipping: false, recordingId: 1, interrupted: false, analyzedMs };
@@ -157,8 +157,8 @@ describe("recording controls", () => {
   });
   it("checks the finished recording even if the meter was healthy", () => {
     expect(unusableTurn({ durationMs: turnLimit, interrupted: false })).toBeUndefined();
-    expect(unusableTurn({ durationMs: turnLimit + 1, interrupted: false })).toBe(limitMessage);
-    expect(unusableTurn({ durationMs: 2300, interrupted: true })).toBe(interruptedMessage);
-    expect(unusableTurn({ durationMs: 0, interrupted: false })).toBe(interruptedMessage);
+    expect(unusableTurn({ durationMs: turnLimit + 1, interrupted: false })).toBe("limit");
+    expect(unusableTurn({ durationMs: 2300, interrupted: true })).toBe("interrupted");
+    expect(unusableTurn({ durationMs: 0, interrupted: false })).toBe("interrupted");
   });
 });

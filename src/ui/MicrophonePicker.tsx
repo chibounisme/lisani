@@ -1,6 +1,8 @@
 import { ChevronDown } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { audio, explain, type Microphone } from "../desktop";
+import { audio, explain as errorText, type Microphone } from "../desktop";
+import { recording } from "../i18n/Recording";
+import { useI18n } from "../i18n/useI18n";
 
 type Props = {
   label: string;
@@ -22,7 +24,7 @@ export function useMicrophones(device: string | null, enabled = true) {
       const inputs = await audio.inputs();
       if (id === latest.current) setList({ inputs });
     } catch (error) {
-      if (id === latest.current) setList((old) => ({ ...old, error: explain(error) }));
+      if (id === latest.current) setList((old) => ({ ...old, error: errorText(error) }));
     }
   }, []);
   useEffect(() => {
@@ -63,15 +65,17 @@ export function MicrophoneSelect({
   devices,
   required,
 }: Omit<Props, "device"> & { devices: ReturnType<typeof useMicrophones>; required?: boolean }) {
+  const { language, explain } = useI18n();
+  const copy = recording[language];
   const { device, inputs, current, fallback, error, available, checking, refresh } = devices;
   const name =
-    active || current?.name || (device ? "Disconnected input" : fallback?.name || "System default");
+    active || current?.name || (device ? copy.disconnected : fallback?.name || copy.defaultInput());
   return (
     <>
       <label className={compact ? "input-source" : "setting microphone-setting"} title={name}>
         {compact ? (
           <span aria-hidden="true">
-            <bdi>{busy ? "Switching…" : name}</bdi>
+            <bdi>{busy ? copy.switching : name}</bdi>
             <ChevronDown />
           </span>
         ) : (
@@ -88,27 +92,21 @@ export function MicrophoneSelect({
           }}
           onChange={(event) => select(event.target.value || null)}
         >
-          <option value="">System default{fallback && ` · ${fallback.name}`}</option>
-          {device && !current && <option value={device}>Disconnected input</option>}
+          <option value="">{copy.defaultInput(fallback?.name)}</option>
+          {device && !current && <option value={device}>{copy.disconnected}</option>}
           {inputs.map((i) => (
-            <option key={i.id} value={i.id}>
+            <option key={i.id} value={i.id} dir="auto">
               {i.name}
             </option>
           ))}
         </select>
       </label>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{explain(error)}</p>}
       {required && !available && !checking && (
         <div className="actions">
-          {!error && (
-            <p role="alert">
-              {inputs.length
-                ? "Choose a connected microphone."
-                : "No microphone found. Connect one and check again."}
-            </p>
-          )}
+          {!error && <p role="alert">{inputs.length ? copy.reconnect : copy.noInput}</p>}
           <button type="button" className="link" onClick={refresh}>
-            Check again
+            {copy.recheck}
           </button>
         </div>
       )}

@@ -1,7 +1,8 @@
 import { Volume2 } from "lucide-react";
 import { type KeyboardEvent, useCallback, useId, useLayoutEffect, useRef, useState } from "react";
-import { explain } from "../desktop";
-import { format } from "../i18n/format";
+import { explain as errorText } from "../desktop";
+import { partnerMessages } from "../i18n/Partner";
+import { useI18n } from "../i18n/useI18n";
 import { useNotice } from "../ui/Notices";
 import { ReadAloud, stopSpeaking } from "../ui/ReadAloud";
 import { prepareVoice } from "../ui/voices";
@@ -11,7 +12,7 @@ import { names } from "./partners";
 type Result =
   | { phase: "confirm" }
   | { phase: "checking" | "waiting" | "speaking" }
-  | { phase: "failed"; message: string }
+  | { phase: "failed"; issue: "install" | "noAudio" | { cause: unknown } }
   | { phase: "done"; reply: Reply; elapsed: number };
 
 type Trial = { controller: AbortController; client?: ConversationClient };
@@ -19,6 +20,8 @@ type Trial = { controller: AbortController; client?: ConversationClient };
 type Props = { setup: Setup; voice: string | null };
 
 export function TestVoice({ setup, voice }: Props) {
+  const { language, actions, format, explain } = useI18n();
+  const copy = partnerMessages[language];
   const notice = useNotice();
   const id = useId();
   const current = useRef<Trial | null>(null);
@@ -40,7 +43,7 @@ export function TestVoice({ setup, voice }: Props) {
     if (existing?.client)
       void existing.client
         .close()
-        .catch((error) => notice({ error: true, message: explain(error) }));
+        .catch((error) => notice({ error: true, message: errorText(error) }));
     set(undefined);
   }, [notice]);
   useLayoutEffect(() => reset, [reset]);
@@ -70,7 +73,7 @@ export function TestVoice({ setup, voice }: Props) {
         if (!local) {
           set({
             phase: "failed",
-            message: "Install an English voice first. Nothing sent.",
+            issue: "install",
           });
           return;
         }
@@ -89,13 +92,13 @@ export function TestVoice({ setup, voice }: Props) {
       if (setup.voice !== "system" && first === undefined) {
         set({
           phase: "failed",
-          message: "The partner sent text without audio. Try another sample.",
+          issue: "noAudio",
         });
         return;
       }
       set({ phase: "done", reply, elapsed: (first ?? performance.now()) - started });
     } catch (error) {
-      if (current.current === trial) set({ phase: "failed", message: explain(error) });
+      if (current.current === trial) set({ phase: "failed", issue: { cause: error } });
     } finally {
       if (current.current === trial) current.current = null;
     }
@@ -112,30 +115,31 @@ export function TestVoice({ setup, voice }: Props) {
         onKeyDown={handleEscape}
         onClick={() => (open ? stop() : set({ phase: "confirm" }))}
       >
-        <Volume2 /> Test voice
+        <Volume2 /> {copy.test}
       </button>
       {state && (
-        <section id={id} className="voice-test" aria-label="Test OpenAI" onKeyDown={handleEscape}>
-          <p>
-            <bdi>{names[setup.model]}</bdi> will ask about a fictional appointment. Your microphone
-            stays off. The sample may incur API charges.
-          </p>
-          {state.phase === "checking" && <p role="status">Checking for an English voice…</p>}
+        <section
+          id={id}
+          className="voice-test"
+          aria-label={copy.testProvider}
+          onKeyDown={handleEscape}
+        >
+          <p>{copy.trial(names[setup.model])}</p>
+          {state.phase === "checking" && <p role="status">{copy.checkVoice}</p>}
           {(state.phase === "waiting" || state.phase === "speaking") && (
-            <p role="status">
-              {state.phase === "speaking" ? "Playing sample…" : "Waiting for the partner…"}
+            <p role="status">{state.phase === "speaking" ? copy.playing : copy.waiting}</p>
+          )}
+          {state.phase === "failed" && (
+            <p role="alert">
+              {typeof state.issue === "string" ? copy[state.issue] : explain(state.issue.cause)}
             </p>
           )}
-          {state.phase === "failed" && <p role="alert">{state.message}</p>}
           {state.phase === "done" && (
             <>
               <p role="status">
-                Reply received in {format.decimal(state.elapsed / 1000)} s.
+                {copy.received(format.decimal(state.elapsed / 1000))}
                 {state.reply.costUsd !== null && (
-                  <>
-                    {" "}
-                    Estimated cost <bdi>{format.dollars(state.reply.costUsd)}</bdi>.
-                  </>
+                  <> {copy.estimate(format.dollars(state.reply.costUsd))}</>
                 )}
               </p>
               <p dir="auto">{state.reply.text}</p>
@@ -146,11 +150,11 @@ export function TestVoice({ setup, voice }: Props) {
           )}
           <div className="actions">
             <button ref={cancel} type="button" className="secondary" onClick={stop}>
-              {active ? "Stop test" : state.phase === "done" ? "Close sample" : "Cancel"}
+              {active ? copy.stopTest : state.phase === "done" ? copy.close : actions.cancel}
             </button>
             {!active && state.phase !== "done" && (
               <button type="button" className="primary" onClick={run}>
-                Run paid test
+                {copy.run}
               </button>
             )}
           </div>

@@ -1,6 +1,7 @@
 import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { format } from "../i18n/format";
+import { review } from "../i18n/review";
+import { useI18n } from "../i18n/useI18n";
 import { AnswerReview } from "../practice/AnswerReview";
 import { useTranscripts } from "../practice/useAnswers";
 import { Finish } from "../progress/Finish";
@@ -40,6 +41,8 @@ export function ConversationReview({
   children,
   scenario,
 }: Props) {
+  const { language, format, actions, displayScene } = useI18n();
+  const copy = review[language];
   const { answers: responses, patchAnswer, transcribe, close } = conversation;
   const finish = step === "finish";
   const finishButton = useRef<HTMLButtonElement>(null);
@@ -61,6 +64,7 @@ export function ConversationReview({
   useTranscripts(responses, !finish && captions ? response?.offset : undefined, transcribe);
   const first = responses[0];
   if (!answer || !response || !first) return null;
+  const scene = response.scene && displayScene(response.scene);
   const exercise = `conversation-${scenario.id}`;
   const summaries = new Map<number, ReturnType<typeof conversationSummary>>();
   for (const item of responses) {
@@ -71,7 +75,8 @@ export function ConversationReview({
   const turns = responses.map((item) => {
     const group = summaries.get(item.offset);
     return {
-      label: `Answer ${format.count(item.number)}`,
+      label: copy.answer(format.count(item.number)),
+      id: item.number,
       language: item.language,
       conversation: item.completed ? group?.totals : undefined,
       pending: item.completed && !!group?.pending,
@@ -87,18 +92,18 @@ export function ConversationReview({
     <>
       <main className="page" hidden={finish}>
         {(!finish || reviewScroll !== undefined) && (
-          <PageHeader step title="Review" subtitle={scenario.title} />
+          <PageHeader step title={copy.title} subtitle={scenario.title} />
         )}
         <div className="surface review">
-          {response.scene && (
+          {scene && (
             <p className="reflection">
-              {"goal" in response.scene ? (
+              {"goal" in scene ? (
                 <>
-                  Your goal · <bdi>{response.scene.goal}</bdi>
+                  {copy.goal} · <bdi>{scene.goal}</bdi>
                 </>
               ) : (
                 <>
-                  Your scene · <bdi>{response.scene.situation}</bdi>
+                  {copy.scene} · <bdi>{scene.situation}</bdi>
                 </>
               )}
             </p>
@@ -113,7 +118,7 @@ export function ConversationReview({
             />
           )}
           {feedback && "error" in feedback && response.offset === responses.at(-1)?.offset && (
-            <p role="alert">{feedback.error}</p>
+            <p role="alert">{copy.errors[feedback.error]}</p>
           )}
           {summary?.evaluation && (
             <Assessment
@@ -124,29 +129,17 @@ export function ConversationReview({
               disabled={step === "edit"}
             />
           )}
-          {summary?.changed && (
-            <p role="status">The transcript changed. The original assessment no longer applies.</p>
-          )}
-          {!response.completed && (
-            <p className="hint">
-              This recording had no completed reply. It is excluded from the conversation
-              measurements.
-            </p>
-          )}
+          {summary?.changed && <p role="status">{copy.changed}</p>}
+          {!response.completed && <p className="hint">{copy.incomplete}</p>}
           {turns.length > 1 && (
             <fieldset
               ref={answerGroup}
               className="tabs"
-              aria-label="Your answers"
+              aria-label={copy.answers}
               disabled={step === "edit"}
             >
-              {turns.map(({ label }, i) => (
-                <button
-                  key={label}
-                  type="button"
-                  aria-pressed={index === i}
-                  onClick={() => select(i)}
-                >
+              {turns.map(({ id, label }, i) => (
+                <button key={id} type="button" aria-pressed={index === i} onClick={() => select(i)}>
                   {label}
                 </button>
               ))}
@@ -181,7 +174,7 @@ export function ConversationReview({
                 })
               }
             >
-              Finish
+              {actions.finish}
             </button>
           </div>
         </div>

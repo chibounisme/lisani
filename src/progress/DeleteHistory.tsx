@@ -1,4 +1,5 @@
-import { format } from "../i18n/format";
+import { progress } from "../i18n/Progress";
+import { useI18n } from "../i18n/useI18n";
 import { ConfirmDelete, type DeleteActions } from "../ui/ConfirmDelete";
 import { type HistoryItem, title } from "./history";
 
@@ -6,20 +7,17 @@ export function DeleteHistory({
   entry,
   ...actions
 }: DeleteActions & { entry: HistoryItem | null }) {
+  const { format, language } = useI18n();
+  const copy = progress[language];
   return (
     <ConfirmDelete
       {...actions}
-      title={entry ? "Delete this practice?" : "Clear your entire history?"}
-      label={entry ? "Delete practice" : "Delete all practices"}
+      title={entry ? copy.deleteTitle : copy.deleteAllTitle}
+      label={entry ? copy.deletePractice : copy.deleteAll}
     >
-      {entry ? (
-        <>
-          Permanently remove <strong>{title(entry)}</strong> from{" "}
-          <bdi>{format.stamp(entry.createdMs)}</bdi> and everything saved with it.
-        </>
-      ) : (
-        "Permanently remove all saved summaries, recordings, text and notes on this device."
-      )}
+      {entry
+        ? copy.deleteOne(title(entry, language), format.stamp(entry.createdMs))
+        : copy.deleteDetail}
     </ConfirmDelete>
   );
 }

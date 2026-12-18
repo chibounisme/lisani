@@ -118,7 +118,7 @@ p[role="alert"] {
 .setting {
   overflow-wrap: anywhere;
 }
-[dir="auto"]:is(input, textarea, .quotation) {
+[dir]:is(input, textarea, .quotation) {
   text-align: start;
 }
 p,

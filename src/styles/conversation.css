@@ -22,6 +22,12 @@
 .setup-panel > p {
   margin-block-start: 8px;
 }
+.microphone-setup {
+  gap: 16px;
+}
+.microphone-setup .surface {
+  padding: 12px 20px;
+}
 .model-choice .setting {
   gap: 8px;
 }
@@ -49,8 +55,6 @@
 .scene-preview,
 .conversation-words {
   overflow-wrap: anywhere;
-  margin: auto;
-  padding-block: 24px 48px;
 }
 .scene-preview {
   display: flex;
@@ -85,16 +89,24 @@
 .conversation-scene dd {
   margin: 0;
 }
-.conversation-words p {
+.conversation-words .hint,
+.transcript-check {
   margin-block-start: 12px;
 }
-.conversation-words .quotation {
-  overflow: auto;
-  max-block-size: min(12lh, 35dvh);
+.transcript-check {
   padding: 16px;
   border-radius: var(--radius-control);
   background: var(--color-subtle);
+}
+.transcript-check .quotation {
   font-size: var(--text-reading);
+  overflow: auto;
+  max-block-size: min(12lh, 35dvh - 32px);
+}
+@supports (height: round(down, 10px, 1px)) {
+  .transcript-check .quotation {
+    max-block-size: min(12lh, round(down, 35dvh - 32px, 1lh));
+  }
 }
 .conversation-words > .actions {
   margin-block-start: 12px;
@@ -103,10 +115,6 @@
   margin-block-start: 16px;
   justify-content: flex-end;
 }
-.session-content:has(.scene-preview, .conversation-words) {
-  display: flex;
-  flex-direction: column;
-}
 .partner-question {
   overflow-wrap: anywhere;
 }
@@ -114,10 +122,19 @@
   width: 60px;
   flex-shrink: 0;
 }
-@media (max-height: 650px) {
-  .scene-preview,
-  .conversation-words {
-    padding-block: 12px 16px;
+@media (max-height: 690px) {
+  .scene-preview .scene-summary {
+    padding-block: 0;
+  }
+  .scene-preview .conversation-scene {
+    margin-block-start: 8px;
+    padding-block-start: 8px;
+  }
+  .scene-preview .composer > :is(.bar, .setup-panel) {
+    margin-block-start: 8px;
+  }
+  .scene-preview .microphone-setup {
+    gap: 8px;
   }
 }
 .partner-feedback {

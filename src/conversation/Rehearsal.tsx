@@ -1,7 +1,8 @@
 import { ArrowRight, Settings } from "lucide-react";
 import { type ReactNode, type Ref, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { rehearsal } from "../i18n/messages";
+import { callMessages } from "../i18n/conversation";
+import { useI18n } from "../i18n/useI18n";
 import { changeView } from "../ui/changeView";
 import { MicrophoneSetup, useMicrophoneSetup } from "../ui/MicrophoneSetup";
 import { containsKey, type Scene, type Setup } from "./api";
@@ -16,13 +17,20 @@ type Fields = {
   change?: (scene: Scene) => void;
 };
 
-export function SceneField({ scene, change, ref }: Fields & { ref?: Ref<HTMLTextAreaElement> }) {
+export function SceneField({
+  scene: original,
+  change,
+  ref,
+}: Fields & { ref?: Ref<HTMLTextAreaElement> }) {
+  const { language, rehearsal, displayScene, fieldDirection } = useI18n();
+  const copy = callMessages[language];
+  const scene = displayScene(original);
   if (change)
     return (
       <textarea
         ref={ref}
         aria-label={rehearsal.question}
-        dir="auto"
+        dir={fieldDirection(scene.situation)}
         rows={2}
         maxLength={situationLimit}
         required
@@ -36,9 +44,9 @@ export function SceneField({ scene, change, ref }: Fields & { ref?: Ref<HTMLText
       <p dir="auto">{scene.situation}</p>
       {"goal" in scene && (
         <dl className="conversation-scene">
-          <dt>Listener</dt>
+          <dt>{copy.listener}</dt>
           <dd dir="auto">{scene.listener}</dd>
-          <dt>Your goal</dt>
+          <dt>{copy.goal}</dt>
           <dd dir="auto">{scene.goal}</dd>
         </dl>
       )}
@@ -69,6 +77,8 @@ export function Rehearsal({
   device,
   selectDevice,
 }: Props) {
+  const { language } = useI18n();
+  const copy = callMessages[language];
   const partner = usePartnerSetup(settings, update);
   const [panel, show] = useState<"partner" | "microphone" | null>(null);
   const access = useMicrophoneSetup(device, partner.ready || panel === "microphone");
@@ -120,7 +130,7 @@ export function Rehearsal({
             {!openPartner && (
               <button type="button" ref={partnerButton} className="quiet" onClick={configure}>
                 <Settings />
-                {partner.setup ? "OpenAI settings" : "Set up AI partner"}
+                {partner.setup ? copy.settings : copy.setUp}
               </button>
             )}
             <button
@@ -136,11 +146,11 @@ export function Rehearsal({
                 checking
               }
             >
-              {change ? "Start rehearsing" : "Start conversation"} <ArrowRight />
+              {change ? copy.rehearse : copy.start} <ArrowRight />
             </button>
           </div>
           {panel === "microphone" && (
-            <SetupPanel title="Set up your microphone" close={close}>
+            <SetupPanel title={copy.setupMic} close={close}>
               <MicrophoneSetup
                 access={access}
                 select={selectDevice}
@@ -150,11 +160,9 @@ export function Rehearsal({
             </SetupPanel>
           )}
         </div>
-        {secret && <p role="alert">Remove API keys from the scene before starting.</p>}
-        {partner.online && partner.checkingEnglish && (
-          <p role="status">Checking speech recognition…</p>
-        )}
-        {!partner.online && <p role="status">Reconnect to start the conversation.</p>}
+        {secret && <p role="alert">{copy.secret}</p>}
+        {partner.online && partner.checkingEnglish && <p role="status">{copy.checkingSpeech}</p>}
+        {!partner.online && <p role="status">{copy.reconnectStart}</p>}
       </div>
       {children}
     </>

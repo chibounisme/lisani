@@ -12,13 +12,11 @@ use tauri::{
     window::{Effect, EffectsBuilder},
 };
 
-pub fn effects(panel: bool) -> WindowEffectsConfig {
-    let glass = EffectsBuilder::new().effect(Effect::LiquidGlassRegular);
-    if panel {
-        glass.effect(Effect::HudWindow).radius(18.).build()
-    } else {
-        glass.effect(Effect::Sidebar).build()
-    }
+pub fn effects() -> WindowEffectsConfig {
+    EffectsBuilder::new()
+        .effect(Effect::LiquidGlassRegular)
+        .effect(Effect::Sidebar)
+        .build()
 }
 
 pub fn appearance() -> &'static str {

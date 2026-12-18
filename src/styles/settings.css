@@ -38,6 +38,14 @@ button.setting:hover {
   min-block-size: max(336px, 21rem);
   align-content: start;
 }
+.settings-general {
+  display: flex;
+  flex-direction: column;
+  min-block-size: inherit;
+}
+.settings-general .setting {
+  flex: 1 0 auto;
+}
 .settings-group {
   padding-block: 2px;
   min-width: 0;
@@ -55,6 +63,14 @@ button.setting:hover {
 }
 .microphone-setting select {
   max-width: min(65%, 24rem);
+}
+/* Give the device name the space left by its label in the narrow first-call panel. */
+.intro-call .microphone-setting {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+.intro-call .microphone-setting select {
+  max-width: 100%;
 }
 .setting p:not([role="alert"]),
 .setting .sub {
@@ -98,7 +114,8 @@ progress {
   width: 100%;
   accent-color: var(--color-accent);
 }
-@media (max-height: 690px) {
+/* The footer also needs room above the compact page-header breakpoint. */
+@media (max-height: 750px) {
   #settings-panel {
     min-block-size: max(284px, 18rem);
   }

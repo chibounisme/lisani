@@ -1,6 +1,0 @@
-{
-  "identifier": "breath",
-  "description": "Quick breath can only close its own window.",
-  "webviews": ["breath"],
-  "permissions": ["allow-finish-breath"]
-}

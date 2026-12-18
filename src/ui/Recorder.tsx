@@ -1,6 +1,8 @@
 import { Ellipsis, Mic, Square } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import type { Take } from "../desktop";
+import { recording } from "../i18n/Recording";
+import { useI18n } from "../i18n/useI18n";
 import { mac, recordKeys } from "../platform";
 import { IconButton } from "./IconButton";
 import { LiveInput } from "./LiveInput";
@@ -18,13 +20,6 @@ type Props = {
   children: (button: ReactNode) => ReactNode;
 };
 
-const labels = {
-  ready: "Start speaking",
-  opening: "Connecting…",
-  stopping: "Finishing…",
-  discarding: "Discarding…",
-};
-
 export function Recorder({
   english,
   device,
@@ -34,6 +29,8 @@ export function Recorder({
   turn,
   children,
 }: Props) {
+  const { language } = useI18n();
+  const copy = recording[language];
   const { phase, input, failure, switching, choose, prepareChoice, toggle, end } = useRecorder(
     device,
     onActive,
@@ -44,16 +41,16 @@ export function Recorder({
   const button = useRef<HTMLButtonElement>(null);
   const active = phase === "recording";
   const locked = phase !== "ready" && !active;
-  const finish = turn.reviewWords ? "Review transcript" : "Send reply";
-  const label = active ? finish : labels[phase];
+  const finish = turn.reviewWords ? copy.review : copy.send;
+  const label = active ? finish : copy[phase];
   const shortcut = !locked && !(active && turn.mode === "hold");
-  const title = [label, shortcut && recordKeys, active && "Esc to discard"]
+  const title = [label, shortcut && copy.shortcut(recordKeys), active && copy.escape]
     .filter(Boolean)
     .join(" · ");
   return (
     <div className="recorder">
       <span className="sr-only" role="status">
-        {active && input ? `Microphone on. ${input.name}. Escape discards this take.` : ""}
+        {active && input ? copy.micOn(input.name) : ""}
       </span>
       {active && input && (
         <LiveInput
@@ -66,14 +63,11 @@ export function Recorder({
       )}
       {failure?.device === device && <p role="alert">{failure.message}</p>}
       {phase === "ready" && turn.mode === "hold" && (
-        <p className="hint">
-          Hold <bdi>{recordKeys}</bdi> to talk.{" "}
-          {turn.reviewWords ? "Release to review." : "Release to send."}
-        </p>
+        <p className="hint">{copy.hold(recordKeys, turn.reviewWords)}</p>
       )}
       <MicrophonePicker
         compact
-        label="Microphone"
+        label={copy.microphone}
         device={device}
         select={choose}
         active={input?.name}

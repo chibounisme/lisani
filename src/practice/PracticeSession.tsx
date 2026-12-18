@@ -10,8 +10,8 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
-import { explain } from "../desktop";
-import { actions } from "../i18n/messages";
+import { review as reviewMessages } from "../i18n/review";
+import { useI18n } from "../i18n/useI18n";
 import { QuitRequest } from "../shell/useMenu";
 import { Dialog } from "../ui/Dialog";
 import { IconButton } from "../ui/IconButton";
@@ -28,7 +28,9 @@ type Props = {
 };
 
 export function PracticeSession({ ref, busy, hasAnswers, children, review, close }: Props) {
-  const [confirm, ask] = useState<"quit" | "end" | null>(null);
+  const { language, actions, explain } = useI18n();
+  const copy = reviewMessages[language];
+  const [confirm, ask] = useState<"quit" | "end" | "blocked" | null>(null);
   const [error, report] = useState("");
   const [closing, setClosing] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -95,17 +97,14 @@ export function PracticeSession({ ref, busy, hasAnswers, children, review, close
 
   const acknowledgeQuit = useContext(QuitRequest);
   useLayoutEffect(() => {
+    if (!busy && confirm === "blocked") ask(null);
     if (!acknowledgeQuit) return;
     acknowledgeQuit();
     if (closing) return;
-    if (busy) {
-      report("Finish the current step before quitting.");
-      return;
-    }
-    stopSpeaking();
     report("");
-    ask("quit");
-  }, [acknowledgeQuit, busy, closing]);
+    if (!busy) stopSpeaking();
+    ask(busy ? "blocked" : "quit");
+  }, [acknowledgeQuit, busy, closing, confirm]);
 
   const exit =
     confirm === "end" ? (
@@ -115,9 +114,9 @@ export function PracticeSession({ ref, busy, hasAnswers, children, review, close
         aria-labelledby="end-practice"
         disabled={busy || closing}
       >
-        <strong id="end-practice">Discard unsaved recordings and text?</strong>
+        <strong id="end-practice">{copy.discardPrompt}</strong>
         <button type="button" className="primary danger" onClick={discard}>
-          Discard session
+          {copy.discard}
         </button>
         <button type="button" className="secondary" ref={resume} onClick={cancel}>
           {actions.continue}
@@ -126,7 +125,7 @@ export function PracticeSession({ ref, busy, hasAnswers, children, review, close
       </fieldset>
     ) : review ? (
       <IconButton
-        label="End conversation"
+        label={copy.endCall}
         className="end-call"
         ref={trigger}
         disabled={busy || closing}
@@ -151,21 +150,21 @@ export function PracticeSession({ ref, busy, hasAnswers, children, review, close
       <div className="session-content" ref={ref}>
         {children(exit)}
       </div>
-      {error && !confirm && (
+      {(confirm === "blocked" || (error && !confirm)) && (
         <p role="alert" className="error">
-          {error}
+          {confirm === "blocked" ? copy.finishBeforeQuit : error}
         </p>
       )}
       {confirm === "quit" && (
-        <Dialog title="Quit Lisani?" locked={closing} onClose={cancel}>
-          <p>Unsaved recordings and text will be discarded.</p>
+        <Dialog title={copy.quitPrompt} locked={closing} onClose={cancel}>
+          <p>{copy.quitWarning}</p>
           {error && <p role="alert">{error}</p>}
           <div className="actions">
             <button type="button" className="secondary" disabled={closing} onClick={cancel}>
               {actions.continue}
             </button>
             <button type="button" className="primary danger" disabled={closing} onClick={discard}>
-              Discard and quit
+              {copy.discardQuit}
             </button>
           </div>
         </Dialog>

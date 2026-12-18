@@ -1,5 +1,4 @@
 import type { Scene, Setup, Turn } from "../src/conversation/api";
-import type { Status } from "../src/openai/Access";
 import type { UsageRecord } from "../src/usage/totals";
 
 type Args = {
@@ -11,24 +10,23 @@ type Args = {
   provider?: string;
   page?: string;
   action?: string;
+  key?: string;
   revision?: number;
   progress?: { onmessage: (event: unknown) => void };
 };
 
 declare global {
   interface Window {
-    openaiRevision: () => number | undefined;
     conversation: (command: string, args: Args) => Promise<unknown> | undefined;
   }
 }
 
 export function conversationBridge(durationMs: number) {
-  let status: Status | undefined;
-  const pages = new Set(["openai", "openaiUsage"]);
   const models = new Set(["gpt-realtime-2.1-mini", "gpt-realtime-2.1", "gpt-6-luna"]);
   const commands = new Set([
     "provider_status",
     "set_provider_key",
+    "save_onboarding_key",
     "remove_provider_key",
     "open_provider_page",
     "begin_conversation",
@@ -40,7 +38,14 @@ export function conversationBridge(durationMs: number) {
   const storage = sessionStorage;
   let next = 0;
   let active:
-    | { id: number; setup: Setup; preview: boolean; started: boolean; usageId?: number }
+    | {
+        id: number;
+        setup: Setup;
+        preview: boolean;
+        started: boolean;
+        introduction: boolean;
+        usageId?: number;
+      }
     | undefined;
 
   function usage(): UsageRecord[] {
@@ -51,54 +56,9 @@ export function conversationBridge(durationMs: number) {
     storage.setItem(name, String(Number(storage.getItem(name)) + 1));
   }
 
-  window.openaiRevision = () => (status?.state === "ready" ? status.revision : undefined);
-
-  async function key(command: string, args: Args) {
-    const { action } = args;
-    if (args.provider !== "openai") throw "Unknown provider.";
-    const saved = "openaiSaved";
-    const previous = status ?? {
-      state: storage.getItem(saved) ? "saved" : "missing",
-      revision: 0,
-    };
-    if (command === "provider_status") {
-      if (storage.getItem("delayKeyCheck") === "yes") {
-        storage.setItem("delayKeyCheck", "pending");
-        await new Promise<void>((resolve) =>
-          window.addEventListener("finish-key-check", () => resolve(), { once: true }),
-        );
-      }
-      if (storage.getItem("keyCheckError")) throw "Couldn’t check for a saved key. Try again.";
-      return previous;
-    }
-    if (args.revision !== previous.revision) throw "Key changed.";
-    const updated: Status = { state: "missing", revision: previous.revision + 1 };
-    if (command === "remove_provider_key") {
-      if (!args.confirmed) throw "Confirm removal first.";
-      if (storage.getItem("refuseRemove"))
-        throw "Couldn’t remove your key from this device. Try again.";
-      storage.removeItem(saved);
-    } else {
-      if (action === "restore") {
-        count("openaiRestores");
-        if (storage.getItem("locked") || !storage.getItem(saved))
-          throw "Couldn’t access your saved key. Allow access and try again.";
-      } else {
-        if (action !== "add" && action !== "replace") throw "Unknown action.";
-        if (storage.getItem("cancelKey")) return null;
-        if (storage.getItem("keyError")) throw storage.getItem("keyError");
-        if (action === "add" && storage.getItem(saved)) throw "Already saved.";
-        storage.setItem(saved, "yes");
-      }
-      updated.state = "ready";
-    }
-    status = updated;
-    return updated;
-  }
-
   function verify(setup: Setup) {
     if (!models.has(setup.model)) throw "Unknown model.";
-    if (status?.state !== "ready" || status.revision !== setup.revision) {
+    if (window.openaiRevision() !== setup.revision) {
       throw "The OpenAI key changed.";
     }
   }
@@ -137,9 +97,13 @@ export function conversationBridge(durationMs: number) {
       turn.kind === "feedback"
         ? "Try offering a specific time."
         : (storage.getItem("conversationText") ??
-          (turn.kind === "opening"
-            ? "Does Tuesday work for you?"
-            : "What time on Thursday works for you?"));
+          (session.introduction
+            ? turn.kind === "opening"
+              ? "Could you introduce yourself and tell me why you want to use Lisani?"
+              : "Nice to meet you. What would you like to practise first?"
+            : turn.kind === "opening"
+              ? "Does Tuesday work for you?"
+              : "What time on Thursday works for you?"));
     const realtime = session.setup.voice !== "system";
     const spoken = realtime && turn.kind !== "feedback";
     const silent = spoken && storage.getItem("conversationSilent");
@@ -201,7 +165,8 @@ export function conversationBridge(durationMs: number) {
   }
 
   async function invoke(command: string, args: Args = {}) {
-    if ("key" in args || (args.setup && "key" in args.setup)) throw "Unexpected key data.";
+    if (("key" in args && command !== "save_onboarding_key") || (args.setup && "key" in args.setup))
+      throw "Unexpected key data.";
     count(command);
     switch (command) {
       case "list_usage":
@@ -212,18 +177,29 @@ export function conversationBridge(durationMs: number) {
         localStorage.removeItem("usage");
         return;
       case "open_provider_page":
-        if (!args.page || !pages.has(args.page)) throw "Unknown page.";
+        if (!args.page || !["openai", "openaiUsage"].includes(args.page)) throw "Unknown page.";
         storage.setItem("providerPage", args.page);
         return;
-      case "begin_conversation":
+      case "begin_conversation": {
         if (active || !args.confirmed || !args.setup) throw "Confirm your partner first.";
         verify(args.setup);
         storage.setItem("sceneShared", JSON.stringify(args.scene ?? null));
-        active = { id: ++next, setup: args.setup, preview: !args.scene, started: false };
+        const introduction =
+          !!args.scene &&
+          "listener" in args.scene &&
+          args.scene.listener === "A friendly Lisani practice partner";
+        active = {
+          id: ++next,
+          introduction,
+          setup: args.setup,
+          preview: !args.scene,
+          started: false,
+        };
         count("conversationStarts");
         storage.setItem("conversationPreview", active.preview ? "yes" : "no");
         storage.setItem("conversationSetup", JSON.stringify(active.setup));
         return active.id;
+      }
       case "conversation_reply":
         return reply(args);
       case "end_conversation":
@@ -234,7 +210,7 @@ export function conversationBridge(durationMs: number) {
         }
         return;
       default:
-        return key(command, args);
+        return window.providerKey(command, args);
     }
   }
 

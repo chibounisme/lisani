@@ -2,22 +2,16 @@ import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Benchmark } from "../conversation/benchmark";
 import type { Partner } from "../conversation/partners";
-import { audio, explain } from "../desktop";
-import { format } from "../i18n/format";
+import { audio, explain as nativeError } from "../desktop";
+import { benchmark } from "../i18n/benchmark";
+import { progress } from "../i18n/Progress";
+import { useI18n } from "../i18n/useI18n";
 import type { Answer } from "../practice/useAnswers";
 import { useNotice } from "../ui/Notices";
 import { PageHeader } from "../ui/PageHeader";
 import { stopSpeaking } from "../ui/ReadAloud";
 import { useEscape } from "../ui/useEscape";
-import {
-  buildSave,
-  history,
-  type Keep,
-  levels,
-  questions,
-  type Ratings,
-  signalNotes,
-} from "./history";
+import { buildSave, history, type Keep, type Ratings } from "./history";
 
 type Props = {
   answers: Answer[];
@@ -45,6 +39,9 @@ export function Finish({
   goBack,
   close,
 }: Props) {
+  const { language, explain, fieldDirection } = useI18n();
+  const copy = progress[language];
+  const { questions, levels, signalNotes } = copy;
   const notify = useNotice();
   const [index, select] = useState(initial);
   const [save, offer] = useState(summaryByDefault);
@@ -62,7 +59,7 @@ export function Finish({
   useEscape(!busy && !saved, goBack);
   useEffect(() => {
     stopSpeaking();
-    void audio.stop().catch((cause) => report(explain(cause)));
+    void audio.stop().catch((cause) => report(nativeError(cause)));
   }, []);
   const answer = answers[index];
   const turn = turns[index];
@@ -79,9 +76,14 @@ export function Finish({
         setSaved(true);
       }
       await close();
-      if (save) notify({ id: "history", message: "Saved to Progress.", action: "progress" });
+      if (save)
+        notify({
+          id: "history",
+          message: (language) => progress[language].saved,
+          action: "progress",
+        });
     } catch (e) {
-      report(explain(e));
+      report(nativeError(e));
     } finally {
       lock.current = false;
       setBusy(false);
@@ -89,12 +91,12 @@ export function Finish({
   }
   return (
     <main className="page">
-      <PageHeader step title="Finish practice" />
+      <PageHeader step title={copy.finish} />
       <div className="surface review">
         {saved ? (
-          error && <p role="status">Saved to Progress.</p>
+          error && <p role="status">{copy.saved}</p>
         ) : (
-          <fieldset disabled={busy} className="finish-options" aria-label="Save options">
+          <fieldset disabled={busy} className="finish-options" aria-label={copy.options}>
             <label className="check">
               <input
                 type="checkbox"
@@ -102,26 +104,22 @@ export function Finish({
                 aria-describedby="save-details"
                 onChange={(e) => offer(e.target.checked)}
               />
-              Save a summary on this device
+              {copy.save}
             </label>
             {save ? (
               <>
                 <p className="hint" id="save-details">
-                  {turn.conversation ? (
-                    <>
-                      Timing for {format.count(turn.conversation.answers)}{" "}
-                      {turn.conversation.answers === 1 ? "answer" : "answers"}, partner settings
-                      {turn.conversation.assessment ? " and AI ratings" : ""}.{" "}
-                    </>
-                  ) : (
-                    "This answer has no completed exchange. "
-                  )}
-                  {answers.length > 1 &&
-                    "Recording, text and ratings apply to the selected answer."}
+                  {turn.conversation
+                    ? copy.details(
+                        benchmark[language].answers(turn.conversation.answers),
+                        !!turn.conversation.assessment,
+                      )
+                    : copy.incomplete}{" "}
+                  {answers.length > 1 && copy.applies}
                 </p>
                 {answers.length > 1 && (
                   <label className="keep-take">
-                    Answer to keep
+                    {copy.keepAnswer}
                     <select value={index} onChange={(e) => select(Number(e.target.value))}>
                       {answers.map((a, i) => (
                         <option value={i} key={a.take.id}>
@@ -131,7 +129,7 @@ export function Finish({
                     </select>
                   </label>
                 )}
-                {pending && <p role="status">Checking the recording…</p>}
+                {pending && <p role="status">{copy.checking}</p>}
                 {answer.signal && answer.signal !== "usable" && (
                   <p role="status">{signalNotes[answer.signal]}</p>
                 )}
@@ -141,7 +139,7 @@ export function Finish({
                     checked={!!keep.audio}
                     onChange={(e) => include({ ...keep, audio: e.target.checked })}
                   />
-                  Keep this recording{answer.bookmark !== undefined && " and marked moment"}
+                  {answer.bookmark !== undefined ? copy.markedRecording : copy.recording}
                 </label>
                 {answer.text && (
                   <label className="check">
@@ -150,11 +148,11 @@ export function Finish({
                       checked={!!keep.text}
                       onChange={(e) => include({ ...keep, text: e.target.checked })}
                     />
-                    Keep answer text
+                    {copy.keepText}
                   </label>
                 )}
                 <details>
-                  <summary>Your ratings and note</summary>
+                  <summary>{copy.reflection}</summary>
                   {selfRatings.map((area) => (
                     <label key={area} className="rating">
                       {questions[area]}
@@ -162,7 +160,7 @@ export function Finish({
                         value={ratings[area] ?? ""}
                         onChange={(e) => rate({ [area]: Number(e.target.value) || undefined })}
                       >
-                        <option value="">Skip</option>
+                        <option value="">{copy.skip}</option>
                         {levels.map((level, i) => (
                           <option key={level} value={i + 1}>
                             {level}
@@ -172,9 +170,9 @@ export function Finish({
                     </label>
                   ))}
                   <label className="field">
-                    Private note
+                    {copy.privateNote}
                     <textarea
-                      dir="auto"
+                      dir={fieldDirection(keep.note)}
                       value={keep.note ?? ""}
                       rows={3}
                       maxLength={1800}
@@ -185,16 +183,16 @@ export function Finish({
               </>
             ) : (
               <p className="hint" id="save-details">
-                Usage statistics stay on this device.
+                {copy.usage}
               </p>
             )}
           </fieldset>
         )}
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{explain(error)}</p>}
         <div className="actions review-actions">
           {!saved && (
             <button type="button" disabled={busy} className="secondary" onClick={goBack}>
-              Back to review
+              {copy.review}
             </button>
           )}
           <button
@@ -204,7 +202,7 @@ export function Finish({
             onClick={() => finish(answer, turn.language, turn.conversation)}
           >
             <Check />
-            {saved ? "Close practice" : save ? "Save and finish" : "Finish without saving"}
+            {saved ? copy.close : save ? copy.saveFinish : copy.discard}
           </button>
         </div>
       </div>

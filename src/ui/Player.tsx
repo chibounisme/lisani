@@ -8,8 +8,9 @@ import {
   useRef,
   useState,
 } from "react";
-import { audio, explain, type Span, type Take } from "../desktop";
-import { format } from "../i18n/format";
+import { audio, explain as errorText, type Span, type Take } from "../desktop";
+import { recording } from "../i18n/Recording";
+import { useI18n } from "../i18n/useI18n";
 import { IconButton } from "./IconButton";
 import { stopSpeaking } from "./ReadAloud";
 
@@ -26,6 +27,8 @@ export function Player({
   mark?: (at: number) => void;
   onPlayback?: (playing: boolean) => void;
 }) {
+  const { language, format, explain } = useI18n();
+  const copy = recording[language];
   const [playing, setPlaying] = useState(false);
   const [offset, setOffset] = useState(0);
   const [error, setError] = useState("");
@@ -45,7 +48,7 @@ export function Player({
           setOffset(start);
           setError("");
         } catch (error) {
-          setError(explain(error));
+          setError(errorText(error));
         }
       },
     }),
@@ -81,7 +84,7 @@ export function Player({
       } catch (error) {
         if (active) {
           setPlaying(false);
-          setError(explain(error));
+          setError(errorText(error));
         }
       }
     }
@@ -105,7 +108,7 @@ export function Player({
       }
       setPlaying(!playing);
     } catch (error) {
-      setError(explain(error));
+      setError(errorText(error));
     } finally {
       busy.current = false;
     }
@@ -114,7 +117,7 @@ export function Player({
   function seek(value: number) {
     if (playing) {
       setPlaying(false);
-      void audio.stop(waveId).catch((error) => setError(explain(error)));
+      void audio.stop(waveId).catch((error) => setError(errorText(error)));
     }
     setOffset(value);
   }
@@ -128,11 +131,7 @@ export function Player({
     .join("");
   return (
     <div className="player" dir="ltr">
-      <IconButton
-        className="play"
-        onClick={toggle}
-        label={playing ? "Pause playback" : "Play answer"}
-      >
+      <IconButton className="play" onClick={toggle} label={playing ? copy.pause : copy.play}>
         {playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
       </IconButton>
       <div className="scrubber">
@@ -151,7 +150,7 @@ export function Player({
         </svg>
         {offset > 0 && <span className="playhead" style={{ left: `${(offset / end) * 100}%` }} />}
         <input
-          aria-label="Playback position"
+          aria-label={copy.position}
           type="range"
           min={0}
           max={end}
@@ -162,14 +161,18 @@ export function Player({
         />
       </div>
       <span className="time">
-        {format.duration(offset)} / {format.duration(end)}
+        <bdi dir="ltr">{format.duration(offset)}</bdi> / <bdi dir="ltr">{format.duration(end)}</bdi>
       </span>
       {mark && (
-        <IconButton onClick={() => mark(Math.min(offset, end - 1))} label="Mark this moment">
+        <IconButton onClick={() => mark(Math.min(offset, end - 1))} label={copy.mark}>
           <Bookmark />
         </IconButton>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" dir="auto">
+          {explain(error)}
+        </p>
+      )}
     </div>
   );
 }

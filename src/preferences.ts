@@ -1,7 +1,9 @@
 import { type Partner, readPartner } from "./conversation/partners";
 
+import { appLanguage, type Language } from "./i18n/messages";
+
 export type Preferences = {
-  firstRun: boolean;
+  appLanguage: Language;
   theme: "system" | "light" | "dark";
   device: string | null;
   captions: boolean;
@@ -11,7 +13,7 @@ export type Preferences = {
 };
 
 export const defaults: Preferences = {
-  firstRun: true,
+  appLanguage: "en",
   theme: "system",
   device: null,
   captions: true,
@@ -24,14 +26,13 @@ const key = "lisani.preferences.v1";
 
 export function preferences(): Preferences {
   try {
-    const stored = localStorage.getItem(key);
-    const settings = JSON.parse(stored ?? "{}");
+    const settings = JSON.parse(localStorage.getItem(key) ?? "{}");
     const value = { ...defaults };
-    value.firstRun = stored === null || settings.firstRun === true;
     for (const name of ["captions", "history"] as const) {
       if (typeof settings[name] === "boolean") value[name] = settings[name];
     }
     if (settings.english === false) value.captions = false;
+    value.appLanguage = appLanguage(settings.appLanguage);
     value.partner = readPartner(settings.partner);
     if (settings.theme === "light" || settings.theme === "dark") value.theme = settings.theme;
     if (typeof settings.device === "string") value.device = settings.device;
@@ -44,4 +45,12 @@ export function preferences(): Preferences {
 
 export function savePreferences(settings: Preferences) {
   localStorage.setItem(key, JSON.stringify(settings));
+}
+
+export function watchLanguage(change: (language: Language) => void) {
+  function sync(event: StorageEvent) {
+    if (event.key === key || event.key === null) change(preferences().appLanguage);
+  }
+  window.addEventListener("storage", sync);
+  return () => window.removeEventListener("storage", sync);
 }

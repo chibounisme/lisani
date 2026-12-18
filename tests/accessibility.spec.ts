@@ -3,6 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { begin, ready } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { enlargeText } from "./features";
+import { connect } from "./onboarding";
 
 async function checkScreen(page: Page, name: string) {
   const { violations } = await new AxeBuilder({ page })
@@ -88,7 +89,7 @@ test("usage, updated model, and key controls remain accessible", async ({ page }
   await checkScreen(page, "key settings");
 });
 
-test("onboarding keeps both phrases and skip actions accessible at large text size", async ({
+test("onboarding keeps the microphone and both final actions accessible at large text size", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 760, height: 580 });
@@ -98,21 +99,28 @@ test("onboarding keeps both phrases and skip actions accessible at large text si
     document.documentElement.dir = "rtl";
     document.documentElement.dataset.theme = "dark";
   });
-  await page.getByText("I need an API key").click();
-  await checkScreen(page, "key instructions");
-  await expect(page.getByRole("button", { name: "Skip to Today" })).toBeInViewport({ ratio: 1 });
-  await press(page, "Add key");
-  await press(page, "Use OpenAI");
+  await checkScreen(page, "welcome");
+  await press(page, "Get started");
+  await expect(page.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "What should we call you?" })).toBeFocused();
+  await checkScreen(page, "profile");
+  await page.getByRole("textbox", { name: "Name" }).fill("نور Mira");
+  await page.getByRole("combobox", { name: "Gender" }).selectOption("undisclosed");
+  await press(page, "Continue");
+  const key = page.getByLabel("OpenAI API key", { exact: true });
+  await expect(key).toHaveAttribute("type", "password");
+  await checkScreen(page, "key setup");
+  await expect(key).toBeInViewport({ ratio: 1 });
+  await connect(page);
   await expect(page.getByRole("button", { name: "Allow microphone" })).toBeVisible();
   await checkScreen(page, "microphone permission");
   await press(page, "Allow microphone");
-  await press(page, "Done");
-  await checkScreen(page, "sentence picker");
-  const purpose = page.getByRole("combobox", { name: "I want to" });
-  await purpose.press("ArrowDown");
-  await expect(page.locator(".intro-step output")).toContainText("explain my role");
-  await expect(page.getByRole("button", { name: "Start sample call" })).toBeInViewport({
-    ratio: 1,
-  });
-  await press(page, "Skip to Today");
+  await expect(page.getByRole("combobox")).toHaveAccessibleName("Microphone");
+  await expect(page.getByRole("button", { name: "Done", exact: true })).toHaveCount(0);
+  await expect(page.locator("h1 bdi")).toHaveText("نور Mira");
+  await checkScreen(page, "first call");
+  await expect(page.getByRole("button", { name: "Start call" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Finish setup" })).toBeInViewport({ ratio: 1 });
+  await press(page, "Finish setup");
 });

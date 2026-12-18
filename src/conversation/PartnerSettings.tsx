@@ -1,6 +1,9 @@
 import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
-import { sharing } from "../i18n/messages";
+import { callMessages } from "../i18n/conversation";
+import { partnerMessages } from "../i18n/Partner";
+import { shell } from "../i18n/shell";
+import { useI18n } from "../i18n/useI18n";
 import { ProviderKey } from "../ui/ProviderKey";
 import { type KeyPanel, SavedKeys } from "../ui/SavedKeys";
 import { SettingSwitch } from "../ui/SettingSwitch";
@@ -36,16 +39,14 @@ type PickerProps = {
 };
 
 export function PartnerPicker({ partner, mode, keys }: PickerProps) {
+  const { language } = useI18n();
+  const copy = partnerMessages[language];
   return (
     <div className="partner-settings">
       {mode !== "active" && (
         <SettingSwitch
-          label="Use OpenAI"
-          detail={
-            partner.setup
-              ? undefined
-              : "Conversations need an OpenAI API key. Usage may cost money."
-          }
+          label={copy.useOpenAI}
+          detail={partner.setup ? undefined : copy.needsKey}
           checked={!!partner.setup}
           onChange={(enabled) => {
             keys?.show(null);
@@ -61,13 +62,15 @@ export function PartnerPicker({ partner, mode, keys }: PickerProps) {
 }
 
 function ModelSettings({ partner, setup, mode, keys }: PickerProps & { setup: Setup }) {
+  const { language, sharing } = useI18n();
+  const copy = partnerMessages[language];
   const { model } = setup;
   const transcript = usesTranscript(model);
   return (
     <div className="settings-group">
       <div className="model-choice">
         <Choice
-          label="Conversation model"
+          label={copy.model}
           current={model}
           options={models}
           name={(id) => names[id]}
@@ -85,7 +88,7 @@ function ModelSettings({ partner, setup, mode, keys }: PickerProps & { setup: Se
       )}
       <p className="hint">{transcript ? sharing.transcript : sharing.voice}</p>
       {mode === "providers" && partner.connected && (
-        <ProviderLink page="openaiUsage">View usage</ProviderLink>
+        <ProviderLink page="openaiUsage">{copy.usage}</ProviderLink>
       )}
     </div>
   );
@@ -97,9 +100,10 @@ function SceneOptions({
   canTest,
 }: {
   partner: PartnerSetup;
-  language: string;
+  language: Setup["language"];
   canTest: boolean;
 }) {
+  const { language: locale, languageName } = useI18n();
   const [expanded, expand] = useState(false);
   const id = useId();
   return (
@@ -111,7 +115,7 @@ function SceneOptions({
         aria-controls={expanded ? id : undefined}
         onClick={() => expand(!expanded)}
       >
-        <ChevronDown /> Voice and practice · <bdi>{language}</bdi>
+        <ChevronDown /> {partnerMessages[locale].options(languageName(language))}
       </button>
       {expanded && (
         <div id={id}>
@@ -123,19 +127,21 @@ function SceneOptions({
 }
 
 export function SpeechPermission({ speech }: { speech: PartnerSetup["speech"] }) {
+  const { language } = useI18n();
+  const copy = partnerMessages[language];
   if (speech.status === "ready") return null;
   return (
     <div className="permission">
       {!speech.status ? (
-        "Checking speech recognition…"
+        callMessages[language].checkingSpeech
       ) : speech.status === "permission" ? (
         <button className="link" type="button" onClick={speech.request}>
-          Allow English speech recognition
+          {shell[language].allow}
         </button>
       ) : speech.status === "denied" ? (
-        "Allow speech recognition in System Settings or choose a voice model."
+        copy.denied
       ) : (
-        "This model needs on-device English speech recognition. Choose a voice model."
+        copy.speechRequired
       )}
     </div>
   );

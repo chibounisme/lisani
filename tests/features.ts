@@ -75,6 +75,9 @@ export function features(config: Options) {
           return args.handler;
         case "plugin:event|unlisten":
           return;
+        case "set_app_language":
+          sessionStorage.setItem("nativeLanguage", String(args.language));
+          return;
         case "plugin:app|set_app_theme":
           sessionStorage.setItem("nativeTheme", String(args.theme ?? "system"));
           return;

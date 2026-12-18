@@ -1,17 +1,10 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { audio, explain, type Take } from "../desktop";
+import { audio, type Take } from "../desktop";
+import { recording } from "../i18n/Recording";
+import { useI18n } from "../i18n/useI18n";
 import { mac } from "../platform";
 import { stopSpeaking } from "./ReadAloud";
-import {
-  Capture,
-  type End,
-  interruptedMessage,
-  limitMessage,
-  type Pause,
-  type Phase,
-  type Turn,
-  unusableTurn,
-} from "./turn";
+import { Capture, type End, type Pause, type Phase, type Turn, unusableTurn } from "./turn";
 
 function focused() {
   return !document.hidden && document.hasFocus();
@@ -24,6 +17,8 @@ export function useRecorder(
   turn: Turn,
   selectDevice: (device: string | null) => void,
 ) {
+  const { language, explain } = useI18n();
+  const copy = recording[language];
   const opening = useRef<Promise<string> | null>(null);
   const current = useRef<Capture | null>(null);
   const [phase, setPhase] = useState<Phase | "ready">("ready");
@@ -84,11 +79,7 @@ export function useRecorder(
         }
         idle(
           run,
-          reason === "limit"
-            ? limitMessage
-            : reason === "interrupt"
-              ? interruptedMessage
-              : undefined,
+          reason === "limit" ? copy.limit : reason === "interrupt" ? copy.interrupted : undefined,
         );
         return;
       }
@@ -100,7 +91,7 @@ export function useRecorder(
       } else {
         onTake(take);
       }
-      idle(run, issue);
+      idle(run, issue && copy[issue]);
     } catch (error) {
       idle(run, explain(error));
     }

@@ -3,9 +3,10 @@ import { Breath } from "../breath/Breath";
 import { BreathLauncher, changeBreathPage } from "../breath/BreathLauncher";
 import type { Setup } from "../conversation/api";
 import { Conversation } from "../conversation/Conversation";
-import { call, personal, type Scenario } from "../conversation/scenes";
+import { call, introduction, personal, type Scenario } from "../conversation/scenes";
 import { useConversation } from "../conversation/useConversation";
 import { audio, explain } from "../desktop";
+import { LanguageProvider } from "../i18n/LanguageProvider";
 import { Onboarding } from "../onboarding/Onboarding";
 import { ProviderAccess } from "../openai/Access";
 import { Progress } from "../progress/Progress";
@@ -24,29 +25,33 @@ import { QuitRequest, useMenu } from "./useMenu";
 import { useSettings } from "./useSettings";
 import { Waves } from "./Waves";
 
-export function App() {
+export function App({ complete }: { complete: boolean }) {
   return (
     <NoticeProvider>
-      <MainWindow />
+      <MainWindow complete={complete} />
     </NoticeProvider>
   );
 }
 
-function MainWindow() {
+function MainWindow({ complete: initial }: { complete: boolean }) {
   const state = useSettings();
+  const [complete, setComplete] = useState(initial);
   return (
-    <ProviderAccess settings={state.settings}>
-      <Desktop {...state} />
-    </ProviderAccess>
+    <LanguageProvider language={state.settings.appLanguage}>
+      <ProviderAccess enabled={complete && state.settings.partner.provider === "openai"}>
+        <Desktop {...state} complete={complete} finish={() => setComplete(true)} />
+      </ProviderAccess>
+    </LanguageProvider>
   );
 }
 
-function Desktop({ settings, update }: ReturnType<typeof useSettings>) {
+type Props = ReturnType<typeof useSettings> & { complete: boolean; finish: () => void };
+
+function Desktop({ settings, update, complete, finish }: Props) {
   const notify = useNotice();
   const [route, setRoute] = useState<Page | "partner-setup">("today");
   const page = route === "partner-setup" ? "settings" : route;
   const [draft, setDraft] = useState(personal.scene);
-  const [intro, showIntro] = useState(settings.firstRun);
   useUsageWarning();
   const [library, setLibrary] = useState<LibraryView>(null);
   const content = useRef<HTMLElement>(null);
@@ -63,7 +68,6 @@ function Desktop({ settings, update }: ReturnType<typeof useSettings>) {
     if (help === topic) return;
     if (!help) opener.current = { element: from, scroll: content.current?.scrollTop ?? 0 };
     changeView(() => {
-      if (intro) dismissIntro();
       show(topic);
       content.current?.scrollTo(0, 0);
     });
@@ -79,18 +83,13 @@ function Desktop({ settings, update }: ReturnType<typeof useSettings>) {
     else content.current?.focus({ preventScroll: true });
     opener.current = null;
   }
-  function dismissIntro() {
-    showIntro(false);
-    if (settings.firstRun) update({ firstRun: false });
-  }
   function navigate(to: Page, after?: () => void) {
-    if (session || starting.current || installing) return;
-    if (!intro && !help && page === to && !document.activeViewTransition) {
+    if (!complete || session || starting.current || installing) return;
+    if (!help && page === to && !document.activeViewTransition) {
       after?.();
       return;
     }
     changeView(() => {
-      if (intro) dismissIntro();
       show(null);
       setLibrary(null);
       setRoute(to);
@@ -105,15 +104,13 @@ function Desktop({ settings, update }: ReturnType<typeof useSettings>) {
   }
   function toggleBreath() {
     if (starting.current || installing) return;
-    changeBreathPage(() => {
-      if (intro) dismissIntro();
-      setSession(session === "breath" ? null : "breath");
-    });
+    changeBreathPage(() => setSession(session === "breath" ? null : "breath"));
   }
   async function start(exercise: Scenario, setup?: Setup) {
     if (starting.current) return;
     if (!online) {
-      navigate("today");
+      if (!complete) changeView(finish);
+      else navigate("today");
       return;
     }
     starting.current = true;
@@ -122,16 +119,15 @@ function Desktop({ settings, update }: ReturnType<typeof useSettings>) {
       await audio.begin();
       notify({ id: "start", message: "" });
       await changeView(() => {
-        if (intro) dismissIntro();
+        if (!complete) finish();
         show(null);
         setSession(exercise);
         if (!setup) return;
-        if (intro) setRoute("today");
-        else setDraft(personal.scene);
+        setDraft(personal.scene);
         conversation.start(setup, exercise.scene);
       });
     } catch (e) {
-      if (intro) dismissIntro();
+      if (!complete) finish();
       setSession(null);
       notify({ id: "start", error: true, message: explain(e) });
     } finally {
@@ -141,7 +137,7 @@ function Desktop({ settings, update }: ReturnType<typeof useSettings>) {
   useMenu((action) => {
     // Native practice can start before the view transition mounts PracticeSession.
     if (action === "quit" && (starting.current || session)) requestQuit(true);
-    if (session || starting.current || installing) return;
+    if (!complete || session || starting.current || installing) return;
     switch (action) {
       case "call":
         void start(call);
@@ -169,13 +165,13 @@ function Desktop({ settings, update }: ReturnType<typeof useSettings>) {
         break;
     }
   });
-  if (intro)
+  if (!complete)
     return (
       <Onboarding
         settings={settings}
         update={update}
-        start={(setup, scene) => start({ ...personal, scene }, setup)}
-        leave={() => navigate("today")}
+        start={(setup) => start(introduction, setup)}
+        finish={() => changeView(finish)}
       />
     );
   if (session === "breath") return <Breath onExit={toggleBreath} />;
@@ -227,7 +223,6 @@ function Desktop({ settings, update }: ReturnType<typeof useSettings>) {
             {page === "usage" && <Usage />}
             {page === "settings" && (
               <Settings
-                onSetup={() => changeView(() => showIntro(true))}
                 backToToday={route === "partner-setup" ? rehearse : undefined}
                 about={(button) => openHelp("about", button)}
                 settings={settings}

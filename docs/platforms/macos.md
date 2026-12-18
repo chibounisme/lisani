@@ -20,9 +20,9 @@ Select **Settings → General → Microphone**. In a conversation, press ⌘ Ret
 
 On supported systems Lisani uses an installed English [SpeechTranscriber](https://developer.apple.com/documentation/speech/speechtranscriber). With the older [speech recognizer](https://developer.apple.com/documentation/speech/sfspeechrecognitionrequest/requiresondevicerecognition), allow access from **System Settings → Privacy & Security → Speech Recognition** if prompted. Check that denying access leaves voice conversations available.
 
-Use ⌘ , for Settings. Check that **About Lisani** shows the same installed version from **Settings → General** and the application menu. Use **View → Toggle Sidebar** (⌃⌘S), resize to the smallest window and check that the title bar buttons stay clear of the app controls. Try [VoiceOver](https://support.apple.com/guide/voiceover/welcome/mac) through replay and deletion.
+Use ⌘ , for Settings. Open **About Lisani** from the footer below any Settings section and from the application menu. Check that both show the same installed version. Use **View → Toggle Sidebar** (⌃⌘S), resize to the smallest window and check that the title bar buttons stay clear of the app controls. Try [VoiceOver](https://support.apple.com/guide/voiceover/welcome/mac) through replay and deletion.
 
-With **Theme → System**, switch the Mac between light and dark appearance. Check **Quick Breath** in the menu bar. It should open without asking for the microphone.
+With **Theme → System**, switch the Mac between light and dark appearance. After [initial setup](../product.md#your-first-call), minimize Lisani and choose **Quick Breath** from its menu bar icon. The main window should return with the [guide](../product.md#quick-breath) filling it and the microphone off. Press Esc to return to the previous page.
 
 ## Test a package
 

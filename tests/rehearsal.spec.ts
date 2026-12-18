@@ -1,7 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 import { begin, ready, reply } from "./conversation";
-import { openDesktop, press } from "./desktop";
+import { introduce, openDesktop, press } from "./desktop";
 import { command, stored } from "./features";
+import { connect } from "./onboarding";
 
 async function personal(page: Page) {
   await ready(page);
@@ -153,19 +154,19 @@ test("review shows each prompt in effect when the answer was recorded", async ({
   await expect(page.getByText(next)).toHaveCount(0);
 });
 
-test("rewriting a sample before restarting replaces its original listener and goal", async ({
+test("the first call uses the same fixed scene on restart as other prepared calls", async ({
   page,
 }) => {
   await openDesktop(page, { firstRun: true });
-  await press(page, "Add key");
-  await press(page, "Use OpenAI");
-  await press(page, "Done");
-  await press(page, "Start sample call");
+  await introduce(page);
+  await connect(page);
+  await press(page, "Start call");
   await press(page, "OpenAI settings");
   await page.getByText("Review scene").click();
-  const situation = "Ask my neighbour to water the plants.";
-  await page.getByRole("textbox").fill(situation);
+  await expect(page.getByText(/Introduce yourself and explain why/)).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  const original = await stored(page, "sceneShared");
   await press(page, "Start conversation");
-  await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
-  expect(JSON.parse((await stored(page, "sceneShared")) ?? "null")).toEqual({ situation });
+  await expect(page.getByRole("heading", { name: /introduce yourself/ })).toBeVisible();
+  expect(await stored(page, "sceneShared")).toBe(original);
 });

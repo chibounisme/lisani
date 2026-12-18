@@ -17,16 +17,18 @@ test "$input" = true || fail "microphone entitlement"
 if plutil -extract 'com\.apple\.security\.automation\.apple-events' raw - <<< "$entitlements" >/dev/null 2>&1; then
   fail "unexpected automation entitlement"
 fi
-if plutil -extract NSAppleEventsUsageDescription raw "$info" >/dev/null 2>&1; then
-  fail "unexpected automation purpose string"
-fi
 test "$(plutil -extract CFBundleIdentifier raw "$info")" = app.lisani.desktop || fail "identifier"
 for key in CFBundleShortVersionString CFBundleVersion; do
   test "$(plutil -extract "$key" raw "$info")" = "$version" || fail "$key"
 done
-for key in NSMicrophoneUsageDescription NSSpeechRecognitionUsageDescription; do
-  purpose=$(plutil -extract "$key" raw "$info")
-  test -n "$purpose" || fail "$key"
+for file in "$info" "$app"/Contents/Resources/{en,ar}.lproj/InfoPlist.strings; do
+  if plutil -extract NSAppleEventsUsageDescription raw "$file" >/dev/null 2>&1; then
+    fail "unexpected automation purpose string"
+  fi
+  for key in NSMicrophoneUsageDescription NSSpeechRecognitionUsageDescription; do
+    purpose=$(plutil -extract "$key" raw "$file")
+    test -n "$purpose" || fail "$key in $file"
+  done
 done
 test "$(lipo -archs "$binary")" = arm64 || fail "architecture"
 paths=$(otool -l "$binary" | awk '
@@ -43,6 +45,8 @@ if LC_ALL=C grep -aEq 'Native desktop check passed|window\.lisaniCheck' "$binary
 fi
 unexpected=$(find "$app" ! -type d ! -path "$binary" ! -path "$info" \
   ! -path "$app/Contents/Resources/icon.icns" \
+  ! -path "$app/Contents/Resources/en.lproj/InfoPlist.strings" \
+  ! -path "$app/Contents/Resources/ar.lproj/InfoPlist.strings" \
   ! -path "$app/Contents/_CodeSignature/CodeResources")
 test -z "$unexpected" || fail "$unexpected"
 echo "Verified the signature, permission descriptions, version, architecture, libraries and bundle contents."

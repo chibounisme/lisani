@@ -1,33 +1,26 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Benchmark } from "../conversation/benchmark";
 import type { Partner } from "../conversation/partners";
-import { scenarios } from "../conversation/scenes";
+import { preparedScenarios } from "../conversation/scenes";
 import type { Take } from "../desktop";
+import { historyTitles } from "../i18n/history";
+import type { Language } from "../i18n/messages";
+import { sceneTitle } from "../i18n/scenes";
 import { rates, type Summary, summarize } from "../practice/feedback";
 import type { Answer } from "../practice/useAnswers";
 import { previousTitle } from "./previousTitle";
 
-export const questions = {
-  clarity: "My point came through clearly.",
-  findingWords: "I found the words I wanted.",
-  ease: "I felt comfortable speaking.",
-  reasoning: "I explained my reasons.",
-  expression: "My voice carried the meaning.",
-  participation: "I spoke up outside practice this week.",
-};
-export type Area = keyof typeof questions;
+export const areas = [
+  "clarity",
+  "findingWords",
+  "ease",
+  "reasoning",
+  "expression",
+  "participation",
+] as const;
+export type Area = (typeof areas)[number];
 export type Ratings = Partial<Record<Area, number>>;
-export const areas = Object.keys(questions) as Area[];
-export const levels = ["Not yet", "Partly", "Yes"];
 export type Keep = { audio?: boolean; text?: boolean; note?: string };
-
-export const signalNotes = {
-  clipping: "Parts of the recording reached the microphone limit.",
-  interrupted: "The recording was interrupted. Some audio is missing.",
-  noSpeech: "There wasn’t enough clear speech to measure.",
-  quiet: "The recording was very quiet.",
-  unavailable: "Lisani couldn’t measure this recording.",
-};
 
 export function buildSave(
   exercise: string,
@@ -126,13 +119,17 @@ export const history = {
   },
 };
 
-export function title(entry: HistoryItem) {
-  if (!entry.summary) return "Unreadable summary";
+export function title(entry: HistoryItem, language: Language = "en") {
+  const copy = historyTitles[language];
+  if (!entry.summary) return copy.unreadable;
   const exercise = entry.summary.exercise.replace(/^(?:conversation|retry)-/, "");
-  if (exercise === "free") return "Voice recording";
-  if (exercise === "call") return "Move an appointment";
+  if (exercise === "free") return copy.free;
+  if (exercise === "call") return copy.call;
   const name =
-    previousTitle(exercise) ?? scenarios.find((s) => s.id === exercise)?.title ?? "Your rehearsal";
-  if (entry.summary.exercise.startsWith("retry-")) return `${name} · Solo retry`;
-  return exercise === entry.summary.exercise ? name : `${name} · AI conversation`;
+    previousTitle(exercise, language) ??
+    (preparedScenarios.some((s) => s.id === exercise)
+      ? sceneTitle(language, exercise)
+      : copy.personal);
+  if (entry.summary.exercise.startsWith("retry-")) return copy.retry(name);
+  return exercise === entry.summary.exercise ? name : copy.ai(name);
 }

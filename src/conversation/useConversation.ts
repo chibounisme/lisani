@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { audio, explain, type Take } from "../desktop";
-import { type Answer, quality, useAnswers } from "../practice/useAnswers";
+import { audio, explain as errorText, type Take } from "../desktop";
+import { callMessages } from "../i18n/conversation";
+import { review } from "../i18n/review";
+import { useI18n } from "../i18n/useI18n";
+import { type Answer, useAnswers } from "../practice/useAnswers";
 import { changeView } from "../ui/changeView";
 import { stopSpeaking } from "../ui/ReadAloud";
 import { ConversationClient, type Scene, type Setup, type Turn, transcriptIssue } from "./api";
@@ -27,6 +30,9 @@ type Phase =
   | { kind: "review"; feedback?: Feedback };
 
 export function useConversation(onExit: () => void) {
+  const { language, explain } = useI18n();
+  const copy = callMessages[language];
+  const { quality } = review[language];
   const [phase, show] = useState<Phase>({ kind: "setup" });
   const [session, select] = useState<{ setup: Setup; scene: Scene }>();
   const { responses: answers, keep, complete, patchAnswer, transcribe } = useAnswers();
@@ -38,7 +44,7 @@ export function useConversation(onExit: () => void) {
     () => () => {
       const client = current.current;
       current.current = null;
-      if (client) void client.close().catch(explain);
+      if (client) void client.close().catch(errorText);
       stopSpeaking();
     },
     [],
@@ -49,7 +55,7 @@ export function useConversation(onExit: () => void) {
     await audio.clear(quit);
     const active = current.current;
     current.current = null;
-    if (active) void active.close().catch(explain);
+    if (active) void active.close().catch(errorText);
     draft.current = null;
     pending.current = false;
     await changeView(() => {
@@ -122,7 +128,7 @@ export function useConversation(onExit: () => void) {
         if (current.current !== client) return;
       }
       if (navigator.onLine === false) {
-        show({ kind: "failed", error: "You’re offline. Nothing sent.", unsent: true });
+        show({ kind: "failed", error: copy.offline, unsent: true });
         return;
       }
       const reply = await client.reply(turn, (event) => {
@@ -202,7 +208,7 @@ export function useConversation(onExit: () => void) {
       if (!active()) return;
       if (take.interrupted || delivery.signal !== "usable") {
         const error = delivery.signal === "usable" ? quality.interrupted : quality[delivery.signal];
-        return release(prompt, take, `${error} Nothing sent.`);
+        return release(prompt, take, copy.unsent(error));
       }
       const answer: Answer = {
         take,
@@ -217,13 +223,13 @@ export function useConversation(onExit: () => void) {
       if (!active()) return;
       const text = segments.map((s) => s.text).join(" ");
       const issue = transcriptIssue(text);
-      if (issue) return release(prompt, take, `${issue} Nothing sent.`);
+      if (issue) return release(prompt, take, copy.unsent(copy.transcript[issue]));
       changeView(() => {
         if (active())
           show({ kind: "confirm", mode, prompt, answer: { ...answer, segments, text } });
       });
     } catch (error) {
-      if (active()) await release(prompt, take, `${explain(error)} Nothing sent.`);
+      if (active()) await release(prompt, take, copy.unsent(explain(error)));
     }
   }
 

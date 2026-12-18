@@ -1,19 +1,19 @@
 import { useState } from "react";
-import { format } from "../i18n/format";
-import { coverage, type Metric, metrics, reading } from "./metrics";
+import { type Metric, metrics, useMetrics } from "./metrics";
 import type { Report } from "./totals";
 
 export function Trend({ report }: { report: Report }) {
+  const { copy, reading, coverage } = useMetrics();
   const { stats } = report;
   const [metric, select] = useState<Metric>("cost");
   if (!stats.sessions) return null;
   const note = coverage(stats);
   return (
     <>
-      <fieldset className="usage-metrics" aria-label="Chart metric">
-        {metrics.map(({ id, label }) => (
+      <fieldset className="usage-metrics" aria-label={copy.chart}>
+        {metrics.map((id) => (
           <button type="button" key={id} aria-pressed={id === metric} onClick={() => select(id)}>
-            {label}
+            {copy.metrics[id]}
             <bdi>{reading(stats, id)}</bdi>
           </button>
         ))}
@@ -27,6 +27,7 @@ export function Trend({ report }: { report: Report }) {
 }
 
 function Bars({ report, metric }: { report: Report; metric: Metric }) {
+  const { copy, reading, format } = useMetrics();
   const { monthly, trend } = report;
   const [picked, pick] = useState<number>();
   const [hover, preview] = useState<number>();
@@ -36,7 +37,6 @@ function Bars({ report, metric }: { report: Report; metric: Metric }) {
   const current = trend[active];
   const highest = Math.max(...trend.map((point) => point.stats[metric] ?? 0));
   const date = monthly ? format.month : format.day;
-  const label = metrics.find((item) => item.id === metric)?.label;
   const first = trend[0];
   const last = trend.at(-1);
   if (!current || !first || !last || trend.length === 1) return null;
@@ -48,8 +48,22 @@ function Bars({ report, metric }: { report: Report; metric: Metric }) {
       </div>
       <fieldset
         className="usage-bars"
-        aria-label={`${label} by ${monthly ? "month" : "day"}`}
+        aria-label={copy.byPeriod(copy.metrics[metric], monthly)}
         onPointerLeave={() => preview(undefined)}
+        onKeyDown={(event) => {
+          // WebKit doesn't follow the mirrored bar order with horizontal arrow keys.
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          if (!event.currentTarget.matches(":dir(rtl)")) return;
+          const step = event.key === "ArrowLeft" ? 1 : -1;
+          const next = (selected + step + trend.length) % trend.length;
+          const radio = event.currentTarget.elements.item(next);
+          if (radio instanceof HTMLInputElement) {
+            event.preventDefault();
+            radio.focus();
+            radio.click();
+          }
+        }}
       >
         {trend.map((point, i) => {
           const value = point.stats[metric];
@@ -63,7 +77,7 @@ function Bars({ report, metric }: { report: Report; metric: Metric }) {
                 type="radio"
                 name="usage-date"
                 className="sr-only"
-                aria-label={`${date(point.date)}, ${reading(point.stats, metric)}`}
+                aria-label={copy.reading(date(point.date), reading(point.stats, metric))}
                 checked={selected === i}
                 onChange={() => {
                   preview(undefined);

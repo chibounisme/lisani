@@ -1,6 +1,7 @@
 import { Square } from "lucide-react";
 import { useRef, useState } from "react";
-import { rehearsal } from "../i18n/messages";
+import { callMessages } from "../i18n/conversation";
+import { useI18n } from "../i18n/useI18n";
 import { PracticeSession } from "../practice/PracticeSession";
 import { useTranscripts } from "../practice/useAnswers";
 import { useSpeech } from "../settings/useSpeech";
@@ -30,6 +31,9 @@ export function Conversation({
   scenario: Scenario;
   conversation: ReturnType<typeof useConversation>;
 }) {
+  const { language, rehearsal, sceneTitle } = useI18n();
+  const copy = callMessages[language];
+  const title = sceneTitle(scenario.id);
   const online = useOnline();
   const [scene, change] = useState(scenario.scene);
   const personal = scenario.id === "personal";
@@ -82,22 +86,18 @@ export function Conversation({
             conversation={conversation}
             feedback={phase.feedback}
             captions={captions}
-            scenario={personal ? { ...scenario, title: "Your rehearsal" } : scenario}
+            scenario={{ ...scenario, title: personal ? copy.rehearsal : title }}
             summaryByDefault={settings.history}
           >
             {exit}
           </ConversationReview>
         ) : phase.kind === "setup" ? (
-          <main className="scene-preview" ref={preview}>
+          <main className="page scene-preview" ref={preview}>
             <Rehearsal
               intro={
                 <>
-                  <PageHeader step title={personal ? rehearsal.question : scenario.title} />
-                  {hasAnswers && (
-                    <p role="status">
-                      Only the scene is shared again. Earlier answers stay in Review.
-                    </p>
-                  )}
+                  <PageHeader step title={personal ? rehearsal.question : title} />
+                  {hasAnswers && <p role="status">{copy.sharedAgain}</p>}
                 </>
               }
               device={device}
@@ -116,7 +116,7 @@ export function Conversation({
               <div className="actions mt-3 justify-center">
                 {hasAnswers && (
                   <button className="quiet" type="button" onClick={review}>
-                    Review my answers
+                    {copy.review}
                   </button>
                 )}
                 {exit}
@@ -148,32 +148,34 @@ export function Conversation({
             }}
           />
         ) : (
-          <main className="focus" aria-label={scenario.title}>
+          <main className="focus" aria-label={title}>
             {(ready || speaking) && <AppLogo />}
-            {closing && <p role="status">Ending conversation…</p>}
+            {closing && <p role="status">{copy.ending}</p>}
             {(checking || phase.kind === "feedback") && (
               <>
-                <p role="status">{checking ? "Checking audio…" : "Waiting for feedback…"}</p>
+                <p role="status">{checking ? copy.checkingAudio : copy.waitingForFeedback}</p>
                 <div className="turn">
                   <button type="button" className="quiet" onClick={checking ? discard : review}>
-                    {checking ? "Discard recording" : "Stop waiting"}
+                    {checking ? copy.discard : copy.stopWaiting}
                   </button>
                 </div>
               </>
             )}
             {speaking && (
               <>
-                <p role="status">{phase.speaking ? "Partner speaking…" : "Waiting for reply…"}</p>
                 {phase.line && (
                   <p className="spoken-line" dir="auto">
                     {phase.line}
                   </p>
                 )}
                 <div className="turn">
-                  <div className="call-controls">
+                  <p className="self-start" role="status">
+                    {phase.speaking ? copy.speaking : copy.waitingForReply}
+                  </p>
+                  <div className="call-controls partner-speaking">
                     <IconButton
-                      label="Stop reply"
-                      title="Stop reply and return to setup"
+                      label={copy.stop}
+                      title={copy.stopHint}
                       onClick={() => void end("setup")}
                     >
                       <Square fill="currentColor" />
@@ -190,7 +192,7 @@ export function Conversation({
             )}
             {ready && setup && (
               <>
-                <StepTitle>{phase.line || "Your turn"}</StepTitle>
+                <StepTitle>{phase.line || copy.yourTurn}</StepTitle>
                 {phase.error && <p role="alert">{phase.error}</p>}
                 <TurnActions
                   active={mic}
@@ -225,9 +227,7 @@ export function Conversation({
                       />
                     </div>
                   )}
-                  {answers.length === 6 && (
-                    <p className="hint">Only the last six answers are available for replay.</p>
-                  )}
+                  {answers.length === 6 && <p className="hint">{copy.replayLimit}</p>}
                 </TurnActions>
               </>
             )}

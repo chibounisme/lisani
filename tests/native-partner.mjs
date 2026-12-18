@@ -3,7 +3,6 @@ window.verifyPartner = async ({ button, check, denied, key, press, waitFor }) =>
   const enabled = document.querySelector('.partner-settings input[role="switch"]');
   check(enabled && !enabled.checked, "unexpected partner");
   enabled.click();
-  await press("Add key");
   await waitFor(() => button("Manage"), "missing key");
   const { revision } = await key();
   for (const provider of ["gemini", "openrouter"]) {

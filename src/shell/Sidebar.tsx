@@ -1,5 +1,5 @@
 import { ChartNoAxesCombined, ChartPie, House, Layers, Settings } from "lucide-react";
-import { navigation, pages } from "../i18n/messages";
+import { useI18n } from "../i18n/useI18n";
 import { mac } from "../platform";
 
 const destinations = {
@@ -19,6 +19,7 @@ type Props = {
 };
 
 export function Sidebar({ page, disabled, navigate }: Props) {
+  const { navigation, pages } = useI18n();
   function item(name: Page) {
     const Icon = destinations[name];
     return (

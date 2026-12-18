@@ -109,3 +109,8 @@ summary {
   color: var(--color-muted);
   margin-inline-start: 20px;
 }
+@media (max-height: 690px) {
+  .shortcuts .bar {
+    padding-block: 7px;
+  }
+}

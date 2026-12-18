@@ -1,7 +1,7 @@
 import { BriefcaseBusiness, Hand, type LucideIcon, Phone } from "lucide-react";
 import { useLayoutEffect } from "react";
 import { call, type Scenario, scenarios } from "../conversation/scenes";
-import { navigation, pages } from "../i18n/messages";
+import { useI18n } from "../i18n/useI18n";
 import { ListRow } from "../ui/ListRow";
 import { NewRehearsal } from "../ui/NewRehearsal";
 import { PageHeader } from "../ui/PageHeader";
@@ -25,6 +25,7 @@ export function Library({
   view: LibraryView;
   update: (view: LibraryView) => void;
 }) {
+  const { navigation, pages, sceneTitle, displayScene } = useI18n();
   useLayoutEffect(() => {
     if (!view) return;
     const button = document.getElementById(view.id);
@@ -48,8 +49,8 @@ export function Library({
             key={item.id}
             id={`exercise-${item.id}`}
             icon={icons[item.id]}
-            title={item.title}
-            detail={item.scene.goal}
+            title={sceneTitle(item.id)}
+            detail={displayScene(item.scene).goal}
             onSelect={(button) => begin(item, button)}
           />
         ))}

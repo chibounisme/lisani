@@ -69,7 +69,9 @@ if [[ ${1:-} == --package ]]; then
   package="Lisani_${version}_$(dpkg --print-architecture).deb"
   dpkg-deb -x "src-tauri/target/release/bundle/deb/$package" "$dir/app"
   export XDG_DATA_HOME="$dir/data" XDG_CONFIG_HOME="$dir/config" XDG_CACHE_HOME="$dir/cache"
+  export XDG_RUNTIME_DIR="$dir/runtime"
+  mkdir -m 700 "$XDG_RUNTIME_DIR"
   export WEBKIT_FORCE_ACCESSIBILITY=1 MESA_SHADER_CACHE_DISABLE=true
-  unset NO_AT_BRIDGE
+  unset NO_AT_BRIDGE GNOME_KEYRING_CONTROL
   timeout 100 xvfb-run -a dbus-run-session -- /usr/bin/python3 tests/ubuntu.py "$dir/app/usr/bin/lisani"
 fi

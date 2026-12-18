@@ -1,7 +1,7 @@
 use super::{
     CANCELLED, CLOSED, Secret,
     credentials::{CHECK_FAILED, READ_FAILED, REMOVE_FAILED, SAVE_FAILED, Store, SystemStore},
-    keys::{ACCOUNT, SERVICE, prompt_detail, prompt_title},
+    keys::{ACCOUNT, Prompt, SERVICE},
 };
 use gtk::{
     Dialog, DialogFlags, Entry, InputHints, InputPurpose, Label, ResponseType, gio::Cancellable,
@@ -31,20 +31,17 @@ pub(super) fn cancel_prompt<R: tauri::Runtime>(app: &tauri::AppHandle<R>, revisi
 
 pub(super) fn prompt(
     window: &tauri::WebviewWindow,
-    replacing: bool,
+    copy: Prompt,
     revision: u32,
 ) -> Result<Secret, &'static str> {
     let parent = window.gtk_window().map_err(|_| CLOSED)?;
     let dialog = Dialog::with_buttons(
-        Some(prompt_title(replacing)),
+        Some(copy.title),
         Some(&parent),
         DialogFlags::MODAL,
         &[
-            ("Cancel", ResponseType::Cancel),
-            (
-                if replacing { "Replace key" } else { "Save key" },
-                ResponseType::Accept,
-            ),
+            (copy.cancel, ResponseType::Cancel),
+            (copy.confirm, ResponseType::Accept),
         ],
     );
     let entry = Entry::builder()
@@ -55,7 +52,7 @@ pub(super) fn prompt(
         .max_length(513)
         .width_chars(38)
         .build();
-    let label = Label::new(Some(prompt_detail(replacing)));
+    let label = Label::new(Some(copy.detail));
     label.set_line_wrap(true);
     label.set_mnemonic_widget(Some(&entry));
     let body = dialog.content_area();

@@ -1,24 +1,19 @@
 import { Bookmark } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ConversationStats } from "../conversation/ConversationStats";
-import { audio, explain } from "../desktop";
-import { format } from "../i18n/format";
+import { audio, explain as nativeError } from "../desktop";
+import { progress } from "../i18n/Progress";
+import { useI18n } from "../i18n/useI18n";
 import { ComparisonNote, DeliveryStats } from "../practice/DeliveryStats";
 import { PageHeader } from "../ui/PageHeader";
 import { type Playback, Player } from "../ui/Player";
-import {
-  areas,
-  type Details,
-  type HistoryItem,
-  history,
-  levels,
-  previousAnswer,
-  questions,
-  signalNotes,
-  title,
-} from "./history";
+import { areas, type Details, type HistoryItem, history, previousAnswer, title } from "./history";
 
 export function SavedPractice({ entry, entries }: { entry: HistoryItem; entries: HistoryItem[] }) {
+  const { format, language, languageName, explain } = useI18n();
+  const copy = progress[language];
+  const { questions, levels, signalNotes } = copy;
+  const name = title(entry, language);
   const [details, show] = useState<Details | null>(null);
   const [error, report] = useState("");
   const player = useRef<Playback>(null);
@@ -38,7 +33,7 @@ export function SavedPractice({ entry, entries }: { entry: HistoryItem; entries:
           else if (takeId !== undefined) release(takeId);
         })
         .catch((e) => {
-          if (current) report(explain(e));
+          if (current) report(nativeError(e));
         });
     }
     return () => {
@@ -51,20 +46,20 @@ export function SavedPractice({ entry, entries }: { entry: HistoryItem; entries:
   const previous = summary ? previousAnswer(summary, entries, entry.id) : undefined;
   return (
     <>
-      <PageHeader title={title(entry)} step />
-      <section className="saved surface" aria-label={title(entry)}>
+      <PageHeader title={name} step />
+      <section className="saved surface" aria-label={name}>
         <p className="hint">
           <bdi>{format.stamp(entry.createdMs)}</bdi>
           {summary?.language && (
             <>
               {" "}
-              · <bdi>{summary.language}</bdi>
+              · <bdi>{languageName(summary.language)}</bdi>
             </>
           )}
-          {!summary?.conversation && summary?.followUp && " · Follow-up"}
+          {!summary?.conversation && summary?.followUp && ` · ${copy.followUp}`}
         </p>
-        {error && <p role="alert">{error}</p>}
-        {!summary && <p role="alert">This summary could not be read.</p>}
+        {error && <p role="alert">{explain(error)}</p>}
+        {!summary && <p role="alert">{copy.unreadable}</p>}
         {summary?.signal && <p>{signalNotes[summary.signal]}</p>}
         {!summary?.signal && details?.take?.interrupted && (
           <p role="status">{signalNotes.interrupted}</p>
@@ -78,7 +73,7 @@ export function SavedPractice({ entry, entries }: { entry: HistoryItem; entries:
             beforeId={entry.id}
           />
         )}
-        {summary?.conversation && <h2>Selected answer</h2>}
+        {summary?.conversation && <h2>{copy.selected}</h2>}
         {details?.take && <Player ref={player} take={details.take} />}
         {mark != null && (
           <button
@@ -87,12 +82,12 @@ export function SavedPractice({ entry, entries }: { entry: HistoryItem; entries:
             onClick={() => player.current?.listen({ startMs: mark, endMs: mark + 1200 })}
           >
             <Bookmark />
-            Marked at {format.duration(mark)}
+            {copy.marked(format.duration(mark))}
           </button>
         )}
         {details?.transcript && (
           <div>
-            <h2>Answer</h2>
+            <h2>{copy.answer}</h2>
             <p className="quotation" dir="auto">
               {details.transcript}
             </p>
@@ -100,7 +95,7 @@ export function SavedPractice({ entry, entries }: { entry: HistoryItem; entries:
         )}
         {details?.reflection && (
           <div>
-            <h2>Your note</h2>
+            <h2>{copy.note}</h2>
             <p className="quotation" dir="auto">
               {details.reflection}
             </p>
@@ -109,7 +104,7 @@ export function SavedPractice({ entry, entries }: { entry: HistoryItem; entries:
         <ComparisonNote previous={previous} />
         {summary && ratings.length > 0 && (
           <section>
-            <h2>Your ratings</h2>
+            <h2>{copy.ratings}</h2>
             <dl className="saved-ratings">
               {ratings.map((area) => (
                 <div key={area}>
@@ -118,7 +113,7 @@ export function SavedPractice({ entry, entries }: { entry: HistoryItem; entries:
                     <span>{levels[(summary[area] ?? 0) - 1]}</span>
                     {previous?.summary[area] && (
                       <span className="hint block">
-                        Previous · {levels[previous.summary[area] - 1]}
+                        {copy.previous} · {levels[previous.summary[area] - 1]}
                       </span>
                     )}
                   </dd>
@@ -129,13 +124,11 @@ export function SavedPractice({ entry, entries }: { entry: HistoryItem; entries:
         )}
         {summary?.durationMs != null && (
           <details>
-            <summary>Measurements</summary>
+            <summary>{copy.measurements}</summary>
             <DeliveryStats summary={summary} previous={previous} />
           </details>
         )}
-        {summary && !entry.hasAudio && !entry.hasText && (
-          <p className="hint">Only the summary was saved.</p>
-        )}
+        {summary && !entry.hasAudio && !entry.hasText && <p className="hint">{copy.summary}</p>}
       </section>
     </>
   );

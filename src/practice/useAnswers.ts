@@ -1,6 +1,9 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import type { Response } from "../conversation/benchmark";
-import { audio, type Delivery, explain, type Segment, type Take } from "../desktop";
+import { audio, type Delivery, type Segment, type Take } from "../desktop";
+import { review } from "../i18n/review";
+import { useI18n } from "../i18n/useI18n";
+
 export type Answer = {
   take: Take;
   followUp?: boolean;
@@ -14,14 +17,8 @@ export type Answer = {
   bookmark?: number;
 };
 
-export const quality = {
-  interrupted: "Recording interrupted. Check your microphone and try again.",
-  noSpeech: "There wasn’t enough clear speech to measure. Check your input or try again.",
-  quiet: "The recording was very quiet. Try moving the microphone closer.",
-  clipping: "Parts of the recording reached the microphone limit. Try lowering the input level.",
-};
-
 export function useAnswers() {
+  const { language, explain } = useI18n();
   const [responses, keep] = useState<Response[]>([]);
   function patchAnswer(id: number, patch: Partial<Answer>, transcript = false) {
     keep((previous) =>
@@ -43,7 +40,7 @@ export function useAnswers() {
           text,
           segments,
           pending: false,
-          message: text ? undefined : "Couldn’t make out the words. You can enter them yourself.",
+          message: text ? undefined : review[language].unrecognized,
         },
         true,
       );

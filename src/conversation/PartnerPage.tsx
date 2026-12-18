@@ -1,6 +1,8 @@
 import { ArrowRight } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
-import { actions, pages } from "../i18n/messages";
+import { callMessages } from "../i18n/conversation";
+import { partnerMessages } from "../i18n/Partner";
+import { useI18n } from "../i18n/useI18n";
 import { useOpenAIKey } from "../openai/Access";
 import { PageHeader } from "../ui/PageHeader";
 import type { KeyStep } from "../ui/SavedKeys";
@@ -16,6 +18,8 @@ type Props = {
 };
 
 export function PartnerPage({ partner, close, restart, children }: Props) {
+  const { language, actions, pages } = useI18n();
+  const copy = partnerMessages[language];
   const section = useRef<HTMLElement>(null);
   const [step, show] = useState<KeyStep>(null);
   const { pending } = useOpenAIKey();
@@ -32,7 +36,7 @@ export function PartnerPage({ partner, close, restart, children }: Props) {
       <PageHeader step title={pages.settings} />
       <section
         ref={section}
-        aria-label={restart ? "Change partner" : "Conversation partner"}
+        aria-label={restart ? copy.change : copy.partner}
         className="w-full min-w-0 text-start"
       >
         <div className="settings surface">
@@ -50,7 +54,7 @@ export function PartnerPage({ partner, close, restart, children }: Props) {
               className={restart ? "secondary" : "primary prominent"}
               onClick={close}
             >
-              {restart ? actions.cancel : "Done"}
+              {restart ? actions.cancel : copy.done}
             </button>
             {restart && (
               <button
@@ -59,7 +63,7 @@ export function PartnerPage({ partner, close, restart, children }: Props) {
                 disabled={restart.disabled}
                 onClick={restart.start}
               >
-                Start conversation <ArrowRight />
+                {callMessages[language].start} <ArrowRight />
               </button>
             )}
           </div>

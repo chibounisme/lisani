@@ -1,6 +1,6 @@
-import { useId } from "react";
-import { format } from "../i18n/format";
-import { turnModes } from "../i18n/messages";
+import { type ReactNode, useId } from "react";
+import { partnerMessages } from "../i18n/Partner";
+import { useI18n } from "../i18n/useI18n";
 import { recordKeys } from "../platform";
 import { SettingSwitch } from "../ui/SettingSwitch";
 import { modes, waits } from "../ui/turn";
@@ -19,7 +19,7 @@ export function Choice<T extends string | number>({
   name = String,
 }: {
   label: string;
-  detail?: string;
+  detail?: ReactNode;
   options: readonly T[];
   current: T;
   change: (option: T) => void;
@@ -62,6 +62,8 @@ function title(s: string) {
 type Props = { partner: PartnerSetup; mode: "conversation" | "scene"; canTest?: boolean };
 
 export function PartnerOptions({ partner, mode, canTest = true }: Props) {
+  const { language, languageName, difficultyName, format, turnModes } = useI18n();
+  const copy = partnerMessages[language];
   const { selection, update, setPartner: set, setup } = partner;
   const testVoice = partner.ready && canTest;
   const showUsage = partner.connected && mode !== "conversation";
@@ -73,13 +75,14 @@ export function PartnerOptions({ partner, mode, canTest = true }: Props) {
       ) : (
         <>
           <Choice
-            label="Partner language"
+            label={copy.language}
             options={languages}
+            name={languageName}
             current={p.language}
             change={(language) => set({ language })}
           />
           <Choice
-            label="Partner voice"
+            label={copy.voice}
             options={voices}
             current={p.openaiVoice}
             change={(openaiVoice) => set({ openaiVoice })}
@@ -88,22 +91,22 @@ export function PartnerOptions({ partner, mode, canTest = true }: Props) {
         </>
       )}
       <Choice
-        label="Speaking speed"
+        label={copy.speed}
         options={speeds}
         current={p.speed}
         change={(speed) => set({ speed })}
-        name={(speed) => (speed === 1 ? "Normal" : speed < 1 ? "Slower" : "Faster")}
+        name={(speed) => (speed === 1 ? copy.normal : speed < 1 ? copy.slower : copy.faster)}
       />
       <Choice
-        label="Difficulty"
+        label={copy.difficulty}
         options={levels}
         current={p.difficulty}
         change={(difficulty) => set({ difficulty })}
-        name={title}
+        name={difficultyName}
       />
       <Choice
-        label="Turn-taking"
-        detail={p.mode === "hold" ? `Hold ${recordKeys} to speak.` : undefined}
+        label={copy.turns}
+        detail={p.mode === "hold" ? copy.hold(recordKeys) : undefined}
         options={modes}
         current={p.mode}
         change={(mode) => set({ mode })}
@@ -111,16 +114,16 @@ export function PartnerOptions({ partner, mode, canTest = true }: Props) {
       />
       {p.mode === "natural" && (
         <Choice
-          label="Wait after speech"
+          label={copy.wait}
           options={waits}
           current={p.patience}
           change={(patience) => set({ patience })}
-          name={(n) => `${format.count(n)} seconds`}
+          name={(n) => copy.seconds(format.count(n))}
         />
       )}
 
       <SettingSwitch
-        label="Show review when I finish"
+        label={copy.review}
         checked={p.review}
         onChange={(review) => set({ review })}
       />
@@ -133,7 +136,7 @@ export function PartnerOptions({ partner, mode, canTest = true }: Props) {
               voice={selection.voice}
             />
           )}
-          {showUsage && <ProviderLink page="openaiUsage">View usage</ProviderLink>}
+          {showUsage && <ProviderLink page="openaiUsage">{copy.usage}</ProviderLink>}
         </div>
       )}
     </>

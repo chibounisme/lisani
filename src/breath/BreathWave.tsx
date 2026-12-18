@@ -1,17 +1,18 @@
 import { useLayoutEffect, useRef } from "react";
-import { guidedSeconds, type useGuide } from "./useGuide";
+import { circle, crestPath, unfold } from "./unfold";
+import { countdown, guidedSeconds, type useGuide } from "./useGuide";
 
 function strands(id: string, count: number, curve: (t: number) => string) {
   return (
     <svg viewBox="0 0 1000 240" preserveAspectRatio="none" fill="none" aria-hidden="true">
-      <linearGradient id={id} gradientUnits="userSpaceOnUse" x2="1000">
-        <stop stopColor="var(--water)" stopOpacity="0" />
+      <linearGradient id={id} x2="1">
+        <stop stopColor="var(--water)" stopOpacity="var(--edge, 0)" />
         <stop offset=".14" stopColor="var(--water)" />
         <stop offset=".32" stopColor="var(--swell)" />
         <stop offset=".5" stopColor="currentColor" />
         <stop offset=".68" stopColor="var(--glint)" />
         <stop offset=".86" stopColor="var(--sun)" />
-        <stop offset="1" stopColor="var(--sun)" stopOpacity="0" />
+        <stop offset="1" stopColor="var(--sun)" stopOpacity="var(--edge, 0)" />
       </linearGradient>
       <g stroke={`url(#${id})`}>
         {Array.from({ length: count }, (_, i) => {
@@ -32,15 +33,7 @@ function strands(id: string, count: number, curve: (t: number) => string) {
 }
 
 // The first strand peaks at (500, 36). Scaling around that point keeps it on the marker.
-const crest = strands(
-  "breath-crest",
-  17,
-  (t) => `M0 ${108 - 40 * t}
-    C90 ${86 + 158 * t} 142 ${190 + 10 * t} 240 ${190 - 71 * t}
-    C338 ${190 - 152 * t} 392 ${36 + 112 * t} 500 ${36 + 132 * t}
-    C608 ${36 + 152 * t} 662 ${190 + 44 * t} 760 ${190 - 46 * t}
-    C858 ${190 - 136 * t} 910 ${86 - 36 * t} 1000 ${108 + 96 * t}`,
-);
+const crest = strands("breath-crest", 17, crestPath);
 const wake = strands(
   "breath-wake",
   13,
@@ -78,20 +71,25 @@ const settle = 1_100;
 type Props = { guide?: ReturnType<typeof useGuide>["guide"] };
 
 export function BreathWave({ guide }: Props) {
+  const thread = useRef<SVGPathElement>(null);
   const wave = useRef<HTMLDivElement>(null);
   const start = guide?.start;
   const pausedAt = guide?.paused ? guide.now : undefined;
   const beat = guide && guide.pace * 1_000;
   const end = guide && guidedSeconds(guide) * 1_000;
   const phase = guide?.phase;
+  const ready = phase === "ready";
   const repeating = phase === "in" || phase === "out";
 
   useLayoutEffect(() => {
     const surface = wave.current;
-    if (!surface || start === undefined || !beat || !end) return;
+    if (!surface || ready || start === undefined || !beat || !end) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
     const animations: Animation[] = [];
+    let cancelUnfold: (() => void) | undefined;
     function stop() {
+      cancelUnfold?.();
+      cancelUnfold = undefined;
       for (const animation of animations) animation.cancel();
       animations.length = 0;
     }
@@ -119,18 +117,6 @@ export function BreathWave({ guide }: Props) {
         );
       }
       if (repeating) {
-        // Open the strands once on the first inhale, on the same clock as their rise.
-        if (offset < 800) {
-          animations.push(
-            surface.animate(
-              [
-                { opacity: 0, scale: ".45 .12" },
-                { opacity: 1, scale: "1 1" },
-              ],
-              { duration: 800, easing: "cubic-bezier(.18,.65,.2,1)" },
-            ),
-          );
-        }
         const cycle = { duration: beat * 2, iterations: Infinity };
         animations.push(surface.animate(sunlight, cycle));
         const current = surface.querySelector(".breath-wake svg");
@@ -139,6 +125,9 @@ export function BreathWave({ guide }: Props) {
       for (const animation of animations) {
         if (pausedAt !== undefined) animation.pause();
         animation.currentTime = offset;
+      }
+      if (repeating && thread.current) {
+        cancelUnfold = unfold(surface, thread.current, start, pausedAt);
       }
     };
     sync();
@@ -149,14 +138,28 @@ export function BreathWave({ guide }: Props) {
       still.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", sync);
     };
-  }, [start, beat, end, repeating, pausedAt]);
+  }, [start, beat, end, ready, repeating, pausedAt]);
 
   return (
-    <div className="breath-wave" aria-hidden="true" ref={wave}>
-      <div className="breath-wake">{wake}</div>
-      <div className="breath-lift">
-        <div className="breath-spread">{crest}</div>
+    <>
+      <div className="breath-wave" aria-hidden="true" ref={wave}>
+        <div className="breath-wake">{wake}</div>
+        <div className="breath-lift">
+          <div className="breath-spread">{crest}</div>
+        </div>
       </div>
-    </div>
+      {(ready || repeating) && (
+        <svg className="breath-thread" viewBox="-60 -60 120 120" aria-hidden="true">
+          {ready && <circle r="58" stroke="var(--color-line)" />}
+          <path
+            ref={thread}
+            d={circle}
+            pathLength="1"
+            stroke="url(#breath-crest)"
+            style={{ animationDuration: `${countdown}ms` }}
+          />
+        </svg>
+      )}
+    </>
   );
 }

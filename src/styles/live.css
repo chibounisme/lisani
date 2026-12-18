@@ -9,10 +9,11 @@
   margin-inline: auto;
 }
 .turn {
-  /* Keep the prompt still as the meter, captions and secondary actions change. */
-  flex: 1 0 calc(136px + 5.1rem);
+  /* Reserve the meter, pause button, three caption lines, device and mic. */
+  flex: 1 0 calc(128px + 8rem);
 }
 .turn:has(.live-input),
+.turn:has(.partner-speaking),
 .recorder:has(.live-input) {
   grid-template-rows: 1fr;
 }
@@ -25,6 +26,11 @@
 .call-controls .icon {
   width: 44px;
   height: 44px;
+}
+/* Leave the Settings slot open so Stop reply stays on the mic target. */
+.partner-speaking::before {
+  content: "";
+  width: 44px;
 }
 .call-controls .record-button {
   color: var(--color-ink);
@@ -175,6 +181,9 @@
 .live-words:focus-visible {
   outline-offset: -2px;
   border-radius: var(--radius-small);
+}
+.recorder:has([role="alert"]):has(.level-warning) .live-words {
+  max-height: 3em;
 }
 .live-words span {
   color: var(--color-muted);

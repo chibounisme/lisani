@@ -3,7 +3,8 @@ import type { Scene, Setup } from "../conversation/api";
 import type { Options } from "../conversation/partners";
 import { Rehearsal } from "../conversation/Rehearsal";
 import { call, type Scenario } from "../conversation/scenes";
-import { rehearsal } from "../i18n/messages";
+import { shell } from "../i18n/shell";
+import { useI18n } from "../i18n/useI18n";
 import { PageHeader } from "../ui/PageHeader";
 
 type Props = Options & {
@@ -15,6 +16,7 @@ type Props = Options & {
 };
 
 export function Today({ start, rehearse, ...props }: Props) {
+  const { rehearsal, sceneTitle } = useI18n();
   return (
     <div className="today">
       <PageHeader title={rehearsal.question} />
@@ -26,7 +28,7 @@ export function Today({ start, rehearse, ...props }: Props) {
       />
       <div className="shortcuts-row">
         <button type="button" className="shortcut" onClick={() => start(call)}>
-          <Phone /> {call.title}
+          <Phone /> {sceneTitle(call.id)}
         </button>
       </div>
     </div>
@@ -34,11 +36,12 @@ export function Today({ start, rehearse, ...props }: Props) {
 }
 
 export function Offline() {
+  const copy = shell[useI18n().language];
   return (
     <div className="today">
-      <PageHeader title="You’re offline" />
-      <p>Reconnect to rehearse.</p>
-      <p>Quick breath is still available.</p>
+      <PageHeader title={copy.offline} />
+      <p>{copy.reconnect}</p>
+      <p>{copy.available}</p>
     </div>
   );
 }

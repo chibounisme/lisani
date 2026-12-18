@@ -1,7 +1,7 @@
 use super::{
     CANCELLED, CLOSED, INVALID, Secret,
     credentials::{CHECK_FAILED, READ_FAILED, REMOVE_FAILED, SAVE_FAILED, Store, SystemStore},
-    keys::{SERVICE, prompt_detail, prompt_title},
+    keys::{Prompt, SERVICE},
 };
 use std::ptr::{null, null_mut};
 use windows_sys::Win32::{
@@ -19,15 +19,9 @@ fn wide(value: &str) -> Vec<u16> {
     value.encode_utf16().chain([0]).collect()
 }
 
-pub(super) fn prompt(
-    window: &tauri::WebviewWindow,
-    replacing: bool,
-) -> Result<Secret, &'static str> {
-    let caption = wide(&format!("Lisani · {}", prompt_title(replacing)));
-    let message = wide(&format!(
-        "Paste your API key in Password. {}",
-        prompt_detail(replacing)
-    ));
+pub(super) fn prompt(window: &tauri::WebviewWindow, copy: Prompt) -> Result<Secret, &'static str> {
+    let caption = wide(&format!("Lisani · {}", copy.title));
+    let message = wide(&format!("{} {}", copy.instruction, copy.detail));
     let target = wide(&format!("{SERVICE}.entry"));
     let info = CREDUI_INFOW {
         cbSize: size_of::<CREDUI_INFOW>() as u32,

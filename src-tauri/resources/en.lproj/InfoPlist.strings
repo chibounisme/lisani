@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "Lisani records your replies for AI rehearsals when you choose Start speaking.";
+"NSSpeechRecognitionUsageDescription" = "Lisani uses on-device speech recognition for English captions and transcripts.";

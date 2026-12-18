@@ -1,29 +1,29 @@
 import type { Options } from "../conversation/partners";
 import type { MicAccess } from "../desktop";
+import { shell } from "../i18n/shell";
+import { useI18n } from "../i18n/useI18n";
 import { MicrophonePicker } from "../ui/MicrophonePicker";
 import { useMicAccess } from "./useMicAccess";
 
 export function MicWarning({ status }: { status?: MicAccess }) {
-  if (status === "denied")
-    return (
-      <p role="alert">Allow Lisani in System Settings → Privacy &amp; Security → Microphone.</p>
-    );
-  if (status === "restricted")
-    return <p role="alert">Microphone access is restricted on this Mac.</p>;
+  const copy = shell[useI18n().language];
+  if (status === "denied") return <p role="alert">{copy.denied}</p>;
+  if (status === "restricted") return <p role="alert">{copy.restricted}</p>;
   return null;
 }
 
 export function MicCheck({ settings, update }: Options) {
+  const { language, explain } = useI18n();
   const { status, error } = useMicAccess();
   return (
     <>
       <MicrophonePicker
-        label="Microphone"
+        label={shell[language].microphone}
         device={settings.device}
         select={(device) => update({ device })}
       />
       <MicWarning status={status} />
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{explain(error)}</p>}
     </>
   );
 }

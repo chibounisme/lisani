@@ -37,10 +37,11 @@ export function useGuide() {
       const now = performance.now();
       setClock((prev) => (prev === clock ? { ...clock, now } : prev));
     };
-    const next = clock.start + (elapsed + 1) * 1_000;
-    const timer = document.hidden
-      ? undefined
-      : window.setTimeout(tick, Math.ceil(next - performance.now()));
+    // An obscured window still crosses the start and end of the session.
+    // Skip intermediate ticks until it becomes visible again.
+    const boundary = elapsed < 0 ? 0 : clock.minutes * 60;
+    const next = clock.start + (document.hidden ? boundary : elapsed + 1) * 1_000;
+    const timer = window.setTimeout(tick, Math.ceil(next - performance.now()));
     document.addEventListener("visibilitychange", tick);
     return () => {
       window.clearTimeout(timer);

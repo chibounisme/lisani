@@ -23,7 +23,7 @@
 Follow the [file layout and naming rules](CONTRIBUTING.md#code-layout). Split at a change in responsibility. The [local check](scripts/conventions.mjs) caps source and test files at 250 lines.
 
 - Put state where the decision happens. Derive values where possible. Use a single [state or reducer](https://react.dev/learn/choosing-the-state-structure) for mutually exclusive phases. Keep speech rules deterministic and separate from rendering and storage.
-- Keep a resource and its cleanup together. Test late results after cancellation, another take, reload or window close. For a native command, update [build.rs](src-tauri/build.rs), [main.rs](src-tauri/src/main.rs) and only the intended window’s [capability](src-tauri/capabilities). Test access and refusal in the real window, including [secondary windows](src-tauri/src/secondary.rs). Browser fixtures bypass permissions.
+- Keep a resource and its cleanup together. Test late results after cancellation, another take, reload or window close. For a native command, update [build.rs](src-tauri/build.rs), [main.rs](src-tauri/src/main.rs) and the [main window’s capability](src-tauri/capabilities/main.json). Test access and refusal in the native window and [verify denial](tests/native-access.mjs) in the [smoke test’s untrusted webview](src-tauri/src/smoke.rs). Browser fixtures bypass permissions.
 - Prefer one short path per behavior. Remove dead options and redundant wrappers. Explain constraints and safety at native calls. Preserve validation at trust boundaries. Fix the cause of an error instead of adding a cast, blanket catch or suppression.
 
 ## Before handoff

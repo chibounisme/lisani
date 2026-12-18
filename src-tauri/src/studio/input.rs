@@ -79,7 +79,6 @@ pub(super) async fn capture_input<R: tauri::Runtime>(
     device_id: Option<String>,
     id: u32,
 ) -> Result<String, &'static str> {
-    crate::breath::dismiss(&app);
     let prepared = tauri::async_runtime::spawn_blocking(move || {
         Recording::prepare(device_id, || {
             lock(&app.state::<SharedStudio>())?.check_opening(id)

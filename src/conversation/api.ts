@@ -16,12 +16,9 @@ export function containsKey(text: string) {
 }
 
 export function transcriptIssue(text: string) {
-  if (!text.trim() || text.includes("\0"))
-    return "Couldn’t make out the words. Please record again.";
-  if (containsKey(text))
-    return "The transcript looks like it contains an API key. Please record again.";
-  if (new TextEncoder().encode(text).length > 8192) return "Try a shorter recording.";
-  return "";
+  if (!text.trim() || text.includes("\0")) return "unclear";
+  if (containsKey(text)) return "secret";
+  if (new TextEncoder().encode(text).length > 8192) return "long";
 }
 
 export class ConversationClient {

@@ -1,16 +1,16 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod audio;
-mod breath;
 mod capture;
 mod conversation;
 mod delivery;
 mod history;
+mod language;
 #[cfg(target_os = "macos")]
 mod material;
 mod menu;
+mod onboarding;
 mod openai;
-mod secondary;
 #[cfg(feature = "smoke")]
 mod smoke;
 mod speech;
@@ -30,15 +30,18 @@ fn reset_practice(app: &tauri::AppHandle) {
 
 fn main() {
     let builder = tauri::Builder::default()
-        .menu(menu::build)
+        .menu(|app| menu::build(app, language::Language::En))
         .on_menu_event(menu::handle)
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updates::Pending::default())
+        .manage(language::Current::default())
         .manage(studio::SharedStudio::default())
         .manage(speech::Recognizer::default())
         .manage(openai::ProviderKeys::default())
         .invoke_handler(tauri::generate_handler![
-            breath::finish_breath,
+            language::set_app_language,
+            onboarding::onboarding_complete,
+            onboarding::finish_onboarding,
             studio::input::microphones,
             studio::input::start_recording,
             studio::switch::switch_microphone,
@@ -72,6 +75,7 @@ fn main() {
             studio::input::open_microphone_settings,
             studio::input::live_transcript,
             openai::provider_status,
+            openai::save_onboarding_key,
             openai::set_provider_key,
             openai::remove_provider_key,
             conversation::begin_conversation,
@@ -100,7 +104,6 @@ fn main() {
                 api.prevent_close();
             }
             if matches!(event, tauri::WindowEvent::Destroyed) {
-                breath::dismiss(window.app_handle());
                 reset_practice(window.app_handle());
             }
         });
@@ -108,9 +111,6 @@ fn main() {
     let builder = builder
         .append_invoke_initialization_script(";window.__LISANI_MAC__ = true;")
         .on_web_content_process_terminate(|view| {
-            if view.label() == breath::LABEL {
-                breath::dismiss(view.app_handle());
-            }
             if view.label() == "main" {
                 reset_practice(view.app_handle());
                 if view.reload().is_err() {
@@ -120,15 +120,13 @@ fn main() {
         });
     #[cfg(windows)]
     let builder = builder.append_invoke_initialization_script(";window.__LISANI_WINDOWS__ = true;");
-    #[cfg(target_os = "linux")]
-    let builder = builder.manage(secondary::Profiles::default());
     let context = tauri::generate_context!();
     #[cfg(target_os = "macos")]
     let context = {
         let mut desktop = context;
         let main = &mut desktop.config_mut().app.windows[0];
         main.transparent = true;
-        main.window_effects = Some(material::effects(false));
+        main.window_effects = Some(material::effects());
         desktop
     };
     #[cfg(target_os = "macos")]
@@ -153,8 +151,6 @@ fn main() {
                 tray::reveal(app);
             }
             if matches!(event, tauri::RunEvent::Exit) {
-                #[cfg(target_os = "linux")]
-                app.state::<secondary::Profiles>().clear();
                 #[cfg(target_os = "macos")]
                 drop(observer.take());
                 reset_practice(app);

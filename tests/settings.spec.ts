@@ -85,7 +85,8 @@ test("About Lisani shows only the installed version on a local build", async ({ 
   await expect(page.getByRole("button", { name: "Privacy" })).toHaveCount(0);
   await expect(page.getByRole("switch", { name: "Offer to save a summary" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Updates" })).toHaveCount(0);
-  const about = page.getByRole("button", { name: "About Lisani" });
+  await expect(page.locator(".settings").getByText("About Lisani")).toHaveCount(0);
+  const about = page.locator("footer").getByRole("button", { name: "About Lisani" });
   await expect(about).toBeInViewport({ ratio: 1 });
   await about.press("Enter");
   const main = page.getByRole("main");

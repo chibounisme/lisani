@@ -1,19 +1,29 @@
 # Rehearse a conversation
 
-## Try a sample call
+## Change the app language
 
-On first launch, practise moving an appointment to fit around work. The sample call uses OpenAI and can cost money. You’ll need an internet connection, an [OpenAI API key](voice-providers.md) and a microphone.
+Choose **English** or **العربية** at the top of any setup screen. The language buttons are on the right in English and on the left in Arabic. After setup, open **Settings → General → App language**. To switch back from Arabic, open **الإعدادات**, select **عام**, then choose **English** under **لغة التطبيق**.
 
-To try Lisani offline, choose **Skip to Today** at any setup step and open [Quick breath](#quick-breath). To return later, open **Settings → General → Sample call and setup**.
+Lisani remembers your choice on this device. Arabic moves the sidebar to the right and uses digits 0–9. The app and tray menus change language too. You can switch languages without losing a draft or changing a saved note.
 
-1. On **Set up OpenAI**, open **I need an API key** for help creating one. Choose **Add key** and paste your key into the system prompt. On Windows, use the **Password** field. When you see **Key saved**, choose **Use OpenAI**.
-2. On **Set up your microphone**, check access and choose **Done**.
+To practise speaking a different language, use **Settings → Conversation → Partner language** with a voice model. Your choice of app language leaves this setting unchanged. Live captions and on-device transcription still require English.
+
+## Your first call
+
+First launch requires an [OpenAI API key](voice-providers.md) and microphone access. If you’re upgrading from a version that let you skip setup, complete these steps once. You can use a key already saved on this device.
+
+1. On **Welcome to Lisani**, choose **Get started**. Under **Name**, enter what you’d like Lisani to call you. Pick an option under **Gender**, such as **Prefer not to say**, then choose **Continue**.
+2. On **Set up OpenAI**, choose **Get an API key** if you need to create one. Paste it into the masked **OpenAI API key** field and choose **Continue** to [save it on this device](voice-providers.md). If Lisani finds a saved key, choose **Continue** and allow access if prompted.
+3. On **Your first call**, check your microphone.
    - On Mac, choose **Allow microphone** if asked, then select your input. This grants permission without recording. If access was denied, choose **Open System Settings**, allow Lisani and return.
    - On Windows and Linux, select your input and choose **Check microphone**. Lisani briefly opens the input during setup and again before the call. Neither check saves or sends audio.
-3. Try “I want to **move an appointment** so that I can **fit it around work**.” To change either phrase, scroll over it or select it and use the up and down arrow keys.
-4. Choose **Start sample call**. Once the microphone check passes, Lisani sends the scene to OpenAI. Charges can begin before you speak.
-5. When your partner replies, select the microphone at the bottom to **Start speaking**. Try “Could we move my Tuesday appointment to Thursday morning?” Press **Esc** to discard the take or select the square to [finish your turn](#answer-in-your-own-time).
-6. After the reply, select the phone icon to **End conversation**. If you’re online, this requests [paid feedback](#feedback-and-progress). Choose **Play answer** beside the waveform to listen back. [Choose what to keep](#choose-what-to-keep) when you finish.
+4. Once your microphone is ready, choose **Finish setup** to open **Today** without a paid request, or go online and choose **Start call**. Starting the call checks the input again and sends the introductory scene to OpenAI. Charges can begin before you speak.
+
+On the microphone or key screen, **Back** or **Esc** returns to the previous step. The introductory call is available only during setup. Later launches open **Today**.
+
+The introductory call asks you to introduce yourself and say why you want to use Lisani. Select the microphone to **Start speaking**. Try “Hi, I’m Mira. I want to practise speaking up in meetings.” Your profile stays on this device. Share only what you’re comfortable [sending to OpenAI](voice-providers.md#choose-what-to-share). Press **Esc** to discard your take or select the square to [finish your turn](#answer-in-your-own-time).
+
+After the reply, select the phone icon to **End conversation**. If you’re online, this requests [paid feedback](#feedback-and-progress). Choose **Play answer** beside the waveform to listen back. [Choose what to keep](#choose-what-to-keep) when you finish.
 
 ## Start an AI conversation
 
@@ -28,7 +38,7 @@ Starting a conversation sends the scene to OpenAI and can cost money.
 - For your own scene, choose **Start rehearsing**.
 - For a prepared scene, open **Practice** and choose **Practice call**, **Job interview** or **Say no to a friend**. You can also open **Practice call** from Today. Check the listener and goal, then choose **Start conversation**.
 
-If **Start rehearsing** opens **Providers**, [connect OpenAI](voice-providers.md). Choose **Back to Today** or press **Esc** to return without sending your draft. When you’re ready, choose **Start rehearsing** again.
+If **Start rehearsing** opens **Providers**, [connect OpenAI](voice-providers.md). Use the back button or press **Esc** to return to **Today** without sending your draft. When you’re ready, choose **Start rehearsing** again.
 
 If **Set up your microphone** appears, allow access and select a connected input. If the list is empty, connect a microphone and choose **Check again**. Choose **Done** to return to your scene, then start again. **Cancel** returns without starting the conversation.
 
@@ -93,10 +103,12 @@ Open **Activity and token details** for averages, recorded answer time and a bre
 
 ## Quick breath
 
-Look for the wind icon at the top right of **Today** or **Practice**. Hover over the icon or tab to it to see **Quick breath**. Select it to open the guide in the whole window. The tray opens the same guide in a small window. Both work offline with the microphone off.
+After [initial setup](#your-first-call), select the wind icon at the top right of **Today** or **Practice**. In Arabic it’s at the top left. Hover over the icon or tab to it to see **Quick breath**. The guide fills the main window and works offline with the microphone off.
 
-1. Choose a **Rhythm** and **Duration**, then select **Start**. A four-second countdown appears in the center. Use the × in the corner or press **Esc** to cancel.
-2. Your one or five minutes begin on **Breathe in**. The wave, clock and controls appear together. Follow the rising wave as you breathe in and the falling wave as you breathe out. With reduced motion, follow the words and numbers.
+You can also choose “Quick Breath” from Lisani’s menu bar icon on Mac, the notification area on Windows or the tray on Linux. This brings Lisani forward and opens the same guide. During a practice, the shortcut brings your conversation back into view without interrupting a recording.
+
+1. Choose a **Rhythm** and **Duration**, then select **Start**. A ring forms around the four-second countdown in the center. Use the × in the corner or press **Esc** to cancel.
+2. Your one or five minutes begin on **Breathe in**. The ring opens into a wave and the clock and controls appear. Follow the rising wave as you breathe in and the falling wave as you breathe out. With reduced motion, the wave stays still. Follow the words and numbers.
 3. **Pause** freezes the wave and both clocks. **Resume** continues where you left off. If there’s too little time for another full breath, the guide says **At your own pace**.
 
-Select the red square (**Stop**) or press **Esc** to leave. Before you start or after the timer ends, use the close button (**Done**) or **Esc**. You’ll return to your previous page with your draft intact, or the tray window will close.
+Select the red square (**Stop**) or press **Esc** to leave. Before you start or after the timer ends, use the close button (**Done**) or **Esc**. You’ll return to your previous page with your draft intact.

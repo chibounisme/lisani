@@ -1,4 +1,5 @@
 import type { Scene } from "./api";
+import firstCall from "./introduction.json" with { type: "json" };
 
 export const situationLimit = 600;
 
@@ -17,7 +18,7 @@ export const call = {
     listener: "A dental receptionist",
     goal: "Move an appointment and confirm the new time.",
   },
-} satisfies Scenario;
+} as const satisfies Scenario;
 
 export const scenarios = [
   call,
@@ -39,7 +40,16 @@ export const scenarios = [
       goal: "Decline a request to help with a move.",
     },
   },
-] satisfies Scenario[];
+] as const satisfies readonly Scenario[];
+
+export const introduction = {
+  id: "introduction",
+  title: "Your first call",
+  scene: firstCall,
+} as const satisfies Scenario;
+
+// The introduction has a history title but isn't offered in Practice.
+export const preparedScenarios = [...scenarios, introduction] as const;
 
 export const personal: Scenario = {
   id: "personal",

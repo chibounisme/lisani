@@ -17,7 +17,7 @@ Each library should print a version. Follow the [shared build steps](../../CONTR
 
 Select **Settings → General → Microphone**. In a conversation, press Ctrl Enter to start, check that the bars respond and press Esc to discard. If no audio arrives, check the selected input in **Settings** and the input level in your desktop’s sound controls. Try [Orca](https://help.gnome.org/orca/introduction.html) for the keyboard journey. Check window scaling and the View menu on the display server you ship for.
 
-The package uses Ayatana AppIndicator. Try **Quick Breath** in the tray. On desktops that hide the tray, **Quick breath** is also on Today. Closing the main window quits the app when no practice needs confirmation.
+The package uses Ayatana AppIndicator. After setup, minimize Lisani and choose **Quick Breath** from the tray. The main window should return with the same [guide](../product.md#quick-breath) you can open from Today. Closing the main window quits the app when no practice needs confirmation.
 
 Choose an OpenAI Realtime model. The Ubuntu build has no compatible system recognizer for Lisani’s audio stream. Voice replies, replay, timing and automatic feedback work without captions. Ubuntu’s [Myna preview](https://github.com/canonical/myna) handles desktop dictation separately.
 
@@ -37,11 +37,11 @@ The [test](../../scripts/test-audio.sh) starts a private sound server with one [
 To test the packaged window, build with `npm run ci` on a virtual display as above. In the same disposable VM, run the following commands.
 
 ```sh
-sudo apt-get install -y --no-install-recommends at-spi2-core gir1.2-atspi-2.0 python3-gi xdotool
+sudo apt-get install -y --no-install-recommends at-spi2-core gir1.2-atspi-2.0 gir1.2-secret-1 python3-gi xdotool gnome-keyring
 npm run test:audio -- --package
 ```
 
-The [window test](../../tests/ubuntu.py) runs the executable extracted from the Debian package. It finds controls through [AT-SPI](https://gnome.pages.gitlab.gnome.org/at-spi2-core/libatspi/), opens a rehearsal from the keyboard and checks that setup and Quick breath leave the microphone closed. It uses a private display and temporary data folders.
+The [window test](../../tests/ubuntu.py) runs the extracted Debian app on a private display with temporary data folders and a fictional key in the test session’s keyring. It uses [AT-SPI](https://gnome.pages.gitlab.gnome.org/at-spi2-core/libatspi/) to check that Esc and Ctrl N leave the welcome screen open. It fills in a fictional profile and checks that Esc returns from the key step to the profile. After setup it checks that the virtual input was released, opens a rehearsal from the keyboard and tries Quick breath without starting a call.
 
 ## Test a package
 

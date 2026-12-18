@@ -1,6 +1,7 @@
-import { format } from "../i18n/format";
+import { benchmark } from "../i18n/benchmark";
+import { review } from "../i18n/review";
+import { useI18n } from "../i18n/useI18n";
 import { dimensions, type Assessment as Result } from "./benchmark";
-import { labels, outcomes } from "./ConversationStats";
 
 type Props = {
   evaluation: { text: string; assessment: Result };
@@ -11,9 +12,12 @@ type Props = {
 };
 
 export function Assessment({ evaluation, offset, first, disabled, jump }: Props) {
+  const { language, format } = useI18n();
+  const copy = review[language];
+  const { outcomes, labels } = benchmark[language];
   return (
-    <section className="partner-feedback" aria-label="Partner feedback">
-      <h2>AI assessment</h2>
+    <section className="partner-feedback" aria-label={copy.feedback}>
+      <h2>{copy.assessment}</h2>
       <dl className="assessment">
         {dimensions.map((key) => {
           const judgment = evaluation.assessment[key];
@@ -28,7 +32,7 @@ export function Assessment({ evaluation, offset, first, disabled, jump }: Props)
                     const number = offset + id;
                     return number < first ? (
                       <span className="hint" key={id}>
-                        Answer {format.count(number)} · Replay expired
+                        {copy.expired(format.count(number))}
                       </span>
                     ) : (
                       <button
@@ -38,7 +42,7 @@ export function Assessment({ evaluation, offset, first, disabled, jump }: Props)
                         key={id}
                         onClick={() => jump(number - first)}
                       >
-                        Go to answer {format.count(number)}
+                        {copy.jump(format.count(number))}
                       </button>
                     );
                   })}
@@ -47,7 +51,7 @@ export function Assessment({ evaluation, offset, first, disabled, jump }: Props)
           );
         })}
       </dl>
-      <h2>Try this next</h2>
+      <h2>{copy.next}</h2>
       <p dir="auto">{evaluation.text}</p>
     </section>
   );

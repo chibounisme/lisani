@@ -1,9 +1,17 @@
 import type { Page } from "@playwright/test";
 import { conversationBridge } from "./conversationBridge";
 import { features } from "./features";
+import { providerBridge } from "./providerBridge";
 
 export function press(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true }).click();
+}
+
+export async function introduce(page: Page, name = "Mira") {
+  await press(page, "Get started");
+  await page.getByRole("textbox", { name: "Name" }).fill(name);
+  await page.getByRole("combobox", { name: "Gender" }).selectOption("undisclosed");
+  await press(page, "Continue");
 }
 
 export type Options = {
@@ -28,11 +36,9 @@ export type Options = {
 export async function openDesktop(page: Page, options: Options = {}) {
   const settings = { mac: process.platform === "darwin", durationMs: 17000, ...options };
   await page.addInitScript(features, settings);
+  await page.addInitScript(providerBridge);
   await page.addInitScript(conversationBridge, settings.durationMs);
   await page.addInitScript((config) => {
-    const preferences = "lisani.preferences.v1";
-    if (!config.firstRun && !localStorage.getItem(preferences))
-      localStorage.setItem(preferences, "{}");
     if (config.mac) Object.defineProperty(window, "__LISANI_MAC__", { value: true });
     let speech = config.speech ?? "ready";
     const entries = new Map<number, Record<string, unknown>>();
@@ -57,6 +63,15 @@ export async function openDesktop(page: Page, options: Options = {}) {
           const conversation = window.conversation(command, args);
           if (conversation) return conversation;
           switch (command) {
+            case "onboarding_complete":
+              return !config.firstRun || sessionStorage.getItem("setupComplete") === "yes";
+            case "finish_onboarding":
+              if (args.revision === undefined || args.revision !== window.openaiRevision())
+                throw "Check your OpenAI key.";
+              if (sessionStorage.getItem("refuseSetup")) throw "Couldn’t save setup.";
+              sessionStorage.setItem("profile", JSON.stringify(args.profile));
+              sessionStorage.setItem("setupComplete", "yes");
+              return;
             case "history":
               return Array.from(entries.values()).reverse();
             case "save_session": {

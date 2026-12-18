@@ -1,6 +1,7 @@
 #[cfg(not(debug_assertions))]
 compile_error!("Desktop smoke tests are restricted to debug builds.");
 
+mod breath;
 #[cfg(target_os = "macos")]
 pub(crate) mod material;
 
@@ -98,12 +99,13 @@ pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
                         untrusted.destroy().map_err(|e| e.to_string())?;
                         #[cfg(target_os = "macos")]
                         material::verify(&window)?;
-                        crate::breath::smoke::verify(&window)
-                            .map_err(|e| format!("Quick breath · {e}"))?;
+                        crate::menu::verify_access(&window, false)?;
+                        breath::request(&window, false)?;
                         let shared = window.state::<studio::SharedStudio>();
                         studio::begin_session(shared.clone())?;
                         studio::lock(&shared)?.insert(clip)?;
                         run(&window, duration, with_speech)?;
+                        breath::request(&window, false)?;
                         if !studio::lock(&shared)?.capturing() {
                             return Err("reload test had no active microphone".into());
                         }
@@ -113,6 +115,12 @@ pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
                         if !studio::lock(&shared)?.idle() {
                             return Err("practice survived a reload".into());
                         }
+                        wait_for(
+                            &window,
+                            "!!document.querySelector('.today textarea')",
+                            "Setup did not persist.",
+                        )?;
+                        breath::verify(&window).map_err(|e| format!("Quick breath · {e}"))?;
                         Ok(())
                     });
                 let code = match result {
@@ -204,10 +212,13 @@ fn run(window: &WebviewWindow, duration: usize, with_speech: bool) -> Result<(),
                     ))
                     .map_err(|e| e.to_string())?;
             }
-            "menu" => window
-                .app_handle()
-                .emit_to("main", "menu-command", "settings")
-                .map_err(|e| e.to_string())?,
+            "menu" => {
+                crate::menu::verify_access(window, true)?;
+                window
+                    .app_handle()
+                    .emit_to("main", "menu-command", "settings")
+                    .map_err(|e| e.to_string())?;
+            }
             "close" => window.close().map_err(|e| e.to_string())?,
             "done" => return Ok(()),
             other if other.starts_with("failed") => return Err(stage),

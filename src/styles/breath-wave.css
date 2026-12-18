@@ -13,9 +13,7 @@
   position: relative;
   overflow-x: clip;
   pointer-events: none;
-}
-/* Keep the halo inside the captured wave so it fades smoothly at the top edge. */
-.breath-page .breath-wave {
+  /* Keep the halo inside the captured wave. */
   mask-image: linear-gradient(transparent, black 14%);
 }
 .breath-wave:dir(rtl) {
@@ -56,7 +54,7 @@
 .breath-lift::after {
   content: "";
   position: absolute;
-  top: 15%;
+  top: calc(15% + var(--tip-offset, 0px));
   left: 50%;
   transform: translate(-50%, -50%);
   border-radius: 50%;

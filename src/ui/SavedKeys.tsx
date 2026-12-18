@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronRight, KeyRound } from "lucide-react";
 import { type KeyboardEvent, useId, useLayoutEffect, useRef, useState } from "react";
-import { actions, keyMessages as messages } from "../i18n/messages";
+import { useI18n } from "../i18n/useI18n";
 import { useOpenAIKey } from "../openai/Access";
 import { useEscape } from "./useEscape";
 
@@ -8,6 +8,7 @@ export type KeyStep = "list" | "remove" | null;
 export type KeyPanel = { step: KeyStep; show: (step: KeyStep) => void };
 
 export function SavedKeys({ partner = false, keys }: { partner?: boolean; keys?: KeyPanel }) {
+  const { actions, keyMessages: messages, explain } = useI18n();
   const { status, error, pending, busy, change } = useOpenAIKey();
   const [local, setLocal] = useState<KeyStep>(null);
   const { step, show } = keys ?? { step: local, show: setLocal };
@@ -106,7 +107,7 @@ export function SavedKeys({ partner = false, keys }: { partner?: boolean; keys?:
           ) : !status ? (
             error && (
               <>
-                <p role="alert">{error}</p>
+                <p role="alert">{explain(error)}</p>
                 <button type="button" className="secondary" onClick={() => change("inspect")}>
                   {messages.retry}
                 </button>
@@ -165,7 +166,7 @@ export function SavedKeys({ partner = false, keys }: { partner?: boolean; keys?:
               </div>
             </div>
           )}
-          {failure && <p role="alert">{failure}</p>}
+          {failure && <p role="alert">{explain(failure)}</p>}
         </section>
       )}
     </>

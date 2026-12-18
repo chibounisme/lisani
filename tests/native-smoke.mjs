@@ -21,13 +21,9 @@
     await delay();
   }
   const invoke = (name, args) => window.__TAURI_INTERNALS__.invoke(name, args);
-  window.lisaniCheck = "setup";
-  await press("Skip to Today");
-  window.lisaniCheck = "local commands";
-  const permissions = ["granted", "prompt", "denied", "restricted", "unknown"];
-  check(permissions.includes(await invoke("microphone_access")), "unexpected permission");
   const key = () => invoke("provider_status", { provider: "openai" });
-  check((await key()).state === "missing", "key activated without consent");
+  await window.finishSetup({ button, check, denied, invoke, key, press, waitFor });
+  window.lisaniCheck = "local commands";
   await invoke("plugin:app|set_app_theme", { theme: null });
   check((await invoke("history")).length === 0, "test history must be empty");
   const build = await invoke("update_info");
@@ -107,6 +103,11 @@
   await waitFor(() => button("About Lisani"), "menu did not open settings");
   await waitFor(() => mic()?.options.length === 3, "missing test microphones");
   check(!button("Dictation settings"), "unexpected dictation");
+  check(!button("Sample call and setup"), "Settings offered first launch again");
+  await press("Providers");
+  const enabled = document.querySelector('.partner-settings input[role="switch"]');
+  check(enabled?.checked, "setup left OpenAI off");
+  enabled.click();
   await press("Today");
   await press("Quick breath");
   check(!button("Pace a sentence") && !button("AI practice call"), "offline handoff");
@@ -126,11 +127,11 @@
   check(!document.querySelector("dialog, .today"), "partner setup outside Settings");
   await denied("start_recording", { deviceId: "lisani-fixture" });
   await window.verifyPartner({ button, check, denied, key, press, waitFor });
-  await window.checkOnboarding({ button, check, denied, invoke, press, waitFor });
   await waitFor(
     () => document.querySelector(".today textarea")?.value === draft.value,
     "lost draft",
   );
+  check((await invoke("list_usage")).length === 0, "draft sent during partner setup");
   await press("Start rehearsing");
   await press("Start speaking");
   await waitFor(() => button("Send reply") && document.querySelector(".signal"), "no signal");

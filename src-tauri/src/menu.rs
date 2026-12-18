@@ -1,99 +1,190 @@
+use crate::language::Language;
 use tauri::{
-    AppHandle, Emitter,
-    menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem},
+    AppHandle, Emitter, Manager, Runtime,
+    menu::{
+        HELP_SUBMENU_ID, Menu, MenuEvent, MenuItem, PredefinedMenuItem as System, Submenu,
+        WINDOW_SUBMENU_ID,
+    },
 };
 
-pub fn build(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
-    let menu = Menu::default(app)?;
-    #[cfg(target_os = "linux")]
-    menu.prepend(&tauri::menu::Submenu::new(app, "File", true)?)?;
-    #[cfg(not(target_os = "macos"))]
-    menu.insert(&tauri::menu::Submenu::new(app, "View", true)?, 2)?;
+pub fn build<R: Runtime>(app: &AppHandle<R>, language: Language) -> tauri::Result<Menu<R>> {
+    let ready = crate::onboarding::onboarding_complete(app.clone());
+    let label = |en, ar| language.text(en, ar);
+    // Retain each platform's default predefined titles and mnemonics in English.
+    let native = |ar| (language == Language::Ar).then_some(ar);
     let shortcut =
-        |id: &str, label: &str, keys: &str| MenuItem::with_id(app, id, label, true, Some(keys));
-    for (i, item) in menu.items()?.iter().enumerate() {
-        let Some(submenu) = item.as_submenu() else {
-            continue;
-        };
-        let name = submenu.text()?.replace('&', "");
-        // The first predefined item opens a separate OS panel without our update controls.
-        if (cfg!(target_os = "macos") && i == 0) || (!cfg!(target_os = "macos") && name == "Help") {
-            submenu.remove_at(0)?;
-            submenu.prepend(&MenuItem::with_id(
+        |id: &str, text: &str, keys: &str| MenuItem::with_id(app, id, text, ready, Some(keys));
+    let about = MenuItem::with_id(
+        app,
+        "about",
+        label("About Lisani", "حول لساني"),
+        ready,
+        None::<&str>,
+    )?;
+    let settings = shortcut(
+        "settings",
+        label("Settings…", "الإعدادات…"),
+        if cfg!(target_os = "macos") {
+            "Cmd+,"
+        } else {
+            "Ctrl+,"
+        },
+    )?;
+
+    // Keep Tauri's reserved menu IDs for native Window and Help integration.
+    Menu::with_items(
+        app,
+        &[
+            #[cfg(target_os = "macos")]
+            &Submenu::with_items(
                 app,
-                "about",
-                "About Lisani",
+                &app.package_info().name,
                 true,
-                None::<&str>,
-            )?)?;
-        }
-        if name == "File" && !cfg!(target_os = "macos") {
-            submenu.prepend(&shortcut("settings", "Settings…", "Ctrl+,")?)?;
-        }
-        match name.as_str() {
-            _ if cfg!(target_os = "macos") && i == 0 => submenu.insert_items(
                 &[
-                    &shortcut("settings", "Settings…", "Cmd+,")?,
-                    &PredefinedMenuItem::separator(app)?,
+                    &about,
+                    &System::separator(app)?,
+                    &settings,
+                    &System::separator(app)?,
+                    &System::services(app, native("الخدمات"))?,
+                    &System::separator(app)?,
+                    &System::hide(app, native("إخفاء لساني"))?,
+                    &System::hide_others(app, native("إخفاء التطبيقات الأخرى"))?,
+                    &System::separator(app)?,
+                    &System::quit(app, native("إنهاء لساني"))?,
                 ],
-                2,
             )?,
-            "File" => submenu.insert_items(
+            &Submenu::with_items(
+                app,
+                label("File", "ملف"),
+                true,
                 &[
-                    &shortcut("rehearsal", "New Rehearsal…", "CmdOrCtrl+N")?,
-                    &PredefinedMenuItem::separator(app)?,
+                    &shortcut(
+                        "rehearsal",
+                        label("New Rehearsal…", "تدريب جديد…"),
+                        "CmdOrCtrl+N",
+                    )?,
+                    &System::separator(app)?,
+                    #[cfg(not(target_os = "macos"))]
+                    &settings,
+                    #[cfg(not(target_os = "linux"))]
+                    &System::close_window(app, native("إغلاق النافذة"))?,
+                    #[cfg(windows)]
+                    &System::quit(app, native("إنهاء لساني"))?,
                 ],
-                0,
             )?,
-            "View" => submenu.insert_items(
+            &Submenu::with_items(
+                app,
+                label("Edit", "تحرير"),
+                true,
+                &[
+                    &System::undo(app, native("تراجع"))?,
+                    &System::redo(app, native("إعادة"))?,
+                    &System::separator(app)?,
+                    &System::cut(app, native("قص"))?,
+                    &System::copy(app, native("نسخ"))?,
+                    &System::paste(app, native("لصق"))?,
+                    &System::select_all(app, native("تحديد الكل"))?,
+                ],
+            )?,
+            &Submenu::with_items(
+                app,
+                label("View", "عرض"),
+                true,
                 &[
                     &shortcut(
                         "sidebar",
-                        "Toggle Sidebar",
+                        label("Toggle Sidebar", "إظهار الشريط الجانبي أو إخفاؤه"),
                         if cfg!(target_os = "macos") {
                             "Cmd+Ctrl+S"
                         } else {
                             "Ctrl+Shift+S"
                         },
                     )?,
-                    &PredefinedMenuItem::separator(app)?,
-                    &shortcut("today", "Today", "CmdOrCtrl+1")?,
-                    &shortcut("practice", "Practice", "CmdOrCtrl+2")?,
-                    &shortcut("progress", "Progress", "CmdOrCtrl+3")?,
-                    &shortcut("usage", "Usage", "CmdOrCtrl+4")?,
-                    &PredefinedMenuItem::separator(app)?,
+                    &System::separator(app)?,
+                    &shortcut("today", label("Today", "اليوم"), "CmdOrCtrl+1")?,
+                    &shortcut("practice", label("Practice", "التدرّب"), "CmdOrCtrl+2")?,
+                    &shortcut("progress", label("Progress", "التقدّم"), "CmdOrCtrl+3")?,
+                    &shortcut("usage", label("Usage", "الاستخدام"), "CmdOrCtrl+4")?,
+                    #[cfg(target_os = "macos")]
+                    &System::separator(app)?,
+                    #[cfg(target_os = "macos")]
+                    &System::fullscreen(app, native("تبديل وضع ملء الشاشة"))?,
                 ],
-                0,
             )?,
-            "Help" => {
-                submenu.append(&shortcut("shortcuts", "Keyboard Shortcuts", "CmdOrCtrl+/")?)?
-            }
-            _ => {}
-        }
-    }
-    Ok(menu)
+            &Submenu::with_id_and_items(
+                app,
+                WINDOW_SUBMENU_ID,
+                label("Window", "نافذة"),
+                true,
+                &[
+                    &System::minimize(app, native("تصغير"))?,
+                    &System::maximize(app, native("تكبير"))?,
+                    #[cfg(target_os = "macos")]
+                    &System::separator(app)?,
+                    &System::close_window(app, native("إغلاق النافذة"))?,
+                ],
+            )?,
+            &Submenu::with_id_and_items(
+                app,
+                HELP_SUBMENU_ID,
+                label("Help", "مساعدة"),
+                true,
+                &[
+                    #[cfg(not(target_os = "macos"))]
+                    &about,
+                    &shortcut(
+                        "shortcuts",
+                        label("Keyboard Shortcuts", "اختصارات لوحة المفاتيح"),
+                        "CmdOrCtrl+/",
+                    )?,
+                ],
+            )?,
+        ],
+    )
 }
+
+const DESTINATIONS: &[&str] = &[
+    "about",
+    "settings",
+    "rehearsal",
+    "sidebar",
+    "today",
+    "practice",
+    "progress",
+    "usage",
+    "shortcuts",
+];
 
 pub fn handle(app: &AppHandle, event: MenuEvent) {
     let id = event.id().as_ref();
-    if matches!(
-        id,
-        "about"
-            | "settings"
-            | "rehearsal"
-            | "sidebar"
-            | "today"
-            | "practice"
-            | "progress"
-            | "usage"
-            | "shortcuts"
-    ) {
+    if DESTINATIONS.contains(&id) {
         let _ = app.emit_to("main", "menu-command", id);
     }
 }
 
+#[cfg(feature = "smoke")]
+pub fn verify_access(main: &tauri::WebviewWindow, expected: bool) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    let menu = main.app_handle().menu();
+    #[cfg(not(target_os = "macos"))]
+    let menu = main.menu();
+    let items = menu
+        .ok_or("Missing main menu")?
+        .items()
+        .map_err(|e| e.to_string())?;
+    for &id in DESTINATIONS {
+        let enabled = items
+            .iter()
+            .find_map(|item| item.as_submenu()?.get(id))
+            .and_then(|item| item.as_menuitem()?.is_enabled().ok());
+        if enabled != Some(expected) {
+            return Err(format!("Expected {id} enabled={expected}, got {enabled:?}"));
+        }
+    }
+    Ok(())
+}
+
 pub fn confirm_quit(app: &AppHandle) -> bool {
-    use tauri::Manager;
     let active = app
         .state::<crate::studio::SharedStudio>()
         .lock()

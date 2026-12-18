@@ -1,7 +1,8 @@
 import { setTheme } from "@tauri-apps/api/app";
-import { isTauri } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
-import { type Preferences, preferences, savePreferences } from "../preferences";
+import { shell } from "../i18n/shell";
+import { type Preferences, preferences, savePreferences, watchLanguage } from "../preferences";
 import { useNotice } from "../ui/Notices";
 import { useAppearance } from "../ui/useAppearance";
 
@@ -9,7 +10,18 @@ export function useSettings() {
   const [settings, setSettings] = useState(preferences);
   const notify = useNotice();
 
+  const latest = useRef(settings);
   useAppearance(settings.theme);
+
+  useEffect(
+    () =>
+      watchLanguage((appLanguage) => {
+        if (latest.current.appLanguage === appLanguage) return;
+        latest.current = { ...latest.current, appLanguage };
+        setSettings(latest.current);
+      }),
+    [],
+  );
 
   useEffect(() => {
     if (!isTauri()) return;
@@ -23,7 +35,7 @@ export function useSettings() {
           notify({
             id: "theme",
             error: true,
-            message: "The window controls couldn’t switch themes.",
+            message: (language) => shell[language].themeError,
           });
       },
     );
@@ -32,7 +44,27 @@ export function useSettings() {
     };
   }, [settings.theme, notify]);
 
-  const latest = useRef(settings);
+  useEffect(() => {
+    if (!isTauri()) return;
+    let current = true;
+    invoke("set_app_language", { language: settings.appLanguage }).then(
+      () => {
+        if (current) notify({ id: "language", message: "" });
+      },
+      () => {
+        if (current)
+          notify({
+            id: "language",
+            error: true,
+            message: (language) => shell[language].menusError,
+          });
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [settings.appLanguage, notify]);
+
   function save() {
     try {
       savePreferences(latest.current);
@@ -41,8 +73,8 @@ export function useSettings() {
       notify({
         id: "preferences",
         error: true,
-        message: "Couldn’t save your preferences. Changes apply until you quit.",
-        action: { label: "Retry save", run: save },
+        message: (language) => shell[language].saveError,
+        action: { retrySave: save },
       });
     }
   }

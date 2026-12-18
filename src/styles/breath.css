@@ -4,7 +4,7 @@
   overflow: auto;
   text-align: center;
 }
-.breath-page .window-drag {
+.breath .window-drag {
   position: absolute;
   inset: 0 0 auto;
   z-index: 1;
@@ -13,28 +13,15 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 18cqh minmax(54px, 1fr) 246px;
-  width: min(100%, 920px);
+  grid-template-rows: 24cqh minmax(100px, 1fr) clamp(230px, 36cqh, 330px);
+  width: 100%;
   height: 100%;
-  margin-inline: auto;
   justify-items: center;
   align-items: center;
   font-variant-numeric: tabular-nums;
 }
 .breath-session {
-  grid-template-rows: 37cqh minmax(100px, 1fr) 23cqh;
-}
-.breath-page .breath-content {
-  width: 100%;
-  grid-template-rows: 24cqh minmax(100px, 1fr) clamp(230px, 36cqh, 330px);
-}
-.breath-page .breath-session {
   grid-template-rows: 35cqh minmax(120px, 1fr) clamp(128px, 20cqh, 210px);
-}
-.breath-content [role="alert"] {
-  padding: 0 16px 8px;
-  text-align: center;
-  font-size: var(--text-caption);
 }
 .breath-cue {
   align-self: center;
@@ -45,14 +32,6 @@
   font-size: clamp(1.5rem, 6.2cqw, 2.7rem);
   font-weight: var(--font-weight-medium);
   text-wrap: balance;
-}
-.breath-close {
-  position: absolute;
-  inset-inline-end: 16px;
-  top: 16px;
-  width: 34px;
-  height: 34px;
-  background: var(--color-hover);
 }
 .breath-setup {
   width: min(88%, 24rem);
@@ -156,33 +135,6 @@
 }
 .breath-stop .lucide {
   color: var(--color-danger);
-}
-@container (height < 480px) or (width < 395px) {
-  .breath-content:not(.breath-session) {
-    grid-template-rows: 17cqh minmax(54px, 1fr) 212px;
-  }
-  .breath-setup {
-    width: min(92%, 24rem);
-    gap: 8px;
-  }
-  .breath-choice {
-    font-size: var(--text-control);
-    grid-template-columns: minmax(0, 1fr) 61%;
-  }
-  .breath-choice:lang(ar) {
-    grid-template-columns: minmax(0, 1fr) 55%;
-  }
-  .breath-choice label span {
-    font-size: var(--text-caption);
-    min-height: 30px;
-  }
-  .breath-setup .breath-start {
-    margin-block-start: 2px;
-  }
-  .breath-close {
-    top: 12px;
-    inset-inline-end: 12px;
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .breath-content {

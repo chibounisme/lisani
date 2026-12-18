@@ -8,12 +8,10 @@ export type TurnTaking = {
 };
 export type Turn = TurnTaking & { reviewWords: boolean };
 export const turnLimit = 120_000;
-export const limitMessage = "Two-minute limit reached. Nothing was sent. Try a shorter turn.";
-export const interruptedMessage = "Recording interrupted. Nothing was sent. Check your microphone.";
 
 export function unusableTurn(take: Pick<Take, "durationMs" | "interrupted">) {
-  if (take.interrupted || !(take.durationMs > 0)) return interruptedMessage;
-  if (take.durationMs > turnLimit) return limitMessage;
+  if (take.interrupted || !(take.durationMs > 0)) return "interrupted";
+  if (take.durationMs > turnLimit) return "limit";
 }
 
 const maxGapMs = 500;

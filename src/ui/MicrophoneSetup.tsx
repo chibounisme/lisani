@@ -1,7 +1,8 @@
 import { Check, ExternalLink, Mic } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { audio, explain } from "../desktop";
-import { actions } from "../i18n/messages";
+import { audio, explain as errorText } from "../desktop";
+import { recording } from "../i18n/Recording";
+import { useI18n } from "../i18n/useI18n";
 import { windows } from "../platform";
 import { MicWarning } from "../settings/MicCheck";
 import { useMicAccess } from "../settings/useMicAccess";
@@ -29,22 +30,23 @@ type Props = {
   verification?: { check: () => void; checked: boolean; busy: boolean };
 };
 
-function OpenSettings({ primary = false }: { primary?: boolean }) {
+function OpenSettings({ className = "link" }: { className?: string }) {
+  const { language, explain } = useI18n();
   const [error, report] = useState("");
   async function open() {
     report("");
     try {
       await audio.openMicrophoneSettings();
     } catch (cause) {
-      report(explain(cause));
+      report(errorText(cause));
     }
   }
   return (
     <>
-      <button type="button" className={primary ? "primary prominent" : "link"} onClick={open}>
-        Open System Settings <ExternalLink />
+      <button type="button" className={className} onClick={open}>
+        {recording[language].systemSettings} <ExternalLink />
       </button>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{explain(error)}</p>}
     </>
   );
 }
@@ -57,44 +59,40 @@ export function MicrophoneSetup({
   children,
   verification,
 }: Props) {
+  const { language, actions, explain } = useI18n();
+  const copy = recording[language];
   const { status, allowed, error, request, refresh } = access;
   const granted = status === "granted" || verification?.checked;
   const needsCheck = !granted && verification;
+  const action = verification ? "intro-next" : "primary prominent";
   return (
-    <div className="microphone-setup grid justify-items-center gap-4 text-center">
-      {verification && status === "unknown" ? (
-        <p>
-          Lisani briefly opens your microphone to check access now and again before the call. No
-          audio from these checks is saved or sent.
-        </p>
-      ) : (
-        <p>
-          Your microphone stays off until you choose <strong>Start speaking</strong>.
-        </p>
-      )}
+    <div className="microphone-setup grid justify-items-center text-center">
+      {verification && needsCheck && status === "unknown" && <p>{copy.checkPrivacy}</p>}
+      {!verification && <p>{copy.off}</p>}
       <MicWarning status={status} />
-      {error && <p role="alert">{error}</p>}
-      {!status && !error && <p role="status">Checking microphone access…</p>}
+      {error && <p role="alert">{explain(error)}</p>}
+      {!status && !error && <p role="status">{copy.checkingAccess}</p>}
       {allowed && (
         <>
-          <div className="surface w-full px-5 py-3 text-start">
+          <div className={verification ? "w-full text-start" : "surface w-full text-start"}>
             <MicrophoneSelect
-              label="Microphone"
+              label={copy.microphone}
               devices={access.devices}
               select={select}
               required
             />
             {granted ? (
-              <p className="flex items-center gap-2 text-control" role="status">
-                <Check /> Microphone access allowed
+              <p
+                className={verification ? "sr-only" : "flex items-center gap-2 text-control"}
+                role="status"
+              >
+                <Check /> {copy.allowed}
               </p>
             ) : (
               <>
                 <p className="hint">
-                  {!verification && "Lisani can only check access when you start speaking. "}
-                  {windows
-                    ? "Allow desktop apps to use the microphone in Windows Settings."
-                    : "Check your input in your computer’s sound settings."}
+                  {!verification && `${copy.whenSpeaking} `}
+                  {windows ? copy.windows : copy.inputSettings}
                 </p>
                 {windows && <OpenSettings />}
               </>
@@ -111,23 +109,23 @@ export function MicrophoneSetup({
         )}
         {error && (
           <button type="button" className="secondary" onClick={refresh}>
-            Try again
+            {copy.tryAgain}
           </button>
         )}
         {status === "prompt" && (
-          <button type="button" className="primary prominent" onClick={request}>
-            <Mic /> Allow microphone
+          <button type="button" className={action} onClick={request}>
+            <Mic /> {copy.allow}
           </button>
         )}
-        {status === "denied" && <OpenSettings primary />}
-        {allowed && (
+        {status === "denied" && <OpenSettings className={action} />}
+        {allowed && (needsCheck || !verification) && (
           <button
             type="button"
-            className="primary prominent"
+            className={action}
             onClick={needsCheck ? verification.check : onContinue}
             disabled={!access.ready || verification?.busy || (!needsCheck && !onContinue)}
           >
-            {verification?.busy ? "Checking microphone…" : needsCheck ? "Check microphone" : "Done"}
+            {verification?.busy ? copy.checking : needsCheck ? copy.check : copy.done}
           </button>
         )}
       </div>

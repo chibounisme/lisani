@@ -1,4 +1,6 @@
 import { useEffect, useId, useState } from "react";
+import { partnerMessages } from "../i18n/Partner";
+import { useI18n } from "../i18n/useI18n";
 import type { Preferences } from "../preferences";
 import { ReadAloud } from "./ReadAloud";
 import { englishVoices, resolveVoice, voiceId } from "./voices";
@@ -14,6 +16,8 @@ export function VoicePicker({
   settings: { voice: string | null; rate: number };
   update: (patch: Partial<Preferences>) => void;
 }) {
+  const { language } = useI18n();
+  const copy = partnerMessages[language];
   const id = useId();
   const hint = `${id}-hint`;
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
@@ -33,17 +37,9 @@ export function VoicePicker({
   return (
     <div className="setting voice-picker">
       <div>
-        <label htmlFor={id}>English voice</label>
+        <label htmlFor={id}>{copy.englishVoice}</label>
         <span id={hint} className="sub">
-          {!current ? (
-            "No English voice installed. Replies appear as text."
-          ) : missing ? (
-            <>
-              Saved voice unavailable. Using <bdi>{label(current)}</bdi> for now.
-            </>
-          ) : (
-            "Only local voices are listed."
-          )}
+          {!current ? copy.noVoice : missing ? copy.fallback(label(current)) : copy.localOnly}
         </span>
         {current && (
           <ReadAloud
@@ -62,10 +58,10 @@ export function VoicePicker({
         disabled={!current}
         onChange={(event) => update({ voice: event.target.value || null })}
       >
-        <option value="">{current ? "Local default" : "No local voices"}</option>
+        <option value="">{current ? copy.localDefault : copy.none}</option>
         {missing && (
           <option value={settings.voice ?? ""} disabled>
-            Saved voice unavailable
+            {copy.unavailable}
           </option>
         )}
         {voices.map((voice) => (

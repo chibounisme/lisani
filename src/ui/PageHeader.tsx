@@ -1,7 +1,8 @@
+import type { ReactNode } from "react";
 import { AppLogo } from "./AppLogo";
 import { StepTitle } from "./StepTitle";
 
-type Props = { title: string; step?: boolean; subtitle?: string };
+type Props = { title: ReactNode; step?: boolean; subtitle?: string };
 
 export function PageHeader({ title, step, subtitle }: Props) {
   return (

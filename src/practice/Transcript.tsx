@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { actions } from "../i18n/messages";
+import { review } from "../i18n/review";
+import { useI18n } from "../i18n/useI18n";
 import { keyboardScroll } from "../ui/keyboardScroll";
 import { useEscape } from "../ui/useEscape";
 import type { Answer } from "./useAnswers";
@@ -20,6 +21,8 @@ export function Transcript({
   editing: boolean;
   edit: (active: boolean) => void;
 }) {
+  const { language, actions, fieldDirection } = useI18n();
+  const copy = review[language];
   const [draft, setDraft] = useState("");
   const opener = useRef<HTMLButtonElement>(null);
   function endEdit() {
@@ -46,7 +49,7 @@ export function Transcript({
   }
   return (
     <section className="transcript">
-      <h3>{answer.corrected ? "Your wording" : "English transcript"}</h3>
+      <h3>{answer.corrected ? copy.wording : copy.transcript}</h3>
       {!editing && answer.text && (
         <p key={answer.text} ref={keyboardScroll} className="quotation" dir="auto">
           {answer.text}
@@ -55,10 +58,10 @@ export function Transcript({
       {editing && (
         <>
           <label className="field">
-            What you said
+            {copy.said}
             <textarea
               ref={focus}
-              dir="auto"
+              dir={fieldDirection(draft)}
               maxLength={12000}
               rows={4}
               aria-describedby="correction-hint"
@@ -67,8 +70,7 @@ export function Transcript({
             />
           </label>
           <p className="hint" id="correction-hint">
-            A correction clears the AI assessment for this conversation. The recording stays the
-            same.
+            {copy.correctionHint}
           </p>
         </>
       )}
@@ -79,11 +81,11 @@ export function Transcript({
           type="button"
           onClick={editing ? endEdit : begin}
         >
-          {editing ? actions.cancel : answer.text ? "Edit transcript" : "Enter what you said"}
+          {editing ? actions.cancel : answer.text ? copy.edit : copy.enter}
         </button>
         {editing && (
           <button type="button" className="primary" onClick={save}>
-            Use correction
+            {copy.correct}
           </button>
         )}
       </div>

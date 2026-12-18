@@ -7,6 +7,7 @@ use super::macos as platform;
 #[cfg(windows)]
 use super::windows as platform;
 use super::{CHANGED, ProviderKeys, Secret, Status};
+use crate::language::Language;
 use regex::Regex;
 use serde::Deserialize;
 use std::sync::LazyLock;
@@ -28,19 +29,54 @@ pub(super) const SERVICE: &str = "app.lisani.desktop.openai";
 #[cfg(not(windows))]
 pub(super) const ACCOUNT: &str = "OpenAI project key";
 
-pub(super) fn prompt_title(replacing: bool) -> &'static str {
-    if replacing {
-        "Replace OpenAI API key"
-    } else {
-        "Add OpenAI API key"
-    }
+pub(super) struct Prompt {
+    pub title: &'static str,
+    pub detail: &'static str,
+    #[cfg(not(windows))]
+    pub confirm: &'static str,
+    #[cfg(not(windows))]
+    pub cancel: &'static str,
+    #[cfg(target_os = "macos")]
+    pub placeholder: &'static str,
+    #[cfg(windows)]
+    pub instruction: &'static str,
 }
 
-pub(super) fn prompt_detail(replacing: bool) -> &'static str {
-    if replacing {
-        "This replaces your saved key for conversations."
-    } else {
-        "Lisani saves this key on this device."
+impl Prompt {
+    fn new(language: Language, replacing: bool) -> Self {
+        Self {
+            title: if replacing {
+                language.text("Replace OpenAI API key", "استبدال مفتاح OpenAI API")
+            } else {
+                language.text("Add OpenAI API key", "إضافة مفتاح OpenAI API")
+            },
+            detail: if replacing {
+                language.text(
+                    "This replaces your saved key for conversations.",
+                    "سيحلّ هذا المفتاح محلّ المفتاح المحفوظ للمحادثات.",
+                )
+            } else {
+                language.text(
+                    "Lisani saves this key on this device.",
+                    "يحفظ لساني هذا المفتاح على هذا الجهاز.",
+                )
+            },
+            #[cfg(not(windows))]
+            confirm: if replacing {
+                language.text("Replace key", "استبدال المفتاح")
+            } else {
+                language.text("Save key", "حفظ المفتاح")
+            },
+            #[cfg(not(windows))]
+            cancel: language.text("Cancel", "إلغاء"),
+            #[cfg(target_os = "macos")]
+            placeholder: language.text(ACCOUNT, "مفتاح مشروع OpenAI"),
+            #[cfg(windows)]
+            instruction: language.text(
+                "Paste your API key in Password.",
+                "ألصق مفتاح API في حقل كلمة المرور.",
+            ),
+        }
     }
 }
 
@@ -84,12 +120,13 @@ impl Provider {
         }
         #[cfg(not(target_os = "macos"))]
         let window = app.get_webview_window("main").ok_or(CLOSED)?;
+        let prompt = Prompt::new(Language::current(app), replacing);
         #[cfg(target_os = "macos")]
-        let result = platform::prompt(replacing, revision);
+        let result = platform::prompt(prompt, revision);
         #[cfg(target_os = "linux")]
-        let result = platform::prompt(&window, replacing, revision);
+        let result = platform::prompt(&window, prompt, revision);
         #[cfg(windows)]
-        let result = platform::prompt(&window, replacing);
+        let result = platform::prompt(&window, prompt);
         result
     }
 }

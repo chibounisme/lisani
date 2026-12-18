@@ -102,10 +102,28 @@ it("preserves labels for archived sessions and AI conversations", () => {
     ["conversation-plans", "Say what works for you · AI conversation"],
     ["conversation-boundary", "Say no to a friend · AI conversation"],
     ["conversation-personal", "Your rehearsal · AI conversation"],
+    ["conversation-introduction", "Your first call · AI conversation"],
     ["retry-personal", "Your rehearsal · Solo retry"],
   ] as const)
     expect(title({ ...entry, summary: { ...entry.summary, exercise } })).toBe(label);
   expect(title({ ...entry, summary: { ...entry.summary, exercise: "drill-audience" } })).toBe(
     "Switch audiences",
   );
+});
+
+it("switches current and archived titles without changing the saved exercise or partner language", () => {
+  const entry = {
+    id: 5,
+    createdMs: 100,
+    summary: buildSave("conversation-interview", "Spanish", answer, {}, {}).summary,
+    hasAudio: false,
+    hasText: false,
+  };
+  expect(title(entry, "ar")).toBe("مقابلة عمل · محادثة مع الذكاء الاصطناعي");
+  expect(title(entry, "en")).toBe("Job interview · AI conversation");
+  expect(entry.summary).toMatchObject({ exercise: "conversation-interview", language: "Spanish" });
+  const archived = { ...entry, summary: { ...entry.summary, exercise: "retry-drill-verse" } };
+  expect(title(archived, "ar")).toBe("قراءة بيت من الشعر · إعادة المحاولة بمفردك");
+  expect(title(archived, "en")).toBe("Read a verse · Solo retry");
+  expect(title({ ...entry, summary: null }, "ar")).toBe("ملخّص غير مقروء");
 });

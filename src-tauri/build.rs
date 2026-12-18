@@ -6,7 +6,9 @@ fn main() {
     }
     println!("cargo:rerun-if-changed=icons");
     let manifest = tauri_build::AppManifest::new().commands(&[
-        "finish_breath",
+        "set_app_language",
+        "onboarding_complete",
+        "finish_onboarding",
         "microphones",
         "start_recording",
         "switch_microphone",
@@ -40,6 +42,7 @@ fn main() {
         "open_microphone_settings",
         "live_transcript",
         "provider_status",
+        "save_onboarding_key",
         "set_provider_key",
         "remove_provider_key",
         "begin_conversation",

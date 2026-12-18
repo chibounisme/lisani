@@ -9,8 +9,7 @@ import {
   useState,
 } from "react";
 import { explain } from "../desktop";
-import { keyMessages } from "../i18n/messages";
-import type { Preferences } from "../preferences";
+import { messages } from "../i18n/messages";
 import { useNotice } from "../ui/Notices";
 
 export type Status = { state: "missing" | "saved" | "ready"; revision: number };
@@ -36,7 +35,7 @@ export function editKey(action: Exclude<Action, "inspect">, revision: number) {
 
 export function keyFailure(cause: unknown) {
   const message = explain(cause);
-  return /sk-|AQ\.|AIza|bearer\s/i.test(message) ? keyMessages.failed : message;
+  return /sk-|AQ\.|AIza|bearer\s/i.test(message) ? messages.en.keyMessages.failed : message;
 }
 
 function useKey(enabled: boolean) {
@@ -52,18 +51,27 @@ function useKey(enabled: boolean) {
           ? "restore"
           : null;
 
-  async function change(action: Action, report?: (message: string) => void) {
+  async function change(request: Action | { key: string }, report?: (message: string) => void) {
     if (running.current) return false;
+    const action = typeof request === "string" ? request : "add";
+    if (typeof request !== "string" && status?.state !== "missing") return false;
     running.current = true;
     set({ status: action === "inspect" ? undefined : status, pending: action });
     try {
       const next =
         action === "inspect" || !status
           ? await invoke<Status>("provider_status", { provider })
-          : await editKey(action, status.revision);
+          : typeof request === "string"
+            ? await editKey(action, status.revision)
+            : await invoke<Status>("save_onboarding_key", {
+                key: request.key,
+                revision: status.revision,
+              });
       set(next ? { status: next } : { status, error });
-      if (next && action === "remove") notice({ message: keyMessages.removed });
-      if (next && action === "replace") notice({ message: keyMessages.replaced });
+      if (next && action === "remove")
+        notice({ id: "key", message: (language) => messages[language].keyMessages.removed });
+      if (next && action === "replace")
+        notice({ id: "key", message: (language) => messages[language].keyMessages.replaced });
       return !!next;
     } catch (cause) {
       const message = keyFailure(cause);
@@ -87,14 +95,9 @@ function useKey(enabled: boolean) {
   return { status, error, pending, busy: !!pending || !!automatic, change };
 }
 
-export function ProviderAccess({
-  settings,
-  children,
-}: PropsWithChildren<{ settings: Preferences }>) {
+export function ProviderAccess({ enabled, children }: PropsWithChildren<{ enabled: boolean }>) {
   const [previewing, preview] = useState(false);
-  const access = useKey(
-    previewing || (!settings.firstRun && settings.partner.provider === "openai"),
-  );
+  const access = useKey(previewing || enabled);
 
   return <context.Provider value={{ ...access, preview }}>{children}</context.Provider>;
 }
