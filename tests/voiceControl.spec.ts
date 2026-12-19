@@ -5,12 +5,12 @@ import { type Options, press } from "./desktop";
 import { stored } from "./features";
 
 async function begin(page: Page, mode: Turn["mode"], options: Options = {}) {
-  const now = Date.now();
-  await page.clock.install({ time: now });
+  await page.clock.install();
   await ready(page, { mode, patience: 3 }, options);
   await startConversation(page);
   await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
-  await page.clock.pauseAt(now + 10_000);
+  const readyAt = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(readyAt + 10_000);
 }
 
 async function silence(page: Page) {
