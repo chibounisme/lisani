@@ -59,6 +59,8 @@
 .usage-chart:lang(ar) .bar {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
+  /* Changing months can replace a wrapped date and cost with a single line. */
+  min-block-size: 2lh;
   text-align: center;
 }
 .usage-chart:lang(ar) .bar > bdi:first-child {
