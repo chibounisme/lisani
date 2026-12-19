@@ -1,3 +1,29 @@
+window.verifyOfflineBreak = async ({ button, check, press, pressEscape, waitFor }) => {
+  window.lisaniCheck = "offline Quick breath";
+  // The partner is local. Drive the webview's network events independently of the host.
+  function connect(online) {
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: online });
+    window.dispatchEvent(new Event(online ? "online" : "offline"));
+  }
+  const offline = () =>
+    document.querySelector("main[data-page=today] h1")?.textContent === "You’re offline";
+  connect(false);
+  await waitFor(offline, "Today did not switch offline");
+  await document.activeViewTransition?.finished;
+  check(!document.querySelector(".today textarea"), "offline rehearsal available");
+  await press("Quick breath");
+  check(!button("Pace a sentence") && !button("AI practice call"), "offline handoff");
+  await press("Start");
+  await press("Pause");
+  await press("Resume");
+  await waitFor(() => button("Pause"), "guide did not resume");
+  pressEscape();
+  await waitFor(offline, "Escape did not return to offline Today");
+  window.lisaniCheck = "reconnect";
+  connect(true);
+  await waitFor(() => button("Review scene"), "reconnection did not restore rehearsal");
+};
+
 window.reviewScene = async ({ button, check, press, waitFor }) => {
   const situation = "Move my lesson to Thursday.";
   const listener = "My tutor";

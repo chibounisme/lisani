@@ -53,6 +53,8 @@ export const providerErrors = {
   "H.264 video is unavailable. Turn off the camera and try again.":
     "فيديو H.264 غير متاح. أوقف تشغيل الكاميرا وحاول مجددًا.",
   "Key entry cancelled. Nothing changed.": "أُلغي إدخال المفتاح ولم يتغيّر شيء.",
+  "Live audio is unavailable. Check for system updates.":
+    "الصوت المباشر غير متاح. تحقّق من تحديثات النظام.",
   "No usable reply. OpenAI may have received your words. Check usage before retrying.":
     "لم يصل رد صالح. ربما تلقّت OpenAI كلامك. تحقّق من الاستخدام قبل إعادة المحاولة.",
   "OpenAI declined the voice connection.": "رفضت OpenAI الاتصال الصوتي.",

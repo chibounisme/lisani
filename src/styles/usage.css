@@ -32,6 +32,8 @@
   grid-template-columns: 5fr 3fr 3fr 5fr;
 }
 .usage-metrics:lang(ar) button {
+  min-inline-size: min-content;
+  overflow-wrap: normal;
   justify-content: start;
 }
 .usage-metrics:lang(ar) bdi {

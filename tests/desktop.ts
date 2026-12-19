@@ -18,6 +18,7 @@ export async function introduce(page: Page, name = "Mira") {
 
 export type Options = {
   firstRun?: boolean;
+  realPeer?: boolean;
   micAccess?: "prompt" | "unknown" | "restricted";
   mac?: boolean;
   speech?: "ready" | "permission" | "unavailable" | "denied";

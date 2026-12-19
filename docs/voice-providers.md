@@ -16,6 +16,8 @@ On **Today**, describe your situation and choose **Review scene**. In **Conversa
 
 Check both fields before choosing **Start conversation**. This sends the situation and partner to OpenAI and can incur charges before you speak. Leave out private details you don’t want to share.
 
+If you see **Live audio is unavailable**, the system webview lacks a required audio or connection feature. Lisani stops before contacting OpenAI. Check for system updates, then choose **Back to setup** to try again.
+
 To hear a voice before starting, choose **Test voice** in **Settings → Conversation**. **Cancel** closes the prompt. **Run paid test** requests a short greeting without your draft. Your microphone stays off. If you choose **Stop test**, a request already sent can still cost money.
 
 **Settings** saves your defaults. When reviewing your scene, open **OpenAI settings → Voice and practice** to adjust the controls. Choose **Done** to return to the scene. Your choices become the defaults when you choose **Start conversation**.

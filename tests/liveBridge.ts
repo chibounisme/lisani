@@ -11,9 +11,11 @@ declare global {
 }
 
 export async function installLive(page: Page, settings: Options) {
-  await page.addInitScript({
-    content: `${readFileSync("tests/native-live.mjs", "utf8")}\ninstallLiveFixture();`,
-  });
+  if (!settings.realPeer) {
+    await page.addInitScript({
+      content: `${readFileSync("tests/native-live.mjs", "utf8")}\ninstallLiveFixture();`,
+    });
+  }
   await page.addInitScript((options) => {
     const storage = sessionStorage;
     let session = 0,

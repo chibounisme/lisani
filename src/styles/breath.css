@@ -33,6 +33,9 @@
   font-weight: var(--font-weight-medium);
   text-wrap: balance;
 }
+.breath-content h1:lang(ar) {
+  line-height: var(--leading-body);
+}
 .breath-setup {
   width: min(88%, 24rem);
   display: grid;

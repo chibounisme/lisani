@@ -121,12 +121,7 @@
   check(enabled?.checked, "setup left OpenAI off");
   enabled.click();
   await press("Today");
-  await press("Quick breath");
-  check(!button("Pace a sentence") && !button("AI practice call"), "offline handoff");
-  await press("Start");
-  await press("Pause");
-  await press("Resume");
-  pressEscape();
+  await window.verifyOfflineBreak({ button, check, press, pressEscape, waitFor });
   const scene = await window.reviewScene({ button, check, press, waitFor });
   await press("Set up AI partner");
   await waitFor(
