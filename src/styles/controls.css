@@ -99,7 +99,8 @@ summary {
 }
 
 .shortcuts .bar {
-  padding-block: 10px;
+  /* Let rows grow gradually so tall key glyphs still leave room for Back. */
+  padding-block: clamp(7px, 3dvh - 14px, 10px);
 }
 .shortcuts .bar + .bar {
   border-block-start: 1px solid var(--color-line);
@@ -108,9 +109,4 @@ summary {
   white-space: nowrap;
   color: var(--color-muted);
   margin-inline-start: 20px;
-}
-@media (max-height: 690px) {
-  .shortcuts .bar {
-    padding-block: 7px;
-  }
 }
