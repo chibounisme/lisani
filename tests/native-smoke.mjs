@@ -19,7 +19,9 @@
     await waitFor(() => button(name)?.disabled === false, `missing or disabled ${name}`);
     button(name).click();
     await delay();
+    await document.activeViewTransition?.finished;
   }
+  const today = () => document.querySelector("main[data-page=today] textarea");
   const invoke = (name, args) => window.__TAURI_INTERNALS__.invoke(name, args);
   const key = () => invoke("provider_status", { provider: "openai" });
   await window.finishSetup({ button, check, denied, invoke, key, press, waitFor });
@@ -36,7 +38,10 @@
   );
   check(!button("Check for updates"), "local build offered online updates");
   await press("Back to Settings");
+  await waitFor(() => document.querySelector("main[data-page=settings]"), "About stayed open");
   await press("Today");
+  // The later menu check must see newly opened Settings, never the outgoing page.
+  await waitFor(today, "Today not ready for the menu check");
   check(!(await invoke("camera_access", { confirmed: false })), "camera consent bypassed");
   await denied("live_media", { id: 1 });
   await denied("plugin:event|emit", { event: "test", payload: null });
@@ -121,6 +126,7 @@
   check(enabled?.checked, "setup left OpenAI off");
   enabled.click();
   await press("Today");
+  await waitFor(today, "Settings stayed open");
   await window.verifyOfflineBreak({ button, check, press, pressEscape, waitFor });
   const scene = await window.reviewScene({ button, check, press, waitFor });
   await press("Set up AI partner");
