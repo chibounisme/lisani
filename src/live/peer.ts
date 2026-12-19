@@ -7,8 +7,21 @@ import { type EventData, Timeline } from "./timeline";
 
 const failed = "OpenAI could not reply.";
 
+function createConnection() {
+  // Fail before allocating a peer or sending an offer on webviews without live audio.
+  if (
+    typeof RTCPeerConnection !== "function" ||
+    typeof MediaStream !== "function" ||
+    typeof Audio !== "function" ||
+    typeof AudioContext !== "function" ||
+    typeof AudioContext.prototype.createMediaStreamDestination !== "function"
+  )
+    throw "Live audio is unavailable. Check for system updates.";
+  return new RTCPeerConnection();
+}
+
 export class LivePeer {
-  private rtc = new RTCPeerConnection();
+  private rtc = createConnection();
   private stream = new ClipStream();
   private events = this.rtc.createDataChannel("oai-events");
   private speaker = new Audio();

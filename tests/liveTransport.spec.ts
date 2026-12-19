@@ -1,6 +1,55 @@
-import { expect, test } from "@playwright/test";
-import { ready } from "./conversation";
+import { readFileSync } from "node:fs";
+import { expect, type Page, test } from "@playwright/test";
+import { begin, ready, reply } from "./conversation";
 import { press } from "./desktop";
+import { stored } from "./features";
+
+test("the simulated partner can exchange a turn without host media APIs", async ({ page }) => {
+  await page.addInitScript(() => {
+    for (const api of ["Audio", "AudioContext", "MediaStream", "RTCPeerConnection"])
+      Object.defineProperty(window, api, { configurable: true, writable: true, value: undefined });
+    Reflect.deleteProperty(HTMLCanvasElement.prototype, "captureStream");
+  });
+  await ready(page);
+  await page.evaluate(
+    (jpeg) => {
+      sessionStorage.setItem("cameraAccess", "yes");
+      sessionStorage.setItem("liveFrames", JSON.stringify([{ atMs: 0, jpeg }]));
+    },
+    readFileSync("src-tauri/src/camera/gray.jpg", "base64"),
+  );
+  await page.getByLabel(/Share camera frames/).check();
+  await begin(page);
+  await reply(page);
+  await press(page, "End conversation");
+  await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();
+  expect(await stored(page, "conversationReplies")).toBe("3");
+});
+
+async function checkUnavailable(page: Page) {
+  await page.evaluate(() => {
+    const invoke = window.conversation;
+    window.conversation = (command, args) => {
+      if (command === "live_offer") sessionStorage.setItem("offered", "yes");
+      return invoke(command, args);
+    };
+  });
+  await press(page, "Start conversation");
+  await expect(page.getByRole("alert")).toContainText("Live audio is unavailable");
+  expect(await stored(page, "offered")).toBeNull();
+  expect(await stored(page, "conversationReplies")).toBeNull();
+  expect(await stored(page, "conversationState")).toBe("ended");
+  await press(page, "Back to setup");
+  await expect(page.getByRole("button", { name: "Start conversation" })).toBeEnabled();
+}
+
+test("missing Web Audio stops the conversation before the first offer", async ({ page }) => {
+  await ready(page);
+  await page.evaluate(() => {
+    Object.defineProperty(window, "AudioContext", { value: undefined });
+  });
+  await checkUnavailable(page);
+});
 
 // Both peers are local. Use a generated tone and colored cards in place of device input.
 test("Live negotiates audio, data and video with a local WebRTC peer", async ({
@@ -8,12 +57,23 @@ test("Live negotiates audio, data and video with a local WebRTC peer", async ({
   page,
 }) => {
   test.slow();
-  await page.addInitScript(() =>
-    Object.defineProperty(window, "localPeer", { value: RTCPeerConnection }),
+  await ready(page, {}, { realPeer: true });
+  const available = await page.evaluate(() =>
+    Boolean(
+      window.RTCPeerConnection &&
+        window.MediaStream &&
+        window.AudioContext?.prototype.createMediaStreamDestination,
+    ),
   );
-  await ready(page);
+  if (!available) {
+    // The Windows WebKit test build lacks Web Audio. Exercise the actual refusal
+    // there. The Windows desktop app uses WebView2, covered by Chromium below.
+    expect(browserName).toBe("webkit");
+    expect(process.platform).toBe("win32");
+    await checkUnavailable(page);
+    return;
+  }
   await page.evaluate(() => {
-    window.RTCPeerConnection = Reflect.get(window, "localPeer");
     const remote = new RTCPeerConnection({ iceServers: [] });
     const context = new AudioContext();
     const silence = context.createMediaStreamDestination();

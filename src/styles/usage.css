@@ -32,6 +32,8 @@
   grid-template-columns: 5fr 3fr 3fr 5fr;
 }
 .usage-metrics:lang(ar) button {
+  min-inline-size: min-content;
+  overflow-wrap: normal;
   justify-content: start;
 }
 .usage-metrics:lang(ar) bdi {
@@ -57,6 +59,8 @@
 .usage-chart:lang(ar) .bar {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
+  /* Changing months can replace a wrapped date and cost with a single line. */
+  min-block-size: 2lh;
   text-align: center;
 }
 .usage-chart:lang(ar) .bar > bdi:first-child {

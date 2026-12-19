@@ -109,12 +109,12 @@ for (const dir of ["ltr", "rtl"]) {
   });
 }
 test("choosing a microphone disarms automatic sending for the current take", async ({ page }) => {
-  const now = Date.now();
-  await page.clock.install({ time: now });
+  await page.clock.install();
   await ready(page, { mode: "natural", patience: 3 });
   await begin(page);
   await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
-  await page.clock.pauseAt(now + 10_000);
+  const readyAt = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(readyAt + 10_000);
   await press(page, "Start speaking");
   await expect(page.getByRole("meter")).toBeVisible();
   await page.evaluate(() => sessionStorage.setItem("signal", "silent"));

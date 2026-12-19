@@ -1,4 +1,66 @@
 window.installLiveFixture = () => {
+  // Some test webviews lack Web Audio or media streams. Keep the simulated peer's
+  // clock tied to the PCM duration and leave real transport tests on native APIs.
+  if (
+    !window.AudioContext?.prototype.createMediaStreamDestination ||
+    !window.MediaStream ||
+    !window.Audio
+  ) {
+    window.MediaStream = class {
+      constructor(tracks) {
+        this.tracks = tracks;
+      }
+      getTracks() {
+        return this.tracks;
+      }
+      getAudioTracks() {
+        return this.tracks.filter((track) => track.kind === "audio");
+      }
+    };
+    window.AudioContext = class {
+      state = "running";
+      get currentTime() {
+        return performance.now() / 1000;
+      }
+      createMediaStreamDestination() {
+        return { stream: new MediaStream([{ kind: "audio", stop() {} }]) };
+      }
+      createBuffer(channels, length, rate) {
+        if (channels !== 1 || rate !== 16000) throw new Error("Expected mono 16 kHz");
+        const samples = new Float32Array(length);
+        return { duration: length / rate, getChannelData: () => samples };
+      }
+      createBufferSource() {
+        return {
+          connect(destination) {
+            this.destination = destination;
+          },
+          start() {
+            if (!this.destination) throw new Error("Missing destination");
+            this.timer = setTimeout(() => this.onended(), this.buffer.duration * 1000);
+          },
+          disconnect() {
+            clearTimeout(this.timer);
+          },
+        };
+      }
+      close() {
+        this.state = "closed";
+      }
+    };
+    window.Audio = class {
+      async play() {
+        if (!this.srcObject?.getAudioTracks().length) throw new Error("Missing audio");
+      }
+      pause() {}
+    };
+  }
+  if (!HTMLCanvasElement.prototype.captureStream) {
+    HTMLCanvasElement.prototype.captureStream = () => ({
+      getVideoTracks: () => [{ kind: "video", stop() {} }],
+    });
+  }
+
   function defaults(content) {
     if (content.startsWith("Preview")) return { output: "Hello!" };
     if (content.startsWith("Open")) return { output: "Does Tuesday work for you?" };
