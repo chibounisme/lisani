@@ -8,6 +8,9 @@ fn metrics(kind: Kind) -> Metrics {
         duration_ms: 0,
         cost_usd: None,
         tokens: None,
+        active_ms: None,
+        video_ms: None,
+        answers: None,
     }
 }
 
@@ -162,4 +165,45 @@ fn rejects_corrupt_totals_and_timestamps_before_display() {
     db.0.execute("UPDATE usage SET session_id=NULL, id=?1", [1_i64 << 53])
         .unwrap();
     assert!(db.list_usage().is_err());
+}
+
+#[test]
+fn updates_one_live_row_and_never_restores_cleared_usage() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut db = History::open(dir.path()).unwrap();
+    let live = || Metrics {
+        model: MODEL.into(),
+        cost_usd: Some(0.15),
+        duration_ms: 150_000,
+        active_ms: Some(180_000),
+        video_ms: Some(0),
+        answers: Some(2),
+        ..metrics(Kind::Live)
+    };
+    let id = db.record_usage(None, live(), || Ok(())).unwrap();
+    db.finish_usage(
+        id,
+        Metrics {
+            video_ms: Some(90_000),
+            cost_usd: Some(0.18),
+            ..live()
+        },
+    )
+    .unwrap();
+    let entries = db.list_usage().unwrap();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].metrics.cost_usd, Some(0.18));
+    assert_eq!(entries[0].metrics.video_ms, Some(90_000));
+    db.finish_usage(
+        id,
+        Metrics {
+            video_ms: Some(180_001),
+            ..live()
+        },
+    )
+    .unwrap();
+    assert!(db.list_usage().is_err());
+    db.clear_usage(&studio::SharedStudio::default()).unwrap();
+    db.finish_usage(id, live()).unwrap();
+    assert!(db.list_usage().unwrap().is_empty());
 }

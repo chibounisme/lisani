@@ -1,68 +1,27 @@
+import { invoke } from "@tauri-apps/api/core";
 import { ArrowRight, Settings } from "lucide-react";
-import { type ReactNode, type Ref, useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { callMessages } from "../i18n/conversation";
 import { useI18n } from "../i18n/useI18n";
 import { changeView } from "../ui/changeView";
 import { MicrophoneSetup, useMicrophoneSetup } from "../ui/MicrophoneSetup";
-import { containsKey, type Scene, type Setup } from "./api";
+import type { Scene, Setup } from "./api";
 import { PartnerPage } from "./PartnerPage";
-import type { Options } from "./partners";
+import { SceneFields } from "./SceneFields";
 import { SetupPanel } from "./SetupPanel";
-import { situationLimit } from "./scenes";
+import { sceneIssue } from "./scenes";
 import { type Selection, usePartnerSetup } from "./usePartnerSetup";
 
-type Fields = {
+type Props = {
   scene: Scene;
-  change?: (scene: Scene) => void;
-};
-
-export function SceneField({
-  scene: original,
-  change,
-  ref,
-}: Fields & { ref?: Ref<HTMLTextAreaElement> }) {
-  const { language, rehearsal, displayScene, fieldDirection } = useI18n();
-  const copy = callMessages[language];
-  const scene = displayScene(original);
-  if (change)
-    return (
-      <textarea
-        ref={ref}
-        aria-label={rehearsal.question}
-        dir={fieldDirection(scene.situation)}
-        rows={2}
-        maxLength={situationLimit}
-        required
-        value={scene.situation}
-        placeholder={rehearsal.example}
-        onChange={(event) => change({ situation: event.target.value })}
-      />
-    );
-  return (
-    <div className="scene-summary">
-      <p dir="auto">{scene.situation}</p>
-      {"goal" in scene && (
-        <dl className="conversation-scene">
-          <dt>{copy.listener}</dt>
-          <dd dir="auto">{scene.listener}</dd>
-          <dt>{copy.goal}</dt>
-          <dd dir="auto">{scene.goal}</dd>
-        </dl>
-      )}
-    </div>
-  );
-}
-
-type Props = Fields & {
+  change: (scene: Scene) => void;
   intro?: ReactNode;
   children?: ReactNode;
   device: string | null;
   selectDevice: (device: string | null) => void;
   settings: Selection;
-  update?: Options["update"];
-  openPartner?: () => void;
-  start: (setup: Setup, selection: Selection) => void;
+  start: (setup: Setup, selection: Selection, camera: boolean) => void;
 };
 
 export function Rehearsal({
@@ -72,23 +31,20 @@ export function Rehearsal({
   change,
   start,
   settings,
-  update,
-  openPartner,
   device,
   selectDevice,
 }: Props) {
   const { language } = useI18n();
   const copy = callMessages[language];
-  const partner = usePartnerSetup(settings, update);
+  const partner = usePartnerSetup(settings);
   const [panel, show] = useState<"partner" | "microphone" | null>(null);
   const access = useMicrophoneSetup(device, partner.ready || panel === "microphone");
+  const [camera, setCamera] = useState<"off" | "pending" | "on" | "denied">("off");
   const checking = partner.ready && access.checking;
   const startButton = useRef<HTMLButtonElement>(null);
-  const field = useRef<HTMLTextAreaElement>(null);
   const partnerButton = useRef<HTMLButtonElement>(null);
   function configure() {
-    if (openPartner) openPartner();
-    else changeView(() => show("partner"));
+    changeView(() => show("partner"));
   }
 
   function close() {
@@ -102,20 +58,16 @@ export function Rehearsal({
     flushSync(() => show(null));
     startButton.current?.focus();
   }
-  const secret = Object.values(scene).some(containsKey);
+  const issue = sceneIssue(scene);
 
   function begin() {
-    if (secret || !partner.online) return;
-    if (!scene.situation.trim()) {
-      field.current?.focus();
-      return;
-    }
+    if (issue || !partner.online) return;
     if (!partner.ready || !partner.setup) return configure();
     if (!access.ready) {
       show("microphone");
       return;
     }
-    start(partner.setup, partner.selection);
+    start(partner.setup, partner.selection, camera === "on");
   }
 
   if (panel === "partner") return <PartnerPage partner={partner} close={close} />;
@@ -125,14 +77,39 @@ export function Rehearsal({
       {intro}
       <div className="rehearsal">
         <div className="composer surface">
-          <SceneField ref={field} scene={scene} change={change} />
-          <div className="bar">
-            {!openPartner && (
-              <button type="button" ref={partnerButton} className="quiet" onClick={configure}>
-                <Settings />
-                {partner.setup ? copy.settings : copy.setUp}
-              </button>
-            )}
+          {!panel && <SceneFields scene={scene} change={change} />}
+          {!panel && (
+            <label className="flex gap-2 items-center text-sm">
+              <input
+                type="checkbox"
+                checked={camera === "on"}
+                disabled={camera === "pending"}
+                onChange={async (event) => {
+                  if (!event.currentTarget.checked) return setCamera("off");
+                  setCamera("pending");
+                  const granted = await invoke<boolean>("camera_access", { confirmed: true }).catch(
+                    () => false,
+                  );
+                  setCamera(granted ? "on" : "denied");
+                }}
+              />
+              {language === "ar"
+                ? "إرسال لقطات الكاميرا مع الردود إلى OpenAI لهذه المحادثة"
+                : "Share camera frames with OpenAI for this conversation"}
+            </label>
+          )}
+          {camera === "denied" && (
+            <p role="alert">
+              {language === "ar"
+                ? "الكاميرا غير متاحة. يمكنك المتابعة بالصوت فقط."
+                : "Camera unavailable. You can continue with audio alone."}
+            </p>
+          )}
+          <div className="bar" hidden={panel === "microphone"}>
+            <button type="button" ref={partnerButton} className="quiet" onClick={configure}>
+              <Settings />
+              {partner.setup ? copy.settings : copy.setUp}
+            </button>
             <button
               ref={startButton}
               type="button"
@@ -140,13 +117,13 @@ export function Rehearsal({
               onClick={begin}
               disabled={
                 panel === "microphone" ||
-                secret ||
+                !!issue ||
                 !partner.online ||
-                partner.checkingEnglish ||
+                camera === "pending" ||
                 checking
               }
             >
-              {change ? copy.rehearse : copy.start} <ArrowRight />
+              {copy.start} <ArrowRight />
             </button>
           </div>
           {panel === "microphone" && (
@@ -160,8 +137,7 @@ export function Rehearsal({
             </SetupPanel>
           )}
         </div>
-        {secret && <p role="alert">{copy.secret}</p>}
-        {partner.online && partner.checkingEnglish && <p role="status">{copy.checkingSpeech}</p>}
+        {!panel && partner.online && <p>{copy.cost}</p>}
         {!partner.online && <p role="status">{copy.reconnectStart}</p>}
       </div>
       {children}

@@ -6,22 +6,34 @@ export type Options = {
   update: (patch: Partial<Preferences>) => void;
 };
 
-export const models = ["gpt-realtime-2.1-mini", "gpt-realtime-2.1", "gpt-6-luna"] as const;
-export type Model = (typeof models)[number];
-export const names: Record<Model, string> = {
+export const models = ["gpt-live-1.2"] as const;
+// Old labels are only used for saved reviews and usage.
+export type Model = keyof typeof names;
+export const names = {
+  "gpt-live-1.2": "GPT-Live 1.2",
   "gpt-realtime-2.1-mini": "GPT-Realtime 2.1 mini",
   "gpt-realtime-2.1": "GPT-Realtime 2.1",
   "gpt-6-luna": "GPT-6 Luna",
 };
 
-export const voices = ["marin", "cedar", "alloy", "coral", "sage", "shimmer", "verse"] as const;
+export const voices = [
+  "marin",
+  "gleam",
+  "meridian",
+  "yomna",
+  "nader",
+  "brise",
+  "sillage",
+  "luciernaga",
+  "destello",
+] as const;
 export const languages = ["English", "Arabic", "French", "Spanish"] as const;
 export const levels = ["gentle", "everyday", "challenging"] as const;
 export const speeds = [0.8, 1, 1.2] as const;
 
 export type Partner = TurnTaking & {
   provider: "openai" | "off";
-  openai: Model;
+  openai: (typeof models)[number];
   openaiVoice: (typeof voices)[number];
   language: (typeof languages)[number];
   speed: (typeof speeds)[number];
@@ -44,7 +56,12 @@ export function readPartner(data: unknown): Partner {
   }
   const saved = field("openai");
   const model = pick(models, saved);
-  const enabled = field("provider") === "openai" && (saved === undefined || saved === model);
+  const enabled =
+    field("provider") === "openai" &&
+    (saved === undefined ||
+      saved === model ||
+      saved === "gpt-realtime-2.1-mini" ||
+      saved === "gpt-realtime-2.1");
   return {
     provider: enabled ? "openai" : "off",
     openai: model,
@@ -58,17 +75,12 @@ export function readPartner(data: unknown): Partner {
   };
 }
 
-export function usesTranscript(model: Model) {
-  return model === "gpt-6-luna";
-}
-
 export function setupFor(p: Partner, revision?: number) {
-  const transcript = usesTranscript(p.openai);
   return {
-    model: p.openai,
-    voice: transcript ? "system" : p.openaiVoice,
+    model: models[0],
+    voice: p.openaiVoice,
     revision,
-    language: transcript ? "English" : p.language,
+    language: p.language,
     difficulty: p.difficulty,
     speed: p.speed,
   };

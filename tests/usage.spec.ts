@@ -11,20 +11,14 @@ async function finish(page: Page) {
   await press(page, "Finish without saving");
 }
 
-test("unsaved conversations retain usage across a model change and a reload without showing costs during practice", async ({
+test("an unsaved Live practice and old usage still show their own costs after a reload", async ({
   page,
 }) => {
   await ready(page);
-  const midnight = await page.evaluate(() => new Date(2026, 1, 1).getTime());
-  await page.clock.setFixedTime(midnight - 60_000);
+  await seed(page);
   await begin(page);
   await reply(page);
   await expect(page.getByRole("main")).not.toContainText(/\$|cost/i);
-  await press(page, "OpenAI settings");
-  await page.getByLabel("Conversation model").selectOption("gpt-realtime-2.1");
-  await press(page, "Start conversation");
-  await reply(page);
-  await page.clock.setFixedTime(midnight + 60_000);
   await press(page, "End conversation");
   await finish(page);
   await press(page, "Progress");
@@ -33,41 +27,43 @@ test("unsaved conversations retain usage across a model change and a reload with
   await command(page, "usage");
   const totals = page.getByRole("group", { name: "Chart metric" });
   await expect(totals.getByRole("button")).toHaveText([
-    "Estimated cost$0.01",
+    "Estimated cost$0.054 (partial)",
     "Sessions2",
-    "Replies5",
-    "Tokens1,100",
+    "Live time1:00",
+    "Video time0:00",
   ]);
   const models = page.getByRole("table", { name: "By model" });
   await expect(models.getByRole("row")).toHaveCount(3);
-  await expect(models.getByRole("row").nth(1)).toContainText("$0.006");
+  await expect(models.getByRole("row").nth(1)).toContainText("$0.05");
   await expect(models.getByRole("row").nth(2)).toContainText("$0.004");
   const sessions = page.getByRole("region", { name: "By session" });
   await expect(sessions.locator("summary")).toHaveCount(2);
-  await sessions.locator("summary").first().click();
-  await expect(
-    sessions.getByRole("table", { name: "Session replies" }).getByRole("rowheader"),
-  ).toHaveText(["Opening", "Answer 1", "Feedback"]);
-  await expect(sessions.getByRole("cell", { name: "0:17" })).toBeVisible();
-  await expect(sessions.getByText(/150 cached tokens/)).toBeVisible();
-  await press(page, "This month");
-  await expect(page.getByText("No sessions match these filters.")).toBeVisible();
-  await press(page, "7 days");
-  await page.getByLabel("Filter by model").selectOption("gpt-realtime-2.1-mini");
+  await page.getByLabel("Filter by model").selectOption("gpt-live-1.2");
   await expect(models).toHaveCount(0);
   await expect(sessions.locator("summary")).toHaveCount(1);
-  await expect(totals.getByRole("button").first()).toContainText("$0.004");
-  await page.getByText("Activity and token details").click();
+  await sessions.locator("summary").click();
+  // The isolated browser bridge sends 100 ms of PCM and the UI shows whole seconds.
+  await expect(sessions.getByRole("definition")).toHaveText(["1:00", "0:00", "0:00"]);
+  const rows: UsageRecord[] = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("usage") ?? "[]"),
+  );
+  expect(rows.find((row) => row.kind === "live")).toMatchObject({ durationMs: 100, answers: 1 });
+  await page.getByText("Session activity").click();
   await expect(page.getByRole("table", { name: "By activity" }).getByRole("rowheader")).toHaveText([
-    "Opening",
-    "Answer",
+    "Conversation",
   ]);
-  await expect(page.getByRole("definition").filter({ hasText: "0:17" })).toBeVisible();
+  await page.getByLabel("Filter by model").selectOption("gpt-realtime-2.1-mini");
+  await expect(totals.getByRole("button").first()).toContainText("$0.004");
+  await sessions.locator("summary").click();
+  await expect(
+    sessions.getByRole("table", { name: "Session replies" }).getByRole("rowheader"),
+  ).toHaveText(["Opening", "Answer 1"]);
+  await expect(sessions.getByText(/450 cached tokens/)).toBeVisible();
   await press(page, "OpenAI usage");
   expect(await stored(page, "providerPage")).toBe("openaiUsage");
 });
 
-test("a canceled reply that arrives after closing never adds an estimate", async ({ page }) => {
+test("a canceled review does not double charge a closed Live session", async ({ page }) => {
   await ready(page);
   await begin(page);
   await reply(page);
@@ -77,8 +73,8 @@ test("a canceled reply that arrives after closing never adds an estimate", async
   await finish(page);
   await page.evaluate(() => window.dispatchEvent(new Event("conversation-continue")));
   await press(page, "Usage");
-  await expect(page.getByRole("button", { name: /^Replies/ })).toContainText("2");
-  await expect(page.getByRole("button", { name: /Estimated cost/ })).toContainText("$0.004");
+  await expect(page.getByRole("button", { name: /^Sessions/ })).toContainText("1");
+  await expect(page.getByRole("button", { name: /Estimated cost/ })).toContainText("$0.05");
 });
 
 test("voice tests count separately, and clearing usage keeps saved practices", async ({ page }) => {
@@ -111,7 +107,7 @@ test("voice tests count separately, and clearing usage keeps saved practices", a
   await expect(estimate).toHaveCount(0);
   await expect(page.getByRole("button", { name: "OpenAI usage" })).toBeVisible();
   await press(page, "Progress");
-  await expect(page.getByText(/Job interview/)).toBeVisible();
+  await expect(page.getByText(/Your rehearsal · AI conversation/)).toBeVisible();
   await press(page, "Usage");
   await expect(page.getByText("No usage yet")).toBeVisible();
 });

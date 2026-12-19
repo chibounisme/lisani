@@ -30,7 +30,12 @@ test("old selections turn off without losing the speaker’s OpenAI or practice 
       geminiVoice: "Kore",
       openrouter: "openai/gpt-6-luna",
     });
-    expect(partner).toEqual({ ...saved, provider: "off" });
+    expect(partner).toEqual({
+      ...saved,
+      provider: "off",
+      openai: "gpt-live-1.2",
+      openaiVoice: "marin",
+    });
   }
 });
 
@@ -40,26 +45,26 @@ test("an unsupported model cannot silently switch a transcript session to audio"
   }
 });
 
-test("Luna uses English text and leaves the speaker's Realtime voice settings intact", () => {
+test("migrating text users requires a new opt in and all setups use Live", () => {
   const partner = readPartner({
     provider: "openai",
     openai: "gpt-6-luna",
     openaiVoice: "cedar",
     language: "French",
   });
-  expect(partner.provider).toBe("openai");
+  expect(partner.provider).toBe("off");
   expect(setupFor(partner, 3)).toEqual({
-    model: "gpt-6-luna",
-    voice: "system",
-    language: "English",
+    model: "gpt-live-1.2",
+    voice: "marin",
+    language: "French",
     speed: 1,
     difficulty: "everyday",
     revision: 3,
   });
   for (const openai of ["gpt-realtime-2.1", "gpt-realtime-2.1-mini"] as const) {
-    expect(setupFor({ ...partner, openai }, 3)).toMatchObject({
-      model: openai,
-      voice: "cedar",
+    expect(setupFor(readPartner({ ...partner, openai }), 3)).toMatchObject({
+      model: "gpt-live-1.2",
+      voice: "marin",
       language: "French",
     });
   }

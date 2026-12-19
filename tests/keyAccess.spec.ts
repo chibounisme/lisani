@@ -218,7 +218,8 @@ test("Manage keeps Providers open when cancelling or confirming key removal", as
   await openDesktop(page);
   const draft = page.getByRole("textbox", { name: "What do you want to say?" });
   await draft.fill("Ask for a later call.");
-  await press(page, "Start rehearsing");
+  await press(page, "Settings");
+  await press(page, "Providers");
   const setup = page.getByRole("region", { name: "Providers", exact: true });
   await setup.getByRole("switch", { name: "Use OpenAI" }).check();
   await press(page, "Add key");
@@ -234,8 +235,7 @@ test("Manage keeps Providers open when cancelling or confirming key removal", as
   await press(page, "Remove key");
   await expect(setup.getByRole("button", { name: "Add key" })).toBeFocused();
   expect(await stored(page, "remove_provider_key")).toBe("1");
-  await page.keyboard.press("Escape");
-  await expect(draft).toBeFocused();
+  await press(page, "Today");
   await expect(draft).toHaveValue("Ask for a later call.");
   expect(await stored(page, "conversationStarts")).toBeNull();
 });

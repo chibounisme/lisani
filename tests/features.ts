@@ -25,7 +25,7 @@ declare global {
   interface Window {
     features: {
       transformCallback: (callback: Callback) => number;
-      invoke: (command: string, args: Args, speech: string) => Promise<unknown>;
+      invoke: (command: string, args: Args) => Promise<unknown>;
     };
   }
 }
@@ -55,7 +55,7 @@ export function features(config: Options) {
       callbacks.set(++next, callback);
       return next;
     },
-    async invoke(command, args, speech) {
+    async invoke(command, args) {
       const recordingId = Number(sessionStorage.getItem("micStarts"));
       switch (command) {
         case "update_info":
@@ -130,43 +130,6 @@ export function features(config: Options) {
             interrupted: !!config.interrupted,
           };
         }
-        case "transcribe": {
-          sessionStorage.setItem("transcribed", String(args.id));
-          if (config.delayed === "words") {
-            await new Promise<void>((resolve) =>
-              window.addEventListener("finish-analysis", () => resolve(), { once: true }),
-            );
-          }
-          if (speech !== "ready") throw "Speech recognition unavailable.";
-          if (config.transcript === "empty") return [];
-          if (config.transcript === "unavailable")
-            throw "English speech recognition is unavailable.";
-          const text =
-            sessionStorage.getItem("finalReading") ??
-            "I would wait due to the fact that the checkout is broken.";
-          return [{ startMs: 0, endMs: 16000, text }];
-        }
-        case "live_transcript":
-          if (args.recordingId !== recordingId) throw "Wrong recording.";
-          sessionStorage.setItem("preview", String(recordingId));
-          if (speech !== "ready") throw "Speech recognition unavailable.";
-          if (config.delayed === "live" && recordingId === 1) {
-            await new Promise<void>((resolve) =>
-              window.addEventListener("finish-preview", () => resolve(), { once: true }),
-            );
-            return { text: "Old draft", stable: "" };
-          }
-          if (sessionStorage.getItem("readingDraft") !== null)
-            return { text: sessionStorage.getItem("readingDraft"), stable: "" };
-          if (sessionStorage.getItem("longDraft"))
-            return {
-              text:
-                "This is the start. " +
-                "Take a moment. ".repeat(29) +
-                sessionStorage.getItem("longDraft"),
-              stable: "This is the start.",
-            };
-          return { text: "I would wait until Thursday", stable: "I would wait" };
         default:
           throw new Error(`Unexpected command ${command}`);
       }

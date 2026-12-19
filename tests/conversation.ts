@@ -1,9 +1,22 @@
 import { expect, type Page } from "@playwright/test";
 import { type Options, openDesktop, press } from "./desktop";
 
-export async function openPracticeCall(page: Page) {
-  await press(page, "Practice");
-  await page.getByRole("button", { name: /^Practice call/ }).click();
+export async function openRehearsal(page: Page) {
+  await press(page, "Today");
+  await page
+    .getByRole("textbox", { name: "What do you want to say?" })
+    .fill("Ask my manager for one more day.");
+  await press(page, "Review scene");
+  await page.getByRole("textbox", { name: "Conversation partner" }).fill("My manager");
+}
+
+export async function openArabicRehearsal(page: Page) {
+  await press(page, "اليوم");
+  await page
+    .getByRole("textbox", { name: "ماذا تريد أن تقول؟" })
+    .fill("Ask my manager for one more day.");
+  await press(page, "مراجعة الموقف");
+  await page.getByRole("textbox", { name: "المحاور", exact: true }).fill("My manager");
 }
 
 export async function ready(
@@ -24,8 +37,7 @@ export async function ready(
     { partner, captions },
   );
   await page.reload();
-  await press(page, "Practice");
-  await page.getByRole("button", { name: /Job interview/ }).click();
+  await openRehearsal(page);
   await expect(page.getByRole("button", { name: "Start conversation" })).toBeEnabled();
 }
 

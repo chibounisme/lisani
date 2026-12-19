@@ -43,6 +43,7 @@ export function Transcript({
       pending: false,
       corrected: true,
       segments: [],
+      moments: answer.moments?.filter((m) => m.kind === "pause"),
       message: undefined,
     });
     endEdit();

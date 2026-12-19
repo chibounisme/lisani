@@ -91,7 +91,9 @@ test("retrying a failed close never creates a second entry", async ({ page }) =>
   await page.evaluate(() => sessionStorage.removeItem("refuseClear"));
   await press(page, "Close practice");
   await press(page, "Progress");
-  await expect(page.getByRole("button", { name: /Job interview/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /Your rehearsal · AI conversation/ })).toHaveCount(
+    1,
+  );
 });
 
 test("quitting with unsaved answers asks before discarding", async ({ page }) => {

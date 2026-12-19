@@ -43,8 +43,8 @@ test("preferences, Escape and desktop commands cannot reveal another page during
   await command(page, "today");
   await press(page, "Continue");
   await command(page, "settings");
-  const firstCall = page.getByRole("heading", { name: "Your first call, Mira" });
-  await expect(firstCall).toBeFocused();
+  const question = page.getByRole("heading", { name: "What would you like to practise?" });
+  await expect(question).toBeFocused();
   const back = page.getByRole("button", { name: "Back", exact: true });
   await expect(back).toBeInViewport({ ratio: 1 });
   expect(
@@ -52,7 +52,7 @@ test("preferences, Escape and desktop commands cannot reveal another page during
   ).toBe(true);
   await expect(page.getByRole("button", { name: "Finish setup" })).toBeEnabled();
   await command(page, "call");
-  await expect(firstCall).toBeFocused();
+  await expect(question).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(key).toBeFocused();
   await expect(page.getByRole("button", { name: "Continue" })).toBeEnabled();
@@ -88,8 +88,6 @@ test("finishing requires a confirmed key and successful save, then survives a re
   await press(page, "Finish setup");
   await expect(page.getByRole("alert")).toHaveText("Couldn’t save setup.");
   await expect(page.locator(".sidebar, .today")).toHaveCount(0);
-  await press(page, "Start call");
-  await expect(page.getByRole("alert")).toHaveText("Couldn’t save setup.");
   expect(await stored(page, "studio")).toBeNull();
   expect(await stored(page, "setupComplete")).toBeNull();
   await page.evaluate(() => sessionStorage.removeItem("refuseSetup"));
@@ -111,6 +109,21 @@ test("finishing requires a confirmed key and successful save, then survives a re
   expect(await stored(page, "conversationStarts")).toBeNull();
 });
 
+test("remove a secret before finishing, or clear the optional draft", async ({ page }) => {
+  await openDesktop(page, { firstRun: true });
+  await introduce(page);
+  await connect(page);
+  const draft = page.getByRole("textbox", { name: "What would you like to practise?" });
+  await draft.fill("Discuss a project.\nsk-fictional-key");
+  await expect(page.getByRole("alert")).toContainText("Remove API keys");
+  await expect(page.getByRole("button", { name: "Finish setup" })).toBeDisabled();
+  await draft.clear();
+  await press(page, "Finish setup");
+  await expect(page.getByRole("textbox", { name: "What do you want to say?" })).toHaveValue("");
+  expect(await stored(page, "conversationStarts")).toBeNull();
+  expect(await stored(page, "micStarts")).toBeNull();
+});
+
 test("obsolete menu commands are inert, even with legacy local preferences", async ({ page }) => {
   await page.addInitScript(() =>
     localStorage.setItem(
@@ -123,9 +136,12 @@ test("obsolete menu commands are inert, even with legacy local preferences", asy
     ),
   );
   await openDesktop(page);
-  for (const id of ["dictate", "pace", "read", "appointment", "record"]) await command(page, id);
-  await expect(page.getByRole("button", { name: "Start rehearsing" })).toBeVisible();
-  await command(page, "call");
+  for (const id of ["dictate", "pace", "read", "appointment", "record", "practice", "call"])
+    await command(page, id);
+  await expect(page.locator(".today")).toBeVisible();
+  expect(await stored(page, "studio")).toBeNull();
+  await page.getByRole("textbox").fill("Ask to move a meeting.");
+  await press(page, "Review scene");
   await press(page, "Set up AI partner");
   await expect(page.getByRole("switch", { name: "Use OpenAI" })).not.toBeChecked();
   await expect(page.getByLabel("Conversation model")).toHaveCount(0);
@@ -150,14 +166,11 @@ for (const provider of ["gemini", "openrouter"]) {
     await openDesktop(page);
     const draft = page.getByRole("textbox", { name: "What do you want to say?" });
     await draft.fill("Ask to move a meeting.");
-    await press(page, "Start rehearsing");
-    await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+    await press(page, "Review scene");
+    const partner = page.getByRole("textbox", { name: "Conversation partner" });
+    await partner.fill("My manager");
+    await press(page, "Set up AI partner");
     await expect(draft).toBeHidden();
-    await expect(page.getByRole("button", { name: "Done" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Providers", exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
     const enabled = page.getByRole("switch", { name: "Use OpenAI" });
     await expect(enabled).not.toBeChecked();
     expect(await stored(page, "provider_status")).toBeNull();
@@ -165,17 +178,17 @@ for (const provider of ["gemini", "openrouter"]) {
     expect(await stored(page, "remove_provider_key")).toBeNull();
     expect(await stored(page, "begin_conversation")).toBeNull();
     await enabled.check();
-    await expect(page.getByLabel("Conversation model")).toHaveValue("gpt-realtime-2.1");
+    await expect(page.getByText("GPT-Live 1.2", { exact: true })).toBeVisible();
     await expect.poll(() => stored(page, "openaiRestores")).toBe("1");
-    await press(page, "Back to Today");
-    await expect(draft).toBeFocused();
+    await press(page, "Done");
+    await expect(partner).toHaveValue("My manager");
     await expect(draft).toHaveValue("Ask to move a meeting.");
     expect(await stored(page, "sceneShared")).toBeNull();
-    await press(page, "Start rehearsing");
+    await press(page, "Start conversation");
     await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
     expect(JSON.parse((await stored(page, "conversationSetup")) ?? "null")).toEqual({
-      model: "gpt-realtime-2.1",
-      voice: "cedar",
+      model: "gpt-live-1.2",
+      voice: "marin",
       language: "English",
       difficulty: "everyday",
       speed: 1,

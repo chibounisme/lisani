@@ -73,3 +73,76 @@
 .history .empty button {
   margin-block-start: 12px;
 }
+.run-overview {
+  @apply mx-3 py-3;
+  border-block-end: 1px solid var(--color-line);
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+.run-overview dl {
+  @apply m-0 grid grid-cols-4 gap-y-3 text-center text-caption text-muted;
+}
+.run-overview dl > div {
+  @apply flex flex-col-reverse justify-end gap-1 px-1;
+}
+.run-overview dl > div + div {
+  border-inline-start: 1px solid var(--color-line);
+}
+.run-overview dd {
+  @apply m-0 text-page font-semibold text-accent;
+  line-height: var(--leading-heading);
+  font-variant-numeric: tabular-nums;
+}
+.run-overview .hint {
+  @apply mt-3 text-center;
+  text-wrap: balance;
+}
+.run-heading {
+  @apply mx-3 mt-4 mb-1 flex-wrap;
+}
+.run-heading h2 {
+  @apply text-section font-semibold;
+}
+@container (width < 31rem) {
+  .run-overview dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .run-overview dl > div:nth-child(odd) {
+    border-inline-start: 0;
+  }
+}
+.saved-phrase {
+  @apply flex flex-wrap items-baseline gap-x-3;
+}
+.saved-phrase .link {
+  @apply text-caption;
+}
+.saved-phrase .quotation {
+  flex: 1 1 min(100%, 16rem);
+}
+.saved-phrase + .saved-phrase {
+  margin-block-start: 8px;
+}
+
+.checkpoints {
+  margin-block: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.checkpoint {
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--color-wave);
+}
+
+.checkpoint .actions {
+  flex-wrap: wrap;
+}
+
+.camera-replay {
+  display: block;
+  max-inline-size: min(100%, 20rem);
+  height: 10rem;
+  margin: 0.5rem auto;
+  object-fit: contain;
+  border-radius: 0.75rem;
+}

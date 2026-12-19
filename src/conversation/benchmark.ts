@@ -1,7 +1,7 @@
 import { countWords, gapRate, pace } from "../practice/feedback";
 import type { Answer } from "../practice/useAnswers";
 import type { ConversationClient, Scene, Setup } from "./api";
-import type { Partner } from "./partners";
+import type { Model, Partner } from "./partners";
 
 export const dimensions = ["clarity", "relevance", "goal"] as const;
 export type Dimension = (typeof dimensions)[number];
@@ -11,7 +11,7 @@ export type Assessment = { answers: number } & Record<Dimension, Judgment>;
 export type Feedback =
   { text: string; assessment: Assessment } | { error: "tooLong" | "incomplete" | "failed" };
 
-type Conditions = Pick<Setup, "model" | "difficulty"> & Pick<Partner, "mode">;
+type Conditions = { model: Model } & Pick<Setup, "difficulty"> & Pick<Partner, "mode">;
 export type Benchmark = Conditions & {
   version: 1;
   answers: number;

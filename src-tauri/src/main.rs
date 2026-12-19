@@ -1,6 +1,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod audio;
+mod camera;
 mod capture;
 mod conversation;
 mod delivery;
@@ -13,7 +14,6 @@ mod onboarding;
 mod openai;
 #[cfg(feature = "smoke")]
 mod smoke;
-mod speech;
 mod studio;
 mod tray;
 mod updates;
@@ -36,7 +36,6 @@ fn main() {
         .manage(updates::Pending::default())
         .manage(language::Current::default())
         .manage(studio::SharedStudio::default())
-        .manage(speech::Recognizer::default())
         .manage(openai::ProviderKeys::default())
         .invoke_handler(tauri::generate_handler![
             language::set_app_language,
@@ -55,7 +54,6 @@ fn main() {
             studio::clear_session,
             studio::begin_session,
             delivery::delivery,
-            speech::transcribe,
             history::save_session,
             history::history,
             history::session_details,
@@ -63,8 +61,6 @@ fn main() {
             history::delete_history,
             history::usage::list_usage,
             history::usage::clear_usage,
-            speech::speech_status,
-            speech::request_speech_access,
             updates::update_info,
             updates::check_update,
             updates::install_update,
@@ -73,13 +69,15 @@ fn main() {
             studio::check::verify_microphone_input,
             studio::check::cancel_microphone_check,
             studio::input::open_microphone_settings,
-            studio::input::live_transcript,
             openai::provider_status,
             openai::save_onboarding_key,
             openai::set_provider_key,
             openai::remove_provider_key,
             conversation::begin_conversation,
-            conversation::conversation_reply,
+            conversation::live_offer,
+            conversation::feedback::validate_review,
+            camera::camera_access,
+            camera::live_media,
             conversation::end_conversation,
             conversation::pages::open_provider_page,
         ])

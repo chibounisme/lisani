@@ -1,25 +1,21 @@
 import { useEffect, useState } from "react";
 import { useOpenAIKey } from "../openai/Access";
 import type { Preferences } from "../preferences";
-import { useSpeech } from "../settings/useSpeech";
 import { useOnline } from "../ui/useOnline";
-import { type Partner, readPartner, setupFor, usesTranscript } from "./partners";
+import { type Partner, readPartner, setupFor } from "./partners";
 
-export type Selection = Pick<Preferences, "partner" | "voice">;
+export type Selection = Pick<Preferences, "partner">;
 
 export function usePartnerSetup(defaults: Selection, save?: (patch: Partial<Selection>) => void) {
   const { status, busy, preview } = useOpenAIKey();
   const [draft, setDraft] = useState<Selection>();
   const online = useOnline();
-  const selection = draft ?? { partner: defaults.partner, voice: defaults.voice };
+  const selection = draft ?? { partner: defaults.partner };
   const { partner } = selection;
   const enabled = partner.provider === "openai";
   const connected = enabled && status?.state === "ready";
   const setup = enabled ? setupFor(partner, status?.revision) : null;
-  const needsEnglish = enabled && usesTranscript(partner.openai);
-  const speech = useSpeech(needsEnglish);
-  const checkingEnglish = needsEnglish && !speech.status;
-  const ready = online && connected && !busy && (!needsEnglish || speech.status === "ready");
+  const ready = online && connected && !busy;
 
   const temporary = !save && enabled;
   useEffect(() => {
@@ -42,8 +38,6 @@ export function usePartnerSetup(defaults: Selection, save?: (patch: Partial<Sele
     update,
     setup,
     ready,
-    checkingEnglish,
-    speech,
     connected,
     online,
     setPartner,

@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { openPracticeCall } from "./conversation";
+import { openRehearsal } from "./conversation";
 import { introduce, openDesktop, press } from "./desktop";
 import { stored } from "./features";
 import { connect } from "./onboarding";
 
 test.use({ viewport: { width: 760, height: 580 }, deviceScaleFactor: 2 });
 
-test("README Practice call from setup through discard, feedback and replay", async ({
+test("README personal conversation from setup through discard, feedback and replay", async ({
   page,
 }, info) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -15,11 +15,19 @@ test("README Practice call from setup through discard, feedback and replay", asy
   await connect(page);
   await press(page, "Allow microphone");
   await press(page, "Finish setup");
-  await openPracticeCall(page);
+  await expect(page.getByRole("button", { name: "Review scene" })).toBeVisible();
+  await page.evaluate(() => document.activeViewTransition?.finished);
+  await page.mouse.move(2, 2);
+  await page.screenshot({
+    path: info.outputPath("today.jpg"),
+    animations: "disabled",
+    quality: 92,
+  });
+  await openRehearsal(page);
   await press(page, "Start conversation");
   await expect(page.getByRole("heading", { name: "Does Tuesday work for you?" })).toBeVisible();
   await press(page, "Start speaking");
-  await expect(page.getByRole("log")).toContainText("I would wait until Thursday");
+  await expect(page.getByRole("meter")).toBeVisible();
   await expect(page.locator(".signal-bars")).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("button", { name: "Send reply" })).toBeInViewport({ ratio: 1 });
   await page.mouse.move(2, 2);

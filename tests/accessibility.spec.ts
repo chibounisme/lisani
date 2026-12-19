@@ -27,13 +27,13 @@ test("home, practice, progress and settings work from the keyboard in a small wi
   await openDesktop(page, { mac: true });
   await press(page, "Settings");
   await enlargeText(page);
-  for (const screen of ["General", "Providers", "Conversation", "Progress", "Practice", "Today"]) {
+  for (const screen of ["General", "Providers", "Conversation", "Progress", "Today"]) {
     const button = page.getByRole("button", { name: screen, exact: true });
     await button.focus();
     await page.keyboard.press("Enter");
     await checkScreen(page, screen);
   }
-  const start = page.getByRole("button", { name: "Start rehearsing" });
+  const start = page.getByRole("button", { name: "Review scene" });
   await expect(start).toBeInViewport({ ratio: 1 });
   await start.focus();
   await page.keyboard.press("Enter");
@@ -41,9 +41,13 @@ test("home, practice, progress and settings work from the keyboard in a small wi
   await page.keyboard.insertText("I need to ask my manager for one more day on the report.");
   await checkScreen(page, "personal rehearsal");
   await start.press("Enter");
+  await checkScreen(page, "one person");
+  await press(page, "Set up AI partner");
   await page.getByRole("switch", { name: "Use OpenAI" }).check();
   await checkScreen(page, "partner setup");
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "OpenAI settings" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("textbox", { name: "What do you want to say?" })).toBeFocused();
 });
@@ -56,7 +60,7 @@ test("setup, speech, review and finish stay usable with enlarged text", async ({
   await begin(page);
   await checkScreen(page, "turn");
   await press(page, "Start speaking");
-  await expect(page.getByRole("log")).toContainText("Thursday");
+  await expect(page.getByRole("meter")).toBeVisible();
   await checkScreen(page, "live");
   await press(page, "Send reply");
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
@@ -118,9 +122,8 @@ test("onboarding keeps the microphone and both final actions accessible at large
   await press(page, "Allow microphone");
   await expect(page.getByRole("combobox")).toHaveAccessibleName("Microphone");
   await expect(page.getByRole("button", { name: "Done", exact: true })).toHaveCount(0);
-  await expect(page.locator("h1 bdi")).toHaveText("نور Mira");
-  await checkScreen(page, "first call");
-  await expect(page.getByRole("button", { name: "Start call" })).toBeInViewport({ ratio: 1 });
+  await checkScreen(page, "first draft");
+  await expect(page.getByRole("button", { name: "Start call" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Finish setup" })).toBeInViewport({ ratio: 1 });
   await press(page, "Finish setup");
 });

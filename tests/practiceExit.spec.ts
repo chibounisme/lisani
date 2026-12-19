@@ -5,7 +5,7 @@ import { command, enlargeText, stored } from "./features";
 
 test("practice controls stay with the task and leave the window edge clear", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
-  await ready(page, { openai: "gpt-6-luna" }, { mac: true });
+  await ready(page, {}, { mac: true });
   await enlargeText(page);
   async function checkStep(exitName: string) {
     await expect(page.getByRole("banner")).toHaveCount(0);
@@ -24,16 +24,12 @@ test("practice controls stay with the task and leave the window edge clear", asy
   expect((await end.boundingBox())?.y).toBe(top);
   await expect(end).toHaveText("");
   await speak.click();
-  await expect(page.getByRole("log")).toBeVisible();
+  await expect(page.getByRole("meter")).toBeVisible();
   await expect(page.getByRole("button", { name: "OpenAI settings" })).toHaveCount(0);
-  const done = page.getByRole("button", { name: "Review transcript" });
+  const done = page.getByRole("button", { name: "Send reply" });
   expect((await done.boundingBox())?.y).toBe(top);
   await done.click();
-  await expect(page.getByRole("button", { name: "Send transcript" })).toBeVisible();
-  await checkStep("End practice");
-  await page.keyboard.press("Escape");
-  await press(page, "Continue");
-  await press(page, "Send transcript");
+  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
   await press(page, "End conversation");
   await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();
   await checkStep("End practice");

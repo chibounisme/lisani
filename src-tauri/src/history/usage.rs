@@ -1,5 +1,5 @@
 use super::{History, STORAGE, with_history};
-use crate::{conversation::Tokens, studio};
+use crate::{conversation::MODEL, studio};
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
@@ -13,10 +13,22 @@ const BUSY: &str = "Finish the conversation or voice test before clearing usage.
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Kind {
+    Live,
     Opening,
     Answer,
     Feedback,
     Test,
+}
+
+// Old token-based records remain readable but are never created by a Live session.
+#[derive(Clone, Copy, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Tokens {
+    pub input: u32,
+    pub output: u32,
+    pub cached: u32,
+    pub audio_input: u32,
+    pub audio_output: u32,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -27,6 +39,12 @@ pub struct Metrics {
     pub duration_ms: usize,
     pub cost_usd: Option<f64>,
     pub tokens: Option<Tokens>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub active_ms: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub video_ms: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub answers: Option<u32>,
 }
 
 #[derive(Serialize)]
@@ -39,6 +57,31 @@ pub struct Entry {
     metrics: Metrics,
 }
 
+impl Metrics {
+    fn valid_duration(&self) -> bool {
+        match (self.active_ms, self.video_ms, self.answers) {
+            (Some(active), Some(video), Some(answers)) if self.model == MODEL => {
+                self.tokens.is_none()
+                    && self.cost_usd.is_some()
+                    && video <= active
+                    && self.duration_ms <= active as usize
+                    && self.duration_ms as u64 <= u64::from(answers) * 120_000
+                    && (matches!(self.kind, Kind::Live)
+                        || matches!(self.kind, Kind::Test)
+                            && answers == 0
+                            && self.duration_ms == 0
+                            && video == 0)
+            }
+            (None, None, None) if self.model != MODEL => {
+                !matches!(self.kind, Kind::Live)
+                    && self.duration_ms <= 120_000
+                    && (matches!(self.kind, Kind::Answer) || self.duration_ms == 0)
+            }
+            _ => false,
+        }
+    }
+}
+
 impl Entry {
     fn validate(&self) -> Result<(), &'static str> {
         let metrics = &self.metrics;
@@ -47,8 +90,7 @@ impl Entry {
             || !(1..=self.id).contains(&self.session_id)
             || !(0..253_402_300_800_000).contains(&self.created_ms)
             || metrics.cost_usd.is_some_and(f64::is_sign_negative)
-            || metrics.duration_ms > 120_000
-            || (!matches!(metrics.kind, Kind::Answer) && metrics.duration_ms != 0)
+            || !metrics.valid_duration()
             || metrics.tokens.is_some_and(|tokens| {
                 tokens.cached > tokens.input
                     || tokens.audio_input > tokens.input
@@ -96,6 +138,15 @@ impl History {
         Ok(id)
     }
 
+    fn finish_usage(&self, id: i64, metrics: Metrics) -> Result<(), &'static str> {
+        let json = serde_json::to_string(&metrics).map_err(|_| INVALID)?;
+        // Update only. A concurrent clear must never resurrect a deleted record.
+        self.0
+            .execute("UPDATE usage SET metrics=?1 WHERE id=?2", params![json, id])
+            .map_err(|_| STORAGE)?;
+        Ok(())
+    }
+
     fn list_usage(&self) -> Result<Vec<Entry>, &'static str> {
         self.usage_table()?;
         let mut query = self
@@ -138,6 +189,10 @@ pub async fn record(
     current: impl FnOnce() -> Result<(), &'static str> + Send + 'static,
 ) -> Result<i64, &'static str> {
     with_history(app, move |db| db.record_usage(session_id, metrics, current)).await
+}
+
+pub async fn finish(app: AppHandle, id: i64, metrics: Metrics) -> Result<(), &'static str> {
+    with_history(app, move |db| db.finish_usage(id, metrics)).await
 }
 
 #[tauri::command]

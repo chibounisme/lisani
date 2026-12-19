@@ -4,7 +4,6 @@ const format = formats.en;
 
 const pages = {
   today: "Today",
-  practice: "Practice",
   progress: "Progress",
   usage: "Usage",
   settings: "Settings",
@@ -13,12 +12,11 @@ const pages = {
 const navigation = {
   main: "Main",
   newRehearsal: "New rehearsal",
-  conversations: "AI conversations",
 };
 
 const rehearsal = {
   question: "What do you want to say?",
-  example: "Try “I need to ask my manager for one more day.”",
+  example: "Describe the situation and what you want to say.",
 };
 
 const actions = {
@@ -35,9 +33,8 @@ const turnModes = {
 };
 
 const sharing = {
-  voice: "OpenAI receives your scene and submitted recordings.",
-  transcript:
-    "OpenAI receives your scene and your approved transcript. Feedback resends the full dialogue. English only. Audio stays on this device.",
+  voice:
+    "OpenAI receives your scene and submitted recordings through GPT-Live 1.2. Camera sharing is optional.",
 };
 
 const keyMessages = {
@@ -113,7 +110,6 @@ const arabic = formats.ar;
 const ar: typeof en = {
   pages: {
     today: "اليوم",
-    practice: "التدرّب",
     progress: "التقدّم",
     usage: "الاستخدام",
     settings: "الإعدادات",
@@ -121,18 +117,16 @@ const ar: typeof en = {
   navigation: {
     main: "القائمة الرئيسية",
     newRehearsal: "تدريب جديد",
-    conversations: "محادثات مع الذكاء الاصطناعي",
   },
   rehearsal: {
     question: "ماذا تريد أن تقول؟",
-    example: "جرّب مثلًا «أريد أن أطلب من مديري يومًا إضافيًا».",
+    example: "صِف الموقف وما تريد قوله.",
   },
   actions: { cancel: "إلغاء", continue: "متابعة", end: "إنهاء التدريب", finish: "إنهاء" },
   turnModes: { manual: "خذ وقتك", natural: "محادثة طبيعية", hold: "اضغط مطوّلًا للتحدث" },
   sharing: {
-    voice: "تتلقّى OpenAI تفاصيل الموقف والتسجيلات التي ترسلها.",
-    transcript:
-      "تتلقّى OpenAI تفاصيل الموقف ونص كلامك بعد موافقتك. عند طلب التقييم يُعاد إرسال الحوار كاملًا. تتوفر هذه الميزة بالإنجليزية فقط، ويبقى الصوت على هذا الجهاز.",
+    voice:
+      "تتلقّى OpenAI تفاصيل الموقف والتسجيلات التي ترسلها عبر GPT-Live 1.2. مشاركة الكاميرا اختيارية.",
   },
   keyMessages: {
     title: "المفاتيح المحفوظة",

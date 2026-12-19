@@ -1,4 +1,4 @@
-import { ArrowLeft, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import { useState } from "react";
 import { PartnerSettings } from "../conversation/PartnerSettings";
 import type { Options } from "../conversation/partners";
@@ -7,28 +7,23 @@ import { useI18n } from "../i18n/useI18n";
 import { LanguagePicker } from "../ui/LanguagePicker";
 import { PageHeader } from "../ui/PageHeader";
 import { SettingSwitch } from "../ui/SettingSwitch";
-import { useEscape } from "../ui/useEscape";
 import { Appearance } from "./Appearance";
 import { MicCheck } from "./MicCheck";
-import { useSpeech } from "./useSpeech";
 
 const sections = ["general", "providers", "conversation"] as const;
 type SettingsSection = (typeof sections)[number];
 type Props = Options & {
-  backToToday?: () => void;
   about: (button: HTMLButtonElement) => void;
 };
 
-export function Settings({ settings, update, about, backToToday }: Props) {
+export function Settings({ settings, update, about }: Props) {
   const { language, pages } = useI18n();
   const copy = shell[language];
-  const [section, selectSection] = useState<SettingsSection>(backToToday ? "providers" : "general");
-  useEscape(!!backToToday, () => backToToday?.());
-  const speech = useSpeech(section === "general");
+  const [section, selectSection] = useState<SettingsSection>("general");
 
   return (
     <>
-      <PageHeader title={pages.settings} step={!!backToToday} />
+      <PageHeader title={pages.settings} />
       <div className="settings surface">
         <fieldset className="tabs" aria-label={copy.sections}>
           {sections.map((id) => (
@@ -50,20 +45,12 @@ export function Settings({ settings, update, about, backToToday }: Props) {
               <LanguagePicker change={(appLanguage) => update({ appLanguage })} />
               <Appearance theme={settings.theme} change={(theme) => update({ theme })} />
               <MicCheck settings={settings} update={update} />
-              {speech.status === "ready" && (
-                <SettingSwitch
-                  label={copy.captions}
-                  detail={copy.captionsHelp}
-                  checked={settings.captions}
-                  onChange={(captions) => update({ captions })}
-                />
-              )}
-              {speech.status === "permission" && (
-                <button type="button" className="link" onClick={speech.request}>
-                  {copy.allow}
-                </button>
-              )}
-              {speech.status === "denied" && <p className="hint">{copy.permissions}</p>}
+              <SettingSwitch
+                label={copy.captions}
+                detail={copy.captionsHelp}
+                checked={settings.captions}
+                onChange={(captions) => update({ captions })}
+              />
               <SettingSwitch
                 label={copy.summary}
                 checked={settings.history}
@@ -77,11 +64,6 @@ export function Settings({ settings, update, about, backToToday }: Props) {
         </section>
       </div>
       <footer className="shortcuts-row">
-        {backToToday && (
-          <button type="button" className="shortcut" onClick={backToToday}>
-            <ArrowLeft /> {copy.back(pages.today)}
-          </button>
-        )}
         <button type="button" className="quiet" onClick={(event) => about(event.currentTarget)}>
           <Info /> {copy.about}
         </button>

@@ -13,7 +13,6 @@ const en = {
   quitWarning: "Unsaved recordings and text will be discarded.",
   discardQuit: "Discard and quit",
   title: "Review",
-  goal: "Your goal",
   scene: "Your scene",
   changed: "The transcript changed. The original assessment no longer applies.",
   incomplete:
@@ -46,7 +45,7 @@ const en = {
   gaps: "Listen around a gap",
   phrase: (n: string, time: string) => `Phrase ${n} · ${time}`,
   wording: "Your wording",
-  transcript: "English transcript",
+  transcript: "GPT-Live transcript",
   said: "What you said",
   correctionHint:
     "A correction clears the AI assessment for this conversation. The recording stays the same.",
@@ -70,7 +69,6 @@ const ar: typeof en = {
   quitWarning: "ستُحذف التسجيلات والنصوص غير المحفوظة.",
   discardQuit: "حذف وخروج",
   title: "المراجعة",
-  goal: "هدفك",
   scene: "موقفك",
   changed: "تغيّر النص. لم يعد التقييم الأصلي ينطبق على هذه المحادثة.",
   incomplete: "لم يكتمل الرد على هذا التسجيل، لذا لم يُحتسب في قياسات المحادثة.",
@@ -101,7 +99,7 @@ const ar: typeof en = {
   gaps: "استمع لما يسبق الوقفة وما يليها",
   phrase: (n, time) => `العبارة ${n} · ${time}`,
   wording: "صياغتك",
-  transcript: "النص الإنجليزي",
+  transcript: "نص GPT-Live",
   said: "ما قلته",
   correctionHint: "يؤدي التصحيح إلى حذف تقييم الذكاء الاصطناعي لهذه المحادثة. يبقى التسجيل كما هو.",
   edit: "تعديل النص",

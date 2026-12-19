@@ -85,3 +85,48 @@ it("fills gaps between calendar months and omits activity outside a rolling 30 d
   expect(all.monthly).toBe(true);
   expect(all.trend.map(({ stats }) => stats.sessions)).toEqual([1, 0, 0, 1]);
 });
+
+it("reports Live duration separately from answer time, legacy tokens and voice tests", () => {
+  const session: UsageRecord = {
+    id: 2,
+    sessionId: 2,
+    createdMs: now,
+    model: "gpt-live-1.2",
+    kind: "live",
+    answers: 3,
+    activeMs: 60_000,
+    videoMs: 30_000,
+    durationMs: 40_000,
+    tokens: null,
+    costUsd: 0.06,
+  };
+  const trial = {
+    ...session,
+    id: 3,
+    sessionId: 3,
+    kind: "test" as const,
+    answers: 0,
+    activeMs: 2_000,
+    videoMs: 0,
+    durationMs: 0,
+    costUsd: 0.0125,
+  };
+  const stats = totals([session, trial]);
+  expect(stats).toMatchObject({
+    live: 2,
+    durationMs: 40_000,
+    videoMs: 30_000,
+    activeMs: 62_000,
+    answers: 3,
+    replies: 0,
+    records: 2,
+    sessions: 2,
+    tokens: null,
+    priced: 2,
+  });
+  expect(stats.cost).toBeCloseTo(0.0725);
+  const mixed = usageReport([opening, session, trial], "week", "", now);
+  expect(mixed.stats).toMatchObject({ records: 3, replies: 1, tokens: 236, answers: 3, priced: 3 });
+  expect(mixed.stats.cost).toBeCloseTo(0.0735);
+  expect(usageReport(mixed.rows, "week", session.model, now).stats).toEqual(stats);
+});

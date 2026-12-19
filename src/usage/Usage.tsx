@@ -54,7 +54,9 @@ function Dashboard({ records }: { records: UsageRecord[] }) {
         <>
           <Breakdown report={report} />
           <Sessions key={range + model} sessions={report.sessions} />
-          {report.stats.priced > 0 && <p className="hint mt-3">{copy.estimate}</p>}
+          {report.stats.priced > 0 && (
+            <p className="hint mt-3">{report.stats.live ? copy.liveEstimate : copy.estimate}</p>
+          )}
         </>
       ) : (
         <div className="usage-empty">

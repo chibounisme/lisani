@@ -1,3 +1,26 @@
+window.reviewScene = async ({ button, check, press, waitFor }) => {
+  const situation = "Move my lesson to Thursday.";
+  const listener = "My tutor";
+  function fill(field, text) {
+    field.setRangeText(text, 0, field.value.length);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  await waitFor(() => document.querySelector(".today textarea"), "missing situation field");
+  const draft = document.querySelector(".today textarea");
+  check(!draft.value, "unexpected starting situation");
+  fill(draft, situation);
+  await press("Review scene");
+  await waitFor(() => document.querySelector(".scene-fields input"), "missing partner field");
+  const role = document.querySelector(".scene-fields input");
+  check(!role.value && button("Start conversation")?.disabled, "missing partner accepted");
+  fill(role, "Noor and Mira");
+  await waitFor(() => role.getAttribute("aria-invalid") === "true", "group accepted");
+  check(button("Start conversation")?.disabled, "group enabled start");
+  fill(role, listener);
+  await waitFor(() => button("Start conversation")?.disabled === false, "single partner rejected");
+  return { situation, listener };
+};
+
 window.verifyPartner = async ({ button, check, denied, key, press, waitFor }) => {
   window.lisaniCheck = "isolated partner";
   const enabled = document.querySelector('.partner-settings input[role="switch"]');
@@ -13,6 +36,9 @@ window.verifyPartner = async ({ button, check, denied, key, press, waitFor }) =>
   const current = await key();
   check(current.state === "ready" && current.revision === revision, "OpenAI key changed");
   const retired = {
+    "gpt-realtime-2.1-mini": "marin",
+    "gpt-realtime-2.1": "marin",
+    "gpt-6-luna": "system",
     "lfm3-audio-2b": "default",
     "gemini-4-live": "Kore",
     "openai/gpt-6-luna": "system",
@@ -22,10 +48,30 @@ window.verifyPartner = async ({ button, check, denied, key, press, waitFor }) =>
     const setup = { model, voice, revision, speed: 1, difficulty: "gentle", language: "English" };
     await denied("begin_conversation", { setup, confirmed: true, scene: null });
   }
-  await press("Back to Today");
+  const setup = {
+    model: "gpt-live-1.2",
+    voice: "marin",
+    revision,
+    speed: 1,
+    difficulty: "gentle",
+    language: "English",
+  };
+  await denied("begin_conversation", { setup, scene: null, confirmed: false });
+  await denied("begin_conversation", {
+    setup: { ...setup, voice: "system" },
+    scene: null,
+    confirmed: true,
+  });
+  await denied("validate_review", { id: 0, text: "Try confirming the date.", assessment: {} });
+  await denied("live_offer", { id: 0, sdp: "invalid", camera: false });
+  for (const listener of ["", "Noor and Mira"]) {
+    const scene = { situation: "Move my lesson to Thursday.", listener };
+    await denied("begin_conversation", { setup, scene, confirmed: true });
+  }
+  await press("Done");
 };
 
-window.verifyReview = async ({ press, waitFor, check }) => {
+window.verifyReview = async ({ button, press, waitFor, check, invoke, scene }) => {
   await press("End conversation");
   await waitFor(
     () => document.querySelector(".partner-feedback")?.textContent.includes("specific time"),
@@ -51,4 +97,47 @@ window.verifyReview = async ({ press, waitFor, check }) => {
         ?.textContent.includes("Time in gaps"),
     "missing conversation totals",
   );
+  await press("Finish");
+  await waitFor(() => button("Save and finish"), "missing save options");
+  for (const name of [
+    "Keep the scene, partner and feedback",
+    "Keep this recording",
+    "Keep answer text",
+  ]) {
+    const option = Array.from(document.querySelectorAll(".finish-options label"))
+      .find((label) => label.textContent.trim() === name)
+      ?.querySelector("input");
+    check(option && !option.checked, `expected opt-in for ${name}`);
+    option.click();
+  }
+  await press("Save and finish");
+  await waitFor(() => document.querySelector(".today textarea"), "save did not finish");
+  const saved = (await invoke("history"))[0];
+  check(saved?.hasAudio && saved.hasText && saved.hasReview, "wrong save options");
+  check(saved.summary.exercise === "conversation-personal", "wrong saved exercise");
+  check(saved.summary.language === "English", "wrong saved partner language");
+  const totals = saved.summary.conversation;
+  check(
+    totals.answers === 1 && totals.speechMs === saved.summary.speechMs,
+    "wrong conversation measurements",
+  );
+  check(
+    totals.assessment.clarity === "yes" && !JSON.stringify(totals).includes("reason"),
+    "wrong assessment",
+  );
+  check(totals.model === "gpt-live-1.2", "unexpected model in history");
+  check(!saved.moments && !saved.frames && !saved.phrases, "history exposed answer details");
+  const detail = await invoke("session_details", { id: saved.id });
+  check(detail.phrases?.[0]?.text.includes("Thursday"), "missing GPT-Live phrase");
+  check(detail.phrases[0].endMs <= detail.take.durationMs, "phrase extends past the recording");
+  check(
+    saved.listener === scene.listener &&
+      detail.review?.scene.listener === scene.listener &&
+      detail.review.scene.situation === scene.situation &&
+      detail.review.answerNumber === 1 &&
+      detail.review.feedback?.text.includes("specific time"),
+    "saved review lost scene, partner or feedback",
+  );
+  check(detail.take.durationMs === window.sampleDuration * 2, "switch did not preserve both parts");
+  await invoke("discard_clip", { id: detail.take.id });
 };

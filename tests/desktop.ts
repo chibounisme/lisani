@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
+import type { SaveRequest } from "../src/progress/history";
 import { conversationBridge } from "./conversationBridge";
 import { features } from "./features";
+import { installLive } from "./liveBridge";
 import { providerBridge } from "./providerBridge";
 
 export function press(page: Page, name: string) {
@@ -37,23 +39,27 @@ export async function openDesktop(page: Page, options: Options = {}) {
   const settings = { mac: process.platform === "darwin", durationMs: 17000, ...options };
   await page.addInitScript(features, settings);
   await page.addInitScript(providerBridge);
-  await page.addInitScript(conversationBridge, settings.durationMs);
+  await page.addInitScript(conversationBridge);
+  await installLive(page, settings);
   await page.addInitScript((config) => {
     if (config.mac) Object.defineProperty(window, "__LISANI_MAC__", { value: true });
-    let speech = config.speech ?? "ready";
     const entries = new Map<number, Record<string, unknown>>();
     let recording = false;
     let id = 0;
-    if (config.damagedEntry)
-      entries.set(++id, {
-        id,
-        createdMs: Date.now(),
-        summary: null,
-        hasText: false,
-        hasAudio: false,
-      });
+    if (config.damagedEntry) {
+      const damaged = { summary: null, hasText: false, hasAudio: false };
+      entries.set(++id, { id, createdMs: Date.now(), ...damaged });
+    }
     let playing: { id: unknown; owner: unknown } | undefined;
     let playhead = 500;
+    function take() {
+      return {
+        id: ++id,
+        durationMs: config.durationMs,
+        waveform: Array.from({ length: 160 }, (_, i) => Math.abs(Math.sin(i / 7)) / 2),
+        interrupted: !!config.interrupted,
+      };
+    }
     Object.defineProperty(window, "__TAURI_INTERNALS__", {
       value: {
         metadata: { currentWebview: { label: "main" }, currentWindow: { label: "main" } },
@@ -76,11 +82,16 @@ export async function openDesktop(page: Page, options: Options = {}) {
               return Array.from(entries.values()).reverse();
             case "save_session": {
               if (config.saveError) throw "Check your available disk space.";
-              const request = args.request as Record<string, unknown>;
+              const request = args.request as SaveRequest;
               entries.set(++id, {
                 id,
                 createdMs: Date.now(),
                 ...request,
+                ...(request.keepCamera && {
+                  frames: JSON.parse(sessionStorage.getItem("liveFrames") ?? "[]"),
+                }),
+                hasReview: !!request.review,
+                listener: request.review?.scene.listener,
                 hasAudio: !!request.audioId,
                 hasText: !!(request.transcript || request.reflection),
               });
@@ -89,16 +100,19 @@ export async function openDesktop(page: Page, options: Options = {}) {
             case "session_details": {
               const saved = entries.get(Number(args.id));
               if (!saved) throw "No saved entry.";
+              const batch = saved.batch as SaveRequest["batch"];
+              const other = batch?.others.find((item) => item.answerNumber === args.answerNumber);
+              const answerNumbers =
+                batch &&
+                [batch.selectedNumber, ...batch.others.map((item) => item.answerNumber)].sort(
+                  (a, b) => a - b,
+                );
               return {
                 ...saved,
-                take: saved.audioId
-                  ? {
-                      id: ++id,
-                      durationMs: config.durationMs,
-                      waveform: [0.3, 0.4, 0.8, 0.5],
-                      interrupted: !!config.interrupted,
-                    }
-                  : null,
+                selectedNumber: batch?.selectedNumber,
+                answerNumbers,
+                ...(other && { ...other, phrases: other.phrases, moments: other.moments }),
+                take: saved.audioId ? take() : null,
               };
             }
             case "delete_session":
@@ -108,19 +122,6 @@ export async function openDesktop(page: Page, options: Options = {}) {
               if (args.confirmed !== true) throw "Confirm deletion.";
               entries.clear();
               return;
-            case "speech_status":
-              if (sessionStorage.getItem("holdLookup")) {
-                sessionStorage.setItem("holdLookup", "pending");
-                await new Promise<void>((resolve) =>
-                  window.addEventListener("allow-lookup", () => resolve(), { once: true }),
-                );
-              }
-              return speech;
-            case "request_speech_access":
-              sessionStorage.setItem("speechPrompt", "yes");
-              if (speech === "permission")
-                speech = sessionStorage.getItem("denySpeech") ? "denied" : "ready";
-              return speech;
             case "begin_session":
               if (sessionStorage.getItem("refuseBegin")) throw "Audio is busy.";
               sessionStorage.setItem("studio", "busy");
@@ -164,12 +165,7 @@ export async function openDesktop(page: Page, options: Options = {}) {
               if (sessionStorage.getItem("justOpened")) throw "No usable audio yet.";
               if (!recording) throw new Error("Nothing to finish");
               recording = false;
-              return {
-                id: ++id,
-                durationMs: config.durationMs,
-                interrupted: !!config.interrupted,
-                waveform: Array.from({ length: 160 }, (_, i) => Math.abs(Math.sin(i / 7)) / 2),
-              };
+              return take();
             case "play_clip":
               playing = { id: args.id, owner: args.owner };
               playhead = Number(args.startMs) + 500;
@@ -239,7 +235,7 @@ export async function openDesktop(page: Page, options: Options = {}) {
                 ending: { startMs: 14500, endMs: 15500, differenceDb: -4 },
               };
             default:
-              return window.features.invoke(command, args, speech);
+              return window.features.invoke(command, args);
           }
         },
       },

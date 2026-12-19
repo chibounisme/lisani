@@ -1,4 +1,8 @@
+mod answers;
 mod conversation;
+mod moments;
+mod phrases;
+mod review;
 
 use super::records::{MeasurementIssue, Summary};
 use super::*;
@@ -6,6 +10,11 @@ use crate::audio::RATE;
 
 fn entry() -> Save {
     Save {
+        batch: None,
+        phrases: Vec::new(),
+        moments: Vec::new(),
+        keep_camera: false,
+        review: None,
         summary: Summary {
             exercise: "release".into(),
             follow_up: false,

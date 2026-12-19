@@ -1,4 +1,9 @@
+mod answers;
+mod moments;
+mod phrases;
 mod records;
+mod save;
+mod schema;
 #[cfg(test)]
 mod tests;
 pub mod usage;
@@ -7,9 +12,9 @@ use crate::{
     studio,
     wav::{as_wav, from_wav},
 };
-use records::{Details, Entry, Save, Stored};
-use rusqlite::{Connection, params};
-use std::{fs::DirBuilder, path::Path, sync::atomic::Ordering};
+use records::{Details, Entry, Review, Save, Stored, Summary};
+use rusqlite::{Connection, Row};
+use std::sync::atomic::Ordering;
 use tauri::Manager;
 
 const STORAGE: &str = "Can’t access local history. Check the available disk space and try again.";
@@ -18,98 +23,42 @@ const INVALID: &str = "Check the practice details and try again.";
 
 struct History(Connection);
 
+fn context(row: &Row<'_>) -> (Option<Summary>, Option<Review>) {
+    let summary = row
+        .get::<_, String>("summary")
+        .ok()
+        .and_then(|json| serde_json::from_str(&json).ok())
+        .filter(Summary::valid_conversation);
+    // Damage in the optional review shouldn't prevent replay or deletion of a saved take.
+    let review = summary.as_ref().and_then(|s| {
+        let content = row.get_ref("content").ok()?.as_str().ok()?;
+        Review::load(content, s)
+    });
+    (summary, review)
+}
+
 impl History {
-    fn open(directory: &Path) -> Result<Self, &'static str> {
-        let mut folder = DirBuilder::new();
-        #[cfg(unix)]
-        std::os::unix::fs::DirBuilderExt::mode(&mut folder, 0o700);
-        folder
-            .recursive(true)
-            .create(directory)
-            .map_err(|_| STORAGE)?;
-        let db = Connection::open(directory.join("history.sqlite3")).map_err(|_| STORAGE)?;
-        db.execute_batch(
-            "PRAGMA secure_delete=ON; PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;",
-        )
-        .map_err(|_| STORAGE)?;
-        let version: i32 = db
-            .query_row("PRAGMA user_version", [], |row| row.get(0))
-            .map_err(|_| STORAGE)?;
-        match version {
-            0 => db
-                .execute_batch(
-                    "BEGIN IMMEDIATE;
-                CREATE TABLE IF NOT EXISTS sessions(
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    created_ms INTEGER NOT NULL DEFAULT (CAST(unixepoch('subsec')*1000 AS INTEGER)),
-                    summary TEXT NOT NULL,
-                    wav BLOB, transcript TEXT, reflection TEXT, mark_ms INTEGER,
-                    interrupted INTEGER NOT NULL
-                ) STRICT;
-                PRAGMA user_version=1;
-                COMMIT;",
-                )
-                .map_err(|_| STORAGE)?,
-            1 => {}
-            _ => return Err("This history needs a newer version of Lisani."),
-        }
-        Ok(Self(db))
-    }
-
-    fn save(
-        &mut self,
-        request: Save,
-        clip: Option<&Clip>,
-        session: &studio::Session,
-    ) -> Result<i64, &'static str> {
-        request.validate(clip)?;
-        let wav = clip.map(|c| as_wav(&c.samples)).transpose()?;
-        let summary = serde_json::to_string(&request.summary).map_err(|_| INVALID)?;
-        let transaction = self.0.transaction().map_err(|_| STORAGE)?;
-        transaction
-            .execute(
-                "INSERT INTO sessions(summary,wav,transcript,reflection,mark_ms,interrupted)
-            VALUES(?1,?2,?3,?4,?5,?6)",
-                params![
-                    summary,
-                    wav,
-                    request.transcript,
-                    request.reflection,
-                    request.mark_ms,
-                    clip.is_some_and(|c| c.interrupted)
-                ],
-            )
-            .map_err(|_| STORAGE)?;
-        session.check()?;
-        if clip.is_some_and(|c| c.cancelled.load(Ordering::Acquire)) {
-            return Err(INVALID);
-        }
-        transaction.commit().map_err(|_| STORAGE)?;
-        Ok(self.0.last_insert_rowid())
-    }
-
     fn list(&self) -> Result<Vec<Entry>, &'static str> {
         let mut query = self
             .0
             .prepare(
                 "SELECT id,created_ms,summary,wav IS NOT NULL,
-            transcript IS NOT NULL OR reflection IS NOT NULL FROM sessions ORDER BY id DESC",
+            transcript IS NOT NULL OR reflection IS NOT NULL,content FROM sessions
+            LEFT JOIN session_reviews ON session_id=id WHERE owner_id IS NULL ORDER BY id DESC",
             )
             .map_err(|_| STORAGE)?;
         let mut rows = query.query([]).map_err(|_| STORAGE)?;
         let mut entries = Vec::new();
         while let Some(row) = rows.next().map_err(|_| STORAGE)? {
-            let summary = row
-                .get::<_, String>(2)
-                .ok()
-                .and_then(|json| serde_json::from_str(&json).ok())
-                .filter(records::Summary::valid_conversation);
+            let (summary, review) = context(row);
             entries.push(Entry {
                 id: row.get(0).map_err(|_| CORRUPT)?,
                 created_ms: row.get(1).map_err(|_| CORRUPT)?,
                 summary,
                 has_audio: row.get(3).map_err(|_| CORRUPT)?,
                 has_text: row.get(4).map_err(|_| CORRUPT)?,
+                has_review: review.is_some(),
+                listener: review.map(Review::listener),
             });
         }
         Ok(entries)
@@ -118,7 +67,10 @@ impl History {
     fn get(&self, id: i64) -> Result<Stored, &'static str> {
         self.0
             .query_row(
-                "SELECT wav, transcript,reflection,mark_ms,interrupted FROM sessions WHERE id=?1",
+                "SELECT a.wav,a.transcript,run.reflection,a.mark_ms,a.interrupted,run.summary,content,spans
+                FROM sessions a JOIN sessions run ON run.id=coalesce(a.owner_id,a.id)
+                LEFT JOIN session_reviews r ON r.session_id=run.id
+                LEFT JOIN session_phrases p ON p.session_id=a.id WHERE a.id=?1",
                 [id],
                 |row| {
                     Ok(Stored {
@@ -127,6 +79,8 @@ impl History {
                         reflection: row.get(2)?,
                         mark_ms: row.get(3)?,
                         interrupted: row.get(4)?,
+                        review: context(row).1,
+                        spans: row.get("spans").ok(),
                     })
                 },
             )
@@ -135,7 +89,10 @@ impl History {
 
     fn remove(&mut self, id: Option<i64>) -> Result<(), &'static str> {
         match id {
-            Some(id) => self.0.execute("DELETE FROM sessions WHERE id=?1", [id]),
+            Some(id) => self.0.execute(
+                "DELETE FROM sessions WHERE id=?1 AND owner_id IS NULL",
+                [id],
+            ),
             None => self.0.execute("DELETE FROM sessions", []),
         }
         .map_err(|_| STORAGE)?;
@@ -159,11 +116,15 @@ async fn with_history<T: Send + 'static>(
 
 #[tauri::command]
 pub async fn save_session(app: tauri::AppHandle, request: Save) -> Result<i64, &'static str> {
+    let mut request = request;
     let (clip, session) = {
         let shared = app.state::<studio::SharedStudio>();
         let studio = studio::lock(&shared)?;
         if !studio.in_practice {
             return Err(INVALID);
+        }
+        if let Some(batch) = &mut request.batch {
+            batch.resolve(&studio)?;
         }
         (
             request.audio_id.map(|id| studio.clip(id)).transpose()?,
@@ -179,13 +140,19 @@ pub async fn history(app: tauri::AppHandle) -> Result<Vec<Entry>, &'static str> 
 }
 
 #[tauri::command]
-pub async fn session_details(app: tauri::AppHandle, id: i64) -> Result<Details, &'static str> {
+pub async fn session_details(
+    app: tauri::AppHandle,
+    id: i64,
+    answer_number: Option<u32>,
+) -> Result<Details, &'static str> {
     let handle = app.clone();
     let session = studio::lock(&app.state::<studio::SharedStudio>())?
         .session
         .clone();
     with_history(app, move |db| {
-        let entry = db.get(id)?;
+        let (recording, selected_number, answer_numbers) = db.recording(id, answer_number)?;
+        let entry = db.get(recording)?;
+        session.check()?;
         let take = entry
             .wav
             .map(|bytes| {
@@ -197,8 +164,21 @@ pub async fn session_details(app: tauri::AppHandle, id: i64) -> Result<Details, 
                 studio.insert(clip)
             })
             .transpose()?;
+        let phrases = phrases::restore(
+            entry.spans.as_deref(),
+            entry.transcript.as_deref(),
+            take.as_ref(),
+        );
+        let (moments, frames) = db.checkpoints(recording, take.as_ref(), phrases.as_deref());
+        session.check()?;
         Ok(Details {
+            selected_number,
+            answer_numbers,
+            phrases,
+            moments,
+            frames,
             take,
+            review: entry.review,
             transcript: entry.transcript,
             reflection: entry.reflection,
             mark_ms: entry.mark_ms,

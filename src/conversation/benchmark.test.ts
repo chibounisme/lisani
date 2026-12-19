@@ -10,7 +10,6 @@ import {
   type Response,
 } from "./benchmark";
 import { languages, type Partner } from "./partners";
-import { personal, scenarios } from "./scenes";
 
 function submit(
   list: Response[],
@@ -25,7 +24,7 @@ function submit(
     difficulty: "gentle",
     mode: "hold",
     prompt: "Which time?",
-    scene: { situation: "Confirm the time." },
+    scene: { situation: "Confirm the time.", listener: "My manager" },
     answer: {
       take: { id, durationMs: 10000, waveform: [], interrupted: false },
       followUp,
@@ -68,9 +67,9 @@ const feedback: Feedback = {
     goal: { rating: "partly", reason: "The time is missing.", evidence: [2] },
   },
 };
-it.each([...scenarios, personal])(
-  "uses the same conversation benchmark for $title in all languages",
-  ({ id }) => {
+it.each(["personal", "interview", "drill-call", "boundary", "introduction"])(
+  "uses the same conversation benchmark for %s in all languages",
+  (id) => {
     for (const language of languages) {
       const turns = submit(submit([], language, false), language);
       const totals = result(turns, feedback);

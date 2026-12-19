@@ -14,6 +14,8 @@ codesign --verify --deep --strict "$app"
 entitlements=$(codesign --display --entitlements - --xml "$app")
 input=$(plutil -extract 'com\.apple\.security\.device\.audio-input' raw - <<< "$entitlements")
 test "$input" = true || fail "microphone entitlement"
+camera=$(plutil -extract 'com\.apple\.security\.device\.camera' raw - <<< "$entitlements")
+test "$camera" = true || fail "camera entitlement"
 if plutil -extract 'com\.apple\.security\.automation\.apple-events' raw - <<< "$entitlements" >/dev/null 2>&1; then
   fail "unexpected automation entitlement"
 fi
@@ -25,7 +27,7 @@ for file in "$info" "$app"/Contents/Resources/{en,ar}.lproj/InfoPlist.strings; d
   if plutil -extract NSAppleEventsUsageDescription raw "$file" >/dev/null 2>&1; then
     fail "unexpected automation purpose string"
   fi
-  for key in NSMicrophoneUsageDescription NSSpeechRecognitionUsageDescription; do
+  for key in NSMicrophoneUsageDescription NSCameraUsageDescription; do
     purpose=$(plutil -extract "$key" raw "$file")
     test -n "$purpose" || fail "$key in $file"
   done

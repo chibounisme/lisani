@@ -1,5 +1,6 @@
 mod credentials;
 use credentials::Edit;
+#[cfg(test)]
 pub use credentials::validate_key;
 #[cfg(any(test, feature = "smoke"))]
 mod fixture;

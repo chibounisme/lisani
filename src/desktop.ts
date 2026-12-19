@@ -31,7 +31,6 @@ export type Meter = {
   speech: boolean;
   recordingId: number;
 };
-export type Caption = { text: string; stable: string };
 
 export const audio = {
   access: () => invoke<MicAccess>("microphone_access"),
@@ -40,17 +39,16 @@ export const audio = {
     invoke<string>("verify_microphone_input", { deviceId, checkId }),
   cancelInputCheck: (checkId: string) => invoke<void>("cancel_microphone_check", { checkId }),
   openMicrophoneSettings: () => invoke<void>("open_microphone_settings"),
-  preview: (recordingId: number) => invoke<Caption>("live_transcript", { recordingId }),
   begin: () => invoke<void>("begin_session"),
   inputs: () => invoke<Microphone[]>("microphones"),
-  start: (deviceId: string | null) => invoke<string>("start_recording", { deviceId }),
+  start: (deviceId: string | null, camera = false) =>
+    invoke<string>("start_recording", { deviceId, camera }),
   switchInput: (recordingId: number, deviceId: string | null) =>
     invoke<string>("switch_microphone", { recordingId, deviceId }),
   meter: () => invoke<Meter>("meter"),
   finish: () => invoke<Take>("finish_recording"),
   cancel: () => invoke<void>("cancel_recording"),
   delivery: (id: number) => invoke<Delivery>("delivery", { id }),
-  transcript: (id: number) => invoke<Segment[]>("transcribe", { id }),
   play: (id: number, owner: string, startMs: number, endMs: number) =>
     invoke<void>("play_clip", { id, owner, startMs, endMs }),
   position: (owner: string) => invoke<number | null>("position", { owner }),

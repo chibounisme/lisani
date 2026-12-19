@@ -1,5 +1,8 @@
 const en = {
   prompts: {
+    introduction: "Your first call",
+    interview: "Job interview",
+    boundary: "Say no to a friend",
     discussion: "A difference of opinion",
     release: "Ship or wait?",
     tool: "One thing you’d miss",
@@ -14,6 +17,7 @@ const en = {
     deadline: "Land the last words",
   },
   modes: {
+    call: "Practice call",
     booking: "Correct a booking",
     presentation: "Present and take questions",
     directions: "Give directions",
@@ -35,6 +39,9 @@ const en = {
 
 const ar: typeof en = {
   prompts: {
+    introduction: "مكالمتك الأولى",
+    interview: "مقابلة عمل",
+    boundary: "رفض طلب صديق",
     discussion: "اختلاف في الرأي",
     release: "هل نُطلق المنتج أم ننتظر؟",
     tool: "شيء ستفتقده",
@@ -49,6 +56,7 @@ const ar: typeof en = {
     deadline: "اختم كلماتك بوضوح",
   },
   modes: {
+    call: "مكالمة تدريبية",
     booking: "تصحيح حجز",
     presentation: "تقديم عرض وتلقّي الأسئلة",
     directions: "إعطاء إرشادات",

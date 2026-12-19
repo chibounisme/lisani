@@ -4,16 +4,13 @@ import { ready, begin as startConversation } from "./conversation";
 import { type Options, press } from "./desktop";
 import { stored } from "./features";
 
-async function begin(
-  page: Page,
-  mode: Turn["mode"],
-  { text, ...options }: Options & { text?: boolean } = {},
-) {
+async function begin(page: Page, mode: Turn["mode"], options: Options = {}) {
   const now = Date.now();
   await page.clock.install({ time: now });
-  await ready(page, { mode, patience: 3, openai: text ? "gpt-6-luna" : undefined }, options);
-  await page.clock.pauseAt(now + 10_000);
+  await ready(page, { mode, patience: 3 }, options);
   await startConversation(page);
+  await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
+  await page.clock.pauseAt(now + 10_000);
 }
 
 async function silence(page: Page) {
@@ -23,6 +20,7 @@ async function silence(page: Page) {
 }
 
 async function sentOnce(page: Page) {
+  await page.clock.resume();
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
   expect(await stored(page, "conversationReplies")).toBe("2");
   expect(await stored(page, "conversationTurn")).toBe(JSON.stringify({ kind: "audio", id: 1 }));
@@ -168,28 +166,6 @@ test("losing focus during a hold discards the recording before key release", asy
   await page.keyboard.up("Meta");
   await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
   expect(await stored(page, "finished")).toBeNull();
-  expect(await stored(page, "conversationReplies")).toBe("1");
-});
-
-test("natural turns stop for transcript review before sharing words", async ({ page }) => {
-  await begin(page, "natural", { text: true });
-  await press(page, "Start speaking");
-  await silence(page);
-  await expect(page.getByText("Review in 3 s")).toBeVisible();
-  await page.clock.runFor(3300);
-  await expect(page.getByRole("heading", { name: "Check your words" })).toBeVisible();
-  expect(await stored(page, "conversationReplies")).toBe("1");
-});
-
-test("releasing a held turn opens transcript review before sending", async ({ page }) => {
-  await begin(page, "hold", { text: true, mac: false });
-  await expect(page.getByText(/Release to review/)).toBeVisible();
-  await page.keyboard.down("Control");
-  await page.keyboard.down("Enter");
-  await expect(page.getByRole("meter")).toBeVisible();
-  await page.keyboard.up("Enter");
-  await page.keyboard.up("Control");
-  await expect(page.getByRole("heading", { name: "Check your words" })).toBeVisible();
   expect(await stored(page, "conversationReplies")).toBe("1");
 });
 

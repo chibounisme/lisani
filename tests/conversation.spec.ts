@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { begin, openPracticeCall, ready } from "./conversation";
+import { begin, openRehearsal, ready } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
 
@@ -29,55 +29,28 @@ test("a manual turn waits for Send reply and opens review on hangup", async ({ p
   await press(page, "Finish");
   await press(page, "Save and finish");
   await press(page, "Progress");
-  await expect(page.getByRole("button", { name: /Job interview/ })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Your rehearsal · AI conversation/ }),
+  ).toBeVisible();
 });
 
-test("a transcript can only be sent from a reviewed recording", async ({ page }) => {
-  await ready(page, { openai: "gpt-6-luna" });
-  await begin(page);
-  await expect(page.getByRole("button", { name: "Type a reply" })).toHaveCount(0);
-  await press(page, "Start speaking");
-  await press(page, "Review transcript");
-  await expect(page.getByRole("heading", { name: "Check your words" })).toBeVisible();
-  await expect(page.getByText(/checkout is broken/)).toBeVisible();
-  await expect(page.getByRole("textbox")).toHaveCount(0);
-  expect(await stored(page, "conversationReplies")).toBe("1");
-  await press(page, "Discard recording");
-  await page.evaluate(() => sessionStorage.setItem("finalReading", "Not Tuesday. Thursday."));
-  await press(page, "Start speaking");
-  await press(page, "Review transcript");
-  await expect(page.getByText("Not Tuesday. Thursday.")).toBeVisible();
-  expect(await stored(page, "conversationReplies")).toBe("1");
-  await press(page, "Send transcript");
-  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
-  expect(await stored(page, "conversationTurn")).toBe(JSON.stringify({ kind: "audio", id: 2 }));
-  await press(page, "End conversation");
-  await expect(page.getByText("Not Tuesday. Thursday.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
-  await expect(page.getByText(/checkout is broken/)).toHaveCount(0);
-});
-
-test("GPT-6 Luna waits for transcript approval even with live captions turned off", async ({
+test("Live preserves the selected language and waits for audio submission with captions hidden", async ({
   page,
 }) => {
-  await ready(page, { openai: "gpt-6-luna", language: "Arabic" }, {}, false);
+  await ready(page, { language: "Arabic" }, {}, false);
   await begin(page);
   expect(JSON.parse((await stored(page, "conversationSetup")) ?? "null")).toMatchObject({
-    model: "gpt-6-luna",
-    language: "English",
-    voice: "system",
+    model: "gpt-live-1.2",
+    voice: "marin",
+    language: "Arabic",
   });
-  await expect(page.getByRole("button", { name: "Type a reply" })).toHaveCount(0);
   await press(page, "Start speaking");
-  await expect(page.getByRole("meter")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Hide live transcript" })).toHaveCount(0);
-  await press(page, "Review transcript");
-  await expect(page.getByText(/checkout is broken/)).toBeVisible();
-  await expect(page.getByRole("textbox")).toHaveCount(0);
   expect(await stored(page, "conversationReplies")).toBe("1");
-  await press(page, "Send transcript");
+  await press(page, "Send reply");
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
-  expect(await stored(page, "conversationTurn")).toBe(JSON.stringify({ kind: "audio", id: 1 }));
+  await press(page, "End conversation");
+  await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit transcript" })).toHaveCount(0);
 });
 
 test("denied microphone access leaves retry available without offering a typed answer", async ({
@@ -128,7 +101,7 @@ test("a failed opening keeps the selected model and never retries", async ({ pag
   await press(page, "OpenAI settings");
   await expect(page.getByRole("heading", { name: "Settings" })).toBeFocused();
   await expect(page.getByRole("button", { name: "Start conversation" })).toHaveCount(0);
-  await expect(page.getByLabel("Conversation model")).toHaveValue("gpt-realtime-2.1");
+  await expect(page.getByText("GPT-Live 1.2", { exact: true })).toBeVisible();
   await press(page, "Done");
   await expect(page.getByRole("button", { name: "OpenAI settings" })).toBeFocused();
   expect(await stored(page, "conversationStarts")).toBe("1");
@@ -158,26 +131,26 @@ test("Settings after a failed turn keeps the earlier recording available for rev
   expect(await stored(page, "conversationReplies")).toBe("2");
 });
 
-test("a prepared scene keeps temporary settings and waits for a separate Start", async ({
+test("a personal scene keeps temporary settings and waits for a separate Start", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 760, height: 580 });
   await openDesktop(page);
   await enlargeText(page);
-  await openPracticeCall(page);
+  await openRehearsal(page);
   await press(page, "Start conversation");
   const heading = page.getByRole("heading", { name: "Settings" });
   await expect(heading).toBeFocused();
   await expect(heading).toBeInViewport({ ratio: 1 });
   const setup = page.getByRole("region", { name: "Conversation partner" });
   await expect(setup).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Practice call" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Who are you speaking to?" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Start conversation" })).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await setup.getByRole("switch", { name: "Use OpenAI" }).check();
   await press(page, "Add key");
-  const model = page.getByLabel("Conversation model");
-  await model.selectOption("gpt-realtime-2.1");
+  const model = page.getByText("GPT-Live 1.2", { exact: true });
+  await expect(model).toBeVisible();
   await page.getByText(/Voice and practice/).click();
   await page.getByLabel("Partner language").selectOption("Arabic");
   expect(await page.getByRole("main").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(
@@ -186,7 +159,7 @@ test("a prepared scene keeps temporary settings and waits for a separate Start",
   await press(page, "Done");
   await expect(page.getByRole("button", { name: "OpenAI settings" })).toBeFocused();
   await press(page, "OpenAI settings");
-  await expect(model).toHaveValue("gpt-realtime-2.1");
+  await expect(model).toBeVisible();
   await expect(page.getByText(/Voice and practice/)).toContainText("Arabic");
   await command(page, "quit");
   await expect(page.getByRole("dialog", { name: "Quit Lisani?" })).toBeVisible();
@@ -198,7 +171,7 @@ test("a prepared scene keeps temporary settings and waits for a separate Start",
   expect(await stored(page, "sceneShared")).toBeNull();
   await begin(page);
   expect(JSON.parse((await stored(page, "conversationSetup")) ?? "null")).toMatchObject({
-    model: "gpt-realtime-2.1",
+    model: "gpt-live-1.2",
     language: "Arabic",
   });
 });
@@ -215,4 +188,20 @@ test("a silent take can be redone without sharing anything", async ({ page }) =>
   await press(page, "Start speaking");
   await press(page, "Send reply");
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
+});
+
+test("a disconnected Live session stops new turns while preserving prior replay", async ({
+  page,
+}) => {
+  await ready(page);
+  await begin(page);
+  await press(page, "Start speaking");
+  await press(page, "Send reply");
+  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("drop-live")));
+  await expect(page.getByRole("alert")).toContainText("could not reply");
+  await expect(page.getByRole("button", { name: "Start speaking" })).toHaveCount(0);
+  await press(page, "End conversation");
+  await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
+  expect(await stored(page, "conversationStarts")).toBe("1");
 });

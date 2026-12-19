@@ -5,13 +5,15 @@ import type { Report } from "./totals";
 export function Trend({ report }: { report: Report }) {
   const { copy, reading, coverage } = useMetrics();
   const { stats } = report;
-  const [metric, select] = useState<Metric>("cost");
+  const [selected, select] = useState<Metric>("cost");
   if (!stats.sessions) return null;
+  const options: readonly Metric[] = metrics(stats);
+  const metric = options.includes(selected) ? selected : "cost";
   const note = coverage(stats);
   return (
     <>
       <fieldset className="usage-metrics" aria-label={copy.chart}>
-        {metrics.map((id) => (
+        {options.map((id) => (
           <button type="button" key={id} aria-pressed={id === metric} onClick={() => select(id)}>
             {copy.metrics[id]}
             <bdi>{reading(stats, id)}</bdi>
@@ -31,11 +33,17 @@ function Bars({ report, metric }: { report: Report; metric: Metric }) {
   const { monthly, trend } = report;
   const [picked, pick] = useState<number>();
   const [hover, preview] = useState<number>();
-  const latest = trend.findLastIndex((point) => point.stats.replies > 0);
+  const latest = trend.findLastIndex((point) => point.stats.records > 0);
   const selected = picked !== undefined && trend[picked] ? picked : latest;
   const active = hover ?? selected;
   const current = trend[active];
   const highest = Math.max(...trend.map((point) => point.stats[metric] ?? 0));
+  const scale =
+    metric === "cost"
+      ? format.dollars
+      : metric === "activeMs" || metric === "videoMs"
+        ? format.duration
+        : format.number;
   const date = monthly ? format.month : format.day;
   const first = trend[0];
   const last = trend.at(-1);
@@ -43,7 +51,7 @@ function Bars({ report, metric }: { report: Report; metric: Metric }) {
   return (
     <div className="usage-chart">
       <div className="usage-scale hint" aria-hidden="true">
-        <bdi>{metric === "cost" ? format.dollars(highest) : format.number(highest)}</bdi>
+        <bdi>{scale(highest)}</bdi>
         <bdi>{format.number(0)}</bdi>
       </div>
       <fieldset

@@ -102,7 +102,6 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, language: Language) -> tauri::Resul
                     )?,
                     &System::separator(app)?,
                     &shortcut("today", label("Today", "اليوم"), "CmdOrCtrl+1")?,
-                    &shortcut("practice", label("Practice", "التدرّب"), "CmdOrCtrl+2")?,
                     &shortcut("progress", label("Progress", "التقدّم"), "CmdOrCtrl+3")?,
                     &shortcut("usage", label("Usage", "الاستخدام"), "CmdOrCtrl+4")?,
                     #[cfg(target_os = "macos")]
@@ -149,7 +148,6 @@ const DESTINATIONS: &[&str] = &[
     "rehearsal",
     "sidebar",
     "today",
-    "practice",
     "progress",
     "usage",
     "shortcuts",

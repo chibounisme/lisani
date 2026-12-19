@@ -8,7 +8,6 @@ export type Preferences = {
   device: string | null;
   captions: boolean;
   partner: Partner;
-  voice: string | null;
   history: boolean;
 };
 
@@ -18,7 +17,6 @@ export const defaults: Preferences = {
   device: null,
   captions: true,
   partner: readPartner(null),
-  voice: null,
   history: true,
 };
 
@@ -36,7 +34,6 @@ export function preferences(): Preferences {
     value.partner = readPartner(settings.partner);
     if (settings.theme === "light" || settings.theme === "dark") value.theme = settings.theme;
     if (typeof settings.device === "string") value.device = settings.device;
-    if (typeof settings.voice === "string" && settings.voice) value.voice = settings.voice;
     return value;
   } catch {
     return { ...defaults, history: false };

@@ -3,6 +3,9 @@ import type { UsageRecord } from "../src/usage/totals";
 
 type Args = {
   id?: number;
+  recordedMs?: number;
+  answers?: number;
+  videoMs?: number;
   setup?: Setup;
   scene?: Scene | null;
   turn?: Turn;
@@ -21,8 +24,8 @@ declare global {
   }
 }
 
-export function conversationBridge(durationMs: number) {
-  const models = new Set(["gpt-realtime-2.1-mini", "gpt-realtime-2.1", "gpt-6-luna"]);
+export function conversationBridge() {
+  const models = new Set(["gpt-live-1.2"]);
   const commands = new Set([
     "provider_status",
     "set_provider_key",
@@ -43,8 +46,7 @@ export function conversationBridge(durationMs: number) {
         setup: Setup;
         preview: boolean;
         started: boolean;
-        introduction: boolean;
-        usageId?: number;
+        answers: number;
       }
     | undefined;
 
@@ -97,52 +99,24 @@ export function conversationBridge(durationMs: number) {
       turn.kind === "feedback"
         ? "Try offering a specific time."
         : (storage.getItem("conversationText") ??
-          (session.introduction
-            ? turn.kind === "opening"
-              ? "Could you introduce yourself and tell me why you want to use Lisani?"
-              : "Nice to meet you. What would you like to practise first?"
+          (session.preview
+            ? "Hello there."
             : turn.kind === "opening"
               ? "Does Tuesday work for you?"
               : "What time on Thursday works for you?"));
-    const realtime = session.setup.voice !== "system";
-    const spoken = realtime && turn.kind !== "feedback";
+    const spoken = turn.kind !== "feedback";
     const silent = spoken && storage.getItem("conversationSilent");
     if (turn.kind !== "feedback") progress.onmessage({ kind: "caption", text });
     if (spoken && !silent) {
       storage.setItem("conversationState", "speaking");
       progress.onmessage({ kind: "audio" });
-      await pause(id, "speech");
+      if (storage.getItem("conversationDelay") !== "speech") await pause(id, "speech");
     }
     verify(session.setup);
     storage.setItem("conversationState", "done");
-    if (session.preview) active = undefined;
-    if (silent) return { text, costUsd: null };
-    const rows = usage();
-    const tokens = {
-      input: 200,
-      output: 20,
-      cached: realtime ? 50 : 0,
-      audioInput: realtime && turn.kind === "audio" ? 30 : 0,
-      audioOutput: spoken ? 18 : 0,
-    };
-    const costUsd = 0.002;
-    const rowId = rows.reduce((max, row) => Math.max(max, row.id), 0) + 1;
-    session.usageId ??= rowId;
-    rows.unshift({
-      id: rowId,
-      sessionId: session.usageId,
-      createdMs: Date.now(),
-      model: session.setup.model,
-      kind: session.preview ? "test" : turn.kind === "audio" ? "answer" : turn.kind,
-      durationMs: turn.kind === "audio" ? durationMs : 0,
-      tokens,
-      costUsd,
-    });
-    localStorage.setItem("usage", JSON.stringify(rows));
+    if (turn.kind === "audio") session.answers++;
     if (turn.kind === "feedback") {
-      const answers = rows.filter(
-        (r) => r.sessionId === session.usageId && r.kind === "answer",
-      ).length;
+      const answers = session.answers;
       const assessment = {
         answers,
         clarity: { rating: "yes", reason: "The final choice was clear.", evidence: [1] },
@@ -159,9 +133,9 @@ export function conversationBridge(durationMs: number) {
               evidence: [answers],
             },
       };
-      return { text, costUsd, tokens, assessment };
+      return { text, costUsd: null, assessment };
     }
-    return { text, costUsd, tokens };
+    return { text, costUsd: null };
   }
 
   async function invoke(command: string, args: Args = {}) {
@@ -184,16 +158,12 @@ export function conversationBridge(durationMs: number) {
         if (active || !args.confirmed || !args.setup) throw "Confirm your partner first.";
         verify(args.setup);
         storage.setItem("sceneShared", JSON.stringify(args.scene ?? null));
-        const introduction =
-          !!args.scene &&
-          "listener" in args.scene &&
-          args.scene.listener === "A friendly Lisani practice partner";
         active = {
           id: ++next,
-          introduction,
           setup: args.setup,
           preview: !args.scene,
           started: false,
+          answers: 0,
         };
         count("conversationStarts");
         storage.setItem("conversationPreview", active.preview ? "yes" : "no");
@@ -205,6 +175,23 @@ export function conversationBridge(durationMs: number) {
       case "end_conversation":
         count("conversationEnds");
         if (active && args.id === active.id) {
+          const rows = usage();
+          const id = rows.reduce((n, row) => Math.max(n, row.id), 0) + 1;
+          const { preview, setup } = active;
+          const row = {
+            id,
+            sessionId: id,
+            createdMs: Date.now(),
+            model: setup.model,
+            kind: preview ? "test" : "live",
+            durationMs: args.recordedMs ?? 0,
+            answers: args.answers ?? 0,
+            videoMs: args.videoMs ?? 0,
+            activeMs: preview ? 2000 : 60000,
+            tokens: null,
+            costUsd: preview ? 0.0125 : 0.05,
+          };
+          localStorage.setItem("usage", JSON.stringify([row, ...rows]));
           active = undefined;
           storage.setItem("conversationState", "ended");
         }

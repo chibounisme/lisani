@@ -79,7 +79,7 @@ test("only the native key prompt can cancel while a replacement is pending", asy
   const cancel = page.getByRole("button", { name: "Cancel", exact: true });
   await expect(cancel).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Start conversation" })).toHaveCount(0);
-  await page.getByLabel("Conversation model").focus();
+  await page.getByRole("heading", { name: "Settings" }).focus();
   await page.keyboard.press("Escape");
   await page.evaluate(() => window.dispatchEvent(new Event("cancel-key-dialog")));
   await expect(cancel).toHaveCount(1);

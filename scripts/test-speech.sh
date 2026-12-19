@@ -27,7 +27,7 @@ if [[ ${1:-} == --desktop || ${1:-} == --window ]]; then
   cargo run --locked --manifest-path src-tauri/Cargo.toml --features smoke | tee "$dir/status"
   grep -qx "Native desktop check passed" "$dir/status"
 else
-  cargo test --locked --manifest-path src-tauri/Cargo.toml "$@" system_audio_uses_installed_recognizer -- \
+  cargo test --locked --manifest-path src-tauri/Cargo.toml "$@" system_audio_preserves_timing_for_live -- \
     --ignored --nocapture | tee "$dir/status"
   grep -q '1 passed;' "$dir/status"
 fi

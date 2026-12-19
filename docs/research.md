@@ -12,9 +12,9 @@ Repeating a question makes it familiar. A [study of repeated narratives](https:/
 
 ## What an exercise can test
 
-A caller says “Thursday at three.” Did the listener hear the right day? In [recorded conversations across twelve languages](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0136100), listeners asked for repetition, asked specific questions and proposed interpretations. In [Practice call](../src/conversation/scenes.ts), ask the partner to repeat the agreed time. A generated reply cannot establish what a human listener would have heard.
+A caller says “Thursday at three.” Did the listener hear the right day? In [recorded conversations across twelve languages](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0136100), listeners asked for repetition, asked specific questions and proposed interpretations. In a [rehearsal](product.md#start-an-ai-conversation) about moving an appointment, ask the partner to repeat the agreed time. A generated reply cannot establish what a human listener would have heard.
 
-After **Job interview**, ask a listener what the speaker did and what changed. After **Say no to a friend**, ask whether the speaker agreed to help. A [controlled study of presentation feedback](https://bera-journals.onlinelibrary.wiley.com/doi/abs/10.1111/bjet.12987) found that gains differed by skill. A single score could hide whether someone explained the chart or answered the objection.
+After rehearsing a job interview, ask a listener what the speaker did and what changed. After practising a refusal with a friend, ask whether the speaker agreed to help. A [controlled study of presentation feedback](https://bera-journals.onlinelibrary.wiley.com/doi/abs/10.1111/bjet.12987) found that gains differed by skill. A single score could hide whether someone explained the chart or answered the objection.
 
 Listeners can disagree about how easy a speaker is to understand. In a small [study of contrastive stress](https://files.eric.ed.gov/fulltext/EJ1174193.pdf#page=14), listeners’ ratings of ease of understanding and fluency differed. Lisani doesn’t infer comprehension from pitch.
 
@@ -39,9 +39,26 @@ Listeners can disagree about how easy a speaker is to understand. In a small [st
 
 The [live bars](../src-tauri/src/capture/spectrum.rs) show the current sound in fixed frequency bands. The two sides mirror each other. A bar can respond to a fan or a tap on the desk.
 
-The speech detector needs three voiced frames in the last 200 ms. A draft or completed recording needs at least one such interval and 240 ms of detected speech in total. This keeps a series of spaced clicks from adding up to a spoken answer. Background voices and some noises can still pass. Lisani uses a [moving window](https://github.com/wiseman/py-webrtcvad/blob/master/example.py) with its own thresholds. Only the transcript shows which words the recognizer heard. A [study of live caption stability](https://research.google/pubs/modeling-and-improving-text-stability-in-live-captions/) found that changing text made reading harder. Lisani marks words that may change, lets you hide them and transcribes the completed recording again.
+The speech detector needs three voiced frames in the last 200 ms. A completed recording needs at least one such interval and 240 ms of detected speech in total. This keeps a series of spaced clicks from adding up to a spoken answer. Background voices and some noises can still pass. Lisani uses a [moving window](https://github.com/wiseman/py-webrtcvad/blob/master/example.py) with its own thresholds. The partner receives a checked recording after the speaker finishes. [GPT-Live 1.2](https://developers.openai.com/api/docs/models/gpt-live-1.2) is the only AI model in this path. Lisani uses the same session for the next question, transcript, optional visual input and final assessment.
 
-The 400 ms gap rule sets a minimum for replay markers. It says nothing about how long a pause should be. [Speaking rates vary across languages](https://www.isca-archive.org/speechprosody_2004/pellegrino04_speechprosody.pdf). An alternative for comparing pace within one language is to estimate syllables using [Tempo](https://github.com/hugoquene/tempo). Its intensity peaks can miss unstressed syllables.
+The 400 ms gap rule sets a minimum for gap markers. It says nothing about how long a pause should be. [Speaking rates vary across languages](https://www.isca-archive.org/speechprosody_2004/pellegrino04_speechprosody.pdf). An alternative for comparing pace within one language is to estimate syllables using [Tempo](https://github.com/hugoquene/tempo). Its intensity peaks can miss unstressed syllables.
+
+## Speech and visual checkpoints
+
+[OpenAI’s transcript events](https://developers.openai.com/api/docs/guides/live-conversations) give fragments with start and end times on the session timeline. [Lisani](../src/live/checkpoints.ts) translates those times to the recording, groups nearby fragments and clips them to the answer. A checkpoint points to a phrase or measured gap. Its start time is approximate. The model can omit a repetition, merge several sounds into a word or return no usable timing.
+
+| Suggested moment | What supports replay | A reason to withhold or dismiss it |
+| --- | --- | --- |
+| Repeated sound, filler, restart, prolonged sound or pace | A model observation points to words in one timed phrase. Local checks also match short repeats and a few filler spellings in the GPT-Live transcript. | A quote occurs twice, “very, very” adds emphasis or a change of date is deliberate. |
+| Pause | Local speech detection identifies a gap inside the answer. | A quieter word falls below the detector’s threshold. |
+| Possible speech block | GPT-Live reports an interrupted attempt and identifies words that follow. One measured gap ends near the start of the matching phrase. | Silence alone, two nearby gaps, missing words or a deliberate pause. |
+| Repeated lip movement | GPT-Live reports visible movement while speaking a matching phrase. At least three frames cover part of that phrase. No gap is required. | Ordinary articulation, a second person in frame or a moment when the mouth is obscured. |
+| Possible block with visible movement | In addition to the audio evidence, the model reports repeated attempts to start. The gap contains at least three camera frames with at most 400 ms between adjacent samples. | Looking away, a still face, sparse frames or mouth movement without an audible interruption. |
+| Grammar or clarity | An exact quote in one timed phrase and a distinct alternative. | The transcript misheard a word, the alternative changes intent or the original is natural in the speaker’s dialect. |
+
+The [review prompt](../src-tauri/src/conversation/live_prompt.txt) asks for up to six observations across the conversation. Lisani combines eligible observations with local replay cues, retaining up to 12 checkpoints per answer. A numerical limit, a matching quote and a sequence of frames are checks on available evidence. They cannot verify what someone experienced. Visual review does not classify emotion, identity, health, personality or the quality of a facial expression.
+
+[Apple’s study of recognition for people who stutter](https://machinelearning.apple.com/research/speech-recognition) shows how disfluencies can affect recognition. In [SEP-28k](https://arxiv.org/pdf/2102.12394#page=3), agreement among listeners was higher for word repetitions than for blocks or prolonged sounds. [ASHA](https://www.asha.org/practice-portal/clinical-topics/fluency-disorders/) describes assessment with self-report and samples across tasks and situations. These sources support treating suggested moments as prompts for speaker review. They provide no accuracy estimate for Lisani. A checkpoint count cannot diagnose stuttering or measure severity.
 
 ## Compare answers across conversations
 
@@ -59,7 +76,9 @@ Run `npm test -- src/practice/benchmark.test.ts` to check the [same fictional an
 
 “Thursday, after the fix” is a natural [short answer](https://www.cambridge.org/core/books/abs/grammar-for-english-language-teachers/ellipsis-and-substitution/5C3339217F5527DE02FB806083E9FCF9) to “When should we ship?” A written grammar checker can flag it as incomplete. Recognition adds another source of error. In [Knill et al., Table 3](https://www.isca-archive.org/slate_2023/knill23_slate.pdf#page=4), the proportion of sentences that differed from a reference correction rose from 43.4% with manual text to 76.8% after automatic recognition and speech cleanup. Exact matching can also reject a perfectly good alternative.
 
-**Edit transcript** lets the speaker correct a transcript in Review. Editing clears phrase timestamps for that answer and invalidates the conversation assessment. The [Council of Europe’s speaking categories](https://www.coe.int/en/web/common-european-framework-reference-languages/table-3-cefr-3.3-common-reference-levels-qualitative-aspects-of-spoken-language-use) and [phonology guidance](https://www.coe.int/en/web/common-european-framework-reference-languages/phonological-competence) help distinguish intelligibility, vocabulary and interaction when writing exercises.
+[Grammar suggestions](../src/live/analysis.ts) include the original wording and one possible replacement. Check both against the audio. “Their” and “there” can sound the same. A transcription system’s spelling gives no evidence about how the speaker would write a word.
+
+**Edit transcript** lets the speaker correct a transcript in Review. Editing clears phrase timestamps and suggestions tied to the original wording for that answer and invalidates the conversation assessment. The [Council of Europe’s speaking categories](https://www.coe.int/en/web/common-european-framework-reference-languages/table-3-cefr-3.3-common-reference-levels-qualitative-aspects-of-spoken-language-use) and [phonology guidance](https://www.coe.int/en/web/common-european-framework-reference-languages/phonological-competence) help distinguish intelligibility, vocabulary and interaction when writing exercises.
 
 The English pace estimate is withheld when the transcript includes letters from another script. This check can’t tell English from other languages written in the Latin alphabet. For other languages, select the appropriate partner language before the conversation.
 
@@ -69,7 +88,7 @@ The English pace estimate is withheld when the transcript includes letters from 
 
 Following [OpenAI’s evaluation guidance](https://developers.openai.com/api/docs/guides/evaluation-best-practices), compare prompt or model revisions on the same fictional exchanges. Keep the goal, earlier turns, language and difficulty fixed. Change only the final detail in each pair.
 
-| Scene | First ending | Changed ending | Check the suggestion against |
+| Fictional test situation | First ending | Changed ending | Check the suggestion against |
 | --- | --- | --- | --- |
 | Practice call | “Thursday at ten.” | “Thursday at ten, sorry, Friday at two.” | The final day and time |
 | Job interview | “I led the project.” | “I led the tests. My colleague led the project.” | The speaker’s actual contribution |
@@ -90,19 +109,12 @@ Have two reviewers independently mark whether each suggestion preserves final me
 
 ## What to compare before changing a model
 
-Compare [system recognition](engineering.md#follow-a-recording) on the same synthetic recordings. Record the language, installed recognizer, platform and any missing results.
-
-| Question | Candidate | A useful comparison |
-| --- | --- | --- |
-| Do quiet words go missing? | [Silero VAD](https://github.com/snakers4/silero-vad/blob/v6.2.3/src/silero_vad/utils_vad.py#L272-L297) with its [2.22 MB ONNX model](https://github.com/snakers4/silero-vad/blob/v6.2.3/src/silero_vad/data/silero_vad.onnx) | Count clipped starts and false gaps in the same rooms as the WebRTC test. |
-| Does a transcript preserve a change of mind? | [Cohere Transcribe 2 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) | Compare clean and verbatim output on dates, negation and repeated words. |
-| Can a listener find a phrase faster? | [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) or [Qwen3 ForcedAligner](https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B) | Compare replay start times with a human annotation. An aligner needs the correct words first. |
-| Does a follow-up still make sense after a correction? | [MiniLM](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) or [llama.cpp](https://github.com/ggml-org/llama.cpp) with [Qwen2.5 1.5B Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) | Compare with the prepared question. Ask reviewers which question fits “ship” and which fits “don’t ship”. |
+Compare revisions of the [GPT-Live prompt](../src-tauri/src/conversation/live_prompt.txt), transcript grouping and replay rules on the same permitted material. Keep the app’s model fixed. Record the app revision, device, partner language, recording conditions, camera choice, missing outputs and any discarded checkpoints. Repeat a case with a quiet ending, a negation, a deliberately repeated word or an obscured face. Compare each outcome separately.
 
 ### How to test a change
 
 Start with two examples that differ in one detail. For a repeated phrase, contrast deliberate emphasis with a correction. Mark the relevant audio before looking at the program’s output. Have two listeners check the intended meaning independently. Retain the disagreement when they can’t tell.
 
-Report false markers per minute, missed examples, timing error and how often the software withheld feedback. Separate results by recording conditions and language. Measure time to first replay independently of time to a transcript. A change that improves aggregate word accuracy can still lose the word “don’t”.
+Report suggested moments per minute and how many matched independently marked events. Include false markers per minute, missed examples, start and end timing error and how often the software withheld feedback. Report the number of examples behind each result. Separate results by language, recording conditions, event type and camera availability. Ask speakers who stutter whether the marked range captures what they wanted to review. A user dismissal may express preference or disagreement. Measure it separately from detection errors. Measure time to first replay independently of time to a transcript. A change that improves aggregate word accuracy can still lose the word “don’t”.
 
 Use synthetic material in the repository. For outside evaluation, check the [AMI corpus license](https://groups.inf.ed.ac.uk/ami/corpus/license.shtml) and [Speak & Improve terms](https://researchdatasets.cambridge.org/datasets/speak-and-improve-corpus-2025) first. Permission to study a recording can differ from permission to publish it.

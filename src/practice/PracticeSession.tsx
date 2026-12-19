@@ -15,7 +15,6 @@ import { useI18n } from "../i18n/useI18n";
 import { QuitRequest } from "../shell/useMenu";
 import { Dialog } from "../ui/Dialog";
 import { IconButton } from "../ui/IconButton";
-import { stopSpeaking } from "../ui/ReadAloud";
 import { WindowDrag } from "../ui/WindowDrag";
 
 type Props = {
@@ -73,7 +72,6 @@ export function PracticeSession({ ref, busy, hasAnswers, children, review, close
 
   function end() {
     if (busy || closing) return;
-    stopSpeaking();
     report("");
     if (!hasAnswers) void discard();
     else if (review) review();
@@ -102,7 +100,6 @@ export function PracticeSession({ ref, busy, hasAnswers, children, review, close
     acknowledgeQuit();
     if (closing) return;
     report("");
-    if (!busy) stopSpeaking();
     ask(busy ? "blocked" : "quit");
   }, [acknowledgeQuit, busy, closing, confirm]);
 

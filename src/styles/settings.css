@@ -64,14 +64,6 @@ button.setting:hover {
 .microphone-setting select {
   max-width: min(65%, 24rem);
 }
-/* Give the device name the space left by its label in the narrow first-call panel. */
-.intro-call .microphone-setting {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-}
-.intro-call .microphone-setting select {
-  max-width: 100%;
-}
 .setting p:not([role="alert"]),
 .setting .sub {
   color: var(--color-muted);
@@ -80,10 +72,6 @@ button.setting:hover {
 }
 .setting .sub {
   display: block;
-}
-.voice-picker .sub:last-child {
-  /* Reserve the preview button's space while the system loads its voices. */
-  min-block-size: calc(1lh + 30px);
 }
 label.setting:has(input[role="switch"]:enabled) {
   cursor: pointer;

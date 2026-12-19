@@ -106,7 +106,8 @@ async function changePartner(page: Page) {
   await begin(page);
   await reply(page);
   await press(page, "OpenAI settings");
-  await page.getByLabel("Conversation model").selectOption("gpt-6-luna");
+  await page.getByText(/Voice and practice/).click();
+  await page.getByLabel("Partner voice").selectOption("gleam");
   await begin(page);
 }
 
@@ -121,8 +122,7 @@ test("the new partner cannot assess answers from the previous call", async ({ pa
 test("the new partner assesses only its own exchange", async ({ page }) => {
   await changePartner(page);
   await press(page, "Start speaking");
-  await press(page, "Review transcript");
-  await press(page, "Send transcript");
+  await press(page, "Send reply");
   await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
   await press(page, "End conversation");
   await expect(page.getByRole("heading", { name: "Try this next" })).toBeVisible();

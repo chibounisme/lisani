@@ -2,7 +2,7 @@ fn main() {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos")
         && std::env::var_os("CARGO_FEATURE_SMOKE").is_none()
     {
-        build_speech();
+        build_camera();
     }
     println!("cargo:rerun-if-changed=icons");
     let manifest = tauri_build::AppManifest::new().commands(&[
@@ -22,7 +22,6 @@ fn main() {
         "clear_session",
         "begin_session",
         "delivery",
-        "transcribe",
         "save_session",
         "history",
         "session_details",
@@ -30,8 +29,6 @@ fn main() {
         "delete_history",
         "list_usage",
         "clear_usage",
-        "speech_status",
-        "request_speech_access",
         "update_info",
         "check_update",
         "install_update",
@@ -40,13 +37,15 @@ fn main() {
         "verify_microphone_input",
         "cancel_microphone_check",
         "open_microphone_settings",
-        "live_transcript",
         "provider_status",
         "save_onboarding_key",
         "set_provider_key",
         "remove_provider_key",
         "begin_conversation",
-        "conversation_reply",
+        "live_offer",
+        "validate_review",
+        "camera_access",
+        "live_media",
         "end_conversation",
         "open_provider_page",
     ]);
@@ -54,10 +53,10 @@ fn main() {
         .expect("Invalid desktop manifest");
 }
 
-fn build_speech() {
+fn build_camera() {
     use std::{env, path::Path, process::Command};
 
-    let source = "src/speech/Recognition.swift";
+    let source = "src/camera/Camera.swift";
     println!("cargo:rerun-if-changed={source}");
     println!("cargo:rerun-if-env-changed=DEVELOPER_DIR");
     let out = env::var("OUT_DIR").unwrap();
@@ -77,7 +76,7 @@ fn build_speech() {
     let path = String::from_utf8(compiler.stdout).unwrap();
     let swift = Path::new(path.trim());
     let libraries = swift.parent().unwrap().join("../lib/swift/macosx");
-    let object = format!("{out}/speech.o");
+    let object = format!("{out}/camera.o");
     let result = Command::new("xcrun")
         .arg("swiftc")
         .args([
@@ -94,10 +93,7 @@ fn build_speech() {
         ])
         .status()
         .unwrap();
-    assert!(
-        result.success(),
-        "Could not build macOS speech recognition."
-    );
+    assert!(result.success(), "Could not build macOS camera capture.");
     println!("cargo:rustc-link-search=native={}", libraries.display());
     println!("cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/swift");
     println!("cargo:rustc-link-arg={object}");

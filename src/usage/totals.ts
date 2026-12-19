@@ -3,8 +3,11 @@ export type UsageRecord = {
   sessionId: number;
   createdMs: number;
   model: string;
-  kind: "opening" | "answer" | "feedback" | "test";
+  kind: "live" | "opening" | "answer" | "feedback" | "test";
   durationMs: number;
+  activeMs?: number;
+  videoMs?: number;
+  answers?: number;
   costUsd: number | null;
   tokens: {
     input: number;
@@ -32,10 +35,20 @@ export function totals(rows: UsageRecord[]) {
   let priced = 0;
   let counted = 0;
   let durationMs = 0;
+  let activeMs = 0;
+  let videoMs = 0;
+  let answers = 0;
+  let live = 0;
   const tokens = { input: 0, output: 0, cached: 0, audioInput: 0, audioOutput: 0 };
   for (const row of rows) {
     sessions.add(row.sessionId);
     durationMs += row.durationMs;
+    answers += row.answers ?? (row.kind === "answer" ? 1 : 0);
+    if (row.activeMs !== undefined) {
+      live++;
+      activeMs += row.activeMs;
+      videoMs += row.videoMs ?? 0;
+    }
     if (row.costUsd !== null) {
       cost += row.costUsd;
       priced++;
@@ -51,7 +64,12 @@ export function totals(rows: UsageRecord[]) {
   }
   return {
     sessions: sessions.size,
-    replies: rows.length,
+    records: rows.length,
+    replies: rows.length - live,
+    live,
+    answers,
+    activeMs,
+    videoMs,
     durationMs,
     cost: priced || !rows.length ? cost : null,
     priced,
@@ -80,7 +98,7 @@ export function usageReport(records: UsageRecord[], range: Range, model: string,
     all: -Infinity,
   }[range];
   const tomorrow = day(now, 1);
-  // Keep all replies together on the local date of the first completed reply.
+  // Group legacy replies and Live sessions by their local start date.
   const sessions = [];
   for (const [id, replies] of groupBy(records, (row) => row.sessionId)) {
     replies.sort((a, b) => a.id - b.id);

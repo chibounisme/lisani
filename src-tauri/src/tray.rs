@@ -28,11 +28,6 @@ pub fn menu<R: Runtime>(app: &AppHandle<R>, language: Language) -> tauri::Result
             &item("tray-rehearsal", "New Rehearsal…", "تدريب جديد…")?,
             &PredefinedMenuItem::separator(app)?,
             &item("tray-breath", "Quick Breath", "استراحة تنفّس")?,
-            &item(
-                "tray-call",
-                "AI Practice Call",
-                "مكالمة تدريبية مع الذكاء الاصطناعي",
-            )?,
             &PredefinedMenuItem::separator(app)?,
             &item("tray-settings", "Settings…", "الإعدادات…")?,
             &item("tray-quit", "Quit Lisani", "إنهاء لساني")?,

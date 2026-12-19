@@ -1,6 +1,5 @@
 import { expect, it } from "vitest";
 import { languages } from "../conversation/partners";
-import { personal, scenarios } from "../conversation/scenes";
 import { buildSave, type HistoryItem, previousAnswer } from "../progress/history";
 import { rates, type Summary, summarize } from "./feedback";
 import type { Answer } from "./useAnswers";
@@ -21,9 +20,9 @@ const answer: Answer = {
   },
 };
 
-it.each([...scenarios, personal])(
-  "$title uses the same measures for every partner language",
-  ({ id }) => {
+it.each(["personal", "interview", "drill-call", "boundary", "introduction"])(
+  "%s uses the same measures for every partner language",
+  (id) => {
     const exercise = `conversation-${id}`;
     for (const language of languages) {
       for (const followUp of [false, true]) {

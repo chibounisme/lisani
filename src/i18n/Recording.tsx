@@ -7,8 +7,7 @@ const en = {
   noInput: "No microphone found. Connect one and check again.",
   recheck: "Check again",
   systemSettings: "Open System Settings",
-  checkPrivacy:
-    "Lisani briefly opens your microphone to check access now and again before the call. No audio from these checks is saved or sent.",
+  checkPrivacy: "Lisani briefly opens your microphone to check access. No audio is saved or sent.",
   off: (
     <>
       Your microphone stays off until you choose <strong>Start speaking</strong>.
@@ -28,7 +27,6 @@ const en = {
   opening: "Connecting…",
   stopping: "Finishing…",
   discarding: "Discarding…",
-  review: "Review transcript",
   send: "Send reply",
   shortcut: (keys: string) => keys,
   escape: "Esc to discard",
@@ -37,22 +35,16 @@ const en = {
       Microphone on. <bdi>{name}</bdi>. Escape discards this take.
     </>
   ),
-  hold: (keys: string, review: boolean) => (
+  hold: (keys: string) => (
     <>
-      Hold <bdi>{keys}</bdi> to talk. {review ? "Release to review." : "Release to send."}
+      Hold <bdi>{keys}</bdi> to talk. Release to send.
     </>
   ),
   limit: "Two-minute limit reached. Nothing was sent. Try a shorter turn.",
   interrupted: "Recording interrupted. Nothing was sent. Check your microphone.",
-  live: "Live transcript",
-  draft: "Draft words",
-  latest: "Jump to latest words",
   level: "Microphone level",
-  hide: "Hide live transcript",
-  show: "Show live transcript",
   timeLeft: "Time left",
   loud: "Input too loud. Move back a little.",
-  reviewIn: (seconds: string) => `Review in ${seconds} s`,
   sendIn: (seconds: string) => `Sending in ${seconds} s`,
   keepTalking: "Keep talking",
   pause: "Pause playback",
@@ -70,8 +62,7 @@ const ar: typeof en = {
   noInput: "لم نعثر على ميكروفون. وصّل ميكروفونًا ثم أعد التحقق.",
   recheck: "إعادة التحقق",
   systemSettings: "فتح إعدادات النظام",
-  checkPrivacy:
-    "يشغّل لساني الميكروفون للحظات للتحقق من إمكانية استخدامه الآن ومرة أخرى قبل المكالمة. لن يُحفظ أي صوت من هذين الاختبارين أو يُرسل.",
+  checkPrivacy: "يشغّل لساني الميكروفون للحظات للتحقق من إمكانية استخدامه. لن يُحفظ أي صوت أو يُرسل.",
   off: (
     <>
       يبقى الميكروفون متوقفًا حتى تختار <strong>ابدأ التحدث</strong>.
@@ -91,7 +82,6 @@ const ar: typeof en = {
   opening: "جارٍ الاتصال…",
   stopping: "جارٍ إنهاء التسجيل…",
   discarding: "جارٍ حذف التسجيل…",
-  review: "مراجعة النص",
   send: "إرسال الرد",
   shortcut: (keys) => `\u2066${keys}\u2069`,
   escape: "اضغط على Esc لحذف التسجيل",
@@ -100,23 +90,16 @@ const ar: typeof en = {
       الميكروفون قيد التشغيل. <bdi>{name}</bdi>. اضغط على Esc لحذف هذا التسجيل.
     </>
   ),
-  hold: (keys, review) => (
+  hold: (keys) => (
     <>
-      اضغط مطوّلًا على <bdi dir="ltr">{keys}</bdi> للتحدث.{" "}
-      {review ? "أفلت المفتاحين للمراجعة." : "أفلت المفتاحين للإرسال."}
+      اضغط مطوّلًا على <bdi dir="ltr">{keys}</bdi> للتحدث. أفلت المفتاحين للإرسال.
     </>
   ),
   limit: "انتهت الدقيقتان. لم يُرسل شيء. جرّب ردًا أقصر.",
   interrupted: "انقطع التسجيل. لم يُرسل شيء. تحقق من الميكروفون.",
-  live: "النص المباشر",
-  draft: "كلمات مؤقتة",
-  latest: "الانتقال إلى آخر الكلمات",
   level: "مستوى صوت الميكروفون",
-  hide: "إخفاء النص المباشر",
-  show: "عرض النص المباشر",
   timeLeft: "الوقت المتبقي",
   loud: "الصوت مرتفع جدًا. ابتعد قليلًا عن الميكروفون.",
-  reviewIn: (seconds) => `المراجعة بعد ${seconds} ث`,
   sendIn: (seconds) => `الإرسال بعد ${seconds} ث`,
   keepTalking: "متابعة التحدث",
   pause: "إيقاف التشغيل مؤقتًا",

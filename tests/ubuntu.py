@@ -16,25 +16,23 @@ def run(*args):
     return subprocess.check_output(args, text=True, timeout=10).strip()
 
 
-def find(node, role, name, prefix):
-    if node.get_role() == role:
-        label = node.get_name()
-        if label == name or (prefix and label.startswith(name)):
-            return node
+def find(node, role, name):
+    if node.get_role() == role and node.get_name() == name:
+        return node
     for index in range(node.get_child_count()):
         child = node.get_child_at_index(index)
-        if child and (match := find(child, role, name, prefix)):
+        if child and (match := find(child, role, name)):
             return match
 
 
-def wait_for(name, role=Atspi.Role.PUSH_BUTTON, *, prefix=False):
+def wait_for(name, role=Atspi.Role.PUSH_BUTTON):
     context = GLib.MainContext.default()
     deadline = time.monotonic() + 12
     while time.monotonic() < deadline:
         while context.pending():
             context.iteration(False)
         try:
-            match = find(Atspi.get_desktop(0), role, name, prefix)
+            match = find(Atspi.get_desktop(0), role, name)
             if match and (
                 role != Atspi.Role.PUSH_BUTTON
                 or match.get_state_set().contains(Atspi.StateType.ENABLED)
@@ -100,21 +98,22 @@ def practice(pid):
     wait_for("Continue").do_action(0)
     wait_for("Check microphone").do_action(0)
     wait_for("Finish setup").do_action(0)
-    wait_for("Start rehearsing")
+    wait_for("Review scene")
     inputs(0)
-    wait_for("Practice").do_action(0)
-    wait_for("New rehearsal")
+    wait_for("Progress").do_action(0)
+    wait_for("Progress", Atspi.Role.HEADING)
     press("ctrl+n")
     wait_for("What do you want to say?", Atspi.Role.HEADING)
+    run("xdotool", "type", "--window", window, "Move my lesson to Thursday.")
     inputs(0)
-    press("Escape")
-    wait_for("Practice").do_action(0)
-    wait_for("Practice call", prefix=True).do_action(0)
-    wait_for("Practice call", Atspi.Role.HEADING)
+    wait_for("Review scene").do_action(0)
+    wait_for("Who are you speaking to?", Atspi.Role.HEADING)
+    press("Tab")
+    run("xdotool", "type", "--window", window, "My tutor")
+    wait_for("Start conversation")
     inputs(0)
     wait_for("End practice").do_action(0)
-    wait_for("Today").do_action(0)
-    wait_for("Start rehearsing")
+    wait_for("Review scene")
     wait_for("Quick breath").do_action(0)
     wait_for("Start").do_action(0)
     wait_for("Pause").do_action(0)
@@ -122,7 +121,7 @@ def practice(pid):
     wait_for("Resume").do_action(0)
     wait_for("Pause")
     press("Escape")
-    wait_for("Start rehearsing")
+    wait_for("Review scene")
     inputs(0)
 
 

@@ -42,7 +42,7 @@
 .partner-options > summary {
   border-block-end: 1px solid var(--color-line);
 }
-.partner-options > textarea {
+.partner-options > .scene-fields {
   min-block-size: 3lh;
   margin-block: 12px;
 }
@@ -65,29 +65,14 @@
 .scene-preview > p {
   margin-block: 12px;
 }
-.scene-summary {
-  text-align: start;
-  padding: 6px;
+.scene-preview .page-header,
+.focus:has(.turn) {
+  gap: 16px;
 }
-.scene-summary p {
-  color: var(--color-ink);
-  font-size: var(--text-reading);
-}
-.conversation-scene {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 6px 16px;
-  margin: 16px 0 0;
-  font-size: var(--text-control);
-  padding-block-start: 16px;
-  border-block-start: 1px solid var(--color-line);
-  color: var(--color-muted);
-}
-.conversation-scene dt {
-  font-weight: var(--font-weight-semibold);
-}
-.conversation-scene dd {
-  margin: 0;
+.scene-preview .app-logo,
+.focus .app-logo {
+  margin-block: 0;
+  view-transition-name: none;
 }
 .conversation-words .hint,
 .transcript-check {
@@ -123,13 +108,6 @@
   flex-shrink: 0;
 }
 @media (max-height: 690px) {
-  .scene-preview .scene-summary {
-    padding-block: 0;
-  }
-  .scene-preview .conversation-scene {
-    margin-block-start: 8px;
-    padding-block-start: 8px;
-  }
   .scene-preview .composer > :is(.bar, .setup-panel) {
     margin-block-start: 8px;
   }

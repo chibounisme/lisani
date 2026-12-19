@@ -4,22 +4,20 @@ import { explain as errorText } from "../desktop";
 import { partnerMessages } from "../i18n/Partner";
 import { useI18n } from "../i18n/useI18n";
 import { useNotice } from "../ui/Notices";
-import { ReadAloud, stopSpeaking } from "../ui/ReadAloud";
-import { prepareVoice } from "../ui/voices";
 import { ConversationClient, type Reply, type Setup } from "./api";
 import { names } from "./partners";
 
 type Result =
   | { phase: "confirm" }
-  | { phase: "checking" | "waiting" | "speaking" }
-  | { phase: "failed"; issue: "install" | "noAudio" | { cause: unknown } }
+  | { phase: "waiting" | "speaking" }
+  | { phase: "failed"; issue: "noAudio" | { cause: unknown } }
   | { phase: "done"; reply: Reply; elapsed: number };
 
-type Trial = { controller: AbortController; client?: ConversationClient };
+type Trial = { client?: ConversationClient };
 
-type Props = { setup: Setup; voice: string | null };
+type Props = { setup: Setup };
 
-export function TestVoice({ setup, voice }: Props) {
+export function TestVoice({ setup }: Props) {
   const { language, actions, format, explain } = useI18n();
   const copy = partnerMessages[language];
   const notice = useNotice();
@@ -28,8 +26,7 @@ export function TestVoice({ setup, voice }: Props) {
   const trigger = useRef<HTMLButtonElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   const [state, set] = useState<Result>();
-  const active =
-    state?.phase === "checking" || state?.phase === "waiting" || state?.phase === "speaking";
+  const active = state?.phase === "waiting" || state?.phase === "speaking";
   const open = !!state;
 
   useLayoutEffect(() => {
@@ -39,7 +36,6 @@ export function TestVoice({ setup, voice }: Props) {
   const reset = useCallback(() => {
     const existing = current.current;
     current.current = null;
-    existing?.controller.abort();
     if (existing?.client)
       void existing.client
         .close()
@@ -62,22 +58,9 @@ export function TestVoice({ setup, voice }: Props) {
   async function run() {
     if (current.current) return;
     cancel.current?.focus();
-    stopSpeaking();
-    const trial: Trial = { controller: new AbortController() };
+    const trial: Trial = {};
     current.current = trial;
     try {
-      if (setup.voice === "system") {
-        set({ phase: "checking" });
-        const local = await prepareVoice(window.speechSynthesis, voice, trial.controller.signal);
-        if (current.current !== trial) return;
-        if (!local) {
-          set({
-            phase: "failed",
-            issue: "install",
-          });
-          return;
-        }
-      }
       const started = performance.now();
       trial.client = new ConversationClient(setup, null);
       let first: number | undefined;
@@ -89,7 +72,7 @@ export function TestVoice({ setup, voice }: Props) {
         }
       });
       if (current.current !== trial || !reply) return;
-      if (setup.voice !== "system" && first === undefined) {
+      if (first === undefined) {
         set({
           phase: "failed",
           issue: "noAudio",
@@ -100,7 +83,12 @@ export function TestVoice({ setup, voice }: Props) {
     } catch (error) {
       if (current.current === trial) set({ phase: "failed", issue: { cause: error } });
     } finally {
-      if (current.current === trial) current.current = null;
+      if (current.current === trial) {
+        current.current = null;
+        await trial.client
+          ?.close()
+          .catch((error) => notice({ error: true, message: errorText(error) }));
+      }
     }
   }
 
@@ -125,7 +113,6 @@ export function TestVoice({ setup, voice }: Props) {
           onKeyDown={handleEscape}
         >
           <p>{copy.trial(names[setup.model])}</p>
-          {state.phase === "checking" && <p role="status">{copy.checkVoice}</p>}
           {(state.phase === "waiting" || state.phase === "speaking") && (
             <p role="status">{state.phase === "speaking" ? copy.playing : copy.waiting}</p>
           )}
@@ -143,9 +130,6 @@ export function TestVoice({ setup, voice }: Props) {
                 )}
               </p>
               <p dir="auto">{state.reply.text}</p>
-              {setup.voice === "system" && (
-                <ReadAloud automatic voice={voice} rate={setup.speed} text={state.reply.text} />
-              )}
             </>
           )}
           <div className="actions">

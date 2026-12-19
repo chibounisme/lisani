@@ -1,6 +1,6 @@
 {
   "identifier": "main",
-  "description": "Only the local practice view can use the microphone, replay, and session commands.",
+  "description": "Only the local practice view can use microphone, camera, playback and Live session commands.",
   "webviews": [
     "main"
   ],
@@ -26,7 +26,6 @@
     "allow-clear-session",
     "allow-begin-session",
     "allow-delivery",
-    "allow-transcribe",
     "allow-save-session",
     "allow-history",
     "allow-session-details",
@@ -34,8 +33,6 @@
     "allow-delete-history",
     "allow-list-usage",
     "allow-clear-usage",
-    "allow-speech-status",
-    "allow-request-speech-access",
     "allow-update-info",
     "allow-check-update",
     "allow-install-update",
@@ -44,13 +41,15 @@
     "allow-verify-microphone-input",
     "allow-cancel-microphone-check",
     "allow-open-microphone-settings",
-    "allow-live-transcript",
     "allow-provider-status",
     "allow-save-onboarding-key",
     "allow-set-provider-key",
     "allow-remove-provider-key",
     "allow-begin-conversation",
-    "allow-conversation-reply",
+    "allow-live-offer",
+    "allow-validate-review",
+    "allow-camera-access",
+    "allow-live-media",
     "allow-end-conversation",
     "allow-open-provider-page"
   ]

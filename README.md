@@ -6,24 +6,26 @@
 
 Lisani is a desktop app for practising conversations out loud. Rehearse a job interview, ask for more time or move an appointment. Listen back to your answers and decide what to keep.
 
-[Run from source](CONTRIBUTING.md#start-the-app) · [Your first call](docs/product.md#your-first-call) · [Contribute](CONTRIBUTING.md)
+[Run from source](CONTRIBUTING.md#start-the-app) · [First launch](docs/product.md#first-launch) · [Contribute](CONTRIBUTING.md)
 
-First launch requires your own [OpenAI API key](docs/voice-providers.md) and microphone access. Setup is free. Starting a call can incur charges before you speak. Once your partner has answered you, ending the call between turns while online automatically requests [one more paid reply for feedback](docs/voice-providers.md#change-or-stop-a-conversation).
+First launch requires your own [OpenAI API key](docs/voice-providers.md) and microphone access. Setup is free. Starting a conversation can incur charges before you speak. Ending it online after a completed exchange [requests feedback](docs/voice-providers.md#change-or-stop-a-conversation) in the same paid session.
 
-![Lisani asks “Does Tuesday work for you?” The microphone bars and live captions show the speaker answering “I would wait until Thursday.”](docs/assets/recorder.jpg)
+![Lisani asks “Does Tuesday work for you?” while the microphone bars show incoming sound.](docs/assets/recorder.jpg)
 
 ## Try Lisani
 
 [Build the desktop app](CONTRIBUTING.md#start-the-app) on macOS, Windows or Ubuntu. Installers stay local.
 
 - [Choose English or Arabic](docs/product.md#change-the-app-language) at any setup step or in **Settings → General → App language**.
-- Choose **Get started** to [set up your profile, OpenAI and microphone](docs/product.md#your-first-call). Your profile stays on this device. Enter your project key in the masked field and choose **Continue** to save it in this device’s credential manager. You can also use a saved key.
-- Choose **Start call** to introduce yourself and say why you want to use Lisani. To finish without a paid request, choose **Finish setup**. You can [describe your own situation](docs/product.md#start-an-ai-conversation) on **Today**.
-- After setup, [**Quick breath**](docs/product.md#quick-breath) works offline. The wind icon on **Today** or **Practice** and the tray shortcut open the same guide in the main window. Choose **Start** for a four-second countdown. The ring opens into a wave just before **Breathe in**. Press **Esc** to return.
+- Choose **Get started** to [set up your profile, OpenAI and microphone](docs/product.md#first-launch). Your profile stays on this device. Enter your project key in the masked field and choose **Continue** to save it in this device’s credential manager. You can also use a saved key.
+- Answer **What would you like to practise?** if you’d like a head start. Choose **Finish setup**. On **Today**, [describe your situation](docs/product.md#start-an-ai-conversation), choose **Review scene** and enter one **Conversation partner**. Only **Start conversation** sends the scene and role to OpenAI.
+- After setup, [**Quick breath**](docs/product.md#quick-breath) works offline. The wind icon on **Today** and the tray shortcut open the same guide in the main window. Choose **Start** for a four-second countdown. The ring opens into a wave just before **Breathe in**. Press **Esc** to return.
 
 ## What happens during a call?
 
-OpenAI receives your scene. The default voice model also receives submitted recordings. The [English transcript option](docs/voice-providers.md#choose-what-to-share) keeps audio on your computer and sends the words you approve.
+Lisani uses [GPT-Live 1.2](https://developers.openai.com/api/docs/models/gpt-live-1.2) for the partner, transcript and feedback. OpenAI receives your scene and each submitted recording. On macOS you can also [share camera frames](docs/voice-providers.md#choose-what-to-share) for this conversation. You pay for connected time, including waiting. Each submitted answer streams at speaking speed.
+
+Review lets you replay possible repetitions, prolonged sounds, blocks and language suggestions. Camera observations need matching frames and audio. Times are approximate. You can confirm or dismiss a suggestion. Silence alone does not establish a stutter, and speech cannot establish spelling.
 
 | When you press **Esc** | What happens |
 | --- | --- |
@@ -31,11 +33,11 @@ OpenAI receives your scene. The default voice model also receives submitted reco
 | Between turns after a completed exchange | Like **End conversation**, this ends the call and requests feedback if you’re online. |
 | While waiting for feedback | Like **Stop waiting**, this skips the assessment. The request may still cost money. |
 
-[Choose what to save in Progress](docs/product.md#choose-what-to-keep). [Usage](docs/product.md#usage) keeps local cost estimates separately, even if you finish without saving.
+[Choose what to save in Progress](docs/product.md#choose-what-to-keep). The overview counts saved practices and measured answers. Keep one recording or up to six answers together. Reopen a practice to check its benchmark, read feedback you kept or replay a checkpoint with the original audio and any saved camera frames. [Usage](docs/product.md#usage) keeps local cost estimates separately, even if you finish without saving.
 
 ## For developers
 
-Lisani uses React and TypeScript in a Tauri window. Rust handles recording, storage and provider requests.
+Lisani uses React and TypeScript in a Tauri window. Rust handles capture, storage and authenticated setup. WebRTC carries submitted media.
 
 [Set up the checks](CONTRIBUTING.md#set-up-the-checks) · [Follow a recording](docs/engineering.md#follow-a-recording) · [Design a screen](DESIGN.md) · [Pick a test](docs/testing.md#pick-a-test) · [Review speech evidence](docs/research.md)
 

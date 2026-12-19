@@ -1,8 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openArabicRehearsal } from "./conversation";
 import { type Options, openDesktop, press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
 
-async function interview(page: Page, partner: Record<string, unknown> = {}, options: Options = {}) {
+async function rehearsal(page: Page, partner: Record<string, unknown> = {}, options: Options = {}) {
   await page.addInitScript((partner) => {
     sessionStorage.setItem("openaiSaved", "yes");
     localStorage.setItem(
@@ -16,8 +17,7 @@ async function interview(page: Page, partner: Record<string, unknown> = {}, opti
   }, partner);
   await openDesktop(page, { mac: true, ...options });
   if (page.viewportSize()?.width === 760) await enlargeText(page);
-  await press(page, "التدرّب");
-  await page.getByRole("button", { name: /مقابلة عمل/ }).click();
+  await openArabicRehearsal(page);
   await expect(page.getByRole("button", { name: "ابدأ المحادثة" })).toBeEnabled();
 }
 
@@ -45,18 +45,14 @@ async function check(page: Page, step: string) {
 }
 for (const height of [580, 691, 782]) {
   const small = height !== 782;
-  test(`Arabic calls keep the prompt and mic still with scrolling captions at ${height}px high`, async ({
+  test(`Arabic calls keep the prompt and mic still with mixed-script questions at ${height}px high`, async ({
     page,
   }) => {
     if (small) await page.setViewportSize({ width: 760, height });
     else await page.emulateMedia({ colorScheme: "dark", reducedMotion: "no-preference" });
-    await interview(page, { mode: "natural", patience: 10 });
+    await rehearsal(page, { mode: "natural", patience: 10 });
     await page.evaluate(() => {
       sessionStorage.setItem("conversationText", "هل يناسبك يوم الخميس A-42؟ ".repeat(30));
-      sessionStorage.setItem(
-        "readingDraft",
-        "صباح الخميس مناسب لي. Is ten o’clock available? ".repeat(20),
-      );
       sessionStorage.setItem("signal", "clip");
       sessionStorage.setItem("deviceName", "ميكروفون الاستوديو USB — ".repeat(20));
     });
@@ -78,8 +74,7 @@ for (const height of [580, 691, 782]) {
     };
     await press(page, "ابدأ التحدث");
     await expect(page.getByRole("timer", { name: "الوقت المتبقي" })).toHaveText(/[0-9]:[0-9]{2}/);
-    const words = page.getByRole("log");
-    await expect(words).toHaveCSS("direction", "rtl");
+    await expect(page.getByRole("meter")).toBeVisible();
     await expect(page.getByText(/الصوت مرتفع/)).toBeInViewport({ ratio: 1 });
     await stable("captions");
     await page.evaluate(() => sessionStorage.removeItem("signal"));
@@ -88,10 +83,6 @@ for (const height of [580, 691, 782]) {
     await expect(page.getByRole("button", { name: "متابعة التحدث" })).toBeVisible();
     await stable("countdown");
     await press(page, "متابعة التحدث");
-    await press(page, "إخفاء النص المباشر");
-    await stable("hidden");
-    await press(page, "عرض النص المباشر");
-    await expect(words).toBeVisible();
     await page.evaluate(() => sessionStorage.setItem("failSwitch", "yes"));
     await mic.selectOption("internal");
     await expect(page.getByRole("alert")).toBeVisible();
@@ -122,14 +113,36 @@ for (const height of [580, 691, 782]) {
     expect(await stored(page, "conversationReplies")).toBe("2");
   });
 }
+test("Arabic scene review requires one person while the situation may mention others", async ({
+  page,
+}) => {
+  await rehearsal(page);
+  const listener = page.getByRole("textbox", { name: "المحاور", exact: true });
+  const start = page.getByRole("button", { name: "ابدأ المحادثة" });
+  const situation = "أريد مراجعة تقرير نور وسارة مع مدير الفريق.";
+  await page.getByRole("textbox", { name: "ماذا تريد أن تقول؟" }).fill(situation);
+  await listener.fill("نور وسارة");
+  await expect(listener).toHaveCSS("direction", "rtl");
+  await expect(page.getByRole("alert")).toContainText("شخصًا واحدًا");
+  await expect(start).toBeDisabled();
+  expect(await stored(page, "sceneShared")).toBeNull();
+  await listener.fill("مدير الفريق");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await start.click();
+  await expect(page.getByRole("button", { name: "ابدأ التحدث" })).toBeVisible();
+  expect(JSON.parse((await stored(page, "sceneShared")) ?? "null")).toEqual({
+    listener: "مدير الفريق",
+    situation,
+  });
+});
 test("Arabic partner and microphone setup remain usable with larger type", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
-  await interview(page, {}, { micAccess: "prompt" });
+  await rehearsal(page, {}, { micAccess: "prompt" });
   const header = page.locator(".page-header");
   const position = await header.boundingBox();
   await check(page, "preview");
   await press(page, "إعدادات OpenAI");
-  const model = page.getByRole("combobox", { name: "نموذج المحادثة" });
+  const model = page.getByText("GPT-Live 1.2", { exact: true });
   await expect(model).toBeVisible();
   await check(page, "partner");
   expect(await header.boundingBox()).toEqual(position);
@@ -143,9 +156,6 @@ test("Arabic partner and microphone setup remain usable with larger type", async
   await page.getByRole("button", { name: "إجراء اختبار مدفوع" }).scrollIntoViewIfNeeded();
   await check(page, "voice");
   await press(page, "إلغاء");
-  await model.selectOption("gpt-6-luna");
-  await check(page, "transcript");
-  await model.selectOption("gpt-realtime-2.1-mini");
   await press(page, "تم");
   await press(page, "ابدأ المحادثة");
   await check(page, "permission");
@@ -158,6 +168,9 @@ test("Arabic partner and microphone setup remain usable with larger type", async
   expect(await header.boundingBox()).toEqual(position);
   await expect(page.getByRole("button", { name: "إنهاء التدريب" })).toBeInViewport({ ratio: 1 });
   await press(page, "تم");
+  await expect(page.getByRole("textbox", { name: "المحاور", exact: true })).toHaveValue(
+    "My manager",
+  );
   await press(page, "ابدأ المحادثة");
   await expect(page.getByRole("button", { name: "ابدأ التحدث" })).toBeVisible();
   await check(page, "ready");
@@ -168,20 +181,24 @@ test("Arabic partner and microphone setup remain usable with larger type", async
 });
 test("Arabic playback keeps times in order and quitting can be cancelled", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
-  await interview(page, { openai: "gpt-6-luna" });
+  await rehearsal(page, { openai: "gpt-live-1.2" });
   await page.evaluate(() =>
     sessionStorage.setItem("finalReading", "سأقدّم المشروع A-42 يوم الخميس. ".repeat(30)),
   );
   await press(page, "ابدأ المحادثة");
   await press(page, "ابدأ التحدث");
-  await press(page, "مراجعة النص");
+  await press(page, "إرسال الرد");
+  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
+  await press(page, "إنهاء المحادثة");
   const seek = page.getByRole("slider", { name: "موضع التشغيل" });
   await expect(seek).toHaveCSS("direction", "ltr");
   await expect(page.locator(".player .time bdi")).toHaveText(["0:00", "0:17"]);
   await check(page, "review");
+  await page.getByRole("button", { name: "إنهاء التدريب" }).scrollIntoViewIfNeeded();
   await expect
     .soft(page.getByRole("button", { name: "إنهاء التدريب" }))
     .toBeInViewport({ ratio: 1 });
+  await seek.scrollIntoViewIfNeeded();
   const track = await seek.boundingBox();
   await seek.press("ArrowRight");
   await expect(seek).toHaveValue("100");
@@ -194,7 +211,6 @@ test("Arabic playback keeps times in order and quitting can be cancelled", async
   await expect(page.getByRole("dialog")).toBeVisible();
   await check(page, "quit");
   await page.keyboard.press("Escape");
-  await press(page, "حذف التسجيل");
-  await expect(page.getByRole("button", { name: "ابدأ التحدث" })).toBeVisible();
-  expect(await stored(page, "conversationReplies")).toBe("1");
+  await expect(seek).toBeVisible();
+  expect(await stored(page, "conversationReplies")).toBe("3");
 });

@@ -19,11 +19,11 @@ Follow the [shared build steps](../../CONTRIBUTING.md#start-the-app). Check that
 
 Select **Settings → General → Microphone**. In a conversation, press Ctrl Enter to start, check that the bars respond and press Esc to discard. If the input stays silent, check **Settings → Privacy & security → Microphone**. Windows has a [separate control for desktop apps](https://support.microsoft.com/en-us/windows/privacy/turn-on-app-permissions-for-your-microphone-in-windows).
 
-For **Live captions** and GPT-6 Luna, Lisani looks for an installed Microsoft desktop recognizer for US or UK English. If neither is available, choose an audio model under **Settings → Providers → Conversation model**. Check with `npm run test:speech`.
+Windows supports audio replies to GPT-Live 1.2. Camera capture is available on macOS only. Check that no camera permission prompt appears.
 
 Try the keyboard journey with [Narrator](https://support.microsoft.com/en-us/accessibility/copilot/introduction-to-microsoft-narrator). Check the title bar, the File and View menus, and 150% display scaling. The [speech fixture](../../scripts/speech-fixture.ps1) uses a locally installed English voice available to Windows PowerShell. Without one, use `npm run test:window`.
 
-During [initial setup](../product.md#your-first-call), paste the key into Lisani’s masked **OpenAI API key** field. Later, [adding or replacing a key](../voice-providers.md#change-or-remove-a-key) uses the native credential dialog’s **Password** field.
+During [initial setup](../product.md#first-launch), paste the key into Lisani’s masked **OpenAI API key** field. Later, [adding or replacing a key](../voice-providers.md#change-or-remove-a-key) uses the native credential dialog’s **Password** field.
 
 After setup, minimize Lisani and choose **Quick Breath** from the notification area. The main window should return with the [guide](../product.md#quick-breath) filling it. Check that it works offline and leaves the microphone off.
 

@@ -36,10 +36,8 @@ window.finishSetup = async ({ button, check, denied, invoke, key, press, waitFor
   const fixture = `sk-proj-${"fiction".repeat(3)}`;
   fill(document.querySelector(password), fixture);
   await press("Continue");
-  await waitFor(
-    () => document.querySelector("h1 bdi")?.textContent === profile.name,
-    "first call did not show the profile name",
-  );
+  await waitFor(() => document.querySelector(".onboarding textarea"), "missing optional draft");
+  check(document.querySelector(".onboarding textarea").value === "", "prefilled scene");
   const active = await key();
   check(active.state === "ready", "setup proceeded without a key");
   await denied("finish_onboarding", { revision: missing.revision, profile });
@@ -49,10 +47,7 @@ window.finishSetup = async ({ button, check, denied, invoke, key, press, waitFor
     profile: { ...profile, name: "" },
   });
   check(!(await invoke("onboarding_complete")), "empty profile finished setup");
-  check(
-    button("Start call")?.disabled !== false && button("Finish setup")?.disabled !== false,
-    "setup enabled before microphone access",
-  );
+  check(button("Finish setup")?.disabled !== false, "setup enabled before microphone access");
   if (window.__LISANI_MAC__) {
     await denied("verify_microphone_input", { deviceId: null, checkId: "before-grant" });
     await press("Allow microphone");
@@ -62,7 +57,7 @@ window.finishSetup = async ({ button, check, denied, invoke, key, press, waitFor
     await press("Check microphone");
   }
   await waitFor(() => button("Finish setup")?.disabled === false, "missing finish action");
-  check(button("Start call"), "missing call action");
+  check(!button("Start call"), "setup offered a call");
   check(!button("Done"), "extra microphone step");
   check(document.querySelectorAll("main select").length === 1, "unexpected setup choices");
   await denied("verify_microphone_input", { deviceId: "lisani-missing", checkId: "missing" });

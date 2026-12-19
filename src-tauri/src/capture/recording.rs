@@ -22,6 +22,7 @@ struct Part {
 
 pub struct Recording {
     earlier: Vec<Part>,
+    camera: Option<crate::camera::Capture>,
     pub device_name: String,
     source: Option<Source>,
     worker: JoinHandle<Vec<f32>>,
@@ -90,7 +91,14 @@ impl Recording {
         let stream = device
             .build_input_stream(
                 config,
-                move |data: &[T], _| signal.feed(&mut frames, data, channels),
+                move |data: &[T], info| {
+                    // Core Audio timestamps the first captured sample on the host clock.
+                    if !data.is_empty() && !signal.started.load(Ordering::Relaxed) {
+                        let ms = info.timestamp().capture.as_nanos() / 1_000_000;
+                        signal.origin_ms.store(ms as u64, Ordering::Release);
+                    }
+                    signal.feed(&mut frames, data, channels);
+                },
                 move |error| {
                     if error.kind() != cpal::ErrorKind::RealtimeDenied {
                         errors.interrupted.store(true, Ordering::Release);
@@ -126,6 +134,7 @@ impl Recording {
             .map_err(|_| NO_DEVICE)?;
         Ok(Self {
             earlier: Vec::new(),
+            camera: None,
             device_name,
             source: Some(source),
             worker,
@@ -143,15 +152,22 @@ impl Recording {
         Ok(self.meter.clone())
     }
 
+    pub fn enable_camera(&mut self) -> Result<(), &'static str> {
+        self.camera = Some(crate::camera::Capture::start()?);
+        Ok(())
+    }
+
     pub(crate) fn stop_input(&mut self) {
         self.meter.probing.store(true, Ordering::Release);
-        self.meter.cancel_preview();
         self.source = None;
+        if let Some(camera) = &mut self.camera {
+            camera.stop(self.meter.origin_ms.load(Ordering::Acquire));
+        }
     }
 
     pub fn can_switch(&self) -> bool {
         // Bound the number of retained capture workers, even for a misbehaving client.
-        self.earlier.len() < 8
+        self.camera.is_none() && self.earlier.len() < 8
     }
 
     pub fn probe(&self) -> Result<Arc<Meter>, &'static str> {
@@ -210,6 +226,9 @@ impl Recording {
         }
         // Check minimum duration once for the complete take, not each side of a switch.
         let mut clip = Clip::from_input(samples, RATE, interrupted)?;
+        if let Some(camera) = self.camera {
+            clip.frames = camera.finish(clip.duration_ms())?;
+        }
         clip.input_changed = input_changed;
         Ok(clip)
     }

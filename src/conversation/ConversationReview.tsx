@@ -1,25 +1,21 @@
 import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { callMessages } from "../i18n/conversation";
 import { review } from "../i18n/review";
 import { useI18n } from "../i18n/useI18n";
 import { AnswerReview } from "../practice/AnswerReview";
-import { useTranscripts } from "../practice/useAnswers";
 import { Finish } from "../progress/Finish";
 import { changeView } from "../ui/changeView";
 import { PageHeader } from "../ui/PageHeader";
 import { Assessment } from "./Assessment";
 import { conversationSummary, type Feedback } from "./benchmark";
 import { ConversationStats } from "./ConversationStats";
-import type { Scenario } from "./scenes";
 import type { useConversation } from "./useConversation";
 
 export type ReviewStep = "review" | "edit" | "finish";
 
 type Props = {
-  conversation: Pick<
-    ReturnType<typeof useConversation>,
-    "answers" | "patchAnswer" | "transcribe" | "close"
-  >;
+  conversation: Pick<ReturnType<typeof useConversation>, "answers" | "patchAnswer" | "close">;
   feedback?: Feedback;
   captions: boolean;
   summaryByDefault: boolean;
@@ -27,7 +23,6 @@ type Props = {
   step: ReviewStep;
   setStep: (step: ReviewStep) => void;
   children: ReactNode;
-  scenario: Scenario;
 };
 
 export function ConversationReview({
@@ -39,11 +34,10 @@ export function ConversationReview({
   step,
   setStep,
   children,
-  scenario,
 }: Props) {
-  const { language, format, actions, displayScene } = useI18n();
+  const { language, format, actions } = useI18n();
   const copy = review[language];
-  const { answers: responses, patchAnswer, transcribe, close } = conversation;
+  const { answers: responses, patchAnswer, close } = conversation;
   const finish = step === "finish";
   const finishButton = useRef<HTMLButtonElement>(null);
   const [reviewScroll, rememberScroll] = useState<number>();
@@ -61,11 +55,10 @@ export function ConversationReview({
   const answerGroup = useRef<HTMLFieldSetElement>(null);
   const answer = answers[index];
   const response = responses[index];
-  useTranscripts(responses, !finish && captions ? response?.offset : undefined, transcribe);
   const first = responses[0];
   if (!answer || !response || !first) return null;
-  const scene = response.scene && displayScene(response.scene);
-  const exercise = `conversation-${scenario.id}`;
+  const scene = response.scene;
+  const exercise = "conversation-personal";
   const summaries = new Map<number, ReturnType<typeof conversationSummary>>();
   for (const item of responses) {
     if (!summaries.has(item.offset))
@@ -77,8 +70,17 @@ export function ConversationReview({
     return {
       label: copy.answer(format.count(item.number)),
       id: item.number,
+      offset: item.offset,
       language: item.language,
       conversation: item.completed ? group?.totals : undefined,
+      review:
+        item.completed && item.scene && group?.totals
+          ? {
+              scene: item.scene,
+              answerNumber: item.number - item.offset,
+              feedback: group.evaluation,
+            }
+          : undefined,
       pending: item.completed && !!group?.pending,
     };
   });
@@ -92,20 +94,14 @@ export function ConversationReview({
     <>
       <main className="page" hidden={finish}>
         {(!finish || reviewScroll !== undefined) && (
-          <PageHeader step title={copy.title} subtitle={scenario.title} />
+          <PageHeader step title={copy.title} subtitle={callMessages[language].rehearsal} />
         )}
         <div className="surface review">
           {scene && (
             <p className="reflection">
-              {"goal" in scene ? (
-                <>
-                  {copy.goal} · <bdi>{scene.goal}</bdi>
-                </>
-              ) : (
-                <>
-                  {copy.scene} · <bdi>{scene.situation}</bdi>
-                </>
-              )}
+              {copy.scene} · <bdi>{scene.situation}</bdi>
+              <br />
+              {callMessages[language].listener} · <bdi>{scene.listener}</bdi>
             </p>
           )}
           {summary?.totals && (
@@ -123,10 +119,12 @@ export function ConversationReview({
           {summary?.evaluation && (
             <Assessment
               evaluation={summary.evaluation}
-              first={first.number}
-              offset={response.offset}
-              jump={jump}
-              disabled={step === "edit"}
+              navigation={{
+                first: first.number,
+                offset: response.offset,
+                jump,
+                disabled: step === "edit",
+              }}
             />
           )}
           {summary?.changed && <p role="status">{copy.changed}</p>}

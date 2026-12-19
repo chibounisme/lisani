@@ -1,12 +1,12 @@
 use super::*;
 use serde_json::{Value, json};
 
-fn summary() -> Value {
+pub(super) fn summary() -> Value {
     json!({
         "exercise":"conversation-interview", "language":"English", "followUp":true,
         "durationMs":4000, "speechMs":3000, "gaps":1,
         "conversation":{
-            "version":1, "model":"gpt-realtime-2.1-mini", "difficulty":"everyday", "mode":"manual",
+            "version":1, "model":"gpt-live-1.2", "difficulty":"everyday", "mode":"manual",
             "answers":2, "recordingMs":9000, "spanMs":8200, "speechMs":6800,
             "gaps":2, "gapMs":1200, "words":15,
             "pitchTurns":2, "pitchSum":18, "endingTurns":2, "endingSum":-3,

@@ -19,7 +19,7 @@ npm run tauri dev
 
 The first build fetches native dependencies and opens the desktop window. On **Welcome to Lisani**, choose **Get started**. Enter a fictional name, choose **Prefer not to say** and select **Continue**. If there’s no saved key, leave **OpenAI API key** blank and check that you can’t advance. Press Esc to return to the profile. To test the full flow with a fictional key and simulated input, run `npm run test:window` after [setting up the checks](#set-up-the-checks).
 
-Read [what goes to OpenAI](docs/voice-providers.md#choose-what-to-share) before starting [your first call](docs/product.md#your-first-call). Automated checks use local fixtures and fictional credentials. `npm run dev` alone opens a Vite server for browser previews without the native bridge.
+Read [what goes to OpenAI](docs/voice-providers.md#choose-what-to-share) before [first launch](docs/product.md#first-launch). Automated checks use local fixtures and fictional credentials. `npm run dev` alone opens a Vite server for browser previews without the native bridge.
 
 ## Find the code
 
@@ -61,8 +61,8 @@ The hook installer sets `core.hooksPath` for this checkout. [Pre-commit](.githoo
 | Check the code, docs, tests, hooks, partner responses and update signatures | `npm run check` |
 | Exercise the native window with a silent clip | `npm run test:window` |
 | Run the [desktop CI job](docs/testing.md#run-the-desktop-job) locally from a clean commit, including package inspection | `npm run ci` |
-| Test speech recognition with a local synthetic voice in addition to the code, browsers and window | `npm run verify` |
-| Check installed English speech recognition with a synthetic voice | `npm run test:speech` |
+| Test synthetic capture and Live fixtures alongside code, browsers and window | `npm run verify` |
+| Check audio processing with a synthetic voice | `npm run test:speech` |
 | Refresh security advisories and scan Git history for secrets | `npm run security` |
 
 See the platform guide for the system voice used by the speech checks. Partner tests use fictional keys and local replies.
@@ -76,11 +76,10 @@ For every change, compare the diff with the instructions a speaker, contributor 
 | What someone can try, what it costs or what gets shared | [README](README.md) for the first decision, [practice guide](docs/product.md) for steps and [provider guide](docs/voice-providers.md) for data and charges |
 | Screens, capture, storage or speech | [Design](DESIGN.md), [engineering](docs/engineering.md), [speech evidence](docs/research.md) and [assessment](docs/conversation-review.md) |
 | Tools, commands, checks or distribution | [Shared setup](#start-the-app), the relevant platform guide, [testing](docs/testing.md) and [releases](docs/releases.md) |
-| What an agent should do, check or avoid | [AGENTS.md](AGENTS.md) for shared rules and when to invoke a [skill](.agents/skills). Keep task steps in its `SKILL.md`. Check any nested instructions, tool-specific rules, hooks and [PR template](.github/pull_request_template.md) that also direct the work. |
+| What an agent should do, check or avoid | [AGENTS.md](AGENTS.md) for shared rules, including [speech feedback](AGENTS.md#review-speech-feedback). Check any nested instructions, tool-specific rules, hooks and [PR template](.github/pull_request_template.md) that also direct the work. |
 
 Keep each procedure in one place and use relative links. Keep any tool-specific entry point short and point it to the shared instructions.
 
-For a [skill](https://agentskills.io/specification), match the `name` to its directory. Use up to 64 lowercase letters and digits with single hyphens between words. Give a one-line `description` of when to use it in up to 1024 characters. Link the skill from [AGENTS.md](AGENTS.md#choose-the-guide). When changing a trigger, try a task that should invoke it and one that should stop.
 
 Run `npm run check:docs` with the project’s Node and npm versions. This works before installing app dependencies. Review the [checks and their limits](docs/testing.md#check-documentation). Follow the actual steps through a success and a refusal or cancellation. A valid link can still give the wrong advice.
 

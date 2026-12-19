@@ -42,14 +42,29 @@
     0 0 0 3px var(--color-hover),
     var(--shadow);
 }
+.scene-fields {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  text-align: start;
+}
+.scene-fields label {
+  min-width: 0;
+}
+.scene-fields input {
+  font-weight: normal;
+}
+.scene-fields textarea {
+  margin-block-start: 8px;
+}
 .composer textarea,
-.partner-options > textarea {
+.scene-fields textarea {
   display: block;
   field-sizing: content;
   max-block-size: min(7lh, 26dvh);
   scrollbar-width: thin;
 }
-.composer textarea {
+.composer > textarea {
   min-block-size: calc(2lh + 8px);
   resize: none;
   font-size: var(--text-reading);
@@ -59,10 +74,10 @@
   border: 0;
   border-radius: 0;
 }
-.composer textarea:focus-visible {
+.composer > textarea:focus-visible {
   outline: none;
 }
-.composer textarea::placeholder {
+.composer > textarea::placeholder {
   color: var(--color-faint);
   opacity: 1;
 }
@@ -105,4 +120,8 @@
   margin-block-start: 14px;
   padding: 12px 6px 0;
   border-block-start: 1px solid var(--color-line);
+}
+
+.composer > .bar[hidden] {
+  display: none;
 }

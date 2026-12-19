@@ -2,7 +2,6 @@ use super::{BUSY, Pending, SharedStudio, lock};
 use crate::{
     audio::Take,
     capture::{self, Recording},
-    speech::{Caption, Recognizer},
 };
 use tauri::{Manager, State};
 
@@ -61,16 +60,22 @@ pub async fn start_recording<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
     state: State<'_, SharedStudio>,
     device_id: Option<String>,
+    camera: Option<bool>,
 ) -> Result<String, &'static str> {
+    let camera = camera.unwrap_or(false);
     let id = {
         let mut studio = lock(&state)?;
-        if studio.conversation.is_none() {
-            return Err("Start an AI conversation before recording.");
+        let partner = studio
+            .conversation
+            .as_ref()
+            .ok_or("Start an AI conversation before recording.")?;
+        if camera != partner.camera() {
+            return Err("Check the camera choice and start a new conversation.");
         }
         studio.prepare_capture()?;
         studio.recording_id
     };
-    capture_input(app, state, device_id, id).await
+    capture_input(app, state, device_id, id, camera).await
 }
 
 pub(super) async fn capture_input<R: tauri::Runtime>(
@@ -78,6 +83,7 @@ pub(super) async fn capture_input<R: tauri::Runtime>(
     state: State<'_, SharedStudio>,
     device_id: Option<String>,
     id: u32,
+    camera: bool,
 ) -> Result<String, &'static str> {
     let prepared = tauri::async_runtime::spawn_blocking(move || {
         Recording::prepare(device_id, || {
@@ -91,6 +97,7 @@ pub(super) async fn capture_input<R: tauri::Runtime>(
         activate(
             &mut studio,
             prepared.unwrap_or(Err("Could not start recording.")),
+            camera,
         )?
     };
     let ready = tauri::async_runtime::spawn_blocking(move || meter.wait_for_audio()).await;
@@ -108,9 +115,13 @@ pub(super) async fn capture_input<R: tauri::Runtime>(
 fn activate(
     studio: &mut super::Studio,
     prepared: Result<Recording, &'static str>,
+    camera: bool,
 ) -> Result<(std::sync::Arc<capture::Meter>, String), &'static str> {
     studio.pending = None;
-    let recording = prepared?;
+    let mut recording = prepared?;
+    if camera {
+        recording.enable_camera()?;
+    }
     let meter = recording.start()?;
     let name = recording.device_name.clone();
     studio.recording = Some(recording);
@@ -127,36 +138,6 @@ pub fn meter(state: State<'_, SharedStudio>) -> Result<capture::Status, &'static
         .ok_or("Microphone is off.")?
         .meter
         .status(studio.recording_id)
-}
-
-pub(crate) fn current(
-    state: &SharedStudio,
-    recording_id: u32,
-) -> Result<std::sync::Arc<capture::Meter>, &'static str> {
-    let studio = lock(state)?;
-    let recording = studio
-        .recording
-        .as_ref()
-        .filter(|_| studio.recording_id == recording_id && studio.pending.is_none())
-        .ok_or("This recording has ended.")?;
-    Ok(recording.meter.clone())
-}
-
-#[tauri::command]
-pub async fn live_transcript(
-    app: tauri::AppHandle,
-    recording_id: u32,
-) -> Result<Caption, &'static str> {
-    let studio = app.state::<SharedStudio>();
-    let meter = current(&studio, recording_id)?;
-    let engine = app.state::<Recognizer>().inner().clone();
-    let result = tauri::async_runtime::spawn_blocking(move || meter.caption(&engine))
-        .await
-        .unwrap_or(Err(
-            "Live words unavailable. Finish to review this recording.",
-        ));
-    current(&studio, recording_id)?;
-    result
 }
 
 #[tauri::command]

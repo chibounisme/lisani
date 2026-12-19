@@ -17,7 +17,9 @@ test("the speaker can review and save mixed-direction transcripts in an English 
   const draft = page.getByRole("textbox", { name: "What do you want to say?" });
   await draft.fill(situation);
   await expect(draft).toHaveCSS("direction", "rtl");
-  await press(page, "Start rehearsing");
+  await press(page, "Review scene");
+  await page.getByLabel("Conversation partner").fill("مديري");
+  await begin(page);
   await reply(page);
   await press(page, "End conversation");
   await press(page, "Edit transcript");
@@ -52,7 +54,7 @@ test("mirroring keeps Mac controls clear and elapsed time aligned with the wavef
   const sidebar = await page.getByRole("complementary").boundingBox();
   expect(sidebar?.x).toBeGreaterThan(500);
   await expect(page.getByRole("banner")).toHaveCount(0);
-  const start = page.getByRole("button", { name: "Start rehearsing" });
+  const start = page.getByRole("button", { name: "Review scene" });
   const draft = page.getByRole("textbox", { name: "What do you want to say?" });
   const action = await start.boundingBox();
   const field = await draft.boundingBox();
@@ -61,8 +63,8 @@ test("mirroring keeps Mac controls clear and elapsed time aligned with the wavef
   await expect(start.locator("svg")).toHaveCSS("transform", "matrix(-1, 0, 0, 1, 0, 0)");
   await draft.fill(answer);
   await expect(draft).toHaveCSS("direction", "rtl");
-  await press(page, "Practice");
-  await page.getByRole("button", { name: /Job interview/ }).click();
+  await press(page, "Review scene");
+  await page.getByLabel("Conversation partner").fill("مديري");
   const close = await page.getByRole("button", { name: "End practice" }).boundingBox();
   expect(close?.x).toBeGreaterThan(92);
   await begin(page);

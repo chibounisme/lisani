@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
-import { command, enlargeText } from "./features";
-import { enterKey } from "./onboarding";
+import { command, enlargeText, stored } from "./features";
+import { checkLogoGap, enterKey } from "./onboarding";
 
 async function arabic(page: Page, firstRun = false) {
   await page.addInitScript(() => {
@@ -78,10 +78,11 @@ for (const [width, height, enlarged] of [
     await expect(page.locator("aside")).toHaveCount(0);
     await check(page);
     await command(page, "sidebar");
-    await press(page, "التدرّب");
+    await press(page, "التقدّم");
     const header = await frames(page, ".page-header");
     await check(page);
-    for (const label of ["التقدّم", "الاستخدام", "الإعدادات"]) {
+    expect.soft(await frames(page, ".sidebar button")).toEqual(rail);
+    for (const label of ["الاستخدام", "الإعدادات"]) {
       await press(page, label);
       await expect(page.getByRole("heading", { name: label, exact: true })).toBeVisible();
       await check(page);
@@ -144,7 +145,7 @@ test("Arabic setup keeps Back at the top right as the key and microphone change"
   expect.soft(await frames(page, anchors)).toEqual(before);
   await check(page);
   await next.click();
-  await expect(page.getByRole("button", { name: "بدء المكالمة" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "إنهاء الإعداد" })).toBeEnabled();
   const back = page.getByRole("button", { name: "رجوع", exact: true });
   await expect(back).toBeInViewport({ ratio: 1 });
   const box = await back.boundingBox();
@@ -152,6 +153,11 @@ test("Arabic setup keeps Back at the top right as the key and microphone change"
   expect(box?.y).toBeLessThan((await page.getByRole("heading").boundingBox())?.y ?? 0);
   await check(page);
   const ready = await frames(page, anchors);
+  await checkLogoGap(page);
+  const draft = page.getByRole("textbox", { name: "ما الذي تودّ التدرّب عليه؟" });
+  await expect(draft).toHaveCSS("direction", "rtl");
+  await draft.fill("Ask Mira عن موعد الزيارة.");
+  await expect(draft).toHaveCSS("direction", "ltr");
   await page.getByRole("combobox", { name: "الميكروفون" }).selectOption("usb");
   await expect(page.getByRole("button", { name: "إنهاء الإعداد" })).toBeEnabled();
   await check(page);
@@ -159,11 +165,11 @@ test("Arabic setup keeps Back at the top right as the key and microphone change"
   await back.click();
   await expect(page.getByRole("heading", { name: "إعداد OpenAI" })).toBeFocused();
   await expect(next).toBeEnabled();
+  await next.click();
+  await expect(draft).toHaveValue("Ask Mira عن موعد الزيارة.");
 });
 
-test("Arabic first call uses the Practice controls and stays out of the library", async ({
-  page,
-}) => {
+test("Arabic setup passes the draft to Today for a one-person review", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
   await arabic(page, true);
   await enlargeText(page);
@@ -173,25 +179,22 @@ test("Arabic first call uses the Practice controls and stays out of the library"
   await press(page, "متابعة");
   await enterKey(page);
   await press(page, "متابعة");
-  await expect(page.locator("h1 bdi")).toHaveCSS("direction", "rtl");
-  await page.evaluate(() =>
-    sessionStorage.setItem("conversationText", "Could you introduce yourself?"),
-  );
-  await press(page, "بدء المكالمة");
-  await expect(page.getByRole("main", { name: "مكالمتك الأولى" })).toBeVisible();
-  const record = page.getByRole("button", { name: "ابدأ التحدث" });
-  await expect(record).toBeEnabled();
-  const controls = ".call-controls button, .record-button";
-  const intro = await frames(page, controls);
-  expect(intro.length).toBeGreaterThan(0);
+  const situation = "أسأل عن موعد زيارة Mira.";
+  await page.getByRole("textbox", { name: "ما الذي تودّ التدرّب عليه؟" }).fill(situation);
+  await press(page, "إنهاء الإعداد");
+  await expect(page.getByRole("textbox", { name: "ماذا تريد أن تقول؟" })).toHaveValue(situation);
   await check(page);
-  await press(page, "إنهاء المحادثة");
-  await press(page, "التدرّب");
-  await expect(page.getByRole("button", { name: /مكالمتك الأولى/ })).toHaveCount(0);
-  await page.getByRole("button", { name: /مقابلة عمل/ }).click();
+  await press(page, "مراجعة الموقف");
+  await expect(page.getByRole("heading", { name: "من تحاور؟" })).toBeVisible();
+  await page.getByRole("textbox", { name: "المحاور", exact: true }).fill("صديقتي");
+  await check(page);
+  expect(await stored(page, "conversationStarts")).toBeNull();
   await press(page, "ابدأ المحادثة");
-  await expect(record).toBeEnabled();
-  expect(await frames(page, controls)).toEqual(intro);
+  await expect(page.getByRole("button", { name: "ابدأ التحدث" })).toBeEnabled();
+  expect(JSON.parse((await stored(page, "sceneShared")) ?? "null")).toEqual({
+    situation,
+    listener: "صديقتي",
+  });
   await check(page);
   await press(page, "إنهاء المحادثة");
 });
@@ -221,5 +224,5 @@ test("switching languages during setup keeps the profile and updates key validat
   await enterKey(page);
   await press(page, "Continue");
   await press(page, "العربية");
-  await expect(page.getByRole("button", { name: "بدء المكالمة" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "إنهاء الإعداد" })).toBeEnabled();
 });

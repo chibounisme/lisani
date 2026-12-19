@@ -3,21 +3,12 @@ use crate::openai::contains_credential;
 use regex::Regex;
 use std::sync::LazyLock;
 
-pub(super) fn opening(language: &str) -> &'static str {
+pub(in crate::conversation) fn opening(language: &str) -> &'static str {
     match language {
         "Arabic" => "جرّب",
         "French" => "Essayez",
         "Spanish" => "Prueba",
         _ => "Try",
-    }
-}
-
-pub(super) fn missing_goal(language: &str) -> &'static str {
-    match language {
-        "Arabic" => "لم يُحدّد هدف يمكن التحقق منه.",
-        "French" => "Aucun objectif vérifiable n’a été précisé.",
-        "Spanish" => "No se indicó un objetivo verificable.",
-        _ => "No specific outcome was set.",
     }
 }
 

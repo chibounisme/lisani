@@ -4,9 +4,8 @@ import { useI18n } from "../i18n/useI18n";
 import { recordKeys } from "../platform";
 import { SettingSwitch } from "../ui/SettingSwitch";
 import { modes, waits } from "../ui/turn";
-import { VoicePicker } from "../ui/VoicePicker";
 import { ProviderLink } from "./ProviderLink";
-import { languages, levels, speeds, usesTranscript, voices } from "./partners";
+import { languages, levels, speeds, voices } from "./partners";
 import { TestVoice } from "./TestVoice";
 import type { PartnerSetup } from "./usePartnerSetup";
 
@@ -64,32 +63,27 @@ type Props = { partner: PartnerSetup; mode: "conversation" | "scene"; canTest?: 
 export function PartnerOptions({ partner, mode, canTest = true }: Props) {
   const { language, languageName, difficultyName, format, turnModes } = useI18n();
   const copy = partnerMessages[language];
-  const { selection, update, setPartner: set, setup } = partner;
+  const { selection, setPartner: set, setup } = partner;
   const testVoice = partner.ready && canTest;
   const showUsage = partner.connected && mode !== "conversation";
   const p = selection.partner;
   return (
     <>
-      {usesTranscript(p.openai) ? (
-        <VoicePicker settings={{ voice: selection.voice, rate: p.speed }} update={update} />
-      ) : (
-        <>
-          <Choice
-            label={copy.language}
-            options={languages}
-            name={languageName}
-            current={p.language}
-            change={(language) => set({ language })}
-          />
-          <Choice
-            label={copy.voice}
-            options={voices}
-            current={p.openaiVoice}
-            change={(openaiVoice) => set({ openaiVoice })}
-            name={title}
-          />
-        </>
-      )}
+      <Choice
+        label={copy.language}
+        options={languages}
+        name={languageName}
+        current={p.language}
+        change={(language) => set({ language })}
+      />
+      <Choice
+        label={copy.voice}
+        options={voices}
+        current={p.openaiVoice}
+        change={(openaiVoice) => set({ openaiVoice })}
+        name={title}
+      />
+
       <Choice
         label={copy.speed}
         options={speeds}
@@ -129,13 +123,7 @@ export function PartnerOptions({ partner, mode, canTest = true }: Props) {
       />
       {setup && (testVoice || showUsage) && (
         <div className="actions partner-actions">
-          {testVoice && (
-            <TestVoice
-              key={JSON.stringify([setup, selection.voice])}
-              setup={setup}
-              voice={selection.voice}
-            />
-          )}
+          {testVoice && <TestVoice key={JSON.stringify(setup)} setup={setup} />}
           {showUsage && <ProviderLink page="openaiUsage">{copy.usage}</ProviderLink>}
         </div>
       )}

@@ -155,3 +155,11 @@ for (const [name, changes, message] of [
     assert.match(result.stderr, message);
   });
 }
+
+test("shared feedback instructions need no installed skill", (t) => {
+  const result = check(t, {
+    [skill]: null,
+    "AGENTS.md": "# Speech feedback\n[Rules](docs/rules.md)",
+  });
+  assert.equal(result.status, 0, result.stderr);
+});

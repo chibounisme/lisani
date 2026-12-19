@@ -1,47 +1,24 @@
 import { expect, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
-import { command, enlargeText, stored } from "./features";
+import { command, stored } from "./features";
 
-test("the entire library leads to partner setup or Quick breath", async ({ page }) => {
+test("retired scene commands cannot open a practice or submit an existing draft", async ({
+  page,
+}) => {
   await openDesktop(page);
-  await press(page, "Practice");
-  const titles = ["Practice call", "Job interview", "Say no to a friend"];
-  const library = page.getByRole("main");
-  await expect(library.getByRole("button")).toHaveCount(titles.length + 1);
-  for (const title of titles) {
-    await library.getByRole("button", { name: title }).click();
-    await expect(page.getByRole("heading", { name: title })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Set up AI partner" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Switch to|Start speaking/ })).toHaveCount(0);
-    await press(page, "End practice");
-  }
-  await press(page, "Quick breath");
-  await press(page, "Start");
-  await expect(page.getByRole("timer", { name: "Starts in" })).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: /Practice|Switch|Start speaking|Rest your hands/ }),
-  ).toHaveCount(0);
-  expect(await stored(page, "micStarts")).toBeNull();
-  expect(await stored(page, "conversationStarts")).toBeNull();
-});
-
-test("leaving an exercise restores the scrolled library", async ({ page }) => {
-  await openDesktop(page);
-  await enlargeText(page);
-  await press(page, "Practice");
-  await page.setViewportSize({ width: 760, height: 340 });
-  const last = page.getByRole("button", { name: "Say no to a friend" });
-  const scroll = () => page.getByRole("main").evaluate((el) => el.scrollTop);
-  await page.getByRole("main").evaluate((el) => {
-    el.scrollTop = el.scrollHeight;
-  });
-  await last.scrollIntoViewIfNeeded();
-  const offset = await scroll();
-  expect(offset).toBeGreaterThan(0);
-  await last.click();
-  await press(page, "End practice");
-  await expect(last).toBeFocused();
-  expect(await scroll()).toBe(offset);
+  const box = page.getByRole("textbox");
+  await box.fill("I need to reschedule.");
+  await expect(page.getByRole("navigation").getByRole("button")).toHaveText([
+    "Today",
+    "Progress",
+    "Usage",
+    "Settings",
+  ]);
+  for (const id of ["practice", "call", "interview", "boundary", "introduction"])
+    await command(page, id);
+  await expect(box).toHaveValue("I need to reschedule.");
+  for (const key of ["sceneShared", "micStarts", "studio", "conversationStarts"])
+    expect(await stored(page, key)).toBeNull();
 });
 
 test("a saved recording remains playable after its exercise leaves the library", async ({
@@ -53,7 +30,7 @@ test("a saved recording remains playable after its exercise leaves the library",
     return bridge.invoke("save_session", {
       request: {
         summary: {
-          exercise: "free",
+          exercise: "conversation-interview",
           followUp: false,
           durationMs: 17000,
           speechMs: null,
@@ -66,15 +43,15 @@ test("a saved recording remains playable after its exercise leaves the library",
     });
   });
   await command(page, "free");
-  await expect(page.getByRole("button", { name: "Start rehearsing" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Review scene" })).toBeVisible();
   await press(page, "Progress");
-  await page.getByRole("button", { name: /Voice recording/ }).click();
-  const entry = page.getByRole("region", { name: "Voice recording" });
+  await page.getByRole("button", { name: /Job interview/ }).click();
+  const entry = page.getByRole("region", { name: "Job interview · AI conversation" });
   await expect(entry).toContainText("Let's move the meeting to Friday.");
   await press(page, "Play answer");
   await expect(entry.getByRole("button", { name: "Pause playback" })).toBeVisible();
   await press(page, "Back to Progress");
-  await expect(page.getByRole("button", { name: /Voice recording/ })).toBeFocused();
+  await expect(page.getByRole("button", { name: /Job interview/ })).toBeFocused();
   await expect(entry).toHaveCount(0);
 });
 

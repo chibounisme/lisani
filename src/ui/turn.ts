@@ -6,7 +6,7 @@ export type TurnTaking = {
   mode: (typeof modes)[number];
   patience: (typeof waits)[number];
 };
-export type Turn = TurnTaking & { reviewWords: boolean };
+export type Turn = TurnTaking & { camera: boolean };
 export const turnLimit = 120_000;
 
 export function unusableTurn(take: Pick<Take, "durationMs" | "interrupted">) {

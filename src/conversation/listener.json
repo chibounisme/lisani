@@ -1,0 +1,23 @@
+{
+  "group": [
+    "^(?:i|me|myself|my self|self|just me|alone|no one|nobody|everyone|everybody|all|we|us)$",
+    "^(?:أنا|انا|نفسي|ذاتي|وحدي|لا أحد|الجميع|الكل|نحن|moi|moi-même|seul|seule|personne|tout le monde|nous|yo|yo mismo|yo misma|nadie|todos|nosotros)$",
+    "^(?:(?:a |the |my |our )?(?:group of|team of|panel of|two|both)|deux|dos) ",
+    " و(?:ال|مدير|صديق|زميل|أخ|أم|أب)",
+    "^(?:(?:ال)?(?:فريق|جمهور|لجنة|مجموعة|زملاء|أصدقاء|موظفين|مدراء)|فريقي|أصدقائي|زملائي|والديّ)(?: |$)",
+    "^(?:(?:mon|mes|le|la|les|un|une|mi|mis|el|los|una) |l['’])?(?:équipe|groupe|jury|public|collègues|amis|equipo|grupo|jurado|público|amigos|compañeros|clientes)(?: |$)"
+  ],
+  "list": [
+    "[,،;؛|+&/]",
+    " (?:and|or|و|أو|او|et|ou|y|o) ",
+    "^\\S+ و\\S+$",
+    "(?:^| )(?:team|panel|committee|board|group|class|audience|crowd|staff|people|friends|parents|colleagues|coworkers|managers|interviewers|customers|clients|students|employees)$"
+  ],
+  "role": [
+    "^(?:my |the |a )?(?:head|director|manager|vp|chief) of [\\p{L}-]+(?: (?:and|&) [\\p{L}-]+)?$",
+    "^(?:my |the |a )?(?:sales|marketing|research|design|finance) (?:and|&) [\\p{L}-]+ (?:manager|director|lead)$",
+    "^(?:a |one |the )?(?:person|member|colleague|leader|chair|head) (?:of|from|on|in) (?:(?:my|the|our) )?(?:team|panel|committee|board|group|class|audience|staff)$",
+    "^(?:[\\p{L}-]+ )*(?:r&d|q&a)(?: [\\p{L}-]+)+$",
+    "^(?:السيد|السيدة|الأستاذ|الأستاذة|زميلي|زميلتي|صديقي|صديقتي|الدكتور|الدكتورة) و[\\p{L}]+$"
+  ]
+}

@@ -127,3 +127,117 @@ it("switches current and archived titles without changing the saved exercise or 
   expect(title(archived, "en")).toBe("Read a verse · Solo retry");
   expect(title({ ...entry, summary: null }, "ar")).toBe("ملخّص غير مقروء");
 });
+
+it("asks for phrase times only with both original words and recording", () => {
+  const take = {
+    ...answer,
+    corrected: false,
+    segments: [{ startMs: 200, endMs: 2400, text: answer.text }],
+  };
+  const save = (audio: boolean, text: boolean, selected = take) =>
+    buildSave("conversation-personal", "English", selected, {}, { audio, text });
+  expect(save(true, true).phrases).toEqual(take.segments);
+  expect(save(true, false)).not.toHaveProperty("phrases");
+  expect(save(false, true)).not.toHaveProperty("phrases");
+  expect(save(true, true, { ...take, corrected: true })).not.toHaveProperty("phrases");
+  expect(save(true, true, { ...take, segments: [] })).not.toHaveProperty("phrases");
+});
+
+const analyzed: Answer = {
+  ...answer,
+  corrected: false,
+  delivery: answer.delivery && {
+    ...answer.delivery,
+    gaps: [
+      { startMs: 20, endMs: 540 },
+      { startMs: 3200, endMs: 3960 },
+      { startMs: 4000, endMs: 4400 },
+    ],
+  },
+  frames: [3400, 3600, 3800].map((atMs) => ({ atMs, jpeg: "sensitive image" })),
+  segments: [{ startMs: 150, endMs: 2100, text: answer.text }],
+  moments: [
+    { kind: "pause", startMs: 20, endMs: 540 },
+    { kind: "repetition", startMs: 180, endMs: 220, status: "confirmed", original: "The" },
+    {
+      kind: "grammar",
+      startMs: 180,
+      endMs: 600,
+      original: "The two customers",
+      suggestion: "Both customers",
+    },
+    { kind: "visual", startMs: 3200, endMs: 3960, status: "dismissed" },
+    { kind: "visual", startMs: 4000, endMs: 4400 },
+  ],
+};
+const keep = (audio: boolean, text: boolean, camera: boolean, selected = analyzed) =>
+  buildSave("conversation-personal", "English", selected, {}, { audio, text, camera });
+
+it("retains confirmed and dismissed markers with only their opted-in evidence", () => {
+  const all = keep(true, true, true);
+  expect(all.keepCamera).toBe(true);
+  expect(all.moments?.map((m) => m.kind)).toEqual(["pause", "repetition", "grammar", "visual"]);
+  expect(all.moments?.at(-1)?.status).toBe("dismissed");
+  expect(all.moments?.[2]?.original).toBe("The two customers");
+  expect(JSON.stringify(all)).not.toContain("sensitive image");
+  const recording = keep(true, false, false);
+  expect(recording.moments).toEqual([
+    { kind: "pause", startMs: 20, endMs: 540 },
+    { kind: "repetition", startMs: 180, endMs: 220, status: "confirmed" },
+  ]);
+  expect(JSON.stringify(recording)).not.toMatch(/original|suggestion|customers|visual|keepCamera/);
+  const text = keep(false, true, true);
+  expect(text.transcript).toBe(answer.text);
+  expect(text.moments).toBeUndefined();
+  expect(text.keepCamera).toBeUndefined();
+  expect(text.phrases).toBeUndefined();
+});
+
+it("a correction or an unaligned quote cannot retain stale wording or phrase times", () => {
+  const corrected = keep(true, true, true, {
+    ...analyzed,
+    corrected: true,
+    text: "Different wording.",
+  });
+  expect(corrected.moments?.map((m) => m.kind)).toEqual(["pause"]);
+  expect(corrected.phrases).toBeUndefined();
+  expect(JSON.stringify(corrected)).not.toContain("customers");
+  const mismatched = keep(true, true, false, { ...analyzed, text: "Another wording." });
+  expect(mismatched.phrases).toBeUndefined();
+  expect(JSON.stringify(mismatched)).not.toContain("grammar");
+  const late = keep(true, true, false, {
+    ...analyzed,
+    segments: [{ startMs: 2100, endMs: 2300, text: answer.text }],
+  });
+  expect(JSON.stringify(late)).not.toContain("grammar");
+});
+
+it("unusable audio cannot retain live evidence", () => {
+  const saved = keep(true, true, true, { ...analyzed, signal: "interrupted" });
+  expect(saved.moments).toBeUndefined();
+  expect(saved.keepCamera).toBeUndefined();
+  expect(saved.phrases).toBeUndefined();
+});
+
+it("an audio block needs a measured gap, and a visual checkpoint also needs a sequence of frames", () => {
+  const candidate = {
+    ...analyzed,
+    moments: [
+      { kind: "block" as const, startMs: 3200, endMs: 3960 },
+      { kind: "block" as const, startMs: 2200, endMs: 2900 },
+    ],
+  };
+  expect(keep(true, false, false, candidate).moments).toEqual([candidate.moments[0]]);
+  const sparse = {
+    ...analyzed,
+    frames: [3220, 3760, 3920].map((atMs) => ({ atMs, jpeg: "frame" })),
+  };
+  expect(keep(true, false, true, sparse).moments?.some((m) => m.kind === "visual")).toBe(false);
+});
+
+it("a repeated lip movement needs camera retention even without a pause", () => {
+  const movement = { kind: "articulation" as const, startMs: 3200, endMs: 3950 };
+  const sample = { ...analyzed, moments: [movement] };
+  expect(keep(true, true, true, sample).moments).toEqual([movement]);
+  expect(keep(true, true, false, sample).moments).toBeUndefined();
+});

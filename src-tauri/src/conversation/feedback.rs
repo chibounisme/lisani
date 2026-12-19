@@ -1,15 +1,13 @@
-mod prompt;
 #[cfg(test)]
 mod tests;
 mod wording;
 
-use super::{Partner, Reply, Scene};
-pub(super) use prompt::{format, prompt};
+use super::{Session, SharedStudio, studio};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+pub(super) use wording::opening;
 
 pub(super) const COVERAGE: &str = "The partner couldn’t confirm the complete conversation.";
-pub(super) const TOO_LONG: &str = "The conversation is too long for a complete review.";
 const INVALID: &str = "Your partner didn’t return a usable assessment.";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -52,14 +50,6 @@ pub struct Assessment {
     goal: Judgment,
 }
 
-#[derive(Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Review {
-    language: String,
-    assessment: Assessment,
-    action: String,
-}
-
 impl Judgment {
     fn validate(&self, language: &str, answers: u32) -> Result<(), &'static str> {
         if self.evidence.len() > 3
@@ -73,46 +63,51 @@ impl Judgment {
     }
 }
 
-pub(super) fn check(mut reply: Reply, partner: &Partner) -> Result<Reply, &'static str> {
-    let text = &reply.text;
-    if text.len() > 8192 || partner.answers == 0 {
-        return Err(INVALID);
+impl Assessment {
+    pub(crate) fn validate(
+        &self,
+        language: &str,
+        answers: u32,
+        action: &str,
+    ) -> Result<[Rating; 3], &'static str> {
+        if self.answers != answers {
+            return Err(COVERAGE);
+        }
+        let items = [&self.clarity, &self.relevance, &self.goal];
+        for item in items {
+            item.validate(language, answers)?;
+        }
+        wording::action(action, language)?;
+        Ok(items.map(|item| item.rating))
     }
-    let review: Review = serde_json::from_str(text).map_err(|_| INVALID)?;
-    // Serde also accepts positional arrays for structs. Require named fields on both routes.
-    if serde_json::to_value(&review).map_err(|_| INVALID)?
-        != serde_json::from_str::<Value>(text).map_err(|_| INVALID)?
-    {
-        return Err(INVALID);
-    }
-    let language = &partner.setup.language;
-    let mut assessment = review.assessment;
-    if assessment.answers != partner.answers {
+}
+
+fn check(data: Value, language: &str, answers: u32, text: &str) -> Result<(), &'static str> {
+    if !(1..=100).contains(&answers) {
         return Err(COVERAGE);
     }
-    if review.language != *language {
+    let assessment = Assessment::deserialize(&data).map_err(|_| INVALID)?;
+    // Serde also accepts positional arrays. Require named fields for every judgment.
+    if serde_json::to_value(&assessment).map_err(|_| INVALID)? != data {
         return Err(INVALID);
     }
-    for item in [&assessment.clarity, &assessment.relevance, &assessment.goal] {
-        item.validate(language, partner.answers)?;
-    }
-    let task = match partner.scene.as_ref().ok_or(INVALID)? {
-        Scene::Prepared { goal, .. } => goal,
-        Scene::Personal { situation } => situation,
-    };
-    if task
-        .trim()
-        .trim_end_matches('.')
-        .eq_ignore_ascii_case("Practise this conversation")
+    assessment.validate(language, answers, text).map(|_| ())
+}
+
+#[tauri::command]
+pub fn validate_review(
+    state: tauri::State<'_, SharedStudio>,
+    id: u32,
+    text: String,
+    assessment: Value,
+) -> Result<(), &'static str> {
+    let mut studio = studio::lock(&state)?;
+    let session = Session::current(&mut studio, id)?;
+    if session.recording.is_some()
+        || session.preview
+        || !matches!(session.phase, super::Phase::Active { .. })
     {
-        assessment.goal = Judgment {
-            rating: Rating::Insufficient,
-            reason: wording::missing_goal(language).into(),
-            evidence: Vec::new(),
-        };
+        return Err(COVERAGE);
     }
-    wording::action(&review.action, language)?;
-    reply.text = review.action;
-    reply.assessment = Some(assessment);
-    Ok(reply)
+    check(assessment, &session.language, session.answers, &text)
 }

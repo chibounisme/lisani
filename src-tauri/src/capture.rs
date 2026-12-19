@@ -4,11 +4,9 @@ mod recording;
 mod spectrum;
 pub use devices::{Input, inputs, verify_input};
 pub use monitor::Status;
-pub(crate) use monitor::Window;
 pub use recording::Recording;
 pub(crate) use spectrum::BANDS;
 
-use crate::speech::{Caption, Preview, Recognizer};
 use cpal::{FromSample, SizedSample};
 use rtrb::{Consumer, Producer};
 use std::{
@@ -33,7 +31,7 @@ pub struct Meter {
     started: AtomicBool,
     probing: AtomicBool,
     recent: Mutex<monitor::Recent>,
-    preview: Preview,
+    origin_ms: std::sync::atomic::AtomicU64,
 }
 
 impl Meter {
@@ -57,24 +55,11 @@ impl Meter {
         ))
     }
 
-    pub fn caption(&self, engine: &Recognizer) -> Result<Caption, &'static str> {
-        self.check_input()?;
-        let caption = self
-            .preview
-            .poll(engine, |start, last| self.snapshot(start, last))?;
-        self.check_input()?;
-        Ok(caption)
-    }
-
     fn check_input(&self) -> Result<(), &'static str> {
         if self.interrupted.load(Ordering::Acquire) {
             return Err("Recording interrupted. Review the audio that was captured.");
         }
         Ok(())
-    }
-
-    pub fn cancel_preview(&self) {
-        self.preview.cancelled.store(true, Ordering::Release);
     }
 
     fn feed<T: SizedSample>(&self, frames: &mut Producer<f32>, data: &[T], channels: usize)
@@ -144,7 +129,7 @@ fn drain(mut frames: Consumer<f32>, meter: &Meter, rate: usize) -> Vec<f32> {
         if abandoned {
             break;
         }
-        if last_frame.elapsed() > Duration::from_secs(3) {
+        if !samples.is_empty() && last_frame.elapsed() > Duration::from_secs(3) {
             meter.interrupted.store(true, Ordering::Release);
             break;
         }

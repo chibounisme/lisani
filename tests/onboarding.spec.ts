@@ -1,5 +1,4 @@
 import { expect, type Page, test } from "@playwright/test";
-import { introduction } from "../src/conversation/scenes";
 import { introduce, openDesktop, press } from "./desktop";
 import { stored } from "./features";
 import { connect } from "./onboarding";
@@ -10,12 +9,10 @@ async function noSession(page: Page) {
   }
 }
 
-test("the key and microphone lead straight to one introductory Practice call", async ({ page }) => {
+test("a first draft reaches Today without recording, sending or saving it", async ({ page }) => {
   await openDesktop(page, { firstRun: true, micAccess: "prompt", speech: "permission" });
   await introduce(page);
   await expect(page.getByRole("heading", { name: "Set up OpenAI" })).toBeFocused();
-  const start = page.getByRole("button", { name: "Start call" });
-  await expect(start).toHaveCount(0);
   await expect(
     page.locator(".key-setup details, .onboarding .surface, .onboarding .primary"),
   ).toHaveCount(0);
@@ -35,31 +32,30 @@ test("the key and microphone lead straight to one introductory Practice call", a
   expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain(
     "sk-proj-",
   );
-  await expect(start).toHaveCount(0);
+  const question = page.getByRole("textbox", { name: "What would you like to practise?" });
+  await expect(question).toHaveValue("");
+  await expect(question).toHaveAttribute("maxlength", "600");
+  const draft = "I want to ask my manager\nfor more time.";
+  await question.fill(draft);
   expect(await stored(page, "micPrompt")).toBeNull();
   await press(page, "Allow microphone");
   await page.getByLabel("Microphone", { exact: true }).selectOption("usb");
   await expect(page.getByRole("combobox")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Done" })).toHaveCount(0);
-  await expect(page.getByText(/Introduce yourself and share why/)).toBeVisible();
-  await expect(page.getByText(/OpenAI API charges apply/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start call" })).toHaveCount(0);
+  await expect(question).toHaveValue(draft);
   await noSession(page);
-  await start.click();
-  await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
-  expect(await stored(page, "checkInput")).toBe("usb");
-  expect(await stored(page, "conversationStarts")).toBe("1");
+  await press(page, "Finish setup");
+  const today = page.getByRole("textbox", { name: "What do you want to say?" });
+  await expect(today).toHaveValue(draft);
   expect(await stored(page, "setupComplete")).toBe("yes");
-  expect(await stored(page, "conversationPreview")).toBe("no");
-  expect(await stored(page, "micStarts")).toBeNull();
-  expect(JSON.parse((await stored(page, "sceneShared")) ?? "null")).toEqual(introduction.scene);
-  const call = page.getByRole("main", { name: "Your first call" });
-  await expect(call.getByRole("heading")).toHaveText(
-    "Could you introduce yourself and tell me why you want to use Lisani?",
+  expect(await stored(page, "checkInput")).toBeNull();
+  expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain(
+    "my manager",
   );
-  await press(page, "Start speaking");
-  await press(page, "Send reply");
-  await expect(call.getByRole("heading", { name: /Nice to meet you/ })).toBeVisible();
-  expect(await stored(page, "conversationReplies")).toBe("2");
+  await noSession(page);
+  await page.reload();
+  await expect(today).toHaveValue("");
 });
 
 test("a saved key needs explicit activation and a locked key cannot reach permission setup", async ({
@@ -87,7 +83,7 @@ test("a saved key needs explicit activation and a locked key cannot reach permis
   await noSession(page);
 });
 
-test("permission denial can be fixed in Settings without starting a call", async ({ page }) => {
+test("permission denial can be fixed in Settings without starting a session", async ({ page }) => {
   await openDesktop(page, { firstRun: true, micAccess: "prompt" });
   await introduce(page);
   await connect(page);
@@ -101,18 +97,18 @@ test("permission denial can be fixed in Settings without starting a call", async
     window.dispatchEvent(new Event("focus"));
   });
   await press(page, "Finish setup");
-  await expect(page.getByRole("button", { name: "Start rehearsing" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Review scene" })).toBeVisible();
   await noSession(page);
 });
 
-test("a restricted microphone cannot reach the call", async ({ page }) => {
+test("a restricted microphone prevents setup from finishing", async ({ page }) => {
   await openDesktop(page, { firstRun: true, micAccess: "restricted" });
   await introduce(page);
   await connect(page);
   await expect(page.getByRole("alert")).toContainText("restricted");
   await expect(
     page.getByRole("button", {
-      name: /Allow microphone|Open System Settings|Start call|Finish setup/,
+      name: /Allow microphone|Open System Settings|Finish setup/,
     }),
   ).toHaveCount(0);
   await press(page, "Back");
@@ -134,31 +130,49 @@ test("an unknown permission requires a successful check for this input", async (
   await expect(page.getByRole("button", { name: "Finish setup" })).toHaveCount(0);
   await press(page, "Check microphone");
   expect(await stored(page, "checkInput")).toBe("usb");
-  await page.evaluate(() => sessionStorage.setItem("checkFails", "yes"));
-  await press(page, "Start call");
-  await expect(page.getByText("Microphone access denied.")).toBeVisible();
+  await press(page, "Finish setup");
+  await expect(page.locator(".today")).toBeVisible();
   await noSession(page);
 });
 
-test("offline or revoked access cannot send a scene", async ({ page, context }) => {
+test("a local draft survives finishing offline without sending a scene", async ({
+  page,
+  context,
+}) => {
   await openDesktop(page, { firstRun: true });
   await introduce(page);
   await connect(page);
+  const draft = "Check the date with my colleague.";
+  await page.getByRole("textbox", { name: "What would you like to practise?" }).fill(draft);
   await context.setOffline(true);
-  await expect(page.getByRole("button", { name: "Start call" })).toBeDisabled();
+  await press(page, "Finish setup");
+  await expect(page.locator(".today")).toBeVisible();
   await context.setOffline(false);
-  await page.evaluate(() => sessionStorage.setItem("micDenied", "yes"));
-  await press(page, "Start call");
+  await expect(page.getByRole("textbox", { name: "What do you want to say?" })).toHaveValue(draft);
+  await noSession(page);
+});
+
+test("revoked access hides Finish setup when the window regains focus", async ({ page }) => {
+  await openDesktop(page, { firstRun: true });
+  await introduce(page);
+  await connect(page);
+  const finish = page.getByRole("button", { name: "Finish setup" });
+  await expect(finish).toBeEnabled();
+  await page.evaluate(() => {
+    sessionStorage.setItem("micDenied", "yes");
+    window.dispatchEvent(new Event("focus"));
+  });
   await expect(page.getByRole("button", { name: "Open System Settings" })).toBeVisible();
+  await expect(finish).toHaveCount(0);
   await noSession(page);
 });
 
 test("Back cancels a pending input check and ignores a late result", async ({ page }) => {
-  await openDesktop(page, { firstRun: true });
+  await openDesktop(page, { firstRun: true, micAccess: "unknown" });
   await introduce(page);
   await connect(page);
   await page.evaluate(() => sessionStorage.setItem("holdCheck", "yes"));
-  await press(page, "Start call");
+  await press(page, "Check microphone");
   await press(page, "Back");
   expect(await stored(page, "cancelledCheck")).toBe("yes");
   await page.evaluate(() => window.dispatchEvent(new Event("finish-check")));
@@ -167,7 +181,9 @@ test("Back cancels a pending input check and ignores a late result", async ({ pa
   await noSession(page);
 });
 
-test("a transcript model needs speech permission even when captions are off", async ({ page }) => {
+test("Live needs no speech recognition permission after a legacy text preference", async ({
+  page,
+}) => {
   await page.addInitScript(() =>
     localStorage.setItem(
       "lisani.preferences.v1",
@@ -181,12 +197,10 @@ test("a transcript model needs speech permission even when captions are off", as
   await openDesktop(page, { firstRun: true, speech: "permission" });
   await introduce(page);
   await connect(page);
-  await expect(page.getByRole("button", { name: "Finish setup", exact: true })).toBeDisabled();
-  await noSession(page);
-  await press(page, "Allow English speech recognition");
+  expect(await stored(page, "speechPrompt")).toBeNull();
+  await press(page, "Finish setup");
+  await expect(page.locator(".today")).toBeVisible();
   expect(await stored(page, "conversationStarts")).toBeNull();
-  await press(page, "Start call");
-  await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
 });
 
 test("going back during a microphone prompt ignores a late grant", async ({ page }) => {
@@ -223,7 +237,7 @@ test("leaving key entry ignores a late save and keeps the profile step open", as
   await page.evaluate(() => window.dispatchEvent(new Event("unlock-store")));
   await expect.poll(() => stored(page, "openaiSaved")).toBe("yes");
   await expect(page.getByRole("textbox", { name: "Name" })).toHaveValue("Mira");
-  await expect(page.getByRole("button", { name: "Start call" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Finish setup" })).toHaveCount(0);
   expect(await stored(page, "setupComplete")).toBeNull();
   await noSession(page);
 });

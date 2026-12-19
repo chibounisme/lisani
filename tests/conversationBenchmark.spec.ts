@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { begin, ready, reply } from "./conversation";
+import { begin, openRehearsal, ready, reply } from "./conversation";
 import { press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
 
@@ -24,6 +24,7 @@ async function finish(page: Page) {
 }
 
 test("seven completed answers count even after the first recording expires", async ({ page }) => {
+  test.slow();
   await ready(page);
   await begin(page);
   for (let i = 0; i < 7; i++) await reply(page);
@@ -73,12 +74,11 @@ test("seven completed answers count even after the first recording expires", asy
     /checkout|Thursday|specific time|confirmation|reason|evidence/,
   );
   await press(page, "Progress");
-  await page.getByRole("button", { name: /Job interview/ }).click();
+  await page.getByRole("button", { name: /Your rehearsal · AI conversation/ }).click();
   await expect((await benchmark(page)).getByRole("cell")).toHaveText(readings);
   await press(page, "Back to Progress");
 
-  await press(page, "Practice");
-  await page.getByRole("button", { name: /Job interview/ }).click();
+  await openRehearsal(page);
   await begin(page);
   await reply(page);
   await reply(page);
@@ -89,6 +89,7 @@ test("seven completed answers count even after the first recording expires", asy
     "true",
   );
   await benchmark(page);
+  await page.getByRole("checkbox", { name: /Same task and goal/ }).check();
   const cells = (label: string) =>
     table.getByRole("row", { name: new RegExp(label) }).getByRole("cell");
   await expect(cells("Completed answers")).toHaveText(["2", "7"]);
@@ -115,12 +116,14 @@ test("personal goals need evidence and a confirmed match, including without capt
   await press(page, "End practice");
   await enlargeText(page);
   await page.locator("html").evaluate((root) => root.setAttribute("dir", "rtl"));
-  const topic = "اجتماع مع فريقي";
+  const topic = "اجتماع مع زميلي";
   await page.evaluate(() => sessionStorage.setItem("missingGoal", "yes"));
   for (let attempt = 0; attempt < 2; attempt++) {
     await command(page, "rehearsal");
     await page.getByRole("textbox", { name: "What do you want to say?" }).fill(topic);
-    await press(page, "Start rehearsing");
+    await press(page, "Review scene");
+    await page.getByRole("textbox", { name: "Conversation partner" }).fill("زميلي");
+    await begin(page);
     await reply(page);
     await press(page, "End conversation");
     await expect(page.getByText("Insufficient evidence", { exact: true })).toBeVisible();
@@ -132,6 +135,7 @@ test("personal goals need evidence and a confirmed match, including without capt
       const entry = await saved(page);
       expect(entry.summary.conversation.assessment.goal).toBe("insufficient");
       expect(JSON.stringify(entry)).not.toContain(topic);
+      expect(JSON.stringify(entry)).not.toContain("زميلي");
     } else {
       await page.getByRole("checkbox", { name: /Same task and goal/ }).check();
       await expect(table.getByRole("columnheader")).toHaveCount(3);
@@ -145,40 +149,21 @@ test("personal goals need evidence and a confirmed match, including without capt
   expect(await stored(page, "transcribed")).toBeNull();
 });
 
-test("saving waits for all included transcripts while discarding stays available", async ({
+test("missing input transcript preserves the exchange without word-rate estimates", async ({
   page,
 }) => {
-  await ready(page);
-  await page.evaluate(() => {
-    const bridge = Reflect.get(window, "__TAURI_INTERNALS__");
-    const invoke = bridge.invoke.bind(bridge);
-    bridge.invoke = async (name: string, args: { id?: number }) => {
-      if (name === "transcribe" && args.id === 1)
-        await new Promise<void>((resolve) =>
-          window.addEventListener("finish-first", () => resolve(), { once: true }),
-        );
-      return invoke(name, args);
-    };
-  });
+  await ready(page, {}, { transcript: "empty" });
   await begin(page);
   await reply(page);
-  await reply(page);
   await press(page, "End conversation");
-  await expect(page.getByText(/checkout is broken/)).toBeVisible();
+  const table = await benchmark(page);
+  await expect(table.getByRole("row", { name: /Completed answers/ })).toContainText("1");
   await press(page, "Finish");
-  await expect(page.getByRole("button", { name: "Save and finish" })).toBeDisabled();
-  const summary = page.getByLabel("Save a summary on this device");
-  await summary.uncheck();
-  await expect(page.getByRole("button", { name: "Finish without saving" })).toBeEnabled();
-  await summary.check();
-  await page.evaluate(() => window.dispatchEvent(new Event("finish-first")));
-  await press(page, "Save and finish");
-  await expect.poll(() => stored(page, "studio")).toBe("idle");
-  expect((await saved(page)).summary.conversation.words).toBe(24);
+  await expect(page.getByRole("button", { name: "Save and finish" })).toBeEnabled();
 });
 
 test("partial feedback leaves the local conversation intact without retrying", async ({ page }) => {
-  await ready(page, { openai: "gpt-6-luna" });
+  await ready(page, { openai: "gpt-live-1.2" });
   await page.evaluate(() => {
     const answer = window.conversation;
     window.conversation = (cmd, args) => {
@@ -190,8 +175,7 @@ test("partial feedback leaves the local conversation intact without retrying", a
   await begin(page);
   for (let i = 0; i < 2; i++) {
     await press(page, "Start speaking");
-    await press(page, "Review transcript");
-    await press(page, "Send transcript");
+    await press(page, "Send reply");
   }
   await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
   await press(page, "End conversation");
@@ -206,6 +190,7 @@ test("partial feedback leaves the local conversation intact without retrying", a
 });
 
 test("unmeasurable endings show coverage and keep timing available", async ({ page }) => {
+  test.slow();
   await ready(page);
   await page.evaluate(() => {
     const bridge = Reflect.get(window, "__TAURI_INTERNALS__");

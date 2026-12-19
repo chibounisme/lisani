@@ -46,7 +46,6 @@ fn accept(
     let next = id.checked_add(1).ok_or(FAILED)?;
     let active = studio.recording.as_mut().ok_or(ENDED)?;
     active.replace_input(candidate)?;
-    // A late caption from the previous source cannot update the new source’s text.
     studio.recording_id = next;
     Ok(active.device_name.clone())
 }
@@ -93,7 +92,7 @@ mod tests {
     }
 
     #[test]
-    fn switching_preserves_short_parts_in_order_and_expires_old_transcripts() {
+    fn switching_preserves_short_parts_in_order_and_expires_old_ids() {
         let mut studio = active();
         for (id, value) in [(1, 0.4), (2, 0.6)] {
             let meter = probe(&mut studio, id, clip(value)).unwrap();

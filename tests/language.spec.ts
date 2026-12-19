@@ -151,15 +151,15 @@ test("Arabic first launch requires a key and retries microphone setup without st
   await expect(page.getByRole("alert")).toHaveText("رُفض إذن استخدام الميكروفون.");
   await page.evaluate(() => sessionStorage.removeItem("checkFails"));
   await press(page, "اختبار الميكروفون");
-  await expect(page.getByRole("heading", { name: "مكالمتك الأولى يا Noor نور" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ما الذي تودّ التدرّب عليه؟" })).toBeVisible();
   await languages("ar");
-  await expect(page.locator("h1 bdi")).toHaveCSS("direction", "ltr");
+  await expect(page.locator("h1")).toHaveCSS("direction", "rtl");
   await expect(page.getByRole("combobox")).toHaveAccessibleName("الميكروفون");
-  await expect(page.getByRole("button", { name: "بدء المكالمة" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "إنهاء الإعداد" })).toBeEnabled();
   await expect(page.getByRole("button", { name: "تم", exact: true })).toHaveCount(0);
   await accessible(page);
   await press(page, "إنهاء الإعداد");
-  await expect(page.getByRole("button", { name: "ابدأ التدريب" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "مراجعة الموقف" })).toBeVisible();
   for (const key of ["sceneShared", "micStarts", "conversationStarts"])
     expect(await stored(page, key)).toBeNull();
   await page.reload();

@@ -9,7 +9,6 @@ async function setup(page: Page) {
   await page.clock.install({ time });
   await openDesktop(page, { denied: true, speech: "unavailable" });
   await page.clock.pauseAt(time + 10_000);
-  await press(page, "Practice");
   await press(page, "Quick breath");
   return {
     heading: page.getByRole("heading", { level: 1 }),
@@ -214,7 +213,6 @@ test("large-text cues and controls stay readable in both themes", async ({ page 
   await page.clock.install({ time });
   await openDesktop(page, { mac: true });
   await enlargeText(page);
-  await press(page, "Practice");
   await press(page, "Quick breath");
   await page.evaluate(() => {
     document.documentElement.dir = "rtl";

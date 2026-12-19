@@ -1,13 +1,22 @@
-import { Channel, invoke } from "@tauri-apps/api/core";
+import { invoke } from "@tauri-apps/api/core";
+import type { Segment } from "../desktop";
+import { type Observation, parseReview } from "../live/analysis";
+import { LivePeer } from "../live/peer";
+import type { Frame } from "../practice/moments";
 import type { Assessment } from "./benchmark";
 import type { setupFor } from "./partners";
 
-export type PreparedScene = { situation: string; listener: string; goal: string };
-export type Scene = { situation: string } | PreparedScene;
+export type Scene = { situation: string; listener: string };
 export type Setup = ReturnType<typeof setupFor>;
 export type Turn = { kind: "opening" | "feedback" } | { kind: "audio"; id: number };
-export type Progress = { kind: "audio" } | { kind: "caption"; text: string };
-export type Reply = { assessment?: Assessment; text: string; costUsd: number | null };
+export type Progress = { kind: "audio" } | { kind: "caption" | "input"; text: string };
+export type Reply = {
+  assessment?: Assessment;
+  segments?: Segment[];
+  frames?: Frame[];
+  text: string;
+  costUsd: number | null;
+};
 
 export function containsKey(text: string) {
   return /(?:\bsk-|sk-(?:proj-|or-v1-|svcacct-|[a-z0-9_-]{16})|bearer\s+|AQ\.|AIza)[a-z0-9_-]{8,}/i.test(
@@ -15,42 +24,66 @@ export function containsKey(text: string) {
   );
 }
 
-export function transcriptIssue(text: string) {
-  if (!text.trim() || text.includes("\0")) return "unclear";
-  if (containsKey(text)) return "secret";
-  if (new TextEncoder().encode(text).length > 8192) return "long";
-}
-
 export class ConversationClient {
+  private busy = false;
+  private session: Promise<number>;
+  private peer?: LivePeer;
+  private closing?: Promise<void>;
+  observations: Observation[] = [];
+  onDisconnect?: (cause: string) => void;
   readonly setup: Setup;
-  private readonly session: Promise<number>;
-  private current = 0;
-  closed = false;
-
-  constructor(setup: Setup, scene: Scene | null) {
+  private camera: boolean;
+  private preview: boolean;
+  constructor(setup: Setup, scene: Scene | null, camera = false) {
     this.setup = setup;
+    this.preview = !scene;
+    this.camera = camera;
     this.session = invoke<number>("begin_conversation", { setup, scene, confirmed: true });
   }
 
-  async reply(turn: Turn, receive?: (event: Progress) => void) {
+  async reply(turn: Turn, receive?: (event: Progress) => void): Promise<Reply | undefined> {
     const id = await this.session;
-    if (this.closed) return;
-    const request = ++this.current;
-    const progress = new Channel<Progress>();
-    progress.onmessage = (event) => {
-      if (!this.closed && request === this.current) receive?.(event);
-    };
+    if (this.closing) return;
+    this.busy = true;
     try {
-      const result = await invoke<Reply>("conversation_reply", { id, turn, progress });
-      if (!this.closed) return result;
+      this.peer ??= new LivePeer(id, this.camera, this.preview);
+      this.peer.onDisconnect = (cause) => {
+        if (this.busy || this.closing) return;
+        this.onDisconnect?.(cause);
+      };
+      const reply = await this.peer.request(turn, receive);
+      if (this.closing) return;
+      if (turn.kind !== "feedback") return { ...reply, costUsd: null };
+      const result = parseReview(reply.text, this.peer.answers);
+      if (!result) return { text: "", costUsd: null };
+      const { text, assessment, observations } = result;
+      await invoke("validate_review", { id, text, assessment });
+      if (this.closing) return;
+      this.observations = observations;
+      return { text, assessment, costUsd: null };
+    } catch (error) {
+      if (!this.closing) {
+        await this.close();
+        throw error;
+      }
     } finally {
-      if (request === this.current) this.current++;
+      this.busy = false;
     }
   }
 
-  async close() {
-    this.closed = true;
+  close() {
+    if (this.busy) this.peer?.close();
+    this.closing ??= this.end().catch((error) => {
+      this.closing = undefined;
+      throw error;
+    });
+    return this.closing;
+  }
+
+  private async end() {
+    await this.peer?.finish().catch(() => this.peer?.close());
     const id = await this.session.catch(() => null);
-    if (id !== null) await invoke("end_conversation", { id });
+    const { answers = 0, recordedMs = 0, videoMs = 0 } = this.peer ?? {};
+    if (id !== null) await invoke("end_conversation", { id, answers, recordedMs, videoMs });
   }
 }

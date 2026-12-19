@@ -89,13 +89,14 @@ test("editing stays with its answer during playback and Escape restores the tran
   expect(await stored(page, "conversationReplies")).toBe("4");
 });
 
-test("the first summary waits for a pending transcript before saving", async ({ page }) => {
-  await review(page, { delayed: "words" });
-  await expect(page.getByText("Transcribing…")).toBeVisible();
+test("missing Live words keep playback and avoid a second transcription request", async ({
+  page,
+}) => {
+  await review(page, { transcript: "empty" });
+  await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
+  expect(await stored(page, "transcribed")).toBeNull();
   await press(page, "Finish");
-  await expect(page.getByRole("button", { name: "Save and finish" })).toBeDisabled();
-  await page.evaluate(() => window.dispatchEvent(new Event("finish-analysis")));
-  await expect(page.getByLabel("Keep answer text")).toBeVisible();
+  await expect(page.getByLabel("Keep answer text")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Save and finish" })).toBeEnabled();
 });
 

@@ -38,13 +38,12 @@ function rowTitle(page: Page, text: string) {
 }
 
 async function checkPages(page: Page) {
-  const practice = await heading(page, "Practice");
-  const row = await rowTitle(page, "Practice call");
-  expect.soft(await heading(page, "Progress")).toEqual(practice);
-  expect.soft(await rowTitle(page, "Unreadable summary")).toEqual(row);
-  expect.soft(await heading(page, "Usage")).toEqual(practice);
-  expect.soft(await heading(page, "Settings")).toEqual(practice);
-  return practice;
+  const previous = await heading(page, "Progress");
+  const row = await rowTitle(page, "Unreadable summary");
+  expect(row.fontSize).toBeTruthy();
+  expect.soft(await heading(page, "Usage")).toEqual(previous);
+  expect.soft(await heading(page, "Settings")).toEqual(previous);
+  return previous;
 }
 
 test("sidebar pages keep headings aligned and list titles consistent as appearance changes", async ({
@@ -67,8 +66,8 @@ test("sidebar pages keep headings aligned and list titles consistent as appearan
   await page.locator("html").evaluate((root) => root.setAttribute("dir", "rtl"));
   await checkPages(page);
   await expect(settings).toBeInViewport({ ratio: 1 });
-  await press(page, "Practice");
-  for (const name of ["New rehearsal", "Quick breath"]) {
+  await press(page, "Today");
+  for (const name of ["Review scene", "Quick breath"]) {
     await expect(page.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
   }
 });
@@ -83,9 +82,9 @@ test("New rehearsal keeps its icon legible on empty Progress", async ({ page }) 
         const { color, width, height } = getComputedStyle(icon);
         return { color, width, height };
       });
-  await press(page, "Practice");
-  const reference = await arrow();
   await press(page, "Progress");
   await expect(page.getByText("No saved practices yet")).toBeVisible();
-  expect(await arrow()).toEqual(reference);
+  const reference = await arrow();
+  expect(Number.parseFloat(reference.width)).toBeGreaterThan(0);
+  expect(reference.width).toBe(reference.height);
 });

@@ -9,7 +9,7 @@ export function Shortcuts() {
     [copy.record, recordKeys],
     [copy.discard, "Esc"],
     [navigation.newRehearsal, mac ? "⌘ N" : "Ctrl N"],
-    [copy.destinations, mac ? "⌘ 1, 2, 3, 4" : "Ctrl 1, 2, 3, 4"],
+    [copy.destinations, mac ? "⌘ 1, 3, 4" : "Ctrl 1, 3, 4"],
     [copy.sidebar, mac ? "⌃ ⌘ S" : "Ctrl Shift S"],
     [pages.settings, mac ? "⌘ ," : "Ctrl ,"],
     [copy.shortcuts, mac ? "⌘ /" : "Ctrl /"],

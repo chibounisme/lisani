@@ -104,7 +104,7 @@ test("a window Escape event after switching inputs drops only the take", async (
   expect(await stored(page, "conversationReplies")).toBe("1");
 });
 
-test("a prepared scene waits for permission and a separate start", async ({ page }) => {
+test("a personal scene waits for permission and a separate start", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
   await ready(page, {}, { micAccess: "prompt" });
   await enlargeText(page);
@@ -135,7 +135,8 @@ test("an unplugged input blocks a paid opening, even after cancelling the check"
   await start.click();
   await expect(page.getByRole("alert")).toContainText("No microphone found");
   await expect(page.getByRole("button", { name: "Done", exact: true })).toBeDisabled();
-  await expect(start).toBeDisabled();
+  await expect(start).toBeHidden();
+  expect(await stored(page, "conversationStarts")).toBeNull();
   await press(page, "Cancel");
   await expect(start).toBeFocused();
   await start.click();

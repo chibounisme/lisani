@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { ready } from "./conversation";
+import { openArabicRehearsal, ready } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { enlargeText, stored } from "./features";
 
@@ -34,8 +34,7 @@ test("Arabic review preserves an English conversation, saved note and usage when
   await press(page, "End practice");
   await enlargeText(page);
   await useArabic(page);
-  await press(page, "التدرّب");
-  await page.getByRole("button", { name: /مقابلة عمل/ }).click();
+  await openArabicRehearsal(page);
   await press(page, "ابدأ المحادثة");
   await expect(page.getByRole("heading", { name: "Does Tuesday work for you?" })).toHaveCSS(
     "direction",
@@ -72,7 +71,7 @@ test("Arabic review preserves an English conversation, saved note and usage when
   await checkSizes(page);
   await press(page, "حفظ وإنهاء");
   await press(page, "التقدّم");
-  await page.getByRole("button", { name: /مقابلة عمل/ }).click();
+  await page.getByRole("button", { name: /تدريبك · محادثة مع الذكاء الاصطناعي/ }).click();
   await expect(page.getByText(note)).toHaveCSS("direction", "rtl");
   await expect(page.getByText(/checkout is broken/)).toHaveCSS("direction", "ltr");
   const summary = await page.evaluate(async () => {
@@ -80,7 +79,7 @@ test("Arabic review preserves an English conversation, saved note and usage when
     return (await bridge.invoke("history", {}))[0].summary;
   });
   expect(summary).toMatchObject({
-    exercise: "conversation-interview",
+    exercise: "conversation-personal",
     language: "English",
     durationMs: 17000,
     clarity: 3,
@@ -90,13 +89,13 @@ test("Arabic review preserves an English conversation, saved note and usage when
   await press(page, "إلغاء");
 
   await press(page, "الاستخدام");
-  await expect(page.getByRole("button", { name: /^الردود/ })).toContainText("3");
-  await page.getByRole("button", { name: /^الرموز/ }).click();
+  await expect(page.getByRole("button", { name: /^الجلسات/ })).toContainText("1");
+  await page.getByRole("button", { name: /^مدة البث/ }).click();
   await expect(
-    page.getByRole("group", { name: "الرموز حسب اليوم" }).getByRole("radio"),
+    page.getByRole("group", { name: "مدة البث حسب اليوم" }).getByRole("radio"),
   ).toHaveCount(7);
   await page.getByRole("region", { name: "حسب الجلسة" }).locator("summary").click();
-  await expect(page.getByRole("cell", { name: "0:17" })).toBeVisible();
+  await expect(page.getByRole("definition").first()).toHaveText("1:00");
   await checkWidth(page);
   await press(page, "مسح الاستخدام");
   await page.keyboard.press("Escape");
@@ -104,11 +103,13 @@ test("Arabic review preserves an English conversation, saved note and usage when
   await press(page, "الإعدادات");
   await page.getByRole("combobox", { name: "لغة التطبيق" }).selectOption("en");
   await press(page, "Progress");
-  await page.getByRole("button", { name: /Job interview/ }).click();
+  await page.getByRole("button", { name: /Your rehearsal · AI conversation/ }).click();
   await expect(page.getByText(note)).toHaveCSS("direction", "rtl");
-  await expect(page.getByText("Yes", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Your ratings" }).getByText("Yes", { exact: true }),
+  ).toBeVisible();
   await press(page, "Usage");
-  await expect(page.getByRole("button", { name: /^Replies/ })).toContainText("3");
+  await expect(page.getByRole("button", { name: /^Live time/ })).toContainText("1:00");
   expect(await stored(page, "conversationReplies")).toBe("3");
 });
 

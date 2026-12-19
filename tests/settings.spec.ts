@@ -115,19 +115,17 @@ test("the application menu opens the same About page with a hidden sidebar", asy
   await expect(page.getByRole("navigation")).toHaveCount(0);
 });
 
-test("returning from help restores the draft, open microphone panel and scroll", async ({
+test("returning from help restores the draft and scroll before the microphone check", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 760, height: 580 });
   await ready(page, {}, { denied: true, mac: true });
   await press(page, "End practice");
   await command(page, "rehearsal");
-  await enlargeText(page);
+  await page.locator("html").evaluate((el) => el.style.setProperty("font-size", "28px"));
   const draft = page.getByRole("textbox", { name: "What do you want to say?" });
-  await draft.fill("Move the appointment to Thursday.");
-  await press(page, "Start rehearsing");
-  const access = page.getByRole("button", { name: "Open System Settings" });
-  await expect(access).toBeFocused();
+  const situation = `Move the appointment to Thursday.\n${"I can make it after lunch.\n".repeat(8)}`;
+  await draft.fill(situation);
   const main = page.getByRole("main");
   const scroll = await main.evaluate((el) => {
     el.scrollTop = el.scrollHeight;
@@ -138,8 +136,8 @@ test("returning from help restores the draft, open microphone panel and scroll",
   await expect(page.getByRole("heading", { name: "Keyboard shortcuts" })).toBeFocused();
   await command(page, "about");
   await press(page, "Back to Today");
-  await expect(access).toBeFocused();
-  await expect(draft).toHaveValue("Move the appointment to Thursday.");
+  await expect(draft).toBeFocused();
+  await expect(draft).toHaveValue(situation);
   const restored = await main.evaluate(
     (el) =>
       new Promise<number>((resolve) => {
@@ -147,8 +145,16 @@ test("returning from help restores the draft, open microphone panel and scroll",
       }),
   );
   expect(restored).toBe(scroll);
+  await enlargeText(page);
+  await press(page, "Review scene");
+  await page.getByRole("textbox", { name: "Conversation partner" }).fill("My dentist");
+  await press(page, "Start conversation");
+  const access = page.getByRole("button", { name: "Open System Settings" });
+  await expect(access).toBeFocused();
+  await command(page, "shortcuts");
+  await expect(access).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Start rehearsing" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Start conversation" })).toBeFocused();
 });
 
 test("review notes, decline an update and retry after verification fails", async ({ page }) => {

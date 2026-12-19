@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
-import { command } from "./features";
 
 test("retrying a preferences failure saves the latest choices", async ({ page }) => {
   await openDesktop(page);
@@ -32,10 +31,11 @@ test("retrying a preferences failure saves the latest choices", async ({ page })
 
 test("a failed start leaves the page header in place and can be dismissed", async ({ page }) => {
   await openDesktop(page);
+  await page.getByRole("textbox").fill("Ask for a deadline extension.");
   const header = page.getByRole("heading", { name: "What do you want to say?" });
   const before = await header.boundingBox();
   await page.evaluate(() => sessionStorage.setItem("refuseBegin", "yes"));
-  await command(page, "call");
+  await press(page, "Review scene");
   const notice = page.getByRole("group", { name: "Notification" });
   await expect(notice.getByRole("alert")).toHaveText("Audio is busy.");
   expect(await header.boundingBox()).toEqual(before);

@@ -13,7 +13,8 @@
 - Tested commit and platform
 - Commands and results
 - Checks left out
-- Guides, agent instructions and skills checked or updated, and why
+- For speech changes, [paired cases and replay evidence](../AGENTS.md#review-speech-feedback), including where to withhold a suggestion
+- Guides and agent instructions checked or updated, and why
 
 ## Risk
 

@@ -9,17 +9,20 @@ import { useI18n } from "../i18n/useI18n";
 import type { Answer } from "../practice/useAnswers";
 import { useNotice } from "../ui/Notices";
 import { PageHeader } from "../ui/PageHeader";
-import { stopSpeaking } from "../ui/ReadAloud";
 import { useEscape } from "../ui/useEscape";
-import { buildSave, history, type Keep, type Ratings } from "./history";
+import { buildSave, history, type Keep, type Ratings, type SavedReview } from "./history";
+
+import { KeepAnswers } from "./KeepAnswers";
 
 type Props = {
   answers: Answer[];
   exercise: string;
   turns: {
     label: string;
+    offset: number;
     language: Partner["language"];
     conversation?: Benchmark;
+    review?: SavedReview;
     pending: boolean;
   }[];
   initial: number;
@@ -58,12 +61,17 @@ export function Finish({
   const lock = useRef(false);
   useEscape(!busy && !saved, goBack);
   useEffect(() => {
-    stopSpeaking();
     void audio.stop().catch((cause) => report(nativeError(cause)));
   }, []);
   const answer = answers[index];
   const turn = turns[index];
   if (!answer || !turn) return null;
+  const review = turn.review;
+  const others = turns.flatMap((other, i) => {
+    const item = answers[i];
+    if (!item || i === index || other.offset !== turn.offset || !other.review || !review) return [];
+    return [{ answer: item, answerNumber: other.review.answerNumber }];
+  });
   const pending = answer.pending || turn.pending;
   async function finish(selected: Answer, language: Partner["language"], conversation?: Benchmark) {
     if (lock.current) return;
@@ -72,7 +80,9 @@ export function Finish({
     setBusy(true);
     try {
       if (save && !saved) {
-        await history.save(buildSave(exercise, language, selected, ratings, keep, conversation));
+        await history.save(
+          buildSave(exercise, language, selected, ratings, keep, conversation, review, others),
+        );
         setSaved(true);
       }
       await close();
@@ -129,28 +139,26 @@ export function Finish({
                     </select>
                   </label>
                 )}
+                {review && (
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={!!keep.review}
+                      onChange={(e) => include({ ...keep, review: e.target.checked })}
+                    />
+                    {review.feedback ? copy.keepReview : copy.keepScene}
+                  </label>
+                )}
                 {pending && <p role="status">{copy.checking}</p>}
                 {answer.signal && answer.signal !== "usable" && (
                   <p role="status">{signalNotes[answer.signal]}</p>
                 )}
-                <label className="check">
-                  <input
-                    type="checkbox"
-                    checked={!!keep.audio}
-                    onChange={(e) => include({ ...keep, audio: e.target.checked })}
-                  />
-                  {answer.bookmark !== undefined ? copy.markedRecording : copy.recording}
-                </label>
-                {answer.text && (
-                  <label className="check">
-                    <input
-                      type="checkbox"
-                      checked={!!keep.text}
-                      onChange={(e) => include({ ...keep, text: e.target.checked })}
-                    />
-                    {copy.keepText}
-                  </label>
-                )}
+                <KeepAnswers
+                  answer={answer}
+                  count={others.length + 1}
+                  keep={keep}
+                  include={include}
+                />
                 <details>
                   <summary>{copy.reflection}</summary>
                   {selfRatings.map((area) => (

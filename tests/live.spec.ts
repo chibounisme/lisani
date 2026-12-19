@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { begin, ready } from "./conversation";
 import { press } from "./desktop";
+import { stored } from "./features";
 
 test("live bars move vertically in place and settle when the microphone goes quiet", async ({
   page,
@@ -33,76 +34,30 @@ test("live bars move vertically in place and settle when the microphone goes qui
   await expect(bars).toHaveCount(0);
 });
 
-test("the signal and draft words survive a long pause until the speaker stops", async ({
+test("the microphone waits through a long pause without calling a local recognizer", async ({
   page,
 }) => {
   await page.clock.install();
-  await ready(page, {});
+  await ready(page);
   await begin(page);
-
   await press(page, "Start speaking");
   const signal = page.getByRole("meter", { name: "Microphone level" });
   await expect(signal).toHaveAttribute("value", "50");
   await expect(signal).toBeInViewport();
-  await expect(page.getByText("Speech detected")).toHaveCount(0);
-  const draft = page.getByRole("log", { name: "Live transcript" });
   await expect(page.locator(".input-source bdi")).toBeVisible();
-  await expect(draft).toHaveAttribute("aria-live", "off");
-  await expect(draft).toContainText("I would wait until Thursday");
-  await expect(draft.getByLabel("Draft words")).toHaveText(" until Thursday");
   await page.evaluate(() => sessionStorage.setItem("signal", "silent"));
   await page.clock.runFor(16_000);
   await expect(signal).toHaveAttribute("value", "0");
-  await expect(page.getByText("Listening", { exact: true })).toHaveCount(0);
-  await expect(draft).toContainText("Thursday");
-  const done = page.getByRole("button", { name: "Send reply" });
-  const top = (await done.boundingBox())?.y;
-  await press(page, "Hide live transcript");
-  await expect(draft).toHaveCount(0);
-  expect((await done.boundingBox())?.y).toEqual(top);
-  await done.click();
-  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
-  await expect(draft).toHaveCount(0);
-});
-test("a slow caption delays the next decode without adding another full interval", async ({
-  page,
-}) => {
-  const now = Date.now();
-  await page.clock.install({ time: now });
-  await ready(page, {}, { delayed: "live" });
-  await begin(page);
-  await page.clock.pauseAt(now + 10000);
-  await press(page, "Start speaking");
-  const preview = () => page.evaluate(() => sessionStorage.getItem("preview"));
-  await expect.poll(preview).toBe("1");
-  await page.evaluate(() => sessionStorage.removeItem("preview"));
-  await page.clock.runFor(1300);
-  expect(await preview()).toBeNull();
-  await page.evaluate(() => window.dispatchEvent(new Event("finish-preview")));
-  await expect(page.getByRole("log")).toHaveText("Old draft");
-  await page.clock.runFor(150);
-  expect(await preview()).toBe("1");
+  await expect(page.getByRole("log", { name: "Live transcript" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Send reply" })).toBeEnabled();
   await page.keyboard.press("Escape");
+  expect(await stored(page, "finished")).toBeNull();
+  expect(await stored(page, "preview")).toBeNull();
+  expect(await stored(page, "conversationReplies")).toBe("1");
 });
 
-test("a pending caption cannot hold the mic open or leak into another take", async ({ page }) => {
-  await ready(page, {}, { delayed: "live" });
-  await begin(page);
-  await press(page, "Start speaking");
-  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("preview"))).toBe("1");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
-  await press(page, "Start speaking");
-  await page.evaluate(() => window.dispatchEvent(new Event("finish-preview")));
-  await expect(page.getByRole("log", { name: "Live transcript" })).toContainText(
-    "I would wait until Thursday",
-  );
-  await expect(page.getByText(/Old draft/)).toHaveCount(0);
-  await press(page, "Send reply");
-  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
-});
 test("input warnings stay visible without system recognition", async ({ page }) => {
-  await ready(page, {}, { speech: "unavailable" });
+  await ready(page);
   await begin(page);
   await page.evaluate(() => sessionStorage.setItem("signal", "clip"));
   await press(page, "Start speaking");
@@ -113,26 +68,6 @@ test("input warnings stay visible without system recognition", async ({ page }) 
   await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
   await press(page, "Timing and delivery");
   await expect(page.getByText("Speech", { exact: true })).toBeVisible();
-});
-
-test("reading earlier captions pauses scrolling until the speaker jumps back", async ({ page }) => {
-  await ready(page, {});
-  await begin(page);
-  await page.evaluate(() => sessionStorage.setItem("longDraft", "A later sentence."));
-  await press(page, "Start speaking");
-  const draft = page.getByRole("log", { name: "Live transcript" });
-  await expect(draft).toContainText("A later sentence.");
-  await expect.poll(() => draft.evaluate((line) => line.scrollTop)).toBeGreaterThan(0);
-  await draft.evaluate((line) => {
-    line.scrollTop = 0;
-  });
-  await expect(page.getByRole("button", { name: "Jump to latest words" })).toBeVisible();
-  await page.evaluate(() => sessionStorage.setItem("longDraft", "A new ending."));
-  await expect(draft).toContainText("A new ending.");
-  expect(await draft.evaluate((line) => line.scrollTop)).toEqual(0);
-  await press(page, "Jump to latest words");
-  await expect.poll(() => draft.evaluate((line) => line.scrollTop)).toBeGreaterThan(0);
-  await page.keyboard.press("Escape");
 });
 
 test("immediate cancel skips conversion and validation of a very short recording", async ({

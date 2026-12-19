@@ -3,10 +3,7 @@ import { begin, ready } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { command, stored } from "./features";
 
-test("disconnected Today, Practice and menu commands only offer breathing", async ({
-  page,
-  context,
-}) => {
+test("disconnected Today and menu commands only offer breathing", async ({ page, context }) => {
   await openDesktop(page, { speech: "unavailable", denied: true });
   await context.setOffline(true);
   await expect(page.getByRole("heading", { name: "You’re offline" })).toBeVisible();
@@ -26,7 +23,7 @@ test("disconnected Today, Practice and menu commands only offer breathing", asyn
     expect(await stored(page, key)).toBeNull();
   await press(page, "Today");
   await context.setOffline(false);
-  await expect(page.getByRole("button", { name: "Start rehearsing" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Review scene" })).toBeVisible();
   expect(await stored(page, "conversationStarts")).toBeNull();
 });
 
@@ -34,40 +31,34 @@ test("reconnecting preserves a draft and never submits it automatically", async 
   page,
   context,
 }) => {
-  await ready(page, { openai: "gpt-6-luna" });
+  await ready(page, { openai: "gpt-live-1.2" });
   await press(page, "End practice");
   await command(page, "rehearsal");
   const draft = page.getByRole("textbox", { name: "What do you want to say?" });
   await draft.fill("Change the date.");
   await context.setOffline(true);
   await expect(page.getByText("Reconnect to rehearse.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Start rehearsing" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Review scene" })).toHaveCount(0);
   await context.setOffline(false);
   await expect(draft).toHaveValue("Change the date.");
   await press(page, "Settings");
   await press(page, "Providers");
-  await expect(page.getByLabel("Conversation model")).toHaveValue("gpt-6-luna");
+  await expect(page.getByText("GPT-Live 1.2", { exact: true })).toBeVisible();
   await command(page, "rehearsal");
   await expect(draft).toBeFocused();
   await expect(draft).toHaveValue("Change the date.");
   expect(await stored(page, "micStarts")).toBeNull();
   expect(await stored(page, "sceneShared")).toBeNull();
-  await press(page, "Start rehearsing");
-  await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
+  await press(page, "Review scene");
+  await begin(page);
   await context.setOffline(true);
   await expect(page.getByText("Reconnect to reply.")).toBeVisible();
   await page.keyboard.press("ControlOrMeta+Enter");
   expect(await stored(page, "micStarts")).toBeNull();
   await context.setOffline(false);
   await press(page, "Start speaking");
-  await press(page, "Review transcript");
-  const send = page.getByRole("button", { name: "Send transcript" });
+  const send = page.getByRole("button", { name: "Send reply" });
   await expect(send).toBeEnabled();
-  await context.setOffline(true);
-  await expect(send).toBeDisabled();
-  await context.setOffline(false);
-  await expect(send).toBeEnabled();
-  await expect(page.getByText(/checkout is broken/)).toBeVisible();
   expect(await stored(page, "conversationReplies")).toBe("1");
   await send.click();
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();

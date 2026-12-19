@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { begin, ready } from "./conversation";
 import { openDesktop } from "./desktop";
-import { command } from "./features";
+import { command, stored } from "./features";
 
 for (const name of ["macOS", "Windows and Linux"]) {
   test(`the primary File command starts a private rehearsal on ${name}`, async ({ page }) => {
@@ -16,9 +16,9 @@ for (const name of ["macOS", "Windows and Linux"]) {
     await expect(shortcuts.getByText("New rehearsal").locator("..")).toContainText(
       mac ? "⌘ N" : "Ctrl N",
     );
-    await expect(
-      shortcuts.getByText("Today, Practice, Progress, Usage").locator(".."),
-    ).toContainText(mac ? "⌘ 1, 2, 3, 4" : "Ctrl 1, 2, 3, 4");
+    await expect(shortcuts.getByText("Today, Progress, Usage").locator("..")).toContainText(
+      mac ? "⌘ 1, 3, 4" : "Ctrl 1, 3, 4",
+    );
     await expect(shortcuts.getByText("New practice")).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(draft).toBeFocused();
@@ -30,10 +30,18 @@ for (const name of ["macOS", "Windows and Linux"]) {
     await command(page, "usage");
     await expect(page.getByRole("heading", { name: "Usage", exact: true })).toBeVisible();
     await command(page, "rehearsal");
-    await expect(page.getByRole("textbox", { name: "What do you want to say?" })).toBeFocused();
-    await expect(page.getByRole("button", { name: "Start rehearsing" })).toBeVisible();
+    await expect(draft).toBeFocused();
+    await page.getByRole("button", { name: "Review scene" }).press("Enter");
+    await expect(page.getByRole("heading", { name: "Who are you speaking to?" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("textbox", { name: "Conversation partner" })).toBeFocused();
+    await page.keyboard.type("The librarian");
+    await expect(page.getByRole("button", { name: "Start conversation" })).toBeEnabled();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(draft).toBeFocused();
+    await expect(draft).toHaveValue("Reschedule a library visit.");
+    expect(await stored(page, "conversationStarts")).toBeNull();
   });
   test(`Recording shortcut on ${name} matches its label and ignores other modifiers`, async ({
     page,

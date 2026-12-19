@@ -20,6 +20,7 @@ test("the summary excludes text, audio and marks unless expressly selected", asy
   await expect(page.getByText("Saved to Progress.")).toBeVisible();
   const entries = await history(page);
   expect(entries).toHaveLength(1);
+  expect(JSON.stringify(entries)).not.toMatch(/my manager|one more day/i);
   expect(entries[0]).toMatchObject({
     audioId: null,
     markMs: null,
@@ -29,14 +30,14 @@ test("the summary excludes text, audio and marks unless expressly selected", asy
     hasText: false,
   });
   expect(entries[0].summary).toMatchObject({
-    exercise: "conversation-interview",
+    exercise: "conversation-personal",
     speechMs: 13200,
     durationMs: 17000,
     wpm: 42,
   });
   await press(page, "Progress");
-  await page.getByRole("button", { name: /Job interview/ }).click();
-  const entry = page.getByRole("region", { name: /Job interview/ });
+  await page.getByRole("button", { name: /Your rehearsal · AI conversation/ }).click();
+  const entry = page.getByRole("region", { name: /Your rehearsal · AI conversation/ });
   await expect(entry).toContainText("Only the summary was saved.");
   await expect(entry.getByRole("button", { name: "Play answer" })).toHaveCount(0);
   await page.getByText("Measurements", { exact: true }).click();
@@ -74,11 +75,13 @@ test("choosing to keep a recording, a mark, text, and a note persists each", asy
   await page.getByLabel("Private note").fill("Start with Thursday.");
   await press(page, "Save and finish");
   await press(page, "Progress");
-  await page.getByRole("button", { name: /Job interview/ }).click();
-  const entry = page.getByRole("region", { name: /Job interview/ });
+  await page.getByRole("button", { name: /Your rehearsal · AI conversation/ }).click();
+  const entry = page.getByRole("region", { name: /Your rehearsal · AI conversation/ });
   await expect(entry).toContainText("Start with Thursday.");
   await expect(entry).toContainText("checkout is broken");
-  await expect(entry.getByText("Yes", { exact: true })).toBeVisible();
+  await expect(
+    entry.getByRole("region", { name: "Your ratings" }).getByText("Yes", { exact: true }),
+  ).toBeVisible();
   await press(page, "Marked at 0:00");
   await expect(entry.getByRole("button", { name: "Pause playback" })).toBeVisible();
 });
@@ -133,7 +136,9 @@ test("an unreadable entry can be deleted without affecting the rest of history",
   await page.getByRole("button", { name: /Unreadable summary/ }).click();
   await press(page, "Delete");
   await press(page, "Delete practice");
-  await expect(page.getByRole("button", { name: /Job interview/ })).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: /Your rehearsal · AI conversation/ }),
+  ).toBeFocused();
   await expect(page.getByRole("button", { name: /Unreadable/ })).toHaveCount(0);
 });
 

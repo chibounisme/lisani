@@ -18,7 +18,7 @@ test("Escape closes Quick breath as soon as it opens from the menu", async ({ pa
   });
   await command(page, "breath");
   await expect.poll(() => stored(page, "escaped")).toBe("yes");
-  await expect(page.getByRole("button", { name: "Start rehearsing" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Review scene" })).toBeVisible();
 });
 
 test("leaving a break cancels the timer without starting a practice", async ({ page }) => {
@@ -51,7 +51,6 @@ test("the wave follows the chosen rhythm, pause and reduced motion", async ({ pa
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await openDesktop(page);
   await page.clock.pauseAt(time + 10_000);
-  await press(page, "Practice");
   await press(page, "Quick breath");
   const wave = page.locator(".breath-wave");
   const motion = () =>

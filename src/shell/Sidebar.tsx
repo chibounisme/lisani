@@ -1,10 +1,9 @@
-import { ChartNoAxesCombined, ChartPie, House, Layers, Settings } from "lucide-react";
+import { ChartNoAxesCombined, ChartPie, House, Settings } from "lucide-react";
 import { useI18n } from "../i18n/useI18n";
 import { mac } from "../platform";
 
 const destinations = {
   today: House,
-  practice: Layers,
   progress: ChartNoAxesCombined,
   usage: ChartPie,
   settings: Settings,
@@ -39,7 +38,6 @@ export function Sidebar({ page, disabled, navigate }: Props) {
     <aside className="sidebar" data-tauri-drag-region="">
       <nav aria-label={navigation.main} data-tauri-drag-region="">
         {item("today")}
-        {item("practice")}
         {item("progress")}
         {item("usage")}
         {item("settings")}

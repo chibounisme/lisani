@@ -1,5 +1,4 @@
 use super::*;
-use crate::conversation::tests::partner;
 use serde_json::json;
 
 fn sample() -> Value {
@@ -15,79 +14,37 @@ fn sample() -> Value {
     })
 }
 
-fn parse_raw(text: String, scene: Value) -> Result<Value, &'static str> {
-    let mut partner = partner();
-    partner.answers = 2;
-    partner.scene = Some(serde_json::from_value(scene).unwrap());
-    let reply = check(
-        Reply {
-            text,
-            ..Reply::default()
-        },
-        &partner,
-    )?;
-    Ok(json!(reply))
-}
-
-fn parse(value: Value) -> Result<Value, &'static str> {
-    parse_raw(
-        value.to_string(),
-        json!({"situation":"Move an appointment."}),
+fn parse(value: Value) -> Result<(), &'static str> {
+    check(
+        value["assessment"].clone(),
+        "English",
+        2,
+        value["action"].as_str().unwrap(),
     )
 }
 
 #[test]
-fn returns_the_action_separately_and_withholds_a_generic_goal() {
-    let data = sample();
-    let reply = parse(data.clone()).unwrap();
-    assert_eq!(reply["assessment"], data["assessment"]);
-    assert_eq!(reply["text"], data["action"]);
-    assert!(json!(Reply::default()).get("assessment").is_none());
-    let mut partial = data.clone();
+fn require_complete_coverage_and_named_fields() {
+    assert_eq!(parse(sample()), Ok(()));
+    let mut partial = sample();
     partial["assessment"]["answers"] = json!(1);
     assert_eq!(parse(partial), Err(COVERAGE));
-    let scene = json!({
-        "situation":"Move an appointment.", "listener":"A receptionist",
-        "goal":"Practise this conversation"
-    });
-    let reply = parse_raw(data.to_string(), scene).unwrap();
-    let goal = &reply["assessment"]["goal"];
-    assert_eq!(goal["rating"], "insufficient");
-    assert_eq!(goal["evidence"], json!([]));
-    assert_eq!(goal["reason"], "No specific outcome was set.");
-}
-
-#[test]
-fn personal_scene_allows_an_explicit_goal_but_withholds_a_generic_one() {
-    for (situation, rating) in [
-        (
-            "Ask the receptionist to move my appointment and confirm the time.",
-            "partly",
-        ),
-        ("Practise this conversation.", "insufficient"),
-    ] {
-        let reply = parse_raw(sample().to_string(), json!({ "situation": situation })).unwrap();
-        assert_eq!(reply["assessment"]["goal"]["rating"], rating);
-    }
-}
-
-#[test]
-fn reject_missing_duplicate_unknown_and_positional_fields() {
-    let input = sample().to_string();
-    for raw in [
-        input.replacen("\"answers\":2", "\"answers\":2,\"answers\":2", 1),
-        input.replacen("\"answers\":2", "\"answers\":2,\"extra\":2", 1),
-        input.replacen("\"English\"", "\"French\"", 1),
-        input.replacen("\"yes\"", "\"great\"", 1),
-        input.replacen("\"yes\"", "{\"yes\":null}", 1),
-        format!("{input} Before you go"),
-        "Try making it clearer.".to_owned(),
-    ] {
+    for count in [0, 101] {
+        let mut data = sample();
+        data["assessment"]["answers"] = json!(count);
         assert_eq!(
-            parse_raw(raw, json!({"situation":"Speak clearly."})),
-            Err(INVALID)
+            check(
+                data["assessment"].clone(),
+                "English",
+                count,
+                "Try confirming a time."
+            ),
+            Err(COVERAGE)
         );
     }
+    let mut data = sample();
+    data["assessment"]["extra"] = json!(123);
+    assert_eq!(parse(data), Err(INVALID));
     for invalid in [json!(null), json!(["yes", "A clear correction.", [1]])] {
         let mut data = sample();
         data["assessment"]["clarity"] = invalid;
@@ -131,7 +88,6 @@ fn one_action_in_the_partner_language() {
         ("Arabic", "جرب تحديد موعد بديل."),
     ] {
         assert!(wording::action(text, language).is_ok());
-        assert!(wording::reason(wording::missing_goal(language), language).is_ok());
         assert!(!wording::action(text, "English").is_ok() || language == "English");
     }
 }
@@ -207,21 +163,17 @@ fn all_partner_languages_use_the_same_labels_and_exclude_sound_claims() {
             "La prononciation est bonne.",
         ),
     ] {
-        let mut partner = partner();
-        partner.setup.language = language.into();
-        partner.answers = 2;
         let mut data = sample();
         data["language"] = json!(language);
         data["action"] = json!(action);
         for dimension in ["clarity", "relevance", "goal"] {
             data["assessment"][dimension]["reason"] = json!(reason);
         }
-        let reply = |data: &Value| Reply {
-            text: data.to_string(),
-            ..Reply::default()
-        };
-        assert!(check(reply(&data), &partner).is_ok());
+        assert!(check(data["assessment"].clone(), language, 2, action).is_ok());
         data["assessment"]["goal"]["reason"] = json!(claim);
-        assert_eq!(check(reply(&data), &partner).err(), Some(INVALID));
+        assert_eq!(
+            check(data["assessment"].clone(), language, 2, action),
+            Err(INVALID)
+        );
     }
 }

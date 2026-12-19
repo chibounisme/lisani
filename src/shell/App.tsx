@@ -1,9 +1,9 @@
-import { Activity, useRef, useState } from "react";
+import { Activity, useLayoutEffect, useRef, useState } from "react";
 import { Breath } from "../breath/Breath";
 import { BreathLauncher, changeBreathPage } from "../breath/BreathLauncher";
-import type { Setup } from "../conversation/api";
+import type { Scene } from "../conversation/api";
 import { Conversation } from "../conversation/Conversation";
-import { call, introduction, personal, type Scenario } from "../conversation/scenes";
+import { emptyScene } from "../conversation/scenes";
 import { useConversation } from "../conversation/useConversation";
 import { audio, explain } from "../desktop";
 import { LanguageProvider } from "../i18n/LanguageProvider";
@@ -18,7 +18,6 @@ import { WindowDrag } from "../ui/WindowDrag";
 import { Usage } from "../usage/Usage";
 import { useUsageWarning } from "../usage/useUsageWarning";
 import { Help, type Topic } from "./Help";
-import { Library, type LibraryView } from "./Library";
 import { type Page, Sidebar } from "./Sidebar";
 import { Offline, Today } from "./Today";
 import { QuitRequest, useMenu } from "./useMenu";
@@ -49,19 +48,28 @@ type Props = ReturnType<typeof useSettings> & { complete: boolean; finish: () =>
 
 function Desktop({ settings, update, complete, finish }: Props) {
   const notify = useNotice();
-  const [route, setRoute] = useState<Page | "partner-setup">("today");
-  const page = route === "partner-setup" ? "settings" : route;
-  const [draft, setDraft] = useState(personal.scene);
+  const [page, setPage] = useState<Page>("today");
+  const [draft, setDraft] = useState<Scene>(emptyScene);
   useUsageWarning();
-  const [library, setLibrary] = useState<LibraryView>(null);
   const content = useRef<HTMLElement>(null);
   const [collapsed, collapse] = useState(false);
   const [installing, setInstalling] = useState(false);
   const opener = useRef<{ element: Element | null; scroll: number }>(null);
   const [help, show] = useState<Topic | null>(null);
-  const [session, setSession] = useState<Scenario | "breath" | null>(null);
+  const [session, setSession] = useState<"review" | "breath" | null>(null);
   const [quitRequested, requestQuit] = useState(false);
-  const conversation = useConversation(() => setSession(null));
+  const returnToDraft = useRef(false);
+  useLayoutEffect(() => {
+    if (!session && returnToDraft.current) {
+      returnToDraft.current = false;
+      content.current?.querySelector("textarea")?.focus();
+    }
+  }, [session]);
+  const conversation = useConversation((started) => {
+    returnToDraft.current = true;
+    if (started) setDraft(emptyScene);
+    setSession(null);
+  });
   const starting = useRef(false);
   const online = useOnline();
   function openHelp(topic: Topic, from = document.activeElement) {
@@ -91,44 +99,25 @@ function Desktop({ settings, update, complete, finish }: Props) {
     }
     changeView(() => {
       show(null);
-      setLibrary(null);
-      setRoute(to);
+      setPage(to);
     }, after);
   }
   function rehearse() {
     navigate("today", () => content.current?.querySelector("textarea")?.focus());
   }
-  function openPartner() {
-    if (starting.current) return;
-    changeView(() => setRoute("partner-setup"));
-  }
   function toggleBreath() {
     if (starting.current || installing) return;
     changeBreathPage(() => setSession(session === "breath" ? null : "breath"));
   }
-  async function start(exercise: Scenario, setup?: Setup) {
-    if (starting.current) return;
-    if (!online) {
-      if (!complete) changeView(finish);
-      else navigate("today");
-      return;
-    }
+  async function reviewScene() {
+    if (starting.current || !online) return;
     starting.current = true;
     requestQuit(false);
     try {
       await audio.begin();
       notify({ id: "start", message: "" });
-      await changeView(() => {
-        if (!complete) finish();
-        show(null);
-        setSession(exercise);
-        if (!setup) return;
-        setDraft(personal.scene);
-        conversation.start(setup, exercise.scene);
-      });
+      await changeView(() => setSession("review"));
     } catch (e) {
-      if (!complete) finish();
-      setSession(null);
       notify({ id: "start", error: true, message: explain(e) });
     } finally {
       starting.current = false;
@@ -139,12 +128,8 @@ function Desktop({ settings, update, complete, finish }: Props) {
     if (action === "quit" && (starting.current || session)) requestQuit(true);
     if (!complete || session || starting.current || installing) return;
     switch (action) {
-      case "call":
-        void start(call);
-        break;
       case "settings":
       case "today":
-      case "practice":
       case "progress":
       case "usage":
         navigate(action);
@@ -170,8 +155,12 @@ function Desktop({ settings, update, complete, finish }: Props) {
       <Onboarding
         settings={settings}
         update={update}
-        start={(setup) => start(introduction, setup)}
-        finish={() => changeView(finish)}
+        finish={(situation) =>
+          changeView(() => {
+            setDraft({ ...emptyScene, situation });
+            finish();
+          })
+        }
       />
     );
   if (session === "breath") return <Breath onExit={toggleBreath} />;
@@ -179,7 +168,8 @@ function Desktop({ settings, update, complete, finish }: Props) {
     return (
       <QuitRequest value={quitRequested ? () => requestQuit(false) : null}>
         <Conversation
-          scenario={session}
+          scene={draft}
+          change={setDraft}
           conversation={conversation}
           settings={settings}
           update={update}
@@ -204,25 +194,18 @@ function Desktop({ settings, update, complete, finish }: Props) {
         )}
         <Activity mode={help ? "hidden" : "visible"}>
           <div className="page">
-            {!online && (page === "today" || page === "practice") && <Offline />}
+            {!online && page === "today" && <Offline />}
             {online && page === "today" && (
               <Today
-                openPartner={openPartner}
-                scene={draft}
-                change={setDraft}
-                start={(setup) => void start({ ...personal, scene: draft }, setup)}
-                settings={settings}
-                update={update}
+                situation={draft.situation}
+                change={(situation) => setDraft({ ...draft, situation })}
+                review={reviewScene}
               />
-            )}
-            {online && page === "practice" && (
-              <Library view={library} start={start} update={setLibrary} rehearse={rehearse} />
             )}
             {page === "progress" && <Progress rehearse={online ? rehearse : undefined} />}
             {page === "usage" && <Usage />}
             {page === "settings" && (
               <Settings
-                backToToday={route === "partner-setup" ? rehearse : undefined}
                 about={(button) => openHelp("about", button)}
                 settings={settings}
                 update={update}
@@ -232,9 +215,7 @@ function Desktop({ settings, update, complete, finish }: Props) {
         </Activity>
       </main>
       {!installing && <Notices viewProgress={() => navigate("progress")} />}
-      {!help && (page === "today" || page === "practice") && (
-        <BreathLauncher open={toggleBreath} disabled={installing} />
-      )}
+      {!help && page === "today" && <BreathLauncher open={toggleBreath} disabled={installing} />}
     </div>
   );
 }

@@ -204,7 +204,8 @@ fn run(window: &WebviewWindow, duration: usize, with_speech: bool) -> Result<(),
             "ready" => {
                 window
                     .eval(format!(
-                        "window.sampleDuration = {duration}; window.testSpeech = {with_speech};\n{}\n{}\n{}\n{}",
+                        "window.sampleDuration = {duration}; window.testSpeech = {with_speech};\n{}\ninstallLiveFixture();\n{}\n{}\n{}\n{}",
+                        include_str!("../../tests/native-live.mjs"),
                         include_str!("../../tests/native-onboarding.mjs"),
                         include_str!("../../tests/native-partner.mjs"),
                         include_str!("../../tests/native-usage.mjs"),

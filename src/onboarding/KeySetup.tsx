@@ -1,16 +1,15 @@
 import { ArrowRight, Check } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ProviderLink } from "../conversation/ProviderLink";
-import { type Model, usesTranscript } from "../conversation/partners";
 import { messages } from "../i18n/messages";
 import { onboarding } from "../i18n/Onboarding";
 import { useI18n } from "../i18n/useI18n";
 import { useOpenAIKey } from "../openai/Access";
 import { useNotice } from "../ui/Notices";
 
-type Props = { model: Model; next: () => void };
+type Props = { next: () => void };
 
-export function KeySetup({ next, model }: Props) {
+export function KeySetup({ next }: Props) {
   const { language, actions, sharing, keyMessages, explain } = useI18n();
   const { status, busy, error, change } = useOpenAIKey();
   const notify = useNotice();
@@ -84,7 +83,7 @@ export function KeySetup({ next, model }: Props) {
               </button>
             </div>
           )}
-          <p className="hint">{usesTranscript(model) ? sharing.transcript : sharing.voice}</p>
+          <p className="hint">{sharing.voice}</p>
           {error && <p role="alert">{explain(error)}</p>}
           <div className="bar">
             <ProviderLink page="openai">{keyMessages.get}</ProviderLink>

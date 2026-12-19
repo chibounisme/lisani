@@ -54,7 +54,7 @@ test("sidebar navigation animates the incoming page and help restores keyboard f
 }) => {
   await watchTransitions(page);
   await openDesktop(page);
-  for (const name of ["Practice", "Progress", "Usage", "Settings"]) {
+  for (const name of ["Progress", "Usage", "Settings"]) {
     const button = page.getByRole("button", { name, exact: true });
     await button.press("Enter");
     await expectTransition(page, name.toLowerCase());
@@ -121,13 +121,11 @@ test("Settings moves the pill while the heading, card and tabs stay put", async 
   expect(await tabs.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
 });
 
-test("an interview animates through review and Finish, then returns to its library row", async ({
-  page,
-}) => {
+test("a rehearsal animates through review and Finish, then returns to Today", async ({ page }) => {
   await watchTransitions(page);
   await ready(page);
   await expectTransition(page, "session");
-  await expect(page.getByRole("heading", { name: "Job interview" })).toBeFocused();
+  await expect(page.getByRole("textbox", { name: "Conversation partner" })).toBeFocused();
   await begin(page);
   await expectTransition(page, "session");
   await reply(page);
@@ -150,8 +148,8 @@ test("an interview animates through review and Finish, then returns to its libra
   await press(page, "Finish");
   await expectTransition(page, "session");
   await press(page, "Save and finish");
-  await expectTransition(page, "practice");
-  await expect(page.getByRole("button", { name: /Job interview/ })).toBeFocused();
+  await expectTransition(page, "today");
+  await expect(page.getByRole("textbox")).toBeFocused();
   expect(await stored(page, "conversationStarts")).toBe("1");
 });
 
@@ -161,7 +159,9 @@ test("setup and Quick breath animate without starting a recording", async ({ pag
   await introduce(page);
   await connect(page);
   await expectTransition(page, "onboarding");
-  await expect(page.getByRole("heading", { name: "Your first call, Mira" })).toBeFocused();
+  await expect(
+    page.getByRole("heading", { name: "What would you like to practise?" }),
+  ).toBeFocused();
   await press(page, "Finish setup");
   await expectTransition(page, "today");
   await press(page, "Quick breath");
@@ -185,14 +185,16 @@ test("closing the window while a practice opens still asks before quitting", asy
       return start(update);
     };
   });
-  await command(page, "call");
+  await page.getByRole("textbox").fill("Discuss a delayed train.");
+  await press(page, "Review scene");
   const quit = page.getByRole("dialog", { name: "Quit Lisani?" });
   await expect(quit).toBeVisible();
   await press(page, "Continue");
   expect(await stored(page, "studio")).toBe("busy");
   await press(page, "End practice");
-  await expect(page.getByRole("button", { name: "Start rehearsing" })).toBeVisible();
-  await command(page, "call");
+  await expect(page.getByRole("button", { name: "Review scene" })).toBeVisible();
+  await page.getByRole("textbox").fill("Discuss a delayed train.");
+  await press(page, "Review scene");
   await expect(page.getByRole("button", { name: "End practice" })).toBeVisible();
   await expect(quit).toHaveCount(0);
 });
@@ -206,8 +208,8 @@ test("rapid menu commands leave the last destination active and the draft intact
   await openDesktop(page);
   const draft = page.getByRole("textbox", { name: "What do you want to say?" });
   await draft.fill("Move the book club to Friday.");
-  await command(page, "practice");
-  await expect(page.getByRole("heading", { name: "Practice" })).toBeVisible();
+  await command(page, "usage");
+  await expect(page.getByRole("heading", { name: "Usage", exact: true })).toBeVisible();
   await page.evaluate(() => {
     for (const detail of ["progress", "usage", "settings", "rehearsal"]) {
       window.dispatchEvent(new CustomEvent("test-command", { detail }));
@@ -239,7 +241,7 @@ for (const mode of ["reduced motion", "no View Transitions API"]) {
       });
     }
     await openDesktop(page);
-    await press(page, "Practice");
+    await press(page, "Progress");
     await press(page, "New rehearsal");
     await expect(page.getByRole("textbox", { name: "What do you want to say?" })).toBeFocused();
     expect(await stored(page, "transitionStarted")).toBeNull();

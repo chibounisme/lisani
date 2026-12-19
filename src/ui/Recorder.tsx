@@ -11,7 +11,6 @@ import type { Turn } from "./turn";
 import { useRecorder } from "./useRecorder";
 
 type Props = {
-  english: boolean;
   device: string | null;
   selectDevice: (device: string | null) => void;
   onTake: (take: Take) => void;
@@ -20,15 +19,7 @@ type Props = {
   children: (button: ReactNode) => ReactNode;
 };
 
-export function Recorder({
-  english,
-  device,
-  selectDevice,
-  onTake,
-  onActive,
-  turn,
-  children,
-}: Props) {
+export function Recorder({ device, selectDevice, onTake, onActive, turn, children }: Props) {
   const { language } = useI18n();
   const copy = recording[language];
   const { phase, input, failure, switching, choose, prepareChoice, toggle, end } = useRecorder(
@@ -41,7 +32,7 @@ export function Recorder({
   const button = useRef<HTMLButtonElement>(null);
   const active = phase === "recording";
   const locked = phase !== "ready" && !active;
-  const finish = turn.reviewWords ? copy.review : copy.send;
+  const finish = copy.send;
   const label = active ? finish : copy[phase];
   const shortcut = !locked && !(active && turn.mode === "hold");
   const title = [label, shortcut && copy.shortcut(recordKeys), active && copy.escape]
@@ -54,7 +45,6 @@ export function Recorder({
       </span>
       {active && input && (
         <LiveInput
-          english={english}
           turn={turn}
           pause={input.pause}
           onEnd={end}
@@ -62,9 +52,7 @@ export function Recorder({
         />
       )}
       {failure?.device === device && <p role="alert">{failure.message}</p>}
-      {phase === "ready" && turn.mode === "hold" && (
-        <p className="hint">{copy.hold(recordKeys, turn.reviewWords)}</p>
-      )}
+      {phase === "ready" && turn.mode === "hold" && <p className="hint">{copy.hold(recordKeys)}</p>}
       <MicrophonePicker
         compact
         label={copy.microphone}
@@ -73,7 +61,7 @@ export function Recorder({
         active={input?.name}
         prepare={prepareChoice}
         busy={switching}
-        disabled={locked}
+        disabled={locked || (turn.camera && !!input)}
       />
       {children(
         <IconButton

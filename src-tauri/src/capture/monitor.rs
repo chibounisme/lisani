@@ -1,16 +1,11 @@
-use super::{BANDS, Meter, NO_DEVICE, spectrum::Spectrum};
-use crate::{
-    audio::{
-        CLIP_LEVEL, Detector, FRAME, FRAME_MS, Frame, RATE, VOICE_WINDOW, clipping,
-        detected_speech_ms,
-    },
-    delivery::{Signal, signal},
+use super::{BANDS, Meter, spectrum::Spectrum};
+use crate::audio::{
+    CLIP_LEVEL, Detector, FRAME, FRAME_MS, Frame, RATE, VOICE_WINDOW, clipping, detected_speech_ms,
 };
 use rubato::{Fft, FixedSync, Resampler, audioadapter_buffers::direct::InterleavedSlice};
 use serde::Serialize;
 use std::collections::VecDeque;
 
-const BUFFER: usize = 12000 / FRAME_MS;
 const UNAVAILABLE: &str = "Live speech detection is unavailable. Finish to review the recording.";
 
 #[derive(Serialize)]
@@ -77,7 +72,7 @@ impl Monitor {
             let offset = |index: usize| index * self.rate / (1000 / FRAME_MS);
             let mut recent = meter.recent.lock().map_err(|_| UNAVAILABLE)?;
             let range = offset(recent.count)..offset(recent.count + 1);
-            recent.push(frame, input.get(range).ok_or(UNAVAILABLE)?, mono);
+            recent.push(frame, input.get(range).ok_or(UNAVAILABLE)?);
             recent.levels = levels;
         }
     }
@@ -88,40 +83,24 @@ pub(super) struct Recent {
     frames: VecDeque<Frame>,
     levels: [f32; BANDS],
     clipped: u16,
-    samples: VecDeque<f32>,
     count: usize,
     pub(super) failed: bool,
 }
 
-pub(crate) struct Window {
-    pub samples: Vec<f32>,
-    pub start: usize,
-    pub end: usize,
-    pub paused: bool,
-}
-
 impl Recent {
-    fn push(&mut self, frame: Frame, raw: &[f32], mono: &[f32]) {
-        if self.frames.len() == BUFFER {
+    fn push(&mut self, frame: Frame, raw: &[f32]) {
+        if self.frames.len() == VOICE_WINDOW {
             self.frames.pop_front();
-            self.samples.drain(..FRAME);
         }
         let peaks = raw.iter().filter(|s| s.abs() >= CLIP_LEVEL).count();
         self.frames.push_back(frame);
         self.clipped = ((self.clipped << 1) | u16::from(clipping(peaks, raw.len())))
             & ((1 << VOICE_WINDOW) - 1);
-        self.samples.extend(mono);
         self.count += 1;
     }
 
     pub(super) fn status(&self, level: f32, interrupted: bool, recording_id: u32) -> Status {
-        let speech = detected_speech_ms(
-            self.frames
-                .iter()
-                .rev()
-                .take(VOICE_WINDOW)
-                .map(|f| f.voiced),
-        ) > 0;
+        let speech = detected_speech_ms(self.frames.iter().rev().map(|f| f.voiced)) > 0;
         let usable = !self.failed && !interrupted;
         Status {
             recording_id,
@@ -132,67 +111,5 @@ impl Recent {
             clipping: usable && self.clipped.count_ones() >= 3,
             speech: usable && speech,
         }
-    }
-
-    pub(super) fn snapshot(
-        &self,
-        start: usize,
-        last: usize,
-    ) -> Result<Option<Window>, &'static str> {
-        if self.failed {
-            return Err(UNAVAILABLE);
-        }
-        let oldest = self.count - self.frames.len();
-        let start = if start < oldest {
-            last.max(oldest)
-        } else {
-            start
-        };
-        let mut frames = self.frames.range(start - oldest..);
-        let Some(first_voice) = frames.position(|f| f.voiced) else {
-            return Ok(None);
-        };
-        let start = start + first_voice.saturating_sub(200 / FRAME_MS);
-        let frames = self.frames.range(start - oldest..);
-        let trailing = frames.clone().rev().take_while(|f| !f.voiced).count();
-        let paused = trailing >= 500 / FRAME_MS;
-        let end = self.count - trailing.saturating_sub(500 / FRAME_MS);
-        if end <= last || end - start < 500 / FRAME_MS {
-            return Ok(None);
-        }
-        let (mut peak, mut clipped) = (0.0f32, 0);
-        let frames = frames.take(end - start);
-        for frame in frames.clone() {
-            peak = peak.max(frame.rms);
-            clipped += frame.clipped;
-        }
-        let speech_ms = detected_speech_ms(frames.map(|frame| frame.voiced));
-        if signal(peak, clipped, (end - start) * FRAME, speech_ms) != Signal::Usable {
-            return Ok(None);
-        }
-        let samples = self
-            .samples
-            .range((start - oldest) * FRAME..(end - oldest) * FRAME)
-            .copied()
-            .collect();
-        Ok(Some(Window {
-            samples,
-            start,
-            end,
-            paused,
-        }))
-    }
-}
-
-impl Meter {
-    pub(super) fn snapshot(
-        &self,
-        start: usize,
-        last: usize,
-    ) -> Result<Option<Window>, &'static str> {
-        self.recent
-            .lock()
-            .map_err(|_| NO_DEVICE)?
-            .snapshot(start, last)
     }
 }

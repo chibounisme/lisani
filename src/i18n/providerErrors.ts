@@ -3,18 +3,17 @@ export const providerErrors = {
   "A key is already saved. Open Saved keys to replace it.":
     "يوجد مفتاح محفوظ. افتح «المفاتيح المحفوظة» لاستبداله.",
   "Add your OpenAI project key in Settings first.": "أضف مفتاح مشروع OpenAI من الإعدادات أولًا.",
+  "Camera unavailable.": "الكاميرا غير متاحة.",
+  "Camera unavailable. Check access or turn the camera off and try again.":
+    "الكاميرا غير متاحة. تحقّق من إذن استخدامها أو أوقف تشغيلها وحاول مجددًا.",
   "Can’t open the OpenAI page. Check your default browser.":
     "تعذّر فتح صفحة OpenAI. تحقّق من المتصفح الافتراضي.",
   "Check that your OpenAI project has access to this model.":
     "تحقّق من أن مشروعك في OpenAI يتيح استخدام هذا النموذج.",
-  "Check that your project has access to the selected voice model.":
-    "تحقّق من أن مشروعك يتيح استخدام النموذج الصوتي المحدد.",
+  "Check the camera choice and start a new conversation.":
+    "راجع اختيار الكاميرا وابدأ محادثة جديدة.",
   "Check the recording for clear speech before sending.":
     "تأكّد من وضوح الكلام في التسجيل قبل الإرسال.",
-  "Check the recording for clear speech first.": "تأكّد من وضوح الكلام في التسجيل أولًا.",
-  "Check the transcript before sending.": "راجع النص قبل إرساله.",
-  "Check the words before sending them to the text model.":
-    "راجع الكلمات قبل إرسالها إلى النموذج النصّي.",
   "Check your OpenAI key.": "تحقّق من مفتاح OpenAI.",
   "Check your OpenAI balance and request limits before retrying.":
     "تحقّق من رصيدك وحدود الطلبات في OpenAI قبل إعادة المحاولة.",
@@ -37,10 +36,13 @@ export const providerErrors = {
   "Couldn’t prepare the voice connection. Check your settings.":
     "تعذّر إعداد الاتصال الصوتي. تحقّق من إعداداتك.",
   "Couldn’t reach OpenAI. Check your connection.": "تعذّر الوصول إلى OpenAI. تحقّق من الاتصال.",
+  "Couldn’t read the recording.": "تعذّرت قراءة التسجيل.",
   "Couldn’t remove your key from this device. Try again.":
     "تعذّرت إزالة المفتاح من هذا الجهاز. حاول مجددًا.",
   "Couldn’t save your key on this device. Try again.":
     "تعذّر حفظ المفتاح على هذا الجهاز. حاول مجددًا.",
+  "Couldn’t start GPT Live. Check your connection and OpenAI usage before retrying.":
+    "تعذّر بدء تشغيل GPT Live. تحقّق من الاتصال واستخدام OpenAI قبل إعادة المحاولة.",
   "Couldn’t verify the saved key. Try again.": "تعذّر التحقق من المفتاح المحفوظ. حاول مجددًا.",
   "Enter the full API key from your OpenAI project.": "أدخل مفتاح API الكامل لمشروعك في OpenAI.",
   "Finish changing the key first.": "أكمل تغيير المفتاح أولًا.",
@@ -48,10 +50,13 @@ export const providerErrors = {
   "Finish the current activity before starting a conversation.":
     "أنهِ النشاط الحالي قبل بدء محادثة.",
   "Finish the current turn first.": "أنهِ دورك الحالي أولًا.",
+  "H.264 video is unavailable. Turn off the camera and try again.":
+    "فيديو H.264 غير متاح. أوقف تشغيل الكاميرا وحاول مجددًا.",
   "Key entry cancelled. Nothing changed.": "أُلغي إدخال المفتاح ولم يتغيّر شيء.",
   "No usable reply. OpenAI may have received your words. Check usage before retrying.":
     "لم يصل رد صالح. ربما تلقّت OpenAI كلامك. تحقّق من الاستخدام قبل إعادة المحاولة.",
   "OpenAI declined the voice connection.": "رفضت OpenAI الاتصال الصوتي.",
+  "OpenAI could not reply.": "تعذّر على OpenAI الرد.",
   "OpenAI rejected the API key. Check the key and project.":
     "رفضت OpenAI مفتاح API. تحقّق من المفتاح والمشروع.",
   "OpenAI rejected the key. Check your key in Settings.":
@@ -60,6 +65,7 @@ export const providerErrors = {
   "OpenAI’s content filter stopped the reply.": "أوقف فلتر المحتوى في OpenAI الرد.",
   "Record a short answer without any API keys.": "سجّل إجابة قصيرة لا تتضمن أي مفاتيح API.",
   "Record an answer for your voice partner.": "سجّل إجابة لمحاورك الصوتي.",
+  "Choose one person or role to speak with.": "اختر شخصًا واحدًا أو دورًا واحدًا للتحاور معه.",
   "Remove API keys from the scene before starting.": "احذف مفاتيح API من الموقف قبل البدء.",
   "Remove the API key from your scene or answer before continuing.":
     "احذف مفتاح API من الموقف أو الإجابة قبل المتابعة.",
@@ -90,6 +96,9 @@ export const providerErrors = {
   "The voice request was too large.": "كان حجم الطلب الصوتي كبيرًا جدًا.",
   "This conversation has already started.": "بدأت هذه المحادثة بالفعل.",
   "This conversation has ended.": "انتهت هذه المحادثة.",
+  "This device couldn’t establish a GPT Live connection.":
+    "تعذّر على هذا الجهاز الاتصال بخدمة GPT Live.",
+  "Unexpected camera frames": "وردت لقطات من الكاميرا دون اختيار مشاركتها.",
   "Use a short description of the conversation.": "استخدم وصفًا قصيرًا للمحادثة.",
   "Use a shorter scene or answer with at least one word.":
     "اختصر الموقف أو الإجابة واستخدم كلمة واحدة على الأقل.",

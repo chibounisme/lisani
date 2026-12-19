@@ -17,8 +17,8 @@ pub struct Conversation {
     model: String,
     difficulty: String,
     mode: String,
-    answers: u32,
-    recording_ms: u32,
+    pub(in crate::history) answers: u32,
+    pub(in crate::history) recording_ms: u32,
     span_ms: u32,
     speech_ms: u32,
     gaps: u32,
@@ -38,6 +38,12 @@ pub struct Conversation {
 }
 
 impl Conversation {
+    pub(super) fn ratings(&self) -> Option<[Rating; 3]> {
+        self.assessment
+            .as_ref()
+            .map(|a| [a.clarity, a.relevance, a.goal])
+    }
+
     fn valid_timing(&self, answers: u32, recording_ms: u32, speech_ms: u32, gaps: u32) -> bool {
         let answers = u64::from(answers);
         let recording = u64::from(recording_ms);
@@ -57,7 +63,8 @@ impl Conversation {
     fn supports(&self, language: &Language) -> bool {
         let english = matches!(language, Language::English);
         let supported = match self.model.as_str() {
-            "gpt-realtime-2.1-mini" | "gpt-realtime-2.1" => true,
+            // Older saved sessions retain their original model identifier.
+            "gpt-live-1.2" | "gpt-realtime-2.1-mini" | "gpt-realtime-2.1" => true,
             "gpt-6-luna" => english,
             _ => false,
         };

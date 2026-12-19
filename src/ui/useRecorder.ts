@@ -3,7 +3,6 @@ import { audio, type Take } from "../desktop";
 import { recording } from "../i18n/Recording";
 import { useI18n } from "../i18n/useI18n";
 import { mac } from "../platform";
-import { stopSpeaking } from "./ReadAloud";
 import { Capture, type End, type Pause, type Phase, type Turn, unusableTurn } from "./turn";
 
 function focused() {
@@ -43,10 +42,9 @@ export function useRecorder(
     current.current = run;
     onActive(true);
     setFailure(undefined);
-    stopSpeaking();
     setPhase("opening");
     try {
-      opening.current = audio.start(device);
+      opening.current = audio.start(device, turn.camera);
       const name = await opening.current;
       if (current.current !== run) return;
       if (!focused()) void end("blur");

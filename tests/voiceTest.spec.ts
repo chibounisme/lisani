@@ -2,65 +2,23 @@ import { expect, type Page, test } from "@playwright/test";
 import { ready } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
-import { changeVoices, mockVoices, online, other, us } from "./voices";
 
-async function testSystemVoice(page: Page) {
-  await mockVoices(page, [online, other]);
+async function confirmLivePreview(page: Page) {
   await openDesktop(page);
   await press(page, "Settings");
   await press(page, "Providers");
   await page.getByRole("switch", { name: "Use OpenAI" }).check();
-  await page.getByLabel("Conversation model").selectOption("gpt-6-luna");
   await press(page, "Add key");
   await press(page, "Conversation");
   await press(page, "Test voice");
-  await press(page, "Run paid test");
 }
-
-test("a paid sample waits for an installed English voice and a new confirmation after failure", async ({
-  page,
-}) => {
-  await testSystemVoice(page);
-  await expect(page.getByRole("alert")).toContainText("Install an English voice first");
-  expect(await stored(page, "conversationStarts")).toBeNull();
-  await changeVoices(page, [us]);
-  await press(page, "Run paid test");
-  await expect.poll(() => stored(page, "lastVoice")).toBe(us.voiceURI);
-  expect(await stored(page, "conversationStarts")).toBe("1");
-  expect(await stored(page, "conversationReplies")).toBe("1");
-});
-
-test("stopping while the voice list loads prevents a late paid request", async ({ page }) => {
-  await testSystemVoice(page);
-  await expect(page.getByRole("region", { name: "Test OpenAI" })).toContainText(
-    "Checking for an English voice",
-  );
-  await press(page, "Stop test");
-  await changeVoices(page, [us]);
-  await expect(page.getByRole("region", { name: "Test OpenAI" })).toHaveCount(0);
-  expect(await stored(page, "conversationStarts")).toBeNull();
-});
-
-test("leaving Conversation while checking voices discards the confirmation", async ({ page }) => {
-  await testSystemVoice(page);
-  await expect(page.getByRole("region", { name: "Test OpenAI" })).toContainText(
-    "Checking for an English voice",
-  );
-  await press(page, "Providers");
-  await changeVoices(page, [us]);
-  await press(page, "Conversation");
-  await expect(page.getByRole("button", { name: "Test voice" })).toHaveAttribute(
-    "aria-expanded",
-    "false",
-  );
-  expect(await stored(page, "conversationStarts")).toBeNull();
-});
 
 test("returning to Today stops the sample without sending the draft", async ({ page }) => {
   await openDesktop(page);
   const draft = page.getByRole("textbox", { name: "What do you want to say?" });
   await draft.fill("Reschedule a call.");
-  await press(page, "Start rehearsing");
+  await press(page, "Settings");
+  await press(page, "Providers");
   await page.getByRole("switch", { name: "Use OpenAI" }).check();
   await press(page, "Add key");
   await press(page, "Conversation");
@@ -72,8 +30,7 @@ test("returning to Today stops the sample without sending the draft", async ({ p
   await press(page, "Test voice");
   await press(page, "Run paid test");
   await expect.poll(() => stored(page, "conversationState")).toBe("waiting");
-  await press(page, "Back to Today");
-  await expect(draft).toBeFocused();
+  await press(page, "Today");
   await expect(draft).toHaveValue("Reschedule a call.");
   await expect.poll(() => stored(page, "conversationEnds")).toBe("1");
   await page.evaluate(() => window.dispatchEvent(new Event("conversation-continue")));
@@ -95,7 +52,7 @@ test("a voice change stops the sample, and a late reply cannot replace a new con
   await expect.poll(() => stored(page, "conversationState")).toBe("waiting");
   const start = page.getByRole("button", { name: "Start conversation" });
   await expect(start).toHaveCount(0);
-  await page.getByLabel("Partner voice").selectOption("cedar");
+  await page.getByLabel("Partner voice").selectOption("gleam");
   await expect(start).toHaveCount(0);
   await expect.poll(() => stored(page, "conversationEnds")).toBe("1");
   await press(page, "Test voice");
@@ -108,31 +65,13 @@ test("a voice change stops the sample, and a late reply cannot replace a new con
 });
 
 test("returning from shortcuts never resumes a cancelled voice test", async ({ page }) => {
-  await testSystemVoice(page);
+  await confirmLivePreview(page);
   await command(page, "shortcuts");
   await expect(page.getByRole("heading", { name: "Keyboard shortcuts" })).toBeVisible();
-  await changeVoices(page, [us]);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Test voice" })).toHaveAttribute(
     "aria-expanded",
     "false",
-  );
-  expect(await stored(page, "conversationStarts")).toBeNull();
-});
-
-test("switching models while checking a local voice needs a new confirmation", async ({ page }) => {
-  await mockVoices(page, [online, other]);
-  await ready(page, { openai: "gpt-6-luna" });
-  await press(page, "OpenAI settings");
-  await page.getByText(/Voice and practice/).click();
-  await press(page, "Test voice");
-  await press(page, "Run paid test");
-  await page.getByLabel("Conversation model").selectOption("gpt-realtime-2.1");
-  await changeVoices(page, [us]);
-  await expect(page.getByRole("button", { name: "Run paid test" })).toHaveCount(0);
-  await press(page, "Test voice");
-  await expect(page.getByRole("region", { name: "Test OpenAI" })).toContainText(
-    "GPT-Realtime 2.1 will ask",
   );
   expect(await stored(page, "conversationStarts")).toBeNull();
 });
@@ -158,11 +97,11 @@ test("a spoken sample must include audio to report success", async ({ page }) =>
   );
   await page.evaluate(() => {
     sessionStorage.removeItem("conversationSilent");
-    sessionStorage.setItem("conversationText", "هل يناسبك Tuesday؟");
+    sessionStorage.setItem("conversationText", "مرحبًا يا Mira!");
   });
   await press(page, "Run paid test");
   await expect(page.getByRole("region", { name: "Test OpenAI" })).toContainText("Reply received");
-  await expect(page.getByText("هل يناسبك Tuesday؟")).toHaveAttribute("dir", "auto");
+  await expect(page.getByText("مرحبًا يا Mira!")).toHaveAttribute("dir", "auto");
   await expect(page.getByRole("button", { name: "Close sample" })).toBeInViewport();
   expect(await page.getByRole("main").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(
     true,

@@ -1,24 +1,23 @@
-import { ArrowLeft, FileText, History, Trash2, Volume2 } from "lucide-react";
+import { ArrowLeft, History, Trash2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { explain as nativeError } from "../desktop";
-import { benchmark } from "../i18n/benchmark";
 import { progress } from "../i18n/Progress";
 import { useI18n } from "../i18n/useI18n";
 import { changeView } from "../ui/changeView";
-import { ListRow } from "../ui/ListRow";
 import { NewRehearsal } from "../ui/NewRehearsal";
 import { useNotice } from "../ui/Notices";
 import { PageHeader } from "../ui/PageHeader";
 import { useEscape } from "../ui/useEscape";
 import { DeleteHistory } from "./DeleteHistory";
-import { type HistoryItem, history, title } from "./history";
+import { type HistoryItem, history } from "./history";
+import { RunOverview } from "./RunOverview";
 import { SavedPractice } from "./SavedPractice";
 
 type Removal = { phase: "confirm"; error?: string } | { phase: "busy" };
 
 export function Progress({ rehearse }: { rehearse?: () => void }) {
-  const { format, language, pages, explain } = useI18n();
+  const { language, pages, explain } = useI18n();
   const copy = progress[language];
   const [entries, setEntries] = useState<HistoryItem[] | null>(null);
   const [entry, select] = useState<HistoryItem | null>(null);
@@ -110,34 +109,13 @@ export function Progress({ rehearse }: { rehearse?: () => void }) {
           )}
           {!!entries?.length && (
             <div className="surface row-list" inert={busy}>
-              {entries.map((item, index) => (
-                <ListRow
-                  key={item.id}
-                  id={`practice-${item.id}`}
-                  title={
-                    title(item, language) +
-                    (!item.summary?.conversation && item.summary?.followUp
-                      ? ` · ${copy.followUp}`
-                      : "")
-                  }
-                  detail={
-                    format.stamp(item.createdMs) +
-                    (item.summary?.conversation
-                      ? ` · ${benchmark[language].answers(item.summary.conversation.answers)}`
-                      : "")
-                  }
-                  indicators={
-                    <>
-                      {item.hasAudio && <Volume2 aria-label={copy.audio} />}
-                      {item.hasText && <FileText aria-label={copy.text} />}
-                    </>
-                  }
-                  onSelect={(button) => {
-                    position.current = { index, scroll: button.closest("main")?.scrollTop ?? 0 };
-                    open(item);
-                  }}
-                />
-              ))}
+              <RunOverview
+                entries={entries}
+                onSelect={(item, index, button) => {
+                  position.current = { index, scroll: button.closest("main")?.scrollTop ?? 0 };
+                  open(item);
+                }}
+              />
             </div>
           )}
         </>

@@ -1,64 +1,59 @@
 import { Square } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { callMessages } from "../i18n/conversation";
 import { useI18n } from "../i18n/useI18n";
 import { PracticeSession } from "../practice/PracticeSession";
-import { useTranscripts } from "../practice/useAnswers";
-import { useSpeech } from "../settings/useSpeech";
 import { AppLogo } from "../ui/AppLogo";
 import { changeView } from "../ui/changeView";
 import { IconButton } from "../ui/IconButton";
 import { PageHeader } from "../ui/PageHeader";
-import { ReadAloud } from "../ui/ReadAloud";
 import { StepTitle } from "../ui/StepTitle";
 import { useOnline } from "../ui/useOnline";
+import type { Scene } from "./api";
 import { ChangePartner } from "./ChangePartner";
-import { CheckWords } from "./CheckWords";
 import { ConversationReview, type ReviewStep } from "./ConversationReview";
 import { FailedTurn } from "./FailedTurn";
-import { type Options, usesTranscript } from "./partners";
+import type { Options } from "./partners";
 import { Rehearsal } from "./Rehearsal";
-import type { Scenario } from "./scenes";
 import { TurnActions } from "./TurnActions";
 import type { useConversation } from "./useConversation";
 
 export function Conversation({
-  scenario,
+  scene,
+  change,
   conversation,
   settings,
   update,
 }: Options & {
-  scenario: Scenario;
+  scene: Scene;
+  change: (scene: Scene) => void;
   conversation: ReturnType<typeof useConversation>;
 }) {
-  const { language, rehearsal, sceneTitle } = useI18n();
+  const { language } = useI18n();
   const copy = callMessages[language];
-  const title = sceneTitle(scenario.id);
   const online = useOnline();
-  const [scene, change] = useState(scenario.scene);
-  const personal = scenario.id === "personal";
-  const { phase, setup, answers, start, recorded, confirm, discard, end, mute } = conversation;
+  const { phase, setup, answers, start, recorded, discard, end, camera } = conversation;
   const [changing, editPartner] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const [mic, recording] = useState(false);
   const [device, select] = useState(settings.device);
   const { partner } = settings;
-  const { status } = useSpeech(
-    settings.captions && !!setup && (setup.language === "English" || phase.kind === "review"),
-  );
-  const captions = settings.captions && status === "ready";
+  const captions = settings.captions;
   const hasAnswers = answers.length > 0;
   const ready = phase.kind === "ready";
   const speaking = phase.kind === "partner";
   const closing = phase.kind === "closing";
-  const confirming = phase.kind === "confirm";
   const checking = phase.kind === "checking";
 
-  useTranscripts(
-    answers,
-    ready && captions && partner.review && phase.followUp ? answers.at(-1)?.offset : undefined,
-    conversation.transcribe,
-  );
+  useEffect(() => {
+    if (!ready) recording(false);
+  }, [ready]);
+  const expire = useEffectEvent(conversation.expire);
+  useEffect(() => {
+    if (!ready || mic) return;
+    const timer = setTimeout(expire, 180000);
+    return () => clearTimeout(timer);
+  }, [ready, mic]);
   const preview = useRef<HTMLElement>(null);
   const review = () => void end("review");
   const session = useRef<HTMLDivElement>(null);
@@ -69,7 +64,7 @@ export function Conversation({
     <PracticeSession
       ref={session}
       busy={mic || closing || checking || (phase.kind === "review" && step !== "review")}
-      hasAnswers={hasAnswers || confirming}
+      hasAnswers={hasAnswers}
       close={conversation.close}
       review={
         ready || speaking || phase.kind === "failed" || phase.kind === "feedback"
@@ -86,7 +81,6 @@ export function Conversation({
             conversation={conversation}
             feedback={phase.feedback}
             captions={captions}
-            scenario={{ ...scenario, title: personal ? copy.rehearsal : title }}
             summaryByDefault={settings.history}
           >
             {exit}
@@ -96,20 +90,20 @@ export function Conversation({
             <Rehearsal
               intro={
                 <>
-                  <PageHeader step title={personal ? rehearsal.question : title} />
+                  <PageHeader step title={copy.partnerQuestion} />
                   {hasAnswers && <p role="status">{copy.sharedAgain}</p>}
                 </>
               }
               device={device}
               selectDevice={select}
               scene={scene}
-              change={personal ? change : undefined}
+              change={change}
               settings={settings}
-              start={(config, selection) =>
+              start={(config, selection, shareCamera) =>
                 changeView(() => {
                   if (!preview.current) return;
                   update(selection);
-                  start(config, scene);
+                  start(config, scene, shareCamera);
                 })
               }
             >
@@ -123,14 +117,9 @@ export function Conversation({
               </div>
             </Rehearsal>
           </main>
-        ) : confirming ? (
-          <CheckWords answer={phase.answer} discard={discard} confirm={confirm}>
-            {exit}
-          </CheckWords>
         ) : ready && changing ? (
           <ChangePartner
             scene={scene}
-            personal={personal}
             settings={settings}
             close={() =>
               changeView(
@@ -148,7 +137,7 @@ export function Conversation({
             }}
           />
         ) : (
-          <main className="focus" aria-label={title}>
+          <main className="focus" aria-label={copy.rehearsal}>
             {(ready || speaking) && <AppLogo />}
             {closing && <p role="status">{copy.ending}</p>}
             {(checking || phase.kind === "feedback") && (
@@ -163,7 +152,7 @@ export function Conversation({
             )}
             {speaking && (
               <>
-                {phase.line && (
+                {phase.line && (!phase.input || captions) && (
                   <p className="spoken-line" dir="auto">
                     {phase.line}
                   </p>
@@ -200,7 +189,6 @@ export function Conversation({
                   exit={exit}
                   settingsButton={trigger}
                   openSettings={() => {
-                    mute();
                     changeView(() => editPartner(true));
                   }}
                   device={device}
@@ -208,25 +196,13 @@ export function Conversation({
                   turn={{
                     mode: partner.mode,
                     patience: partner.patience,
-                    reviewWords: usesTranscript(setup.model),
+                    camera,
                   }}
                   onActive={(active) => {
-                    if (active) mute();
                     recording(active);
                   }}
                   onTake={(take) => recorded(take, partner.mode)}
-                  english={captions && setup.language === "English"}
                 >
-                  {online && setup.voice === "system" && (
-                    <div className="actions justify-center">
-                      <ReadAloud
-                        text={phase.line}
-                        rate={setup.speed}
-                        voice={settings.voice}
-                        automatic={phase.auto}
-                      />
-                    </div>
-                  )}
                   {answers.length === 6 && <p className="hint">{copy.replayLimit}</p>}
                 </TurnActions>
               </>

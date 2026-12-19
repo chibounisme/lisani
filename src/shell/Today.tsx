@@ -1,27 +1,42 @@
-import type { Scene, Setup } from "../conversation/api";
-import type { Options } from "../conversation/partners";
-import { Rehearsal } from "../conversation/Rehearsal";
+import { ArrowRight } from "lucide-react";
+import { useRef } from "react";
+import { SituationField } from "../conversation/SceneFields";
+import { situationIssue } from "../conversation/scenes";
+import { callMessages } from "../i18n/conversation";
 import { shell } from "../i18n/shell";
 import { useI18n } from "../i18n/useI18n";
 import { PageHeader } from "../ui/PageHeader";
 
-type Props = Options & {
-  openPartner: () => void;
-  scene: Scene;
-  change: (scene: Scene) => void;
-  start: (setup: Setup) => void;
+type Props = {
+  situation: string;
+  change: (text: string) => void;
+  review: () => void;
 };
 
-export function Today(props: Props) {
-  const { rehearsal } = useI18n();
+export function Today({ situation, change, review }: Props) {
+  const { language, rehearsal } = useI18n();
+  const copy = callMessages[language];
+  const field = useRef<HTMLTextAreaElement>(null);
+  const issue = situationIssue(situation);
   return (
     <div className="today">
       <PageHeader title={rehearsal.question} />
-      <Rehearsal
-        {...props}
-        device={props.settings.device}
-        selectDevice={(device) => props.update({ device })}
-      />
+      <div className="rehearsal">
+        <div className="composer surface">
+          <SituationField ref={field} value={situation} change={change} />
+          <div className="bar">
+            <button
+              type="button"
+              className="primary prominent"
+              disabled={issue === "secret"}
+              onClick={() => (issue ? field.current?.focus() : review())}
+            >
+              {copy.reviewScene} <ArrowRight />
+            </button>
+          </div>
+        </div>
+        {issue && situation.trim() && <p role="alert">{copy[issue]}</p>}
+      </div>
     </div>
   );
 }

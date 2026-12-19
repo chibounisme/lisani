@@ -44,12 +44,12 @@ function TokenDetails({ stats }: { stats: Totals }) {
   );
 }
 
-function Values({ stats }: { stats: Totals }) {
-  const { reading } = useMetrics();
+function Values({ stats, live }: { stats: Totals; live: boolean }) {
+  const { reading, format } = useMetrics();
   return (
     <>
-      <td>{reading(stats, "replies")}</td>
-      <td>{reading(stats, "tokens")}</td>
+      <td>{live ? format.number(stats.answers) : reading(stats, "replies")}</td>
+      <td>{live ? (stats.live ? reading(stats, "activeMs") : "—") : reading(stats, "tokens")}</td>
       <td>{reading(stats, "cost")}</td>
     </>
   );
@@ -58,11 +58,14 @@ function Values({ stats }: { stats: Totals }) {
 export function Breakdown({ report }: { report: Report }) {
   const { copy, format, reading, unavailable } = useMetrics();
   const { stats, rows, models } = report;
-  const cost = stats.priced === stats.replies ? stats.cost : null;
+  const cost = stats.priced === stats.records ? stats.cost : null;
+  const live = stats.live > 0;
+  const activity = live ? copy.answers : copy.metrics.replies;
+  const units = live ? copy.metrics.activeMs : copy.metrics.tokens;
   return (
     <>
       <details className="usage-more">
-        <summary>{copy.details}</summary>
+        <summary>{live ? copy.liveDetails : copy.details}</summary>
         <dl className="usage-averages">
           <div>
             <dt>{copy.duration}</dt>
@@ -74,18 +77,25 @@ export function Breakdown({ report }: { report: Report }) {
             <dt>{copy.perSession}</dt>
             <dd>{cost !== null ? format.dollars(cost / stats.sessions) : unavailable}</dd>
           </div>
-          <div>
-            <dt>{copy.perReply}</dt>
-            <dd>{cost !== null ? format.dollars(cost / stats.replies) : unavailable}</dd>
-          </div>
+          {live ? (
+            <div>
+              <dt>{copy.answers}</dt>
+              <dd>{format.number(stats.answers)}</dd>
+            </div>
+          ) : (
+            <div>
+              <dt>{copy.perReply}</dt>
+              <dd>{cost !== null ? format.dollars(cost / stats.replies) : unavailable}</dd>
+            </div>
+          )}
         </dl>
         <table>
           <caption className="sr-only">{copy.byActivity}</caption>
           <thead>
             <tr>
               <th>{copy.activity}</th>
-              <th>{copy.metrics.replies}</th>
-              <th>{copy.metrics.tokens}</th>
+              <th>{activity}</th>
+              <th>{units}</th>
               <th>{copy.cost}</th>
             </tr>
           </thead>
@@ -95,7 +105,7 @@ export function Breakdown({ report }: { report: Report }) {
               ([kind, group]) => (
                 <tr key={kind}>
                   <th scope="row">{copy.kinds[kind]}</th>
-                  <Values stats={totals(group)} />
+                  <Values live={live} stats={totals(group)} />
                 </tr>
               ),
             )}
@@ -110,8 +120,8 @@ export function Breakdown({ report }: { report: Report }) {
             <tr>
               <th>{copy.model}</th>
               <th>{copy.metrics.sessions}</th>
-              <th>{copy.metrics.replies}</th>
-              <th>{copy.metrics.tokens}</th>
+              <th>{activity}</th>
+              <th>{units}</th>
               <th>{copy.cost}</th>
             </tr>
           </thead>
@@ -127,7 +137,7 @@ export function Breakdown({ report }: { report: Report }) {
                   )}
                 </th>
                 <td>{reading(item, "sessions")}</td>
-                <Values stats={item} />
+                <Values live={live} stats={item} />
               </tr>
             ))}
           </tbody>
@@ -185,7 +195,9 @@ export function Sessions({ sessions }: Pick<Report, "sessions">) {
             <span>
               <bdi>{format.stamp(first.createdMs)}</bdi>
               <small className="hint block" dir="auto">
-                {first.kind === "test" ? copy.kinds.test : copy.replies(stats.replies)}
+                {first.kind === "test" || first.kind === "live"
+                  ? copy.kinds[first.kind]
+                  : copy.replies(stats.replies)}
                 {" · "}
                 <bdi>{modelName(first.model)}</bdi>
                 {stats.tokens !== null && stats.counted === stats.replies && (
@@ -199,7 +211,24 @@ export function Sessions({ sessions }: Pick<Report, "sessions">) {
             <bdi>{reading(stats, "cost")}</bdi>
             <ChevronDown />
           </summary>
-          <Replies rows={replies} />
+          {stats.live ? (
+            <dl className="usage-averages">
+              <div>
+                <dt>{copy.metrics.activeMs}</dt>
+                <dd dir="ltr">{format.duration(stats.activeMs)}</dd>
+              </div>
+              <div>
+                <dt>{copy.metrics.videoMs}</dt>
+                <dd dir="ltr">{format.duration(stats.videoMs)}</dd>
+              </div>
+              <div>
+                <dt>{copy.duration}</dt>
+                <dd dir="ltr">{format.duration(stats.durationMs)}</dd>
+              </div>
+            </dl>
+          ) : (
+            <Replies rows={replies} />
+          )}
           <TokenDetails stats={stats} />
         </details>
       ))}

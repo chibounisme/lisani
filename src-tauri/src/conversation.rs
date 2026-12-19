@@ -1,76 +1,99 @@
 mod connection;
-mod feedback;
-mod input;
-mod output;
+pub mod feedback;
 pub mod pages;
-mod realtime;
+mod scene;
 mod setup;
 #[cfg(test)]
 mod tests;
-mod text;
 mod usage;
 
 use crate::{
-    audio::Clip,
     openai,
     studio::{self, SharedStudio, Studio},
 };
-use connection::Connection;
-pub(crate) use feedback::Rating;
-use input::Input;
-pub(crate) use output::Tokens;
-use output::{Event, Output, Reply, pcm};
-use serde::Deserialize;
-use setup::{Route, Scene, Setup};
-use std::time::Duration;
-use tauri::{AppHandle, State, ipc::Channel};
+pub(crate) use feedback::{Assessment, Rating};
+pub(crate) use scene::Scene;
+use setup::Setup;
+use std::time::Instant;
+use tauri::{AppHandle, State};
 use tokio::sync::oneshot;
 
-const OPENING: &str = "Ask me one short question to start the conversation. Speak as the listener. Skip introductions and leave my answer to me.";
+pub(crate) const MODEL: &str = "gpt-live-1.2";
 const CLOSED: &str = "This conversation has ended.";
 const BUSY: &str = "Finish the current turn first.";
-const TIMEOUT: &str = "The partner took too long. Start a new conversation to try again.";
 
-#[derive(Clone, Copy, Deserialize)]
-#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
-pub enum Turn {
-    Opening {},
-    Audio { id: u32 },
-    Feedback {},
+struct Config {
+    instructions: String,
+    voice: String,
+    revision: u32,
 }
 
-struct Partner {
-    setup: Setup,
-    route: Route,
-    instructions: String,
-    scene: Option<Scene>,
-    answers: u32,
-    connection: Option<Connection>,
+enum Phase {
+    Ready(Config),
+    // Dropping this sender cancels the in-flight POST on stop, reload or window close.
+    Connecting {
+        _cancel: oneshot::Sender<()>,
+    },
+    Active {
+        started: Instant,
+        camera: bool,
+        usage_id: Option<i64>,
+    },
 }
 
 pub struct Session {
     id: u32,
-    usage_id: Option<i64>,
     preview: bool,
+    language: String,
+    answers: u32,
     pub(crate) recording: Option<u32>,
-    partner: Option<Partner>,
-    cancel: Option<oneshot::Sender<()>>,
+    phase: Phase,
 }
 
 impl Session {
+    #[cfg(test)]
+    pub(crate) fn test_active(camera: bool) -> Box<Self> {
+        Box::new(Self {
+            id: 1,
+            preview: false,
+            recording: None,
+            answers: 0,
+            language: "English".into(),
+            phase: Phase::Active {
+                started: Instant::now(),
+                camera,
+                usage_id: None,
+            },
+        })
+    }
+
+    pub(crate) fn consume(&mut self, id: u32) -> Result<(), &'static str> {
+        if !self.can_record() || self.recording != Some(id) {
+            return Err(CLOSED);
+        }
+        self.recording = None;
+        self.answers += 1;
+        Ok(())
+    }
+
     pub fn busy(&self) -> bool {
-        self.cancel.is_some()
+        matches!(self.phase, Phase::Connecting { .. })
     }
 
     pub fn can_record(&self) -> bool {
-        !self.preview
-            && self
-                .partner
-                .as_ref()
-                .is_some_and(|p| p.connection.is_some())
+        !self.preview && matches!(self.phase, Phase::Active { .. })
     }
 
-    fn begin(studio: &mut Studio, partner: Partner, preview: bool) -> Result<u32, &'static str> {
+    pub(crate) fn camera(&self) -> bool {
+        matches!(self.phase, Phase::Active { camera: true, .. })
+    }
+
+    fn begin(
+        studio: &mut Studio,
+        config: Config,
+        language: String,
+        preview: bool,
+    ) -> Result<u32, &'static str> {
         if studio.installing
             || studio.capturing()
             || studio.conversation.is_some()
@@ -85,11 +108,11 @@ impl Session {
         studio.next_conversation = id;
         studio.conversation = Some(Box::new(Self {
             id,
-            usage_id: None,
             preview,
+            language,
+            answers: 0,
             recording: None,
-            partner: Some(partner),
-            cancel: None,
+            phase: Phase::Ready(config),
         }));
         Ok(id)
     }
@@ -102,49 +125,26 @@ impl Session {
             .ok_or(CLOSED)
     }
 
-    fn take<'a>(
-        &mut self,
-        turn: Turn,
-        clip: Option<&'a Clip>,
-    ) -> Result<(Partner, oneshot::Receiver<()>, Input<'a>), &'static str> {
-        let partner = self.partner.as_ref().ok_or(BUSY)?;
-        let input = match turn {
-            Turn::Opening {} if partner.connection.is_none() => Input::Opening,
-            _ if partner.connection.is_none() || self.preview => return Err(CLOSED),
-            Turn::Audio { id } if Some(id) == self.recording => {
-                Input::recorded(partner.route, clip.ok_or(CLOSED)?)?
-            }
-            Turn::Feedback {} if partner.answers > 0 => Input::Feedback {
-                prompt: feedback::prompt(&partner.setup.language, partner.answers),
-                scene: serde_json::json!(partner.scene.as_ref().ok_or(CLOSED)?),
-                answers: partner.answers,
-            },
-            _ => return Err("Choose a new recording from this conversation."),
-        };
-        self.recording = None;
+    fn connect(&mut self, camera: bool) -> Result<(Config, oneshot::Receiver<()>), &'static str> {
+        if !matches!(self.phase, Phase::Ready(_)) || (camera && self.preview) {
+            return Err(BUSY);
+        }
         let (cancel, end) = oneshot::channel();
-        self.cancel = Some(cancel);
-        Ok((self.partner.take().ok_or(BUSY)?, end, input))
+        let next = Phase::Connecting { _cancel: cancel };
+        let Phase::Ready(config) = std::mem::replace(&mut self.phase, next) else {
+            unreachable!()
+        };
+        Ok((config, end))
     }
 
-    fn complete(
-        studio: &mut Studio,
-        id: u32,
-        turn: Turn,
-        mut partner: Partner,
-        result: Result<Reply, &'static str>,
-    ) -> Result<Reply, &'static str> {
-        let session = Self::current(studio, id)?;
-        if result.is_ok() && !session.preview && !matches!(turn, Turn::Feedback {}) {
-            if matches!(turn, Turn::Audio { .. }) {
-                partner.answers += 1;
-            }
-            session.cancel = None;
-            session.partner = Some(partner);
-        } else {
-            studio.conversation = None;
+    fn end(studio: &mut Studio, id: u32) -> Result<Option<Box<Self>>, &'static str> {
+        if Self::current(studio, id).is_err() {
+            return Ok(None);
         }
-        result
+        if studio.capturing() {
+            return Err(BUSY);
+        }
+        Ok(studio.conversation.take())
     }
 }
 
@@ -159,66 +159,83 @@ pub fn begin_conversation(
     if !confirmed {
         return Err("Confirm your conversation partner first.");
     }
-    let route = setup.route()?;
-    openai::check_conversation_key(&app, setup.revision)?;
-    let instructions = setup.instructions(scene.as_ref())?;
-    let preview = scene.is_none();
-    let partner = Partner {
-        setup,
-        route,
-        instructions,
-        scene,
-        answers: 0,
-        connection: None,
+    let config = Config {
+        instructions: setup.instructions(scene.as_ref())?,
+        voice: setup.voice,
+        revision: setup.revision,
     };
+    openai::check_conversation_key(&app, config.revision)?;
     let mut studio = studio::lock(&state)?;
-    Session::begin(&mut studio, partner, preview)
+    Session::begin(&mut studio, config, setup.language, scene.is_none())
 }
 
 #[tauri::command]
-pub async fn conversation_reply(
+pub async fn live_offer(
     app: AppHandle,
     state: State<'_, SharedStudio>,
     id: u32,
-    turn: Turn,
-    progress: Channel<Event>,
-) -> Result<Reply, &'static str> {
-    let clip;
-    let (mut partner, end, input) = {
+    sdp: String,
+    camera: bool,
+) -> Result<String, &'static str> {
+    connection::validate_sdp(&sdp, camera)?;
+    let (config, end) = {
         let mut studio = studio::lock(&state)?;
-        if studio.capturing() {
-            return Err(BUSY);
-        }
-        clip = match turn {
-            Turn::Opening {} | Turn::Feedback {} => None,
-            Turn::Audio { id } => Some(studio.clip(id)?),
-        };
-        Session::current(&mut studio, id)?.take(turn, clip.as_deref())?
+        Session::current(&mut studio, id)?.connect(camera)?
     };
-    let result = tokio::select! {
+    let started = Instant::now();
+    let response = tokio::select! {
         biased;
-        _ = end => Err(CLOSED),
-        _ = tokio::time::sleep(Duration::from_secs(150)) => Err(TIMEOUT),
-        result = connection::request(&app, &mut partner, input, clip.as_deref(), progress) => result,
+        _ = end => return Err(CLOSED),
+        result = connection::request(&app, &config, &sdp, camera) => result,
     };
-    usage::record(&app, id, turn, &partner, clip.as_deref(), &result).await?;
-    // A completed response can be billable even if its assessment fails validation.
-    let result = match turn {
-        Turn::Feedback {} => result.and_then(|reply| feedback::check(reply, &partner)),
-        _ => result,
+    let usage_id = if response.is_ok() {
+        usage::initialize(&app, id).await?
+    } else {
+        None
     };
     let mut studio = studio::lock(&state)?;
-    Session::complete(&mut studio, id, turn, partner, result)
+    let session = Session::current(&mut studio, id)?;
+    match response.and_then(|sdp| {
+        openai::check_conversation_key(&app, config.revision)?;
+        Ok(sdp)
+    }) {
+        Ok(sdp) => {
+            session.phase = Phase::Active {
+                started,
+                camera,
+                usage_id,
+            };
+            Ok(sdp)
+        }
+        Err(error) => {
+            studio.conversation = None;
+            Err(error)
+        }
+    }
 }
 
 #[tauri::command]
-pub fn end_conversation(state: State<'_, SharedStudio>, id: u32) -> Result<(), &'static str> {
-    let mut studio = studio::lock(&state)?;
-    if Session::current(&mut studio, id).is_ok() {
-        if studio.capturing() {
-            return Err(BUSY);
-        }
-        studio.conversation = None;
+pub async fn end_conversation(
+    app: AppHandle,
+    state: State<'_, SharedStudio>,
+    id: u32,
+    video_ms: Option<u32>,
+    answers: Option<u32>,
+    recorded_ms: Option<u32>,
+) -> Result<(), &'static str> {
+    let session = {
+        let mut studio = studio::lock(&state)?;
+        Session::end(&mut studio, id)?
+    };
+    if let Some(session) = session {
+        usage::finish(
+            app,
+            *session,
+            video_ms.unwrap_or_default(),
+            answers.unwrap_or_default(),
+            recorded_ms.unwrap_or_default(),
+        )
+        .await;
     }
     Ok(())
 }

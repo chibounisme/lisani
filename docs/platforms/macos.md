@@ -18,11 +18,11 @@ Expect `arm64` and paths to Clang and Swift. If the architecture is `x86_64`, op
 
 Select **Settings → General → Microphone**. In a conversation, press ⌘ Return to start, check that the bars respond and press Esc to discard. For denied access, open **System Settings → Privacy & Security → Microphone**. Check the app or terminal that requested permission. Return to Lisani and choose **Start speaking** again.
 
-On supported systems Lisani uses an installed English [SpeechTranscriber](https://developer.apple.com/documentation/speech/speechtranscriber). With the older [speech recognizer](https://developer.apple.com/documentation/speech/sfspeechrecognitionrequest/requiresondevicerecognition), allow access from **System Settings → Privacy & Security → Speech Recognition** if prompted. Check that denying access leaves voice conversations available.
+Camera access is optional. With it off, check that recording starts without a camera prompt. Enable it for a new conversation and allow access in **System Settings → Privacy & Security → Camera**. Lisani uses AVFoundation to take up to five small JPEG images per second during each spoken reply. Check that the camera indicator turns off after finishing, discarding or closing the window. If access is denied or capture fails, turn the camera off to continue with audio alone.
 
 Use ⌘ , for Settings. Open **About Lisani** from the footer below any Settings section and from the application menu. Check that both show the same installed version. Use **View → Toggle Sidebar** (⌃⌘S), resize to the smallest window and check that the title bar buttons stay clear of the app controls. Try [VoiceOver](https://support.apple.com/guide/voiceover/welcome/mac) through replay and deletion.
 
-With **Theme → System**, switch the Mac between light and dark appearance. After [initial setup](../product.md#your-first-call), minimize Lisani and choose **Quick Breath** from its menu bar icon. The main window should return with the [guide](../product.md#quick-breath) filling it and the microphone off. Press Esc to return to the previous page.
+With **Theme → System**, switch the Mac between light and dark appearance. After [initial setup](../product.md#first-launch), minimize Lisani and choose **Quick Breath** from its menu bar icon. The main window should return with the [guide](../product.md#quick-breath) filling it and the microphone off. Press Esc to return to the previous page.
 
 ## Test a package
 

@@ -1,8 +1,13 @@
 mod conversation;
+mod review;
 
-use super::INVALID;
-use crate::audio::{Clip, Take};
+use super::{INVALID, moments::Moment, phrases::Segment};
+use crate::{
+    audio::{Clip, Take},
+    camera::Frame,
+};
 use conversation::Conversation;
+pub(super) use review::Review;
 use serde::{Deserialize, Deserializer, Serialize};
 use std::sync::atomic::Ordering;
 
@@ -69,6 +74,15 @@ impl Summary {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Save {
     pub(super) summary: Summary,
+    pub(super) batch: Option<super::answers::Batch>,
+    #[serde(default)]
+    pub(super) phrases: Vec<Segment>,
+    #[serde(default)]
+    pub(super) moments: Vec<Moment>,
+    #[serde(default)]
+    pub(super) keep_camera: bool,
+    #[serde(default, deserialize_with = "review::optional")]
+    pub(super) review: Option<Review>,
     pub(super) audio_id: Option<u32>,
     pub(super) transcript: Option<String>,
     pub(super) reflection: Option<String>,
@@ -88,8 +102,10 @@ impl Save {
         {
             return Err(INVALID);
         }
-        if s.exercise.is_empty()
+        if (s.signal.is_some() && (self.keep_camera || !self.moments.is_empty()))
+            || s.exercise.is_empty()
             || !s.valid_conversation()
+            || self.review.as_ref().is_some_and(|r| !r.valid_for(s))
             || (s.conversation.is_some()
                 && clip
                     .is_some_and(|c| c.interrupted || !c.speech_verified.load(Ordering::Acquire)))
@@ -132,9 +148,14 @@ pub struct Entry {
     pub(super) summary: Option<Summary>,
     pub(super) has_audio: bool,
     pub(super) has_text: bool,
+    pub(super) has_review: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) listener: Option<String>,
 }
 
 pub(super) struct Stored {
+    pub(super) spans: Option<String>,
+    pub(super) review: Option<Review>,
     pub(super) wav: Option<Vec<u8>>,
     pub(super) transcript: Option<String>,
     pub(super) reflection: Option<String>,
@@ -145,6 +166,18 @@ pub(super) struct Stored {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Details {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) phrases: Option<Vec<Segment>>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(super) moments: Vec<Moment>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(super) frames: Vec<Frame>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) selected_number: Option<u32>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(super) answer_numbers: Vec<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) review: Option<Review>,
     pub(super) take: Option<Take>,
     pub(super) transcript: Option<String>,
     pub(super) reflection: Option<String>,

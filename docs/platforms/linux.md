@@ -19,7 +19,7 @@ Select **Settings → General → Microphone**. In a conversation, press Ctrl En
 
 The package uses Ayatana AppIndicator. After setup, minimize Lisani and choose **Quick Breath** from the tray. The main window should return with the same [guide](../product.md#quick-breath) you can open from Today. Closing the main window quits the app when no practice needs confirmation.
 
-Choose an OpenAI Realtime model. The Ubuntu build has no compatible system recognizer for Lisani’s audio stream. Voice replies, replay, timing and automatic feedback work without captions. Ubuntu’s [Myna preview](https://github.com/canonical/myna) handles desktop dictation separately.
+Ubuntu supports audio replies to GPT-Live 1.2. Camera capture is available on macOS only. Check that no camera permission prompt appears.
 
 On a machine without a graphical session, use `xvfb-run -a dbus-run-session -- npm run ci` from a clean checkout. This exercises WebKitGTK on a virtual display. Test a physical microphone, headset changes, screen reading and the desktop launcher in a normal login session. The optional speech fixture uses eSpeak NG and SoX.
 

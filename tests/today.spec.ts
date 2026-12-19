@@ -9,27 +9,29 @@ test("a missing partner opens Settings, and Enter in a draft never submits it", 
   page,
 }) => {
   await openDesktop(page, { denied: true });
-  await expect(page.getByRole("main").getByRole("button")).toHaveText(["Start rehearsing"]);
+  await expect(page.getByRole("main").getByRole("button")).toHaveText(["Review scene"]);
   const draft = page.getByRole("textbox", { name: question });
   await draft.fill("Move the meeting.");
   await draft.press("Enter");
   await page.keyboard.insertText("Ask for Friday.");
   await expect(draft).toHaveValue("Move the meeting.\nAsk for Friday.");
-  await press(page, "Start rehearsing");
-  const panel = page.getByRole("region", { name: "Providers", exact: true });
+  await press(page, "Review scene");
+  await page.getByLabel("Conversation partner").fill("My colleague");
+  await press(page, "Set up AI partner");
+  const panel = page.locator(".partner-settings");
   await expect(panel).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await panel.getByRole("switch", { name: "Use OpenAI" }).check();
   await press(page, "Add key");
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
-  await expect(draft).toBeFocused();
+  await expect(page.getByRole("button", { name: "OpenAI settings" })).toBeFocused();
   await expect(draft).toHaveValue("Move the meeting.\nAsk for Friday.");
-  expect(await stored(page, "studio")).toBeNull();
+  expect(await stored(page, "studio")).toBe("busy");
   expect(await stored(page, "conversationStarts")).toBeNull();
   expect(await stored(page, "micStarts")).toBeNull();
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("Friday");
-  await press(page, "Start rehearsing");
+  await press(page, "Start conversation");
   await expect(page.getByRole("button", { name: "Open System Settings" })).toBeVisible();
   expect(await stored(page, "conversationStarts")).toBeNull();
   await page.evaluate(() => {
@@ -38,8 +40,7 @@ test("a missing partner opens Settings, and Enter in a draft never submits it", 
   });
   await press(page, "Done");
   await expect(draft).toHaveValue("Move the meeting.\nAsk for Friday.");
-  await press(page, "Start rehearsing");
-  await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
+  await begin(page);
   await page.keyboard.press("Escape");
   await expect(draft).toHaveValue("");
 });
@@ -53,15 +54,15 @@ test("sidebar provider settings preserve the draft without sending it", async ({
   const text = "I want to pick a new meeting date with a colleague.";
   await draft.fill(text);
   await expect(page.getByRole("textbox")).toHaveCount(1);
-  await expect(page.locator(".composer").getByRole("button")).toHaveText(["Start rehearsing"]);
+  await expect(page.locator(".composer").getByRole("button")).toHaveText(["Review scene"]);
   const settings = page.getByRole("button", { name: "Settings", exact: true });
   await settings.press("Enter");
   await expect(settings).toHaveAttribute("aria-current", "page");
   await press(page, "Providers");
   await expect(page.getByRole("button", { name: "Providers", pressed: true })).toBeVisible();
   await expect(draft).toHaveCount(0);
-  const model = page.getByLabel("Conversation model");
-  await model.selectOption("gpt-realtime-2.1");
+  const model = page.getByText("GPT-Live 1.2", { exact: true });
+  await expect(model).toBeVisible();
   await press(page, "General");
   await expect(page.getByRole("group", { name: "Theme" })).toBeVisible();
   await press(page, "Today");
@@ -70,29 +71,29 @@ test("sidebar provider settings preserve the draft without sending it", async ({
   await expect(page.getByRole("switch", { name: "Use OpenAI" })).toHaveCount(0);
   expect(await stored(page, "conversationStarts")).toBeNull();
   expect(await stored(page, "sceneShared")).toBeNull();
-  await press(page, "Start rehearsing");
-  await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
+  await press(page, "Review scene");
+  await begin(page);
   expect(JSON.parse((await stored(page, "conversationSetup")) ?? "null").model).toBe(
-    "gpt-realtime-2.1",
+    "gpt-live-1.2",
   );
 });
 
-test("a tray call leaves the draft on Today and shares only the prepared scene", async ({
+test("cancelling review keeps unsent changes and the next attempt needs confirmation", async ({
   page,
 }) => {
   await ready(page);
-  await press(page, "End practice");
-  await press(page, "Today");
   const draft = page.getByRole("textbox", { name: question });
-  const text = "I need to ask my neighbour for a favour.";
-  await draft.fill(text);
-  await command(page, "call");
+  await draft.fill("Ask a neighbour for a favour.");
+  await page.getByLabel("Conversation partner").fill("My neighbour");
+  await page.keyboard.press("Escape");
+  await expect(draft).toBeFocused();
+  await expect(draft).toHaveValue("Ask a neighbour for a favour.");
+  await press(page, "Review scene");
+  await expect(page.getByLabel("Conversation partner")).toHaveValue("My neighbour");
+  expect(await stored(page, "conversationStarts")).toBeNull();
   await begin(page);
-  const scene = await stored(page, "sceneShared");
-  expect(scene).toContain("dental receptionist");
-  expect(scene).not.toContain(text);
   await press(page, "End conversation");
-  await expect(draft).toHaveValue(text);
+  await expect(draft).toHaveValue("");
 });
 
 test("a break or a lost connection preserves the draft for the New Rehearsal command", async ({
@@ -127,14 +128,14 @@ test("the waves move only on Today and pause while writing", async ({ page }) =>
   await expect.poll(motion).toEqual(["running", "running"]);
   await page.getByRole("textbox", { name: question }).focus();
   await expect.poll(motion).toEqual(["paused", "paused"]);
-  await page.getByRole("button", { name: "Start rehearsing" }).focus();
+  await page.getByRole("button", { name: "Review scene" }).focus();
   await expect.poll(motion).toEqual(["running", "running"]);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(motion).toEqual([]);
   await expect(backdrop).toBeVisible();
   await page.emulateMedia({ contrast: "more" });
   await expect(backdrop).toBeHidden();
-  await press(page, "Practice");
+  await press(page, "Progress");
   await page.emulateMedia({ reducedMotion: "no-preference", contrast: "no-preference" });
   await expect(backdrop).toBeVisible();
   await expect.poll(motion).toEqual([]);
@@ -177,14 +178,15 @@ test("the transition starts once and a late opening cannot replace the next rehe
   });
   const draft = page.getByRole("textbox", { name: question });
   await draft.fill("Move a meeting.");
-  await page.getByRole("button", { name: "Start rehearsing" }).evaluate((button) => {
+  await press(page, "Review scene");
+  if (await page.evaluate(() => typeof document.startViewTransition === "function"))
+    await expect.poll(() => stored(page, "waveLift")).toBe("yes");
+  await page.getByRole("button", { name: "Start conversation" }).evaluate((button) => {
     if (!(button instanceof HTMLButtonElement)) throw new Error("Missing start button");
     button.click();
     button.click();
   });
   await expect(page.getByText("Waiting for reply…")).toBeVisible();
-  if (await page.evaluate(() => typeof document.startViewTransition === "function"))
-    await expect.poll(() => stored(page, "waveLift")).toBe("yes");
   expect(await stored(page, "conversationStarts")).toBe("1");
   await press(page, "End conversation");
   await expect(draft).toHaveValue("");
@@ -193,7 +195,9 @@ test("the transition starts once and a late opening cannot replace the next rehe
     sessionStorage.setItem("conversationText", "How can I help?");
   });
   await draft.fill("Ask to return a book.");
-  await press(page, "Start rehearsing");
+  await press(page, "Review scene");
+  await page.getByLabel("Conversation partner").fill("A librarian");
+  await press(page, "Start conversation");
   const prompt = page.getByRole("heading", { name: "How can I help?" });
   await expect(prompt).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("conversation-continue")));

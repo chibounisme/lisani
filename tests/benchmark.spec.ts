@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { begin, ready, reply, review } from "./conversation";
+import { begin, openRehearsal, ready, reply, review } from "./conversation";
 import { press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
 
@@ -26,7 +26,7 @@ test("Review and Progress compare the same answer and keep personal ratings sepa
   page,
 }) => {
   await review(page);
-  await previous(page, "conversation-interview", "English");
+  await previous(page, "conversation-personal", "English");
   await press(page, "Timing and delivery");
   const table = page.getByRole("table", { name: "Answer timing" });
   await expect(table.getByRole("columnheader")).toHaveText(["Measure", "This answer", "Previous"]);
@@ -56,12 +56,18 @@ test("Review and Progress compare the same answer and keep personal ratings sepa
   await page.getByLabel("I felt comfortable speaking.").selectOption("1");
   await press(page, "Save and finish");
   await press(page, "Progress");
-  const rows = page.getByRole("button", { name: /Job interview/ });
+  const rows = page.getByRole("button", { name: /Your rehearsal · AI conversation/ });
   await rows.first().click();
-  await expect(page.getByText("Yes", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Your ratings" }).getByText("Yes", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByText("Previous · Partly")).toBeVisible();
-  await expect(page.getByText("Partly", { exact: true })).toBeVisible();
-  await expect(page.getByText("Not yet", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Your ratings" }).getByText("Partly", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Your ratings" }).getByText("Not yet", { exact: true }),
+  ).toBeVisible();
   await page.getByText("Measurements").click();
   await expect(table.getByRole("cell")).toHaveText(readings);
   await press(page, "Back to Progress");
@@ -89,7 +95,9 @@ test("a personal follow-up has its own comparison even without transcripts", asy
   });
   await command(page, "rehearsal");
   await page.getByRole("textbox", { name: "What do you want to say?" }).fill("نحدد وقتًا آخر");
-  await press(page, "Start rehearsing");
+  await press(page, "Review scene");
+  await page.getByRole("textbox", { name: "Conversation partner" }).fill("مديري");
+  await begin(page);
   await reply(page);
   await reply(page);
   await press(page, "End conversation");
@@ -123,7 +131,7 @@ test("the selected answer keeps its original partner language after a switch", a
   await begin(page);
   await reply(page);
   await press(page, "End conversation");
-  await previous(page, "conversation-interview", "French");
+  await previous(page, "conversation-personal", "French");
   await press(page, "Timing and delivery");
   const table = page.getByRole("table", { name: "Answer timing" });
   await expect(table.getByText("42 wpm")).toBeVisible();
@@ -168,7 +176,7 @@ test("unavailable history leaves the measured answer playable and skippable", as
 test("a pending history clear cannot bring back a deleted comparison", async ({ page }) => {
   await ready(page);
   await press(page, "End practice");
-  await previous(page, "conversation-interview", "English");
+  await previous(page, "conversation-personal", "English");
   await press(page, "Progress");
   await press(page, "Clear history");
   await page.evaluate(() => {
@@ -185,8 +193,7 @@ test("a pending history clear cannot bring back a deleted comparison", async ({ 
     };
   });
   await press(page, "Delete all practices");
-  await press(page, "Practice");
-  await page.getByRole("button", { name: /Job interview/ }).click();
+  await openRehearsal(page);
   await begin(page);
   await reply(page);
   await press(page, "End conversation");

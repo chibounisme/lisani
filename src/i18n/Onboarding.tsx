@@ -14,15 +14,8 @@ const en = {
   openai: "Set up OpenAI",
   existing: "Saved OpenAI key",
   model: "Conversation model",
-  ready: (name: string) => (
-    <>
-      Your first call, <bdi>{name}</bdi>
-    </>
-  ),
-  intro: "Introduce yourself and share why you want to use Lisani.",
-  start: "Start call",
-  reconnect: "Reconnect to start your call.",
-  charges: <>OpenAI API charges apply</>,
+  question: "What would you like to practise?",
+  hint: "Describe a conversation with one person (optional)",
   back: "Back",
   finish: "Finish setup",
 };
@@ -42,19 +35,8 @@ const ar: typeof en = {
   openai: "إعداد OpenAI",
   existing: "مفتاح OpenAI المحفوظ",
   model: "نموذج المحادثة",
-  ready: (name) => (
-    <>
-      مكالمتك الأولى يا <bdi>{name}</bdi>
-    </>
-  ),
-  intro: "عرّف بنفسك وأخبرنا لماذا تريد استخدام لساني.",
-  start: "بدء المكالمة",
-  reconnect: "أعد الاتصال لبدء مكالمتك.",
-  charges: (
-    <>
-      تُطبّق رسوم <bdi>OpenAI API</bdi>
-    </>
-  ),
+  question: "ما الذي تودّ التدرّب عليه؟",
+  hint: "صِف محادثة مع شخص واحد (اختياري)",
   back: "رجوع",
   finish: "إنهاء الإعداد",
 };

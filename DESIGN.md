@@ -23,36 +23,29 @@ Keep page and section headings free of buttons. Group actions below the content 
 
 Omit instructions that repeat a label or the available actions. Show empty states without unavailable filters.
 
-During setup, put fields directly on the background. Use plain text buttons in the theme’s ink color. Ask only for a name and gender on the profile step. On the [OpenAI step](src/onboarding/KeySetup.tsx), show the masked field or saved key status, what goes to OpenAI and the **Get an API key** link. **Continue** goes straight to the microphone after the key is saved or restored. Put the cost warning beside **Start call**.
+During setup, put fields directly on the background. Use plain text buttons in the theme’s ink color. Ask only for a name and gender on the profile step. On the [OpenAI step](src/onboarding/KeySetup.tsx), show the masked field or saved key status, what goes to OpenAI and the **Get an API key** link. **Continue** goes straight to the microphone after the key is saved or restored. Keep setup free of paid actions. Put the cost warning beside **Start conversation**.
 
 Show window errors in [Notices](src/ui/Notices.tsx) so the page heading stays in place.
 
 ```tsx
-<PageHeader title={pages.practice} />
-<section className="surface row-list" aria-label={navigation.conversations}>
-  <ListRow
-    icon={Phone}
-    title={call.title}
-    detail={call.scene.goal}
-    onSelect={(button) => begin(call, button)}
-  />
-</section>
-<div className="shortcuts-row">
-  <NewRehearsal open={rehearse} />
+<PageHeader title={pages.progress} />
+<div className="surface row-list">
+  <RunOverview entries={entries} onSelect={openEntry} />
 </div>
 ```
 
-See the [full Practice screen](src/shell/Library.tsx) for keyboard focus and scroll restoration.
+See [Progress](src/progress/Progress.tsx) for keyboard focus and scroll restoration.
 
 | Screen | What stays consistent | What changes with the task |
 | --- | --- | --- |
-| Today and offline | Centered mark, display heading and primary action | Center vertically with space below for the waves. Use one growing text box for a personal rehearsal. Show an example until the speaker types. Keep **Start rehearsing** as the only action in the box. Keep prepared scenes in **Practice** and **Settings** in the sidebar. |
-| First launch | Center each heading and form. Keep **English** and **العربية** at the top of [Welcome](src/onboarding/Welcome.tsx) and each later step, on the right in English and on the left in Arabic. Underline the selected language. | Only the key and microphone steps have **Back** at the top leading corner. Back and Esc move one step toward the profile. On the microphone screen, group **Start call** and **Finish setup** in a compact row once the input is ready. |
-| Practice and Progress | The same column, row titles, details, dividers and chevrons | Practice has scene icons. Progress shows saved content indicators and a distinct empty state. |
+| Today and offline | Centered mark, display heading and primary action | Show one growing text box above **Review scene**. Keep the draft when the speaker leaves the page. The offline page offers Quick breath. |
+| First launch | Keep **English** and **العربية** at the top of [Welcome](src/onboarding/Welcome.tsx) and later steps, on the right in English and left in Arabic. Underline the selected language. | Keep the mark and question in the same grid with space between them. Leave room for wrapped headings. **Back** and Esc on the key and microphone screens move one step toward the profile. Offer **Finish setup** once the input is ready. |
+| Scene review | Use the same writing field as Today | Ask for one conversation partner. Keep editing local until **Start conversation**. |
+| Progress | Keep totals above the newest saved runs, with consistent dividers and chevrons | Show which details were saved. Distinguish missing values from zero, preserve position on return and offer a new rehearsal in the empty state. |
 | Usage | Keep the filters and totals in one surface. | Use a segmented date range and tabular numbers. Offer a filter for multiple models and compare models only when multiple models are visible. |
-| Settings | One surface under the page title | Keep section choices above the fields. Align labels with controls. Place **About Lisani** in the footer below every section, beside **Back to Today** when returning to a draft. |
-| Rehearsal and Review | Use `<PageHeader step … />` to focus and announce a new step. Keep the composer or review in the same column. | Keep the question, meter and captions together. Anchor the call controls at the bottom. Keep the microphone and stop square in the same 44px target across turns. |
-| Quick breath | Open the same full-page guide from Today, Practice or the tray | Center the four-second countdown and keep the corner close button available. Have the wave ready when the first inhale starts. Show the clock, Pause and Stop immediately. Match the bottom controls to the call controls. |
+| Settings | One surface under the page title | Keep section choices above the fields. Align labels with controls. Place **About Lisani** in the footer below every section,. |
+| Rehearsal and Review | Use `<PageHeader step … />` to focus and announce a new step. Keep the composer or review in the same column. | Keep the question and meter together. Offer a separate camera opt-in before starting. Show transcript and replayable checkpoints in Review. Anchor the call controls at the bottom. Keep the microphone and stop square in the same 44px target across turns. |
+| Quick breath | Open the same full-page guide from Today or the tray | Center the four-second countdown and keep the corner close button available. Have the wave ready when the first inhale starts. Show the clock, Pause and Stop immediately. Match the bottom controls to the call controls. |
 
 ## Layout and type
 
@@ -78,7 +71,7 @@ Use the system font with a 14px root. In layout tests, increase the root to 17px
 
 Use `font-medium` for labels. Keep long text at body weight. Use tabular numbers for running time and measurements. Follow [language and direction](docs/engineering.md#language-and-direction) for mixed scripts, mirrored navigation and left-to-right playback.
 
-Keep natural spacing between joined Arabic letters and allow room for marks above and below the baseline. In the first call heading, isolate the speaker’s name with `<bdi>` and let long names wrap.
+Keep natural spacing between joined Arabic letters and allow room for marks above and below the baseline. Isolate saved partner names with bidirectional controls or `<bdi>` and let long names wrap.
 
 ## Color and motion
 
@@ -99,7 +92,7 @@ Use semantic names from the [light and dark palettes](src/styles/theme.css). Tai
 
 On [Welcome](src/styles/onboarding.css), reveal the logo from the gold star, then bring in the title, subtitle and **Get started**. With reduced motion, show the complete screen immediately.
 
-The [background waves](src/shell/Waves.tsx) move on Welcome, Your first call and Today. Keep them still and quieter behind lists. With reduced motion, keep them still everywhere. Hide them when increased contrast or forced colors are active.
+The [background waves](src/shell/Waves.tsx) move on Welcome, the microphone step and Today. Keep them still and quieter behind lists. With reduced motion, keep them still everywhere. Hide them when increased contrast or forced colors are active.
 
 In [Quick breath](src/breath/BreathWave.tsx), trace a ring around the countdown from the top down both sides. In the last 320ms of the countdown, [unfurl the ring](src/breath/unfold.ts) into the crest of the wave. Show the first count at full opacity as the wave starts to rise. With reduced motion, switch from a still ring to a still wave.
 
@@ -120,7 +113,7 @@ For tabs within a page, update the selection directly. The [shared tab indicator
 ## Choose a component
 
 - [ListRow](src/ui/ListRow.tsx) is one button with a title, optional detail, icon and status indicators. Keep nested actions outside the button.
-- [NewRehearsal](src/ui/NewRehearsal.tsx) opens the same Today draft from Practice and Progress. Use [the button styles](src/styles/controls.css) on native buttons. Use `primary prominent` for the main task, `primary` for a local confirmation, `secondary` for an alternative, `quiet` or `link` for a lighter action and `primary danger` for a destructive confirmation.
+- [NewRehearsal](src/ui/NewRehearsal.tsx) opens the same Today draft from empty Progress. Use [the button styles](src/styles/controls.css) on native buttons. Use `primary prominent` for the main task, `primary` for a local confirmation, `secondary` for an alternative, `quiet` or `link` for a lighter action and `primary danger` for a destructive confirmation.
 - [SegmentedControl](src/ui/SegmentedControl.tsx) shows a short set of choices. Use a labeled native select for longer lists and a switch for an independent preference. Use [field styles](src/styles/forms.css) with real labels. Keep the choice visible in forced colors.
 - [SetupPanel](src/conversation/SetupPanel.tsx) expands choices in the current screen. Keep confirmations beside the action. Reserve [Dialog](src/ui/Dialog.tsx) for quitting during a practice. Escape should cancel the innermost task and leave focus on the opener.
 - Use [Lucide](https://lucide.dev/guide/packages/lucide-react) for interface icons. Use [IconButton](src/ui/IconButton.tsx) for familiar actions. Its label names the control and supplies the default tooltip. Keep text for choices whose consequences a symbol cannot convey. Mirror directional navigation icons and keep the [Lisani mark](src/ui/AppLogo.tsx) upright.
@@ -147,6 +140,6 @@ npm run e2e -- --output=.local/playwright/design-review \
   tests/arabicConversation.spec.ts tests/arabicReview.spec.ts
 ```
 
-Check first launch, Today, Practice, Quick breath, Progress, Usage and Settings at 1136 × 782 and 760 × 580. Try both themes, larger text, mixed scripts, reduced motion and increased contrast. Tab to a control, activate it and cancel. The next action should stay visible and focus should return to a useful control.
+Check first launch, Today, scene review, Quick breath, Progress, Usage and Settings at 1136 × 782 and 760 × 580. Try both themes, larger text, mixed scripts, reduced motion and increased contrast. Tab to a control, activate it and cancel. The next action should stay visible and focus should return to a useful control.
 
 The [appearance test](tests/material.spec.ts) walks the sidebar and compares each page with Today’s composer in both themes. It checks the centered heading, panel position, width, fill, radius and shadow. When adding a page, cover its [heading and rows](tests/design.spec.ts), [navigation](tests/transitions.spec.ts) and an empty or unavailable state. For a shared change, update this guide and the relevant test together. Use fictional scenes and simulated audio for screenshots.

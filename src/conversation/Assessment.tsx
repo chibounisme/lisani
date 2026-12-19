@@ -1,17 +1,21 @@
 import { benchmark } from "../i18n/benchmark";
 import { review } from "../i18n/review";
 import { useI18n } from "../i18n/useI18n";
-import { dimensions, type Assessment as Result } from "./benchmark";
+import { type Benchmark, dimensions, type Assessment as Result } from "./benchmark";
 
 type Props = {
-  evaluation: { text: string; assessment: Result };
-  offset: number;
-  first: number;
-  disabled: boolean;
-  jump: (index: number) => void;
-};
+  navigation?: {
+    offset: number;
+    first: number;
+    disabled: boolean;
+    jump: (index: number) => void;
+  };
+} & (
+  | { evaluation: { text: string; assessment: Result }; ratings?: never }
+  | { evaluation?: never; ratings: NonNullable<Benchmark["assessment"]> }
+);
 
-export function Assessment({ evaluation, offset, first, disabled, jump }: Props) {
+export function Assessment({ evaluation, ratings, navigation }: Props) {
   const { language, format } = useI18n();
   const copy = review[language];
   const { outcomes, labels } = benchmark[language];
@@ -20,15 +24,25 @@ export function Assessment({ evaluation, offset, first, disabled, jump }: Props)
       <h2>{copy.assessment}</h2>
       <dl className="assessment">
         {dimensions.map((key) => {
-          const judgment = evaluation.assessment[key];
+          const judgment = evaluation?.assessment[key];
+          const rating = evaluation ? evaluation.assessment[key].rating : ratings[key];
           return (
             <div key={key}>
               <dt>{outcomes[key]}</dt>
               <dd>
-                <span>{labels[judgment.rating]}</span>
-                <p dir="auto">{judgment.reason}</p>
-                {evaluation.assessment.answers > 1 &&
+                <span>{labels[rating]}</span>
+                {judgment && <p dir="auto">{judgment.reason}</p>}
+                {evaluation &&
+                  judgment &&
+                  evaluation.assessment.answers > 1 &&
                   judgment.evidence.map((id) => {
+                    if (!navigation)
+                      return (
+                        <span key={id} className="hint">
+                          {copy.answer(format.count(id))}
+                        </span>
+                      );
+                    const { offset, first, jump, disabled } = navigation;
                     const number = offset + id;
                     return number < first ? (
                       <span className="hint" key={id}>
@@ -51,8 +65,12 @@ export function Assessment({ evaluation, offset, first, disabled, jump }: Props)
           );
         })}
       </dl>
-      <h2>{copy.next}</h2>
-      <p dir="auto">{evaluation.text}</p>
+      {evaluation && (
+        <>
+          <h2>{copy.next}</h2>
+          <p dir="auto">{evaluation.text}</p>
+        </>
+      )}
     </section>
   );
 }

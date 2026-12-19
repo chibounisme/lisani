@@ -1,12 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { Benchmark } from "../conversation/benchmark";
+import type { Scene } from "../conversation/api";
+import type { Assessment, Benchmark } from "../conversation/benchmark";
 import type { Partner } from "../conversation/partners";
-import { preparedScenarios } from "../conversation/scenes";
-import type { Take } from "../desktop";
+import type { Segment, Take } from "../desktop";
 import { historyTitles } from "../i18n/history";
 import type { Language } from "../i18n/messages";
-import { sceneTitle } from "../i18n/scenes";
 import { rates, type Summary, summarize } from "../practice/feedback";
+import { type Frame, type Moment, visualEvidence } from "../practice/moments";
 import type { Answer } from "../practice/useAnswers";
 import { previousTitle } from "./previousTitle";
 
@@ -20,7 +20,68 @@ export const areas = [
 ] as const;
 export type Area = (typeof areas)[number];
 export type Ratings = Partial<Record<Area, number>>;
-export type Keep = { audio?: boolean; text?: boolean; note?: string };
+export type SavedReview = {
+  scene: Scene;
+  answerNumber: number;
+  feedback?: { text: string; assessment: Assessment };
+};
+export type Keep = {
+  review?: boolean;
+  audio?: boolean;
+  all?: boolean;
+  camera?: boolean;
+  text?: boolean;
+  note?: string;
+};
+
+function checkpoints(answer: Answer, keep: Keep, transcript: string | null) {
+  if (!keep.audio || answer.take.interrupted || answer.signal !== "usable") return {};
+  const frames = keep.camera ? answer.frames : undefined;
+  const phrases =
+    transcript && !answer.corrected && answer.segments.map((p) => p.text).join(" ") === transcript
+      ? answer.segments
+      : undefined;
+  const moments: Moment[] = [];
+  for (const { kind, startMs, endMs, status, original, suggestion } of answer.moments ?? []) {
+    if (answer.corrected && kind !== "pause") continue;
+    if (
+      ["block", "pause", "visual"].includes(kind) &&
+      !answer.delivery?.gaps.some((g) => g.startMs === startMs && g.endMs === endMs)
+    )
+      continue;
+    if (kind === "grammar" || kind === "clarity") {
+      if (
+        phrases &&
+        original &&
+        suggestion &&
+        phrases.some((p) => p.startMs < endMs && p.endMs > startMs && p.text.includes(original))
+      )
+        moments.push({ kind, startMs, endMs, status, original, suggestion });
+      continue;
+    }
+    if (
+      (kind === "visual" || kind === "articulation") &&
+      !visualEvidence(frames, { startMs, endMs })
+    )
+      continue;
+    // No quoted words travel with an audio-only marker.
+    moments.push({ kind, startMs, endMs, status });
+  }
+  return {
+    ...(phrases?.length && { phrases }),
+    ...(moments.length && { moments }),
+  };
+}
+
+function recording(answer: Answer, keep: Keep) {
+  const transcript = keep.text && answer.text ? answer.text : null;
+  return {
+    audioId: keep.audio ? answer.take.id : null,
+    transcript,
+    ...checkpoints(answer, keep, transcript),
+    markMs: keep.audio ? (answer.bookmark ?? null) : null,
+  };
+}
 
 export function buildSave(
   exercise: string,
@@ -29,27 +90,48 @@ export function buildSave(
   ratings: Ratings,
   keep: Keep,
   conversation?: Benchmark,
+  review?: SavedReview,
+  others: { answerNumber: number; answer: Answer }[] = [],
 ) {
-  const { take, text, bookmark } = answer;
-  const audioId = keep.audio ? take.id : null;
+  const selected = recording(answer, keep);
+  const keepCamera = !!(
+    keep.audio &&
+    keep.camera &&
+    answer.frames?.length &&
+    !answer.take.interrupted &&
+    answer.signal === "usable"
+  );
+  const batch =
+    keep.audio && keep.all && conversation && review && others.length
+      ? {
+          selectedNumber: review.answerNumber,
+          others: others.map(({ answerNumber, answer }) => ({
+            answerNumber,
+            ...recording(answer, { audio: true, text: !!selected.transcript, camera: keepCamera }),
+          })),
+        }
+      : undefined;
   return {
     summary: {
       ...summarize(exercise, language, answer),
       ...ratings,
       ...(conversation && { conversation }),
     },
-    audioId,
-    transcript: keep.text && text ? text : null,
-    markMs: audioId !== null ? (bookmark ?? null) : null,
+    ...(keep.review && conversation && review ? { review } : {}),
+    ...selected,
+    ...(keepCamera && { keepCamera: true }),
+    ...(batch && { batch }),
     reflection: keep.note?.trim() || null,
   };
 }
 
-type Save = ReturnType<typeof buildSave>;
+export type SaveRequest = ReturnType<typeof buildSave>;
 export type HistoryItem = {
   id: number;
   createdMs: number;
   summary: (Summary & Ratings & { conversation?: Benchmark }) | null;
+  hasReview?: boolean;
+  listener?: string | null;
   hasAudio: boolean;
   hasText: boolean;
 };
@@ -90,7 +172,15 @@ export function previousAnswer(current: Summary, entries: HistoryItem[], beforeI
   }
 }
 
-export type Details = Pick<Save, "transcript" | "reflection" | "markMs"> & { take: Take | null };
+export type Details = Pick<SaveRequest, "transcript" | "reflection" | "markMs"> & {
+  take: Take | null;
+  selectedNumber?: number;
+  answerNumbers?: number[];
+  phrases?: Segment[];
+  frames?: Frame[];
+  moments?: Moment[];
+  review?: SavedReview | null;
+};
 
 // A confirmed deletion can outlive Progress when the speaker starts another practice.
 let pendingRemoval: Promise<void> | undefined;
@@ -100,8 +190,9 @@ export const history = {
     if (pendingRemoval) await Promise.allSettled([pendingRemoval]);
     return invoke<HistoryItem[]>("history");
   },
-  details: (id: number) => invoke<Details>("session_details", { id }),
-  async save(request: Save) {
+  details: (id: number, answerNumber?: number) =>
+    invoke<Details>("session_details", { id, answerNumber }),
+  async save(request: SaveRequest) {
     if (pendingRemoval) await Promise.allSettled([pendingRemoval]);
     return invoke<number>("save_session", { request });
   },
@@ -125,11 +216,7 @@ export function title(entry: HistoryItem, language: Language = "en") {
   const exercise = entry.summary.exercise.replace(/^(?:conversation|retry)-/, "");
   if (exercise === "free") return copy.free;
   if (exercise === "call") return copy.call;
-  const name =
-    previousTitle(exercise, language) ??
-    (preparedScenarios.some((s) => s.id === exercise)
-      ? sceneTitle(language, exercise)
-      : copy.personal);
+  const name = previousTitle(exercise, language) ?? copy.personal;
   if (entry.summary.exercise.startsWith("retry-")) return copy.retry(name);
   return exercise === entry.summary.exercise ? name : copy.ai(name);
 }

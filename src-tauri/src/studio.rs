@@ -177,6 +177,11 @@ pub fn lock(state: &SharedStudio) -> Result<MutexGuard<'_, Studio>, &'static str
 #[tauri::command]
 pub fn discard_clip(state: State<'_, SharedStudio>, id: u32) -> Result<(), &'static str> {
     let mut studio = lock(&state)?;
+    if let Some(session) = studio.conversation.as_mut()
+        && session.recording == Some(id)
+    {
+        session.recording = None;
+    }
     if studio.playback.as_ref().is_some_and(|p| p.clip_id == id) {
         studio.playback = None;
     }
