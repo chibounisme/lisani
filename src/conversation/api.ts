@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { Segment } from "../desktop";
 import { type Observation, parseReview } from "../live/analysis";
 import { LivePeer } from "../live/peer";
+import { supportsVideo } from "../live/video";
 import type { Frame } from "../practice/moments";
 import type { Assessment } from "./benchmark";
 import type { setupFor } from "./partners";
@@ -33,14 +34,12 @@ export class ConversationClient {
   onDisconnect?: (cause: string) => void;
   readonly setup: Setup;
   private preview: boolean;
+  readonly cameraAvailable: boolean;
   constructor(setup: Setup, scene: Scene | null) {
     this.setup = setup;
     this.preview = !scene;
+    this.cameraAvailable = !!scene && supportsVideo();
     this.session = invoke<number>("begin_conversation", { setup, scene, confirmed: true });
-  }
-
-  get cameraAvailable() {
-    return !!this.peer?.cameraAvailable;
   }
 
   async setCamera(confirmed: boolean) {
@@ -54,7 +53,7 @@ export class ConversationClient {
     if (this.closing) return;
     this.busy = true;
     try {
-      this.peer ??= new LivePeer(id, this.preview);
+      this.peer ??= new LivePeer(id, this.preview, this.cameraAvailable);
       this.peer.onDisconnect = (cause) => {
         if (this.busy || this.closing) return;
         this.onDisconnect?.(cause);

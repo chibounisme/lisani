@@ -41,6 +41,8 @@ In **Settings → General → Theme**, choose **System**, **Light** or **Dark**.
 
 ## Answer in your own time
 
+The call controls stay in the same places while you listen and record. In English and Arabic, the buttons from left to right are **OpenAI settings**, camera (on supported Macs), microphone and **Hang up**. While recording, send your reply or press **Esc** to discard it before hanging up.
+
 Each conversation starts with the camera off. For visual feedback on Mac, select the crossed-out camera icon (**Turn on camera**) between turns and allow access if prompted. Keep other people and private material out of view. If you deny access, audio still works. Choose **Turn off camera** between turns to return to audio alone.
 
 Select the microphone below the question to **Start speaking**. The bars below the question show the microphone signal. Select the microphone name to change inputs. If you enabled the camera, choose the microphone before recording so the images stay in sync with your voice. For audio alone you can also switch during an answer. The change lasts until you leave practice. Set your usual input in **Settings → General → Microphone**.

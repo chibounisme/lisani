@@ -11,6 +11,7 @@ import type { Turn } from "./turn";
 import { useRecorder } from "./useRecorder";
 
 type Props = {
+  waiting: boolean;
   disabled: boolean;
   device: string | null;
   selectDevice: (device: string | null) => void;
@@ -21,7 +22,8 @@ type Props = {
 };
 
 export function Recorder({
-  disabled,
+  waiting,
+  disabled: pending,
   device,
   selectDevice,
   onTake,
@@ -31,6 +33,7 @@ export function Recorder({
 }: Props) {
   const { language } = useI18n();
   const copy = recording[language];
+  const disabled = waiting || pending;
   const { phase, input, failure, switching, choose, prepareChoice, toggle, end } = useRecorder(
     device,
     onActive,
@@ -43,7 +46,7 @@ export function Recorder({
   const active = phase === "recording";
   const locked = phase !== "ready" && !active;
   const finish = copy.send;
-  const label = active ? finish : copy[phase];
+  const label = waiting ? copy.microphone : active ? finish : copy[phase];
   const shortcut = !disabled && !locked && !(active && turn.mode === "hold");
   const title = [label, shortcut && copy.shortcut(recordKeys), active && copy.escape]
     .filter(Boolean)
@@ -64,7 +67,9 @@ export function Recorder({
       {failure?.device === device && failure.camera === turn.camera && (
         <p role="alert">{failure.message}</p>
       )}
-      {phase === "ready" && turn.mode === "hold" && <p className="hint">{copy.hold(recordKeys)}</p>}
+      {!waiting && phase === "ready" && turn.mode === "hold" && (
+        <p className="hint">{copy.hold(recordKeys)}</p>
+      )}
       <MicrophonePicker
         compact
         label={copy.microphone}
@@ -73,7 +78,7 @@ export function Recorder({
         active={input?.name}
         prepare={prepareChoice}
         busy={switching}
-        disabled={locked || (turn.camera && !!input)}
+        disabled={waiting || locked || (turn.camera && !!input)}
       />
       {children(
         <IconButton

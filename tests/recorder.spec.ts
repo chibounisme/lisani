@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { begin, ready } from "./conversation";
-import { press } from "./desktop";
+import { begin, openArabicRehearsal, openRehearsal, ready } from "./conversation";
+import { openDesktop, press } from "./desktop";
 import { enlargeText, stored } from "./features";
 
 async function bottomControl(button: Locator) {
@@ -79,6 +79,83 @@ async function centeredControls(page: Page) {
     return (left + right - innerWidth) / 2;
   });
   expect(Math.abs(offset)).toBeLessThan(1);
+}
+
+for (const language of ["en", "ar"]) {
+  for (const theme of ["light", "dark"] as const) {
+    test(`Mac call controls keep the same order and positions in ${language}, ${theme}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 760, height: 580 });
+      await page.emulateMedia({ colorScheme: theme });
+      await page.addInitScript((appLanguage) => {
+        sessionStorage.setItem("openaiSaved", "yes");
+        localStorage.setItem(
+          "lisani.preferences.v1",
+          JSON.stringify({ appLanguage, partner: { provider: "openai" } }),
+        );
+      }, language);
+      await openDesktop(page, { mac: true });
+      const ar = language === "ar";
+      await (ar ? openArabicRehearsal(page) : openRehearsal(page));
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await expect(page.locator("html")).toHaveAttribute("dir", ar ? "rtl" : "ltr");
+      await press(page, ar ? "ابدأ المحادثة" : "Start conversation");
+      const row = page.locator(".call-controls");
+      const mic = row.locator(".record-button");
+      const button = (name: string) => row.getByRole("button", { name, exact: true });
+      const phone = button(ar ? "إنهاء المكالمة" : "Hang up");
+      const controls = [
+        button(ar ? "إعدادات OpenAI" : "OpenAI settings"),
+        button(ar ? "تشغيل الكاميرا" : "Turn on camera"),
+        mic,
+        phone,
+      ];
+      const session = page.locator(".session");
+      const subtle = await session.evaluate((el) => {
+        const sample = document.createElement("span");
+        sample.style.color = "var(--color-subtle)";
+        el.append(sample);
+        const color = getComputedStyle(sample).color;
+        sample.remove();
+        return color;
+      });
+      async function layout(onlyEnabled?: Locator) {
+        await expect(session).toHaveCSS("background-image", "none");
+        await expect(session).toHaveCSS("background-color", subtle);
+        await expect(row.getByRole("button")).toHaveCount(4);
+        await centeredControls(page);
+        const boxes = await Promise.all(
+          controls.map(async (control) => {
+            await expect(control).toBeEnabled({ enabled: !onlyEnabled || onlyEnabled === control });
+            return bottomControl(control);
+          }),
+        );
+        expect(new Set(boxes.map((box) => box.y)).size).toBe(1);
+        let right = 0;
+        for (const box of boxes) {
+          expect(box.x).toBeGreaterThan(right);
+          right = box.x + box.width;
+        }
+        return boxes;
+      }
+      await expect(mic).toHaveAccessibleName(ar ? "ابدأ التحدث" : "Start speaking");
+      const positions = await layout();
+      await mic.click();
+      await expect(mic).toHaveAccessibleName(ar ? "إرسال الرد" : "Send reply");
+      expect(await layout(mic)).toEqual(positions);
+      await page.evaluate(() => sessionStorage.setItem("conversationDelay", "audio"));
+      await mic.click();
+      await expect(page.getByText(ar ? "في انتظار الرد…" : "Waiting for reply…")).toBeVisible();
+      expect(await layout(phone)).toEqual(positions);
+      await expect.poll(() => stored(page, "conversationReplies")).toBe("2");
+      await page.evaluate(() => window.dispatchEvent(new Event("conversation-continue")));
+      await expect(page.getByText(ar ? "المحاور يتحدث…" : "Partner speaking…")).toBeVisible();
+      expect(await layout(phone)).toEqual(positions);
+      await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
+      expect(await layout()).toEqual(positions);
+    });
+  }
 }
 
 for (const dir of ["ltr", "rtl"]) {

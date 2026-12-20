@@ -44,6 +44,7 @@ export function Conversation({
   const speaking = phase.kind === "partner";
   const closing = phase.kind === "closing";
   const checking = phase.kind === "checking";
+  const inCall = ready || speaking || checking;
 
   useEffect(() => {
     if (!ready) recording(false);
@@ -63,7 +64,7 @@ export function Conversation({
   function callAction() {
     if (phase.kind === "feedback") return "waiting";
     if (phase.kind === "failed") return "setup";
-    if (!ready && !speaking) return;
+    if (!ready && !speaking && !checking) return;
     if (!hasAnswers) return "today";
     return ready && phase.followUp && online ? "feedback" : "review";
   }
@@ -143,66 +144,71 @@ export function Conversation({
           />
         ) : (
           <main className="focus" aria-label={copy.rehearsal}>
-            {(ready || speaking) && <AppLogo />}
+            {inCall && <AppLogo />}
             {closing && <p role="status">{copy.ending}</p>}
-            {(checking || phase.kind === "feedback") && (
+            {phase.kind === "feedback" && (
               <>
-                <p role="status">{checking ? copy.checkingAudio : copy.waitingForFeedback}</p>
+                <p role="status">{copy.waitingForFeedback}</p>
                 <div className="turn">
-                  <button type="button" className="quiet" onClick={checking ? discard : review}>
-                    {checking ? copy.discard : copy.stopWaiting}
+                  <button type="button" className="quiet" onClick={review}>
+                    {copy.stopWaiting}
                   </button>
                 </div>
               </>
             )}
-            {speaking && (
-              <>
-                {phase.line && (!phase.input || captions) && (
-                  <p className="spoken-line" dir="auto">
-                    {phase.line}
-                  </p>
-                )}
-                <div className="turn">
-                  <p className="self-start" role="status">
-                    {phase.speaking ? copy.speaking : copy.waitingForReply}
-                  </p>
-                  <div className="call-controls partner-speaking">{exit}</div>
-                </div>
-              </>
+            {speaking && phase.line && (!phase.input || captions) && (
+              <p className="spoken-line" dir="auto">
+                {phase.line}
+              </p>
+            )}
+            {ready && <StepTitle>{phase.line || copy.yourTurn}</StepTitle>}
+            {ready && phase.error && <p role="alert">{phase.error}</p>}
+            {checking && (
+              <p className="spoken-line" dir="auto">
+                {phase.prompt.line || copy.yourTurn}
+              </p>
             )}
             {phase.kind === "failed" && (
               <FailedTurn error={phase.error} unsent={phase.unsent}>
                 {exit}
               </FailedTurn>
             )}
-            {ready && setup && (
-              <>
-                <StepTitle>{phase.line || copy.yourTurn}</StepTitle>
-                {phase.error && <p role="alert">{phase.error}</p>}
-                <TurnActions
-                  camera={camera}
-                  active={mic}
-                  online={online}
-                  exit={exit}
-                  settingsButton={trigger}
-                  openSettings={() => {
-                    changeView(() => editPartner(true));
-                  }}
-                  device={device}
-                  selectDevice={select}
-                  turn={{
-                    mode: partner.mode,
-                    patience: partner.patience,
-                    camera: camera.enabled,
-                  }}
-                  onActive={(active) => {
-                    recording(active);
-                  }}
-                  onTake={(take) => recorded(take, partner.mode)}
-                >
-                  {answers.length === 6 && <p className="hint">{copy.replayLimit}</p>}
-                </TurnActions>
-              </>
+            {inCall && setup && (
+              <TurnActions
+                camera={camera}
+                active={mic}
+                waiting={!ready}
+                online={online}
+                exit={exit}
+                settingsButton={trigger}
+                openSettings={() => {
+                  changeView(() => editPartner(true));
+                }}
+                device={device}
+                selectDevice={select}
+                turn={{
+                  mode: partner.mode,
+                  patience: partner.patience,
+                  camera: camera.enabled,
+                }}
+                onActive={(active) => {
+                  recording(active);
+                }}
+                onTake={(take) => recorded(take, partner.mode)}
+              >
+                {ready && answers.length === 6 && <p className="hint">{copy.replayLimit}</p>}
+                {speaking && (
+                  <p role="status">{phase.speaking ? copy.speaking : copy.waitingForReply}</p>
+                )}
+                {checking && (
+                  <div className="actions justify-center">
+                    <p role="status">{copy.checkingAudio}</p>
+                    <button type="button" className="quiet" onClick={discard}>
+                      {copy.discard}
+                    </button>
+                  </div>
+                )}
+              </TurnActions>
             )}
           </main>
         )

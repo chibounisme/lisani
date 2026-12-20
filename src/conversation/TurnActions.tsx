@@ -22,51 +22,50 @@ export function TurnActions({
   openSettings,
   exit,
   active,
+  waiting,
   online,
   children,
   ...recorder
 }: Props) {
   const { language } = useI18n();
   const copy = callMessages[language];
-  function controls(button?: ReactNode) {
+  const locked = active || waiting;
+  function controls(button: ReactNode) {
     return (
-      <div className="call-controls">
-        {!active && (
-          <IconButton label={copy.settings} ref={settingsButton} onClick={openSettings}>
-            <Settings />
-          </IconButton>
-        )}
+      <div className="call-controls" dir="ltr">
+        <IconButton
+          label={copy.settings}
+          ref={settingsButton}
+          disabled={locked}
+          onClick={openSettings}
+        >
+          <Settings />
+        </IconButton>
         {camera.available && (
           <IconButton
             className="camera-button"
             label={camera.enabled ? copy.cameraOff : copy.cameraOn}
             title={camera.enabled ? copy.cameraOff : copy.shareCamera}
             aria-pressed={camera.enabled}
-            disabled={active || camera.pending}
+            disabled={locked || camera.pending}
             onClick={camera.toggle}
           >
             {camera.pending ? <Ellipsis /> : camera.enabled ? <Video /> : <VideoOff />}
           </IconButton>
         )}
         {button}
-        {!active && exit}
+        {exit}
       </div>
     );
   }
   return (
     <div className="turn">
       {!active && children}
-      {!active && camera.unavailable && <p role="alert">{copy.cameraUnavailable}</p>}
-      {!online && !active ? (
-        <>
-          <p role="status">{copy.reconnectReply}</p>
-          {controls()}
-        </>
-      ) : (
-        <Recorder {...recorder} disabled={camera.pending}>
-          {controls}
-        </Recorder>
-      )}
+      {!locked && camera.unavailable && <p role="alert">{copy.cameraUnavailable}</p>}
+      {!locked && !online && <p role="status">{copy.reconnectReply}</p>}
+      <Recorder {...recorder} waiting={waiting || (!online && !active)} disabled={camera.pending}>
+        {controls}
+      </Recorder>
     </div>
   );
 }

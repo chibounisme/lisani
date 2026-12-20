@@ -9,6 +9,7 @@ On **Today**, describe a conversation you want to practise. Choose **Review scen
 - [Choose English or Arabic](product.md#change-the-app-language) at any setup step or in **Settings → General → App language**. Arabic mirrors navigation and keeps playback time running from the left.
 - Choose **System**, **Light** or **Dark** in **Settings → General → Theme**.
 - GPT-Live 1.2 handles every conversation, transcript and review. OpenAI receives the scene and submitted audio. Waiting time while connected is billable.
+- The call controls stay centered in one row while you listen and record, in light and dark themes.
 - On macOS, choose **Turn on camera** between turns to share frames with OpenAI when you submit an answer. Choose **Turn off camera** to return to audio alone. Each new conversation starts with the camera off.
 - Use the microphone and stop square at the bottom of the call. Select the microphone name to change inputs before recording with the camera. Press Esc to discard the take.
 - Use the red phone or press **Esc** between turns or during a reply. Choose **Hang up** to confirm or **Cancel** to stay on the call. Confirming between turns after a completed exchange requests paid feedback when online. Your partner assesses clarity, relevance and goal achievement across the whole conversation and suggests one next step.

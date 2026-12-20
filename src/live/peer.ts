@@ -4,7 +4,6 @@ import { ClipStream } from "./media";
 import { createConnection, offer } from "./offer";
 import { drainSpeech } from "./playback";
 import { type EventData, Timeline } from "./timeline";
-import { reserveVideo } from "./video";
 
 const failed = "OpenAI could not reply.";
 
@@ -25,13 +24,14 @@ export class LivePeer {
 
   private id: number;
   private preview: boolean;
-  constructor(id: number, preview: boolean) {
+  constructor(id: number, preview: boolean, video: boolean) {
     this.id = id;
     this.preview = preview;
     const track = this.stream.destination.stream.getAudioTracks()[0];
     if (!track) throw failed;
     this.rtc.addTrack(track);
-    if (!preview) this.camera = reserveVideo(this.rtc);
+    // The sender stays empty until the speaker submits a camera recording.
+    if (video) this.camera = this.rtc.addTransceiver("video", { direction: "sendonly" }).sender;
     this.speaker.muted = true;
     this.rtc.ontrack = (event) => {
       if (event.track.kind !== "audio" || this.lifetime.signal.aborted) return;
@@ -61,10 +61,6 @@ export class LivePeer {
       }
     };
     window.addEventListener("pagehide", this.leave);
-  }
-
-  get cameraAvailable() {
-    return !!this.camera;
   }
 
   private leave = () => this.close();

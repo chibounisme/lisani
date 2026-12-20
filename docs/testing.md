@@ -51,7 +51,7 @@ After [setting up Playwright](../CONTRIBUTING.md#set-up-the-checks), run the [RE
 npm run e2e -- --project=webkit --output=.local/playwright/readme tests/readme.spec.ts
 ```
 
-Open `today.jpg` and `recorder.jpg` in the `readme-README-personal-*` folder under `.local/playwright/readme`. Check the draft and **Review scene** against the [practice guide](product.md#start-an-ai-conversation) and [Today image](assets/today.jpg). Check that the partner’s question, input selector, signal and stop square fit the full 760 × 580 window. If the view has changed, replace [the screenshot](assets/recorder.jpg) and check the [README](../README.md) text and image description together. The test never overwrites the published image.
+Open `today.jpg` and `recorder.jpg` in the `readme-README-personal-*` folder under `.local/playwright/readme`. Check the draft and **Review scene** against the [practice guide](product.md#start-an-ai-conversation) and [Today image](assets/today.jpg). Check that the partner’s question, input selector, signal and full control row fit the 760 × 580 window. The stop square should be in the same place as the microphone. If the view has changed, replace [the screenshot](assets/recorder.jpg) and check the [README](../README.md) text and image description together. The test never overwrites the published image.
 
 ## Run Playwright in parallel
 
