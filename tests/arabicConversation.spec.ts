@@ -67,8 +67,8 @@ for (const height of [580, 691, 782]) {
     expect(before).toMatchObject({ width: 44, height: 44 });
     const camera = await page.locator(".camera-button").boundingBox();
     if (!before || !camera) throw new Error("Missing call controls");
-    expect(before.x + before.width).toBeLessThan(camera.x);
-    expect((before.x + before.width + camera.x) / 2).toBe((small ? 760 : 1136) / 2);
+    expect(camera.x + camera.width).toBeLessThan(before.x);
+    expect((camera.x + camera.width + before.x) / 2).toBe((small ? 760 : 1136) / 2);
     const title = await prompt.boundingBox();
     const stable = async (step: string) => {
       await check(page, step);
