@@ -1,7 +1,8 @@
 import type { Progress, Turn } from "../conversation/api";
 import type { Frame } from "../practice/moments";
+import { acknowledge, Dialogue } from "./dialogue";
 import { ClipStream } from "./media";
-import { createConnection, offer } from "./offer";
+import { connect, createConnection } from "./offer";
 import { drainSpeech } from "./playback";
 import { type EventData, Timeline } from "./timeline";
 
@@ -18,6 +19,7 @@ export class LivePeer {
   onDisconnect?: (cause: string) => void;
   private message?: (data: EventData) => void;
   private cue = 0;
+  private dialogue?: Dialogue;
   answers = 0;
   recordedMs = 0;
   videoMs = 0;
@@ -30,7 +32,7 @@ export class LivePeer {
     const track = this.stream.destination.stream.getAudioTracks()[0];
     if (!track) throw failed;
     this.rtc.addTrack(track);
-    // The sender stays empty until the speaker submits a camera recording.
+    // Negotiating video never opens the camera.
     if (video) this.camera = this.rtc.addTransceiver("video", { direction: "sendonly" }).sender;
     this.speaker.muted = true;
     this.rtc.ontrack = (event) => {
@@ -55,7 +57,8 @@ export class LivePeer {
         if (data.type === "session.delegation.created") return this.close(failed);
         if (data.type === "error" || data.type === "session.ended" || data.type === "session.error")
           return this.close(failed);
-        this.message?.(data);
+        if (this.dialogue && !this.message) this.dialogue.event(data);
+        else this.message?.(data);
       } catch {
         this.close(failed);
       }
@@ -83,6 +86,7 @@ export class LivePeer {
   close(reason = "This conversation has ended.") {
     if (this.lifetime.signal.aborted) return;
     const unexpected = !this.message && reason === failed;
+    this.stopListening();
     this.lifetime.abort(reason);
     this.message = undefined;
     this.speaker.pause();
@@ -95,54 +99,49 @@ export class LivePeer {
 
   private async connect() {
     await this.stream.resume();
-    const rtc = this.rtc;
-    const sdp = await offer(rtc, this.id, !!this.camera, this.lifetime.signal);
-    const ready = new Promise<void>((resolve) => {
-      this.message = (event) => {
-        if (event.type !== "session.started") return;
-        if (
-          event.session?.model &&
-          !/^gpt-live-1\.2(?:-\d{4}-\d{2}-\d{2})?$/.test(event.session.model)
-        )
-          return this.close(failed);
-        this.started = performance.now();
-        resolve();
-      };
-    });
-    await rtc.setRemoteDescription({ type: "answer", sdp });
-    await ready;
+    this.started = await connect(
+      this.rtc,
+      this.id,
+      !!this.camera,
+      this.lifetime.signal,
+      (callback) => (this.message = callback),
+    );
   }
 
   // The data channel and RTP have independent delivery schedules. Wait for the
   // numbered cue before starting the clip, then rebase our estimate on the server clock.
   private async prepareAnswer(video: boolean) {
-    const eventId = `cue_${this.cue + 1}`;
-    const signal = this.lifetime.signal;
-    await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => this.close(failed), 8000);
-      const abort = () => {
-        clearTimeout(timer);
-        reject(signal.reason);
-      };
-      signal.addEventListener("abort", abort, { once: true });
-      this.message = (event) => {
-        if (
-          event.type !== "session.instructions.appended" ||
-          event.client_event_id !== eventId ||
-          typeof event.end_ms !== "number" ||
-          !Number.isFinite(event.end_ms) ||
-          event.end_ms < 0
-        )
-          return;
-        clearTimeout(timer);
-        signal.removeEventListener("abort", abort);
-        this.started = performance.now() - event.end_ms;
-        resolve();
-      };
-      this.send(
-        `Begin answer ${this.answers + 1}. ${video ? "Camera frames present." : "No camera."} Listen silently until Finish answer.`,
-      );
-    });
+    this.started = await acknowledge(
+      `cue_${this.cue + 1}`,
+      this.lifetime.signal,
+      (callback) => (this.message = callback),
+      () =>
+        this.send(
+          `Begin answer ${this.answers + 1}. ${video ? "Camera frames present." : "No camera."} Listen silently until Finish answer.`,
+        ),
+      () => this.close(failed),
+    );
+  }
+
+  listen(video: boolean, partner: () => void) {
+    this.lifetime.signal.throwIfAborted();
+    this.stopListening();
+    this.speaker.muted = false;
+    this.dialogue = new Dialogue(
+      this.stream.feed(video ? this.camera : undefined),
+      () => Math.round(performance.now() - this.started),
+      partner,
+    );
+    return this.dialogue;
+  }
+
+  stopListening() {
+    if (this.dialogue) {
+      this.videoMs += this.dialogue.videoMs;
+      this.dialogue.stop();
+    }
+    this.dialogue = undefined;
+    this.speaker.muted = true;
   }
 
   private send(content: string) {
@@ -183,6 +182,18 @@ export class LivePeer {
 
   private async exchange(turn: Turn, receive?: (event: Progress) => void) {
     if (turn.kind === "opening") await this.connect();
+    if (turn.kind === "audio" && turn.live) {
+      if (!this.dialogue) throw failed;
+      try {
+        const reply = await this.dialogue.result(turn.id, this.rtc, this.lifetime.signal, receive);
+        this.recordedMs += this.dialogue.duration;
+        this.answers++;
+        return reply;
+      } finally {
+        this.stopListening();
+      }
+    }
+    this.stopListening();
     const signal = this.lifetime.signal;
     signal.throwIfAborted();
     const now = () => Math.round(performance.now() - this.started);

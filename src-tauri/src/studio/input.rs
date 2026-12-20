@@ -5,6 +5,8 @@ use crate::{
 };
 use tauri::{Manager, State};
 
+mod live;
+
 #[tauri::command]
 pub fn microphone_access() -> &'static str {
     #[cfg(target_os = "macos")]
@@ -61,6 +63,7 @@ pub async fn start_recording<R: tauri::Runtime>(
     state: State<'_, SharedStudio>,
     device_id: Option<String>,
     camera: Option<bool>,
+    live_id: Option<u32>,
 ) -> Result<String, &'static str> {
     let camera = camera.unwrap_or(false);
     let id = {
@@ -72,10 +75,13 @@ pub async fn start_recording<R: tauri::Runtime>(
         if camera != partner.camera() {
             return Err("Check the camera button and try again.");
         }
+        if live_id != partner.live_id {
+            return Err("This conversation has ended.");
+        }
         studio.prepare_capture()?;
         studio.recording_id
     };
-    capture_input(app, state, device_id, id, camera).await
+    capture_input(app, state, device_id, id, camera, live_id.is_some()).await
 }
 
 pub(super) async fn capture_input<R: tauri::Runtime>(
@@ -84,10 +90,12 @@ pub(super) async fn capture_input<R: tauri::Runtime>(
     device_id: Option<String>,
     id: u32,
     camera: bool,
+    live: bool,
 ) -> Result<String, &'static str> {
+    let handle = app.clone();
     let prepared = tauri::async_runtime::spawn_blocking(move || {
-        Recording::prepare(device_id, || {
-            lock(&app.state::<SharedStudio>())?.check_opening(id)
+        Recording::prepare(device_id, live, || {
+            lock(&handle.state::<SharedStudio>())?.check_opening(id)
         })
     })
     .await;
@@ -107,6 +115,8 @@ pub(super) async fn capture_input<R: tauri::Runtime>(
     let result = ready.unwrap_or(Err("Could not start recording."));
     if result.is_err() {
         studio.end_capture();
+    } else if live {
+        super::watchdog::start(&mut studio, app);
     }
     result.map(|_| name)
 }
@@ -130,8 +140,19 @@ fn activate(
 }
 
 #[tauri::command]
-pub fn meter(state: State<'_, SharedStudio>) -> Result<capture::Status, &'static str> {
-    let studio = lock(&state)?;
+pub fn meter(
+    state: State<'_, SharedStudio>,
+    live_id: Option<u32>,
+    recording_id: Option<u32>,
+    confirmed: Option<bool>,
+) -> Result<capture::Status, &'static str> {
+    let mut studio = lock(&state)?;
+    if let (Some(call), Some(recording), Some(true)) = (live_id, recording_id, confirmed) {
+        return live::poll(&mut studio, call, recording);
+    }
+    if live_id.is_some() || recording_id.is_some() || confirmed.is_some() {
+        return Err("This recording has ended.");
+    }
     studio
         .recording
         .as_ref()

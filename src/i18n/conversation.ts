@@ -28,13 +28,14 @@ const en = {
   settings: "OpenAI settings",
   cameraOn: "Turn on camera",
   cameraOff: "Turn off camera",
-  shareCamera: "Share camera frames with OpenAI when you send a reply",
+  shareCamera: "Share camera frames with OpenAI",
   cameraUnavailable: "Camera unavailable. You can still reply by voice.",
   setUp: "Set up AI partner",
   start: "Start conversation",
   setupMic: "Set up your microphone",
   reconnectStart: "Reconnect to start the conversation.",
   offline: "You’re offline. Nothing sent.",
+  liveIssue: (reason: string) => `${reason} This answer won’t appear in your review.`,
   unsent: (reason: string) => `${reason} Nothing sent.`,
 };
 
@@ -68,13 +69,14 @@ const ar: typeof en = {
   settings: "إعدادات OpenAI",
   cameraOn: "تشغيل الكاميرا",
   cameraOff: "إيقاف الكاميرا",
-  shareCamera: "مشاركة لقطات الكاميرا مع OpenAI عند إرسال ردّك",
+  shareCamera: "مشاركة لقطات الكاميرا مع OpenAI",
   cameraUnavailable: "الكاميرا غير متاحة. لا يزال بإمكانك الردّ بصوتك.",
   setUp: "إعداد محاور الذكاء الاصطناعي",
   start: "ابدأ المحادثة",
   setupMic: "إعداد الميكروفون",
   reconnectStart: "أعد الاتصال بالإنترنت لبدء المحادثة.",
   offline: "أنت غير متصل بالإنترنت. لم يُرسل شيء.",
+  liveIssue: (reason) => `${reason} لن يظهر هذا الرد في المراجعة.`,
   unsent: (reason) => `${reason} لم يُرسل شيء.`,
 };
 

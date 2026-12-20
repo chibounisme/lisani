@@ -45,13 +45,10 @@
   background: var(--color-surface);
   border-color: var(--color-edge);
 }
+.record-button .lucide-send,
 .record-button .lucide-mic {
   width: 20px;
   height: 20px;
-}
-.call-controls .lucide-square {
-  width: 14px;
-  height: 14px;
 }
 .call-controls .icon.end-call {
   color: var(--color-on-action);
@@ -150,19 +147,8 @@
 .level-warning {
   color: var(--color-danger);
 }
-.level-warning,
-.pause-notice {
+.level-warning {
   font-size: var(--text-control);
-}
-.pause-notice {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  color: var(--color-muted);
-}
-.pause-notice button {
-  color: var(--color-accent);
-  background: var(--color-hover);
 }
 .captions {
   position: relative;

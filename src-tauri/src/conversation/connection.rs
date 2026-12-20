@@ -98,7 +98,7 @@ fn offer(
             "session": {
                 "model":MODEL,
                 "store":false,
-                "speech_eagerness":"low",
+                "speech_eagerness":if config.live { "medium" } else { "low" },
                 "delegation":{"type":"client"},
                 "audio":{"output":{"voice":config.voice}},
                 "instructions":config.instructions,

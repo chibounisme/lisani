@@ -50,7 +50,7 @@ for (const height of [580, 691, 782]) {
   }) => {
     if (small) await page.setViewportSize({ width: 760, height });
     else await page.emulateMedia({ colorScheme: "dark", reducedMotion: "no-preference" });
-    await rehearsal(page, { mode: "natural", patience: 10 });
+    await rehearsal(page, { mode: "manual" });
     await page.evaluate(() => {
       sessionStorage.setItem("conversationText", "هل يناسبك يوم الخميس A-42؟ ".repeat(30));
       sessionStorage.setItem("signal", "clip");
@@ -84,9 +84,8 @@ for (const height of [580, 691, 782]) {
     await page.evaluate(() => sessionStorage.removeItem("signal"));
     await expect(page.getByText(/الصوت مرتفع/)).toHaveCount(0);
     await page.evaluate(() => sessionStorage.setItem("signal", "silent"));
-    await expect(page.getByRole("button", { name: "متابعة التحدث" })).toBeVisible();
-    await stable("countdown");
-    await press(page, "متابعة التحدث");
+    await expect(page.getByRole("button", { name: "متابعة التحدث" })).toHaveCount(0);
+    await stable("silence");
     await page.evaluate(() => sessionStorage.setItem("failSwitch", "yes"));
     await mic.selectOption("internal");
     await expect(page.getByRole("alert")).toBeVisible();
@@ -137,7 +136,11 @@ test("Arabic scene review requires one person while the situation may mention ot
   await listener.fill("مدير الفريق");
   await expect(page.getByRole("alert")).toHaveCount(0);
   await start.click();
-  await expect(page.getByRole("button", { name: "ابدأ التحدث" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "كتم الميكروفون", exact: true })).toBeVisible();
+  await expect(page.getByRole("meter")).toBeVisible();
+  await press(page, "كتم الميكروفون");
+  await expect(page.getByRole("button", { name: "إلغاء كتم الميكروفون" })).toBeEnabled();
+  await expect(page.getByRole("meter")).toHaveCount(0);
   expect(JSON.parse((await stored(page, "sceneShared")) ?? "null")).toEqual({
     listener: "مدير الفريق",
     situation,
@@ -193,7 +196,7 @@ test("Arabic partner and microphone setup remain usable with larger type", async
 });
 test("Arabic playback keeps times in order and quitting can be cancelled", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
-  await rehearsal(page, { openai: "gpt-live-1.2" });
+  await rehearsal(page, { openai: "gpt-live-1.2", mode: "manual" });
   await page.evaluate(() =>
     sessionStorage.setItem("finalReading", "سأقدّم المشروع A-42 يوم الخميس. ".repeat(30)),
   );

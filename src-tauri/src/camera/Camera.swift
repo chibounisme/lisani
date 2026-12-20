@@ -23,6 +23,8 @@ private final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
     let size: Int
     var remaining: Int
     var images = [(UInt64, Data)]()
+    private let latestLock = NSLock()
+    private var latest: (UInt64, Data)?
     var clock: CMClock?
     var failed = false
 
@@ -79,10 +81,29 @@ private final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
                jpeg.count <= size, jpeg.count <= remaining {
                 remaining -= jpeg.count
                 images.append((at, jpeg))
+                latestLock.lock()
+                latest = (at, jpeg)
+                latestLock.unlock()
                 return
             }
         }
+        latestLock.lock()
         failed = true
+        latestLock.unlock()
+    }
+
+    func poll(_ start: UInt64, _ context: UnsafeMutableRawPointer, _ append: Append) -> Bool {
+        // Never block the audio poll on a frame awaiting JPEG compression.
+        latestLock.lock()
+        let image = latest
+        let valid = !failed
+        latest = nil
+        latestLock.unlock()
+        guard valid else { return false }
+        if let image, start > 0 {
+            export(image, start, context, append)
+        }
+        return true
     }
 
     func close() {
@@ -103,6 +124,24 @@ public func openCamera(_ count: Int, _ size: Int, _ total: Int) -> UnsafeMutable
 
 public typealias Append = @convention(c) (UnsafeMutableRawPointer, UInt32, UnsafePointer<UInt8>, Int) -> Void
 
+private func export(_ image: (UInt64, Data), _ start: UInt64,
+                    _ context: UnsafeMutableRawPointer, _ append: Append) {
+    let (at, jpeg) = image
+    guard at >= start, let offset = UInt32(exactly: at - start) else { return }
+    jpeg.withUnsafeBytes { bytes in
+        if let ptr = bytes.bindMemory(to: UInt8.self).baseAddress {
+            append(context, offset, ptr, jpeg.count)
+        }
+    }
+}
+
+@_cdecl("lisani_camera_latest")
+public func latestCamera(_ raw: UnsafeMutableRawPointer, _ start: UInt64,
+                         _ context: UnsafeMutableRawPointer, _ append: Append) -> Bool {
+    let camera = Unmanaged<Camera>.fromOpaque(raw).takeUnretainedValue()
+    return camera.poll(start, context, append)
+}
+
 @_cdecl("lisani_camera_close")
 public func closeCamera(_ raw: UnsafeMutableRawPointer, _ start: UInt64,
                         _ context: UnsafeMutableRawPointer?, _ append: Append?) {
@@ -110,13 +149,8 @@ public func closeCamera(_ raw: UnsafeMutableRawPointer, _ start: UInt64,
         let camera = Unmanaged<Camera>.fromOpaque(raw).takeRetainedValue()
         camera.close()
         guard let context, let append, !camera.failed, start > 0 else { return }
-        for (at, jpeg) in camera.images where at >= start {
-            guard let offset = UInt32(exactly: at - start) else { continue }
-            jpeg.withUnsafeBytes { bytes in
-                if let ptr = bytes.bindMemory(to: UInt8.self).baseAddress {
-                    append(context, offset, ptr, jpeg.count)
-                }
-            }
+        for image in camera.images {
+            export(image, start, context, append)
         }
     }
 }

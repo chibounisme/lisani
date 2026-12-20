@@ -4,6 +4,7 @@ pub mod playback;
 pub mod switch;
 #[cfg(test)]
 mod tests;
+mod watchdog;
 
 use crate::audio::{Clip, Take};
 use crate::capture::Recording;
@@ -54,6 +55,7 @@ pub struct Studio {
     recording_id: u32,
     pub session: Session,
     pending: Option<Pending>,
+    watchdog: Option<watchdog::Watchdog>,
     recording: Option<Recording>,
     candidate: Option<Recording>,
     input_check: Option<Arc<str>>,
@@ -145,6 +147,7 @@ impl Studio {
     }
 
     fn end_capture(&mut self) -> Option<Recording> {
+        self.watchdog = None;
         self.candidate = None;
         let mut recording = self.recording.take()?;
         recording.stop_input();

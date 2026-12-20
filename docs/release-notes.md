@@ -8,11 +8,11 @@ On **Today**, describe a conversation you want to practise. Choose **Review scen
 - Manage your key in **Settings → Providers**. Change the Live voice, speed, difficulty and turn-taking in **Settings → Conversation**.
 - [Choose English or Arabic](product.md#change-the-app-language) at any setup step or in **Settings → General → App language**. Arabic mirrors navigation and keeps playback time running from the left.
 - Choose **System**, **Light** or **Dark** in **Settings → General → Theme**.
-- GPT-Live 1.2 handles every conversation, transcript and review. OpenAI receives the scene and submitted audio. Waiting time while connected is billable.
-- The call controls stay centered in one row while you listen and record, in light and dark themes.
-- On macOS, choose **Turn on camera** between turns to share frames with OpenAI when you submit an answer. Choose **Turn off camera** to return to audio alone. Each new conversation starts with the camera off.
-- Use the microphone and stop square at the bottom of the call. Select the microphone name to change inputs before recording with the camera. Press Esc to discard the take.
-- Use the red phone or press **Esc** between turns or during a reply. Choose **Hang up** to confirm or **Cancel** to stay on the call. Confirming between turns after a completed exchange requests paid feedback when online. Your partner assesses clarity, relevance and goal achievement across the whole conversation and suggests one next step.
+- New profiles use **Natural conversation**. After the first question, Lisani streams microphone audio to GPT-Live 1.2 while you’re unmuted. Speak normally and your partner replies automatically. Waiting time while connected is billable.
+- Choose **Mute microphone** or press **Esc** to stop streaming. Muting can’t recall audio or camera frames already sent. Choose **Unmute microphone** to resume.
+- To decide when to send an answer, select **Take your time** or **Hold to talk** in **Settings → Conversation → Turn-taking**. Press **Esc** while recording a manual reply to discard it.
+- The call controls stay centered in one row in light and dark themes. On supported Macs, choose **Turn on camera** to share frames with OpenAI. The camera starts off for every call.
+- Select the red phone and choose **Hang up** to confirm or **Cancel** to stay on the call. Confirming between turns after a completed exchange requests paid feedback when online. Your partner assesses clarity, relevance and goal achievement across the conversation and suggests one next step.
 - Open [Conversation benchmark](product.md#feedback-and-progress) to compare completed conversations in Review or Progress. Explore speech time, pauses, English pace and changes in pitch and volume where measurable. Keep one recording or up to six completed answers from that conversation together.
 - Open [Progress](product.md#revisit-a-run) to see totals and your newest saves first. You can keep the scene and feedback separately from the answer text and recording. Open a retained recording to replay detected gaps and endings. Keep the matching text too for timed phrase links when available.
 - Open [Usage](product.md#usage) to compare estimated costs by model and session. Lisani keeps usage statistics on this device separately from anything you save to Progress. Choose **Clear usage** to remove them.

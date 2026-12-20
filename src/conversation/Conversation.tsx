@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { callMessages } from "../i18n/conversation";
 import { useI18n } from "../i18n/useI18n";
 import { PracticeSession } from "../practice/PracticeSession";
@@ -35,6 +35,7 @@ export function Conversation({
   const camera = useCallCamera(client);
   const [changing, editPartner] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  const [muted, mute] = useState(false);
   const [mic, recording] = useState(false);
   const [device, select] = useState(settings.device);
   const { partner } = settings;
@@ -46,15 +47,16 @@ export function Conversation({
   const checking = phase.kind === "checking";
   const inCall = ready || speaking || checking;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!ready) recording(false);
-  }, [ready]);
+    if (phase.kind === "ready" && phase.error) mute(true);
+  }, [ready, phase]);
   const expire = useEffectEvent(conversation.expire);
   useEffect(() => {
-    if (!ready || mic) return;
+    if (!ready || mic || (setup?.live && !muted)) return;
     const timer = setTimeout(expire, 180000);
     return () => clearTimeout(timer);
-  }, [ready, mic]);
+  }, [ready, mic, setup?.live, muted]);
   const preview = useRef<HTMLElement>(null);
   const review = () => void end("review");
   const session = useRef<HTMLDivElement>(null);
@@ -78,7 +80,7 @@ export function Conversation({
       call={callAction()}
       endCall={end}
     >
-      {(exit) =>
+      {(exit, paused) =>
         phase.kind === "review" ? (
           <ConversationReview
             session={session}
@@ -109,6 +111,7 @@ export function Conversation({
                 changeView(() => {
                   if (!preview.current) return;
                   update(selection);
+                  mute(false);
                   start(config, scene);
                 })
               }
@@ -138,6 +141,7 @@ export function Conversation({
               void end(() => {
                 change(next);
                 update(selection);
+                mute(false);
                 start(config, next);
               });
             }}
@@ -162,7 +166,7 @@ export function Conversation({
               </p>
             )}
             {ready && <StepTitle>{phase.line || copy.yourTurn}</StepTitle>}
-            {ready && phase.error && <p role="alert">{phase.error}</p>}
+            {ready && phase.error && (!setup?.live || muted) && <p role="alert">{phase.error}</p>}
             {checking && (
               <p className="spoken-line" dir="auto">
                 {phase.prompt.line || copy.yourTurn}
@@ -173,8 +177,12 @@ export function Conversation({
                 {exit}
               </FailedTurn>
             )}
-            {inCall && setup && (
+            {inCall && setup && client && (
               <TurnActions
+                client={client}
+                muted={muted}
+                mute={mute}
+                paused={paused}
                 camera={camera}
                 active={mic}
                 waiting={!ready}
@@ -188,7 +196,6 @@ export function Conversation({
                 selectDevice={select}
                 turn={{
                   mode: partner.mode,
-                  patience: partner.patience,
                   camera: camera.enabled,
                 }}
                 onActive={(active) => {
@@ -200,7 +207,7 @@ export function Conversation({
                 {speaking && (
                   <p role="status">{phase.speaking ? copy.speaking : copy.waitingForReply}</p>
                 )}
-                {checking && (
+                {checking && !setup.live && (
                   <div className="actions justify-center">
                     <p role="status">{copy.checkingAudio}</p>
                     <button type="button" className="quiet" onClick={discard}>

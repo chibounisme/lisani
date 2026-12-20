@@ -189,7 +189,8 @@ test("Arabic setup passes the draft to Today for a one-person review", async ({ 
   await check(page);
   expect(await stored(page, "conversationStarts")).toBeNull();
   await press(page, "ابدأ المحادثة");
-  await expect(page.getByRole("button", { name: "ابدأ التحدث" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "كتم الميكروفون", exact: true })).toBeEnabled();
+  await expect(page.getByRole("meter")).toBeVisible();
   expect(JSON.parse((await stored(page, "sceneShared")) ?? "null")).toEqual({
     situation,
     listener: "صديقتي",

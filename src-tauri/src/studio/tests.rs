@@ -170,7 +170,7 @@ fn virtual_microphone_preserves_speech_and_releases_the_input() {
     let selected = Some(device.to_string());
     let probe = check::verify_microphone_input(state.clone(), selected.clone(), "monitor".into());
     assert_eq!(block_on(probe).unwrap(), device.to_string());
-    assert!(input::meter(state.clone()).is_err());
+    assert!(input::meter(state.clone(), None, None, None).is_err());
     begin_session(state.clone()).unwrap();
     let id = {
         let mut studio = lock(&state).unwrap();
@@ -182,6 +182,7 @@ fn virtual_microphone_preserves_speech_and_releases_the_input() {
         state.clone(),
         selected,
         id,
+        false,
         false,
     ))
     .unwrap();
@@ -195,7 +196,7 @@ fn virtual_microphone_preserves_speech_and_releases_the_input() {
     );
     std::thread::sleep(std::time::Duration::from_millis(250));
     let take = block_on(input::finish_recording(state.clone())).unwrap();
-    assert!(input::meter(state.clone()).is_err());
+    assert!(input::meter(state.clone(), None, None, None).is_err());
     assert!(!take.interrupted);
     assert!(take.duration_ms > 1000);
     let clip = lock(&state).unwrap().clip(take.id).unwrap();
@@ -239,7 +240,7 @@ fn a_shell_session_cannot_be_used_as_an_offline_recorder() {
     let app = studio_app();
     let state = app.state::<SharedStudio>();
     begin_session(state.clone()).unwrap();
-    let start = input::start_recording(app.handle().clone(), state.clone(), None, None);
+    let start = input::start_recording(app.handle().clone(), state.clone(), None, None, None);
     assert_eq!(
         block_on(start),
         Err("Start an AI conversation before recording.")

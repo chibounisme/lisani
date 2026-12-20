@@ -12,13 +12,13 @@ export function supportsVideo() {
   return !codecs || codecs.some((codec) => codec.mimeType.toLowerCase() === "video/h264");
 }
 
-function decode(frame: Frame) {
+export function decode(frame: Frame) {
   const image = new Image();
   image.src = `data:image/jpeg;base64,${frame.jpeg}`;
   return image.decode().then(() => image);
 }
 
-async function sentFrames(sender: RTCRtpSender) {
+export async function sentFrames(sender: RTCRtpSender) {
   if (typeof sender.getStats !== "function") return;
   const stats = await sender.getStats().catch(() => undefined);
   let count: number | undefined;

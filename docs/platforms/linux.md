@@ -15,7 +15,7 @@ Each library should print a version. Follow the [shared build steps](../../CONTR
 
 ## Check the window
 
-Select **Settings → General → Microphone**. In a conversation, press Ctrl Enter to start, check that the bars respond and press Esc to discard. If no audio arrives, check the selected input in **Settings** and the input level in your desktop’s sound controls. Try [Orca](https://help.gnome.org/orca/introduction.html) for the keyboard journey. Check window scaling and the View menu on the display server you ship for.
+Select **Settings → General → Microphone**. In **Natural conversation**, check that the bars respond when listening starts. Press Esc to mute. Use Ctrl Enter to unmute and again to mute. In **Take your time**, use the same shortcut to start and Esc to discard. If no audio arrives, check the selected input in **Settings** and the input level in your desktop’s sound controls. Try [Orca](https://help.gnome.org/orca/introduction.html) for the keyboard journey. Check window scaling and the View menu on the display server you ship for.
 
 The package uses Ayatana AppIndicator. After setup, minimize Lisani and choose **Quick Breath** from the tray. The main window should return with the same [guide](../product.md#quick-breath) you can open from Today. Closing the main window quits the app when no practice needs confirmation.
 

@@ -10,6 +10,7 @@ impl Session {
             answers: 0,
             camera: Some(if camera { Choice::On } else { Choice::Off }),
             video_submitted: false,
+            live_id: None,
             language: "English".into(),
             phase: Phase::Active {
                 started: Instant::now(),
@@ -24,11 +25,26 @@ fn config() -> Config {
         voice: "marin".into(),
         revision: 1,
         instructions: "Ask one question.".into(),
+        live: false,
     }
 }
 
 fn begin(studio: &mut Studio) -> Result<u32, &'static str> {
     Session::begin(studio, config(), "English".into(), false)
+}
+
+#[test]
+fn live_input_is_scoped_to_an_explicit_scene_and_does_not_carry_into_the_next_call() {
+    let mut studio = Studio::default();
+    studio.in_practice = true;
+    for (live, preview) in [(true, false), (false, false), (true, true)] {
+        let config = Config { live, ..config() };
+        let id = Session::begin(&mut studio, config, "English".into(), preview).unwrap();
+        let session = Session::current(&mut studio, id).unwrap();
+        assert_eq!(session.live_id, (live && !preview).then_some(id));
+        assert!(!session.can_record());
+        Session::end(&mut studio, id).unwrap();
+    }
 }
 
 #[test]

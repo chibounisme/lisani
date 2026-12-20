@@ -14,7 +14,7 @@ use crate::{
 };
 pub(crate) use feedback::{Assessment, Rating};
 pub(crate) use scene::Scene;
-use setup::Setup;
+use setup::{Config, Setup};
 use std::time::Instant;
 use tauri::{AppHandle, State};
 use tokio::sync::oneshot;
@@ -22,12 +22,6 @@ use tokio::sync::oneshot;
 pub(crate) const MODEL: &str = "gpt-live-1.2";
 const CLOSED: &str = "This conversation has ended.";
 const BUSY: &str = "Finish the current turn first.";
-
-struct Config {
-    instructions: String,
-    voice: String,
-    revision: u32,
-}
 
 enum Phase {
     Ready(Config),
@@ -46,7 +40,8 @@ pub struct Session {
     preview: bool,
     language: String,
     answers: u32,
-    video_submitted: bool,
+    pub(crate) video_submitted: bool,
+    pub(crate) live_id: Option<u32>,
     camera: Option<Choice>,
     pub(crate) recording: Option<u32>,
     phase: Phase,
@@ -57,7 +52,7 @@ impl Session {
         if !self.can_record() || self.recording != Some(id) {
             return Err(CLOSED);
         }
-        self.video_submitted |= self.camera();
+        self.video_submitted |= self.live_id.is_none() && self.camera();
         self.recording = None;
         self.answers += 1;
         Ok(())
@@ -115,6 +110,7 @@ impl Session {
             language,
             answers: 0,
             video_submitted: false,
+            live_id: (config.live && !preview).then_some(id),
             camera: None,
             recording: None,
             phase: Phase::Ready(config),
@@ -170,11 +166,7 @@ pub fn begin_conversation(
     if !confirmed {
         return Err("Confirm your conversation partner first.");
     }
-    let config = Config {
-        instructions: setup.instructions(scene.as_ref())?,
-        voice: setup.voice,
-        revision: setup.revision,
-    };
+    let config = setup.config(scene.as_ref())?;
     openai::check_conversation_key(&app, config.revision)?;
     let mut studio = studio::lock(&state)?;
     Session::begin(&mut studio, config, setup.language, scene.is_none())

@@ -26,7 +26,7 @@ Read [what goes to OpenAI](docs/voice-providers.md#choose-what-to-share) before 
 | Task | Start here | Check the result |
 | --- | --- | --- |
 | Change a screen | [App navigation](src/shell/App.tsx) and the [design system](DESIGN.md) | [Layout and accessibility](DESIGN.md#verify-a-change) |
-| Follow a spoken turn | [Recorder](src/ui/Recorder.tsx) → [audio capture](docs/engineering.md#follow-a-recording) → [provider boundary](docs/engineering.md#boundaries) | [Permission and cancellation tests](docs/testing.md#pick-a-test) |
+| Follow a spoken turn | [Live input](src/live/feed.ts) or [manual recording](src/ui/Recorder.tsx) → [audio capture](docs/engineering.md#follow-a-recording) → [provider boundary](docs/engineering.md#boundaries) | [Permission and cancellation tests](docs/testing.md#pick-a-test) |
 | Change a measurement or assessment | [Speech evidence](docs/research.md) and [conversation rubric](docs/conversation-review.md) | [Paired examples](docs/conversation-review.md#calibrate-the-reviewer) |
 | Change saved data | [History and usage](docs/engineering.md#local-files) | [Reopen and delete a practice](tests/history.spec.ts) and [clear usage](tests/usage.spec.ts) |
 

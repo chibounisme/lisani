@@ -9,7 +9,7 @@ import type { setupFor } from "./partners";
 
 export type Scene = { situation: string; listener: string };
 export type Setup = ReturnType<typeof setupFor>;
-export type Turn = { kind: "opening" | "feedback" } | { kind: "audio"; id: number };
+export type Turn = { kind: "opening" | "feedback" } | { kind: "audio"; id: number; live?: boolean };
 export type Progress = { kind: "audio" } | { kind: "caption" | "input"; text: string };
 export type Reply = {
   assessment?: Assessment;
@@ -27,7 +27,7 @@ export function containsKey(text: string) {
 
 export class ConversationClient {
   private busy = false;
-  private session: Promise<number>;
+  readonly session: Promise<number>;
   private peer?: LivePeer;
   private closing?: Promise<void>;
   observations: Observation[] = [];
@@ -40,6 +40,16 @@ export class ConversationClient {
     this.preview = !scene;
     this.cameraAvailable = !!scene && supportsVideo();
     this.session = invoke<number>("begin_conversation", { setup, scene, confirmed: true });
+  }
+
+  listen(video: boolean, partner: () => void) {
+    if (!this.setup.live || this.busy || this.closing || !this.peer)
+      throw "This conversation has ended.";
+    return this.peer.listen(video, partner);
+  }
+
+  stopListening() {
+    this.peer?.stopListening();
   }
 
   async setCamera(confirmed: boolean) {

@@ -6,6 +6,12 @@ type Append = unsafe extern "C" fn(*mut c_void, u32, *const u8, usize);
 unsafe extern "C" {
     fn lisani_camera_request() -> bool;
     fn lisani_camera_open(frames: usize, frame_bytes: usize, total: usize) -> *mut c_void;
+    fn lisani_camera_latest(
+        handle: *mut c_void,
+        origin_ms: u64,
+        context: *mut c_void,
+        append: Append,
+    ) -> bool;
     fn lisani_camera_close(
         handle: *mut c_void,
         origin_ms: u64,
@@ -29,6 +35,16 @@ impl Stream {
         // Swift returns a retained session, released exactly once below.
         let ptr = unsafe { lisani_camera_open(MAX_FRAMES, MAX_FRAME_BYTES, MAX_CLIP_BYTES) };
         Ok(Self(Some(NonNull::new(ptr).ok_or(UNAVAILABLE)?)))
+    }
+
+    pub(super) fn latest(&mut self, origin_ms: u64) -> Result<Vec<Frame>, &'static str> {
+        let handle = self.0.ok_or(UNAVAILABLE)?;
+        let mut frames = Vec::<Frame>::new();
+        // The retained session stays owned here. Swift borrows it and appends synchronously.
+        let ok = unsafe {
+            lisani_camera_latest(handle.as_ptr(), origin_ms, (&raw mut frames).cast(), append)
+        };
+        ok.then_some(frames).ok_or(UNAVAILABLE)
     }
 
     pub(super) fn stop(mut self, origin_ms: u64) -> Vec<Frame> {

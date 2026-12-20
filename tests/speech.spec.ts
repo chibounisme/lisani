@@ -180,7 +180,7 @@ test("a camera error in an Arabic rehearsal gives a localized recovery step", as
     sessionStorage.setItem("cameraFailed", "yes");
     localStorage.setItem(
       "lisani.preferences.v1",
-      JSON.stringify({ appLanguage: "ar", partner: { provider: "openai" } }),
+      JSON.stringify({ appLanguage: "ar", partner: { provider: "openai", mode: "manual" } }),
     );
   });
   await openDesktop(page, { mac: true });

@@ -1,4 +1,4 @@
-import { Ellipsis, Mic, Square } from "lucide-react";
+import { Ellipsis, Mic, Send } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import type { Take } from "../desktop";
 import { recording } from "../i18n/Recording";
@@ -56,14 +56,7 @@ export function Recorder({
       <span className="sr-only" role="status">
         {active && input ? copy.micOn(input.name) : ""}
       </span>
-      {active && input && (
-        <LiveInput
-          turn={turn}
-          pause={input.pause}
-          onEnd={end}
-          focusDone={() => button.current?.focus({ preventScroll: true })}
-        />
-      )}
+      {active && input && <LiveInput turn={turn} onEnd={end} />}
       {failure?.device === device && failure.camera === turn.camera && (
         <p role="alert">{failure.message}</p>
       )}
@@ -91,7 +84,7 @@ export function Recorder({
           aria-disabled={disabled || locked}
           onClick={toggle}
         >
-          {locked ? <Ellipsis /> : active ? <Square fill="currentColor" /> : <Mic />}
+          {locked ? <Ellipsis /> : active ? <Send /> : <Mic />}
         </IconButton>,
       )}
     </div>

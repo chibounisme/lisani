@@ -17,7 +17,8 @@ fn check(studio: &Studio, id: u32) -> Result<&Recording, &'static str> {
 }
 
 fn available(studio: &Studio, id: u32) -> Result<(), &'static str> {
-    if !check(studio, id)?.can_switch() {
+    // A live input change starts a fresh take with its own clock and watchdog.
+    if !check(studio, id)?.can_switch() || studio.watchdog.is_some() {
         return Err("Choose another microphone on your next turn.");
     }
     if studio.candidate.is_some() {
@@ -59,7 +60,7 @@ pub async fn switch_microphone<R: tauri::Runtime>(
 ) -> Result<String, &'static str> {
     available(&*lock(&state)?, recording_id)?;
     let prepared = tauri::async_runtime::spawn_blocking(move || {
-        Recording::prepare(device_id, || {
+        Recording::prepare(device_id, false, || {
             use tauri::Manager;
             available(&*lock(&app.state::<SharedStudio>())?, recording_id)
         })

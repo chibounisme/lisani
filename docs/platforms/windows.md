@@ -17,7 +17,7 @@ Follow the [shared build steps](../../CONTRIBUTING.md#start-the-app). Check that
 
 ## Check the window
 
-Select **Settings → General → Microphone**. In a conversation, press Ctrl Enter to start, check that the bars respond and press Esc to discard. If the input stays silent, check **Settings → Privacy & security → Microphone**. Windows has a [separate control for desktop apps](https://support.microsoft.com/en-us/windows/privacy/turn-on-app-permissions-for-your-microphone-in-windows).
+Select **Settings → General → Microphone**. In **Natural conversation**, check that the bars respond when listening starts. Press Esc to mute. Use Ctrl Enter to unmute and again to mute. In **Take your time**, use the same shortcut to start and Esc to discard. If the input stays silent, check **Settings → Privacy & security → Microphone**. Windows has a [separate control for desktop apps](https://support.microsoft.com/en-us/windows/privacy/turn-on-app-permissions-for-your-microphone-in-windows).
 
 Windows supports audio replies to GPT-Live 1.2. Camera capture is available on macOS only. Check that no camera permission prompt appears.
 

@@ -3,7 +3,7 @@ import { partnerMessages } from "../i18n/Partner";
 import { useI18n } from "../i18n/useI18n";
 import { recordKeys } from "../platform";
 import { SettingSwitch } from "../ui/SettingSwitch";
-import { modes, waits } from "../ui/turn";
+import { modes } from "../ui/turn";
 import { ProviderLink } from "./ProviderLink";
 import { languages, levels, speeds, voices } from "./partners";
 import { TestVoice } from "./TestVoice";
@@ -61,7 +61,7 @@ function title(s: string) {
 type Props = { partner: PartnerSetup; mode: "conversation" | "scene"; canTest?: boolean };
 
 export function PartnerOptions({ partner, mode, canTest = true }: Props) {
-  const { language, languageName, difficultyName, format, turnModes } = useI18n();
+  const { language, languageName, difficultyName, turnModes } = useI18n();
   const copy = partnerMessages[language];
   const { selection, setPartner: set, setup } = partner;
   const testVoice = partner.ready && canTest;
@@ -106,16 +106,6 @@ export function PartnerOptions({ partner, mode, canTest = true }: Props) {
         change={(mode) => set({ mode })}
         name={(mode) => turnModes[mode]}
       />
-      {p.mode === "natural" && (
-        <Choice
-          label={copy.wait}
-          options={waits}
-          current={p.patience}
-          change={(patience) => set({ patience })}
-          name={(n) => copy.seconds(format.count(n))}
-        />
-      )}
-
       <SettingSwitch
         label={copy.review}
         checked={p.review}

@@ -7,7 +7,22 @@ function input(page: Page) {
   return page.getByRole("combobox", { name: "Microphone", exact: true });
 }
 
-test("the live microphone selector keeps one take and sends only on Done", async ({ page }) => {
+test("an interrupted live input mutes without finishing or reopening the capture", async ({
+  page,
+}) => {
+  await ready(page, { mode: "natural" }, { interrupted: true });
+  await begin(page);
+  await expect.poll(() => stored(page, "canceled")).toBe("yes");
+  await expect(page.getByRole("button", { name: "Unmute microphone" })).toBeEnabled();
+  await expect(page.getByRole("meter")).toHaveCount(0);
+  expect(await stored(page, "micStarts")).toBe("1");
+  expect(await stored(page, "finished")).toBeNull();
+  expect(await stored(page, "conversationReplies")).toBe("1");
+});
+
+test("changing microphones during a manual turn keeps one take until Send reply", async ({
+  page,
+}) => {
   await ready(page);
   await begin(page);
   await expect(input(page)).toBeEnabled();

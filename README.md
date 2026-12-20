@@ -23,21 +23,24 @@ First launch requires your own [OpenAI API key](docs/voice-providers.md) and mic
 
 ## What happens during a call?
 
-Lisani uses [GPT-Live 1.2](https://developers.openai.com/api/docs/models/gpt-live-1.2) for the partner, transcript and feedback. OpenAI receives your scene and each submitted recording. The camera starts off for every call. On macOS, choose **Turn on camera** between turns to [share frames with OpenAI](docs/voice-providers.md#choose-what-to-share). You pay for connected time, including waiting. Each submitted answer streams at speaking speed.
+Lisani sends your scene to [GPT-Live 1.2](https://developers.openai.com/api/docs/models/gpt-live-1.2) for the conversation, transcript and feedback. New profiles use **Natural conversation**. After the first question, Lisani streams audio to OpenAI whenever your microphone is unmuted. Speak normally. Your partner listens for pauses and replies automatically. You pay for connected time, including waiting.
+
+Choose **Mute microphone** to stop sharing audio. Muting can’t recall audio already sent. To decide when to send each take, choose [a manual mode](docs/product.md#manual-replies) before the call. The camera starts off for every call. On supported Macs, choose **Turn on camera** to [share frames with OpenAI](docs/voice-providers.md#choose-what-to-share).
 
 Review lets you replay possible repetitions, prolonged sounds, blocks and language suggestions. Camera observations need matching frames and audio. Times are approximate. You can confirm or dismiss a suggestion. Silence alone does not establish a stutter, and speech cannot establish spelling.
 
 | When you press **Esc** | What happens |
 | --- | --- |
-| While recording | Lisani discards the current take without sending it. |
-| Between turns or while your partner replies | Lisani asks you to confirm **Hang up**. Choose **Cancel** or press **Esc** again to stay on the call. |
+| While Lisani listens in **Natural conversation** | Lisani mutes the microphone. |
+| While recording a manual reply | Lisani discards the current take without sending it. |
+| Between turns with capture off | Lisani asks you to confirm **Hang up**. Choose **Cancel** or press **Esc** again to stay on the call. |
 | While waiting for feedback | Like **Stop waiting**, this skips the assessment. The request may still cost money. |
 
 [Choose what to save in Progress](docs/product.md#choose-what-to-keep). The overview counts saved practices and measured answers. Keep one recording or up to six answers together. Reopen a practice to check its benchmark, read feedback you kept or replay a checkpoint with the original audio and any saved camera frames. [Usage](docs/product.md#usage) keeps local cost estimates separately, even if you finish without saving.
 
 ## For developers
 
-Lisani uses React and TypeScript in a Tauri window. Rust handles capture, storage and authenticated setup. WebRTC carries submitted media.
+Lisani uses React and TypeScript in a Tauri window. Rust handles capture, storage and authenticated setup. WebRTC carries live audio, optional camera frames and manually submitted recordings.
 
 [Set up the checks](CONTRIBUTING.md#set-up-the-checks) · [Follow a recording](docs/engineering.md#follow-a-recording) · [Design a screen](DESIGN.md) · [Pick a test](docs/testing.md#pick-a-test) · [Review speech evidence](docs/research.md)
 

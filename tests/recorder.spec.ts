@@ -30,7 +30,7 @@ test("a mouse-started hold turn only advertises shortcuts that work", async ({ p
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
 });
 
-test("the mic and stop square stay at the bottom across turns", async ({ page }) => {
+test("the mic and send arrow stay at the bottom across manual turns", async ({ page }) => {
   await ready(page);
   await begin(page);
   const start = page.getByRole("button", { name: "Start speaking" });
@@ -38,7 +38,7 @@ test("the mic and stop square stay at the bottom across turns", async ({ page })
   const position = await bottomControl(start);
   await start.press("Enter");
   await expect(stop).toBeFocused();
-  await expect(stop.locator(".lucide-square")).toBeVisible();
+  await expect(stop.locator(".lucide-send")).toBeVisible();
   expect(await bottomControl(stop)).toEqual(position);
   await stop.press("Enter");
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
@@ -92,7 +92,7 @@ for (const language of ["en", "ar"]) {
         sessionStorage.setItem("openaiSaved", "yes");
         localStorage.setItem(
           "lisani.preferences.v1",
-          JSON.stringify({ appLanguage, partner: { provider: "openai" } }),
+          JSON.stringify({ appLanguage, partner: { provider: "openai", mode: "manual" } }),
         );
       }, language);
       await openDesktop(page, { mac: true });
@@ -199,25 +199,31 @@ for (const dir of ["ltr", "rtl"]) {
     expect(await stored(page, "conversationReplies")).toBe("1");
   });
 }
-test("choosing a microphone disarms automatic sending for the current take", async ({ page }) => {
+test("choosing a microphone mutes the current take until unmuted on the new input", async ({
+  page,
+}) => {
   await page.clock.install();
-  await ready(page, { mode: "natural", patience: 3 });
+  await ready(page, { mode: "natural" });
   await begin(page);
-  await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
-  const readyAt = await page.evaluate(() => Date.now());
-  await page.clock.pauseAt(readyAt + 10_000);
-  await press(page, "Start speaking");
   await expect(page.getByRole("meter")).toBeVisible();
+  const readyAt = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(readyAt + 300);
+  await page.clock.runFor(200);
   await page.evaluate(() => sessionStorage.setItem("signal", "silent"));
   await page.clock.runFor(300);
-  await expect(page.getByText(/Sending in/)).toBeVisible();
-  const input = page.getByRole("combobox", { name: "Microphone" });
+  await expect(page.getByText(/Sending in/)).toHaveCount(0);
+  const input = page.getByRole("combobox", { name: "Microphone", exact: true });
   await input.selectOption("usb");
   await expect(input).toHaveValue("usb");
+  await expect(page.getByRole("button", { name: "Unmute microphone" })).toBeEnabled();
   await page.clock.runFor(4500);
   await expect(page.getByText(/Sending in/)).toHaveCount(0);
+  await expect(page.getByRole("meter")).toHaveCount(0);
   expect(await stored(page, "conversationReplies")).toBe("1");
-  await press(page, "Send reply");
-  await page.clock.resume();
-  await expect.poll(() => stored(page, "conversationReplies")).toBe("2");
+  expect(await stored(page, "finished")).toBeNull();
+  await page.evaluate(() => sessionStorage.removeItem("signal"));
+  await press(page, "Unmute microphone");
+  await expect(page.locator(".input-source bdi")).toHaveText("USB microphone");
+  await expect(page.getByRole("meter")).toBeVisible();
+  expect(await stored(page, "micStarts")).toBe("2");
 });

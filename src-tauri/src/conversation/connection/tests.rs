@@ -27,6 +27,7 @@ fn one_native_key_and_only_client_delegation() {
     let config = Config {
         voice: "marin".into(),
         instructions: "Open when asked.".into(),
+        live: false,
         revision: 2,
     };
     let request = offer(&client().unwrap(), "fictional", &config, AUDIO).unwrap();
@@ -46,6 +47,13 @@ fn one_native_key_and_only_client_delegation() {
                 "instructions":"Open when asked."}
         })
     );
+    let live = Config {
+        live: true,
+        ..config
+    };
+    let request = offer(&client().unwrap(), "fictional", &live, AUDIO).unwrap();
+    let body: Value = serde_json::from_slice(request.body().unwrap().as_bytes().unwrap()).unwrap();
+    assert_eq!(body["session"]["speech_eagerness"], "medium");
 }
 
 #[tokio::test]

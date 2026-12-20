@@ -35,6 +35,13 @@ pub struct Meter {
 }
 
 impl Meter {
+    fn new(live: bool) -> Self {
+        Self {
+            recent: Mutex::new(monitor::Recent::new(live)),
+            ..Self::default()
+        }
+    }
+
     pub fn wait_for_audio(&self) -> Result<(), &'static str> {
         let opened = Instant::now();
         while !self.started.load(Ordering::Acquire) {
@@ -48,11 +55,16 @@ impl Meter {
     }
 
     pub fn status(&self, recording_id: u32) -> Result<Status, &'static str> {
-        Ok(self.recent.lock().map_err(|_| NO_DEVICE)?.status(
+        let recent = self.recent.lock().map_err(|_| NO_DEVICE)?;
+        Ok(self.read(&recent, recording_id))
+    }
+
+    fn read(&self, recent: &monitor::Recent, recording_id: u32) -> Status {
+        recent.status(
             f32::from_bits(self.level.load(Ordering::Relaxed)),
             self.interrupted.load(Ordering::Acquire),
             recording_id,
-        ))
+        )
     }
 
     fn check_input(&self) -> Result<(), &'static str> {

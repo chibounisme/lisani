@@ -14,7 +14,7 @@ After setup, open **Settings → Providers** to turn **Use OpenAI** back on or a
 
 On **Today**, describe your situation and choose **Review scene**. In **Conversation partner**, enter one name or role, such as “my team lead”. You can mention other people in the situation. Lisani checks the fields on this device. You play yourself and the model plays the person you chose.
 
-Check both fields before choosing **Start conversation**. This sends the situation and partner to OpenAI and can incur charges before you speak. Leave out private details you don’t want to share.
+Check both fields before choosing **Start conversation**. This sends the situation and partner to OpenAI and can incur charges before you speak. With **Natural conversation**, the microphone starts streaming after the first question. Leave out private details you don’t want to share.
 
 If you see **Live audio is unavailable**, the system webview lacks a required audio or connection feature. Lisani stops before contacting OpenAI. Select the red phone and confirm **Hang up** to return to your scene. Check for system updates before trying again.
 
@@ -24,11 +24,16 @@ To hear a voice before starting, choose **Test voice** in **Settings → Convers
 
 When you finish setup, Lisani saves only your name in [`profile.json`](engineering.md#local-files) on this device. Lisani leaves your profile out of the scene. Share only what you’re comfortable sending in the two scene fields and your answers.
 
-Lisani uses [GPT-Live 1.2](https://developers.openai.com/api/docs/models/gpt-live-1.2) for the conversation, transcript and review. There is no fallback model or separate speech recognizer. The native app uses your key to create a [WebRTC session](https://developers.openai.com/api/docs/guides/voice-webrtc?api=live). It sends the connection offer, practice instructions, voice settings and the scene to OpenAI. The connection carries your submitted answers and the partner’s speech.
+Lisani uses [GPT-Live 1.2](https://developers.openai.com/api/docs/models/gpt-live-1.2) for the conversation, transcript and review. There is no fallback model or separate speech recognizer. The native app uses your key to create a [WebRTC session](https://developers.openai.com/api/docs/guides/voice-webrtc?api=live). It sends the connection offer, practice instructions, voice settings and the scene to OpenAI.
 
-The camera starts off for every conversation. On macOS, choose **Turn on camera** between turns and allow access if prompted. Lisani captures frames only while you record an answer. Anyone or anything in view can appear in those frames. Choose **Turn off camera** between turns to stop sharing. If you decline access, you can continue with audio alone. Windows and Linux support audio only.
+Choose **Settings → Conversation → Turn-taking** before the call. The mode determines when OpenAI receives your microphone audio and any camera frames.
 
-While you record, Lisani keeps the current take on your device. **Esc** discards it. Once you [finish a turn](product.md#answer-in-your-own-time), Lisani checks the signal locally. If the recording passes, Lisani streams it and any matching camera frames to OpenAI. This takes about the length of the recording. Automatic turn-taking can submit your answer after a pause. To control when each answer goes out, choose **Take your time** under **Settings → Conversation → Turn-taking**.
+- **Natural conversation** is the default for new profiles. After the first question, audio streams whenever the microphone is unmuted. This can include background sounds. GPT-Live decides when to reply. **Mute microphone** or **Esc** stops capture. Muting, discarding a local take or hanging up can’t recall anything already sent.
+- **Take your time** and **Hold to talk** keep each take on your device until you [finish the turn](product.md#manual-replies). Press **Esc** while recording to discard it. Lisani checks the completed take locally and sends it only if it passes. Sending takes about the length of the recording.
+
+The camera starts off for every conversation. On supported Macs, choose **Turn on camera** and allow access if prompted. In **Natural conversation**, frames stream with your audio. In a manual mode, they accompany the recording you send. Anyone or anything in view can appear in those frames. Choose **Turn off camera** to stop sharing them. Windows and Linux support audio only.
+
+Lisani checks the signal before using an answer for replay, saving or feedback. In **Natural conversation**, this check happens after streaming has begun. Your partner may have heard an answer even if it fails the check and you can’t replay it.
 
 The app sets `store` to `false` and uses client delegation without requesting another AI model. Check [OpenAI’s data controls](https://developers.openai.com/api/docs/guides/your-data) for provider retention. Saving or deleting a practice in Lisani controls the local copy.
 
@@ -49,9 +54,9 @@ If you previously selected Gemini or OpenRouter, add or reuse an OpenAI key duri
 
 ## Change or stop a conversation
 
-Between turns, select **OpenAI settings** in the call. Adjust **Voice and practice** or open **Review scene** to edit the situation and partner. **Cancel** keeps the current conversation. **Start conversation** closes it and sends the new scene without the previous dialogue. The camera starts off again. The new opening reply can cost money. Your last six answers remain available for review until you leave practice.
+Select **OpenAI settings** in the call. Opening settings stops live capture. Adjust **Voice and practice** or open **Review scene** to edit the situation and partner. **Cancel** keeps the current conversation. **Start conversation** closes it and sends the new scene without the previous dialogue. The camera starts off again. The new opening reply can cost money. Your last six answers remain available for review until you leave practice.
 
-An idle connection closes after three minutes between turns. Recording an answer pauses that timer. Time spent connected while you decide whether to [hang up](product.md#feedback-and-progress) still counts toward [costs](#check-costs).
+An idle connection closes after three minutes between turns. Active recording pauses that timer. Time spent connected while muted or deciding whether to [hang up](product.md#feedback-and-progress) still counts toward [costs](#check-costs).
 
 If you interrupt a reply, Lisani skips feedback. If you confirm **Hang up** between turns after a completed exchange, Lisani asks GPT-Live for a private review when you’re online. The same paid session continues while you wait. **Stop waiting** opens local review without waiting for feedback. Lisani sends no new recording, private notes or local measurements for the review.
 

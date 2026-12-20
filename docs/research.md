@@ -2,9 +2,9 @@
 
 Suppose a teammate says, “Tuesday, sorry, Thursday.” A transcript that keeps only Thursday gets the decision right. It also loses the moment the speaker might want to hear again. Lisani keeps playback independent of the wording used for the next question.
 
-## Why the speaker ends the turn
+## How a turn ends
 
-A gap might be time spent weighing two options. In [Talk Buddy](https://github.com/michael-borck/talk-buddy), the [hands-free setting](https://github.com/michael-borck/talk-buddy/blob/27b53c898eab73dab8ccc171f1eb9344eeda6928/src/renderer/turn/handsFree.ts#L40-L47) can hand off after 1.4 seconds of silence. By default, Lisani waits for the speaker to select the stop square (**Send reply**) or use the recording shortcut. Try leaving a full sentence unfinished for fifteen seconds, then finish it. Both halves should be on the same recording.
+A gap might be time spent weighing two options. In [Natural conversation](product.md#natural-conversation), GPT-Live decides when to reply. The [instructions](../src-tauri/src/conversation/live_dialogue.txt) ask it to allow pauses, repetitions and restarts. It can still interrupt. For a speaker who wants to decide when to finish, choose **Take your time**. Leave a sentence unfinished for fifteen seconds, then finish it and select **Send reply**. Both halves should be on the same recording.
 
 Participants in the [Conversate interview study](https://arxiv.org/pdf/2410.05570#page=14) described how follow-up questions helped them elaborate. In a [public speaking experiment](https://eprints.gla.ac.uk/253965/1/253965.pdf), personalized feedback after practice helped on some measures. These studies give us reasons to try a follow-up and save comments for review. They don’t establish that practising with Lisani changes how someone speaks at work.
 
@@ -39,7 +39,7 @@ Listeners can disagree about how easy a speaker is to understand. In a small [st
 
 The [live bars](../src-tauri/src/capture/spectrum.rs) show the current sound in fixed frequency bands. The two sides mirror each other. A bar can respond to a fan or a tap on the desk.
 
-The speech detector needs three voiced frames in the last 200 ms. A completed recording needs at least one such interval and 240 ms of detected speech in total. This keeps a series of spaced clicks from adding up to a spoken answer. Background voices and some noises can still pass. Lisani uses a [moving window](https://github.com/wiseman/py-webrtcvad/blob/master/example.py) with its own thresholds. The partner receives a checked recording after the speaker finishes. [GPT-Live 1.2](https://developers.openai.com/api/docs/models/gpt-live-1.2) is the only AI model in this path. Lisani uses the same session for the next question, transcript, optional visual input and final assessment.
+The speech detector needs three voiced frames in the last 200 ms. A completed recording needs at least one such interval and 240 ms of detected speech in total. This keeps a series of spaced clicks from adding up to a spoken answer. Background voices and some noises can still pass. Lisani uses a [moving window](https://github.com/wiseman/py-webrtcvad/blob/master/example.py) with its own thresholds. These checks determine whether the recording can support review. In manual modes the partner receives a checked recording. In Natural conversation the partner hears audio as it streams. [GPT-Live 1.2](https://developers.openai.com/api/docs/models/gpt-live-1.2) is the only AI model in this path. Lisani uses the same session for the next question, transcript, optional visual input and final assessment.
 
 The 400 ms gap rule sets a minimum for gap markers. It says nothing about how long a pause should be. [Speaking rates vary across languages](https://www.isca-archive.org/speechprosody_2004/pellegrino04_speechprosody.pdf). An alternative for comparing pace within one language is to estimate syllables using [Tempo](https://github.com/hugoquene/tempo). Its intensity peaks can miss unstressed syllables.
 
@@ -109,7 +109,7 @@ Have two reviewers independently mark whether each suggestion preserves final me
 
 ## What to compare before changing a model
 
-Compare revisions of the [GPT-Live prompt](../src-tauri/src/conversation/live_prompt.txt), transcript grouping and replay rules on the same permitted material. Keep the app’s model fixed. Record the app revision, device, partner language, recording conditions, camera choice, missing outputs and any discarded checkpoints. Repeat a case with a quiet ending, a negation, a deliberately repeated word or an obscured face. Compare each outcome separately.
+Compare revisions of the [manual](../src-tauri/src/conversation/live_prompt.txt) and [live](../src-tauri/src/conversation/live_dialogue.txt) instructions, transcript grouping and replay rules on the same permitted material. Keep the app’s model fixed. Record the app revision, device, turn-taking mode, partner language, recording conditions, camera choice, missing outputs and any discarded checkpoints. Repeat a case with a quiet ending, a negation, a deliberately repeated word or an obscured face. Compare each outcome separately.
 
 ### How to test a change
 

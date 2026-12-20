@@ -65,6 +65,23 @@ test("reconnecting preserves a draft and never submits it automatically", async 
   expect(await stored(page, "conversationTurn")).toBe(JSON.stringify({ kind: "audio", id: 1 }));
 });
 
+test("a live microphone goes quiet on disconnect and stays muted after reconnect", async ({
+  page,
+  context,
+}) => {
+  await ready(page, { mode: "natural" });
+  await begin(page);
+  await expect(page.getByRole("meter")).toBeVisible();
+  await context.setOffline(true);
+  await expect(page.getByRole("meter")).toHaveCount(0);
+  await expect.poll(() => stored(page, "canceled")).toBe("yes");
+  await context.setOffline(false);
+  await expect(page.getByRole("button", { name: "Unmute microphone" })).toBeEnabled();
+  expect(await stored(page, "micStarts")).toBe("1");
+  expect(await stored(page, "finished")).toBeNull();
+  expect(await stored(page, "conversationReplies")).toBe("1");
+});
+
 test("a disconnect during the reply leaves the take available to review without sending", async ({
   page,
   context,

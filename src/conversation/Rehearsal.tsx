@@ -2,6 +2,7 @@ import { ArrowRight, Settings } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { callMessages } from "../i18n/conversation";
+import { recording } from "../i18n/Recording";
 import { useI18n } from "../i18n/useI18n";
 import { changeView } from "../ui/changeView";
 import { MicrophoneSetup, useMicrophoneSetup } from "../ui/MicrophoneSetup";
@@ -90,6 +91,9 @@ export function Rehearsal({
                 <Settings />
                 {copy.setUp}
               </button>
+            )}
+            {partner.connected && partner.setup?.live && (
+              <span className="hint">{recording[language].live}</span>
             )}
             <button
               ref={startButton}

@@ -121,6 +121,7 @@
   await waitFor(() => mic()?.options.length === 3, "missing test microphones");
   check(!button("Dictation settings"), "unexpected dictation");
   check(!button("Sample call and setup"), "Settings offered first launch again");
+  await window.selectManualTurns({ change, check, press });
   await press("Providers");
   const enabled = document.querySelector('.partner-settings input[role="switch"]');
   check(enabled?.checked, "setup left OpenAI off");
@@ -217,6 +218,7 @@
     await window.hangUp({ press, check });
   }
   await window.verifyUsage({ check, denied, invoke, press, waitFor });
+  await window.verifyLiveInput({ check, denied, invoke, key, scene });
   await window.reviewScene({ button, check, press, waitFor });
   window.lisaniCheck = "close";
   await waitFor(() => button("Discard and quit"), "no window close confirmation");

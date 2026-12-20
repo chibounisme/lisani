@@ -31,7 +31,7 @@ Lisani uses [GPT-Live 1.2](voice-providers.md#choose-what-to-share) for the part
 
 Choose **Review scene**. Under **Who are you speaking to?**, enter one name or role in **Conversation partner**. If the situation involves a whole team, pick one person to answer, such as “my manager”. You speak for yourself. You can still edit the description. This check runs on your device and catches common group names and lists.
 
-Choose **Start conversation** to send the description and role to OpenAI. Charges can begin before you speak. To return to your draft before starting, choose **End practice**.
+Choose **Start conversation** to send the description and role to OpenAI. Charges can begin before you speak. New profiles use **Natural conversation**, which starts streaming microphone audio to OpenAI after the first question. To control when each answer goes out, choose a [manual mode](#manual-replies) before starting. Choose **End practice** to return to your draft.
 
 If the partner is unavailable, choose **Set up AI partner** and [connect OpenAI](voice-providers.md). Return to the scene and choose **Start conversation** when ready.
 
@@ -41,30 +41,38 @@ In **Settings → General → Theme**, choose **System**, **Light** or **Dark**.
 
 ## Answer in your own time
 
-The call controls stay in the same places while you listen and record. In English and Arabic, the buttons from left to right are **OpenAI settings**, camera (on supported Macs), microphone and **Hang up**. While recording, send your reply or press **Esc** to discard it before hanging up.
+In English and Arabic, the controls from left to right are **OpenAI settings**, camera (on supported Macs), microphone and **Hang up**. Choose your mode in **Settings → Conversation → Turn-taking**. The microphone shortcut is Command Return on Mac or Ctrl Enter on Windows and Linux.
 
-Each conversation starts with the camera off. For visual feedback on Mac, select the crossed-out camera icon (**Turn on camera**) between turns and allow access if prompted. Keep other people and private material out of view. If you deny access, audio still works. Choose **Turn off camera** between turns to return to audio alone.
+### Natural conversation
 
-Select the microphone below the question to **Start speaking**. The bars below the question show the microphone signal. Select the microphone name to change inputs. If you enabled the camera, choose the microphone before recording so the images stay in sync with your voice. For audio alone you can also switch during an answer. The change lasts until you leave practice. Set your usual input in **Settings → General → Microphone**.
+Answer the first question out loud. GPT-Live listens for pauses and replies automatically. Lisani starts listening again after the reply. You don’t need to press a button or wait for a countdown.
 
-- With **Take your time**, select the stop square before the two-minute limit. If time runs out, Lisani discards the take without sending it.
-- **Send reply** checks the recording on your device. If there’s enough clear speech, Lisani plays the answer into the GPT-Live session with any camera frames you agreed to share. Allow roughly the length of your recording for it to reach the partner. There’s no transcript approval step.
-- Press **Esc** while recording to discard the current take. In **Take your time** or **Natural conversation**, press Command Return on Mac or Ctrl Enter on Windows and Linux to start or finish a turn.
-- If the microphone is unavailable, check the selected input and microphone permissions, then choose **Start speaking** again. You can also end the conversation.
-- If camera capture fails, Lisani leaves that take unsent. Check camera access or choose **Turn off camera** and record again.
-- If you see **Reconnect to reply**, reconnect before starting your turn. Lisani won’t send an answer automatically when you reconnect.
+While the microphone is on, Lisani streams audio to OpenAI as you speak. Choose **Mute microphone** or press **Esc** to stop. Choose **Unmute microphone** to resume. The microphone shortcut toggles mute. Muting can’t recall audio or camera frames already sent to OpenAI.
 
-Set **Turn-taking** in **Settings → Conversation**. With **Hold to talk**, hold the shortcut to speak and release it to finish. **Natural conversation** finishes after the silence you set in **Wait after speech**. If you choose **Keep talking** or open the microphone picker while recording, select the stop square to finish that turn.
+Lisani also stops listening when you leave the window, go offline, pick a microphone, open **OpenAI settings** or open the **Hang up** prompt. If recording stalls, fails or reaches two minutes, Lisani mutes the microphone. Check the input and connection before unmuting.
+
+### Manual replies
+
+- **Take your time** lets you pause as long as you need within the two-minute limit. Select the microphone to **Start speaking**. Select the paper plane (**Send reply**) to finish. You can also use the microphone shortcut for both actions. If time runs out, Lisani discards the take.
+- With **Hold to talk**, hold the microphone shortcut to speak and release it to send. You can also select the microphone and then **Send reply**.
+
+Press **Esc** while recording a manual reply to discard it without sending. When you finish a take, Lisani checks the signal on your device. If there’s enough clear speech, Lisani sends the recording to OpenAI along with any camera frames you agreed to share. Sending takes about the length of the recording. There’s no transcript approval step.
+
+### Camera and microphone
+
+The camera starts off for every conversation. On a supported Mac, choose **Turn on camera** and allow access if prompted. In **Natural conversation**, frames stream with your audio. Choose **Turn off camera** to return to audio alone. Keep other people and private material out of view. Changing the camera while Lisani is listening discards the unfinished local recording and starts a new one. [Saving frames](#choose-what-to-keep) is a separate choice.
+
+Select the microphone name to change inputs for this practice. For a manual reply with the camera on, choose your input before recording. Set your usual input in **Settings → General → Microphone**. If the microphone is unavailable, check the selected input and microphone permissions.
 
 ## Feedback and progress
 
-Between turns or while your partner replies, select the red phone or press **Esc**. Choose **Hang up** to end the call. **Cancel** or **Esc** closes the prompt and keeps the call open.
+Select the red phone to open the **Hang up** prompt. This stops live capture. If you’re recording a manual reply, send it or press **Esc** to discard it first. Choose **Hang up** to end the call. **Cancel** or **Esc** keeps the call open. In **Natural conversation**, choose **Unmute microphone** to resume.
 
-If you hang up before submitting an answer, Lisani clears your draft and returns you to **Today**. If you interrupt a reply to your answer, you can still listen back without requesting AI feedback.
+If you hang up before completing an answer, Lisani clears your draft and returns you to **Today**. If you interrupt a reply to your answer, you can still listen back without requesting AI feedback.
 
 After a failed call, confirm **Hang up** to return to your scene. You can try again or choose **Review my answers** if you have recordings.
 
-For AI feedback, wait for your partner to finish replying to your answer. Confirm **Hang up** between turns and Lisani [requests feedback](voice-providers.md#change-or-stop-a-conversation) if you’re online. This is a paid request. **Stop waiting** or **Esc** opens local review without waiting for the assessment. The request may still cost money.
+For AI feedback, wait for your partner to finish replying to your answer. Confirm **Hang up** between turns. Lisani [requests feedback](voice-providers.md#change-or-stop-a-conversation) if you’re online. This is a paid request. **Stop waiting** or **Esc** opens local review without waiting for the assessment. The request may still cost money.
 
 Turning off **Show review when I finish** in **Settings → Conversation** opens **Finish practice** first. It still requests feedback. Choose **Back to review** to read it.
 
@@ -80,7 +88,7 @@ Listen to a checkpoint to find the place in your recording. You might hear a rep
 
 The [checkpoints are estimates](research.md#speech-and-visual-checkpoints). Lisani can miss a moment or flag an intentional repeat. A pause can give you time to think. A still face alone tells Lisani nothing about why you paused. There’s no diagnosis, severity rating or target facial expression.
 
-**Settings → General → Show my transcript** controls whether you see your words after submitting a reply and in Review. It leaves sharing and saving choices unchanged. When GPT-Live returns timed words, choose a phrase to hear it in context. For grammar and clarity, check the original phrase before trying a suggested alternative. A recognition error can change the meaning. Spelling in a transcript belongs to the transcription system.
+**Settings → General → Show my transcript** controls whether you see your words after a reply and in Review. It leaves sharing and saving choices unchanged. When GPT-Live returns timed words, choose a phrase to hear it in context. For grammar and clarity, check the original phrase before trying a suggested alternative. A recognition error can change the meaning. Spelling in a transcript belongs to the transcription system.
 
 Choose **Edit transcript**, change the words and choose **Use correction**. This clears phrase links and word-based suggestions for that answer and invalidates the AI assessment for the conversation. Your correction stays on this device. You can still replay the audio and check its timing.
 
@@ -115,7 +123,7 @@ Open **Conversation benchmark** to compare whole conversations or **Measurements
 
 ## Usage
 
-Choose **Usage** in the sidebar or press Command 4 on Mac or Ctrl 4 on Windows and Linux. Set **Date range**. Select **Estimated cost**, **Sessions**, **Live time** or **Video time** to change the chart. Point to a bar or use the arrow keys to read its value. **Live time** includes waiting and pauses. **Video time** estimates how long submitted answers included camera frames.
+Choose **Usage** in the sidebar or press Command 4 on Mac or Ctrl 4 on Windows and Linux. Set **Date range**. Select **Estimated cost**, **Sessions**, **Live time** or **Video time** to change the chart. Point to a bar or use the arrow keys to read its value. **Live time** includes waiting and pauses. **Video time** estimates how long you shared camera frames.
 
 Open **Session activity** for cost per session, recorded answer time and the answer count. Under **By session**, expand a row to compare Live time with video and answer time. Each new conversation or paid voice test counts as a session on the local date it started.
 

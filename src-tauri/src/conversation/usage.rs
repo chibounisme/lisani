@@ -7,7 +7,7 @@ fn metrics(preview: bool, active: u32, video: u32, answers: u32, recorded: u32) 
     let recorded = if preview || answers == 0 {
         0
     } else {
-        recorded.min(active)
+        recorded.min(active).min(answers.saturating_mul(120_000))
     };
     // The initial WebRTC charge covers the first 15 seconds of voice.
     // Actual provider billing can differ from this local clock and frame estimate.
@@ -70,6 +70,15 @@ pub(super) async fn finish(
         if usage::finish(app.clone(), id, usage).await.is_err() {
             let _ = app.emit_to("main", "usage-error", ());
         }
+    }
+}
+
+#[test]
+fn mute_cycles_never_count_more_recorded_time_than_completed_answers_allow() {
+    for (answers, duration) in [(0, 0), (1, 120_000), (2, 180_000), (u32::MAX, 180_000)] {
+        let session = metrics(false, 240_000, 135_000, answers, 180_000);
+        assert_eq!(session.duration_ms, duration);
+        assert_eq!(session.video_ms, Some(135_000));
     }
 }
 

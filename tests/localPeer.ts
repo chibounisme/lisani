@@ -25,6 +25,41 @@ export function installLocalPeer(video: boolean) {
       send("session.output_transcript.delta", { delta, start_ms: now, end_ms: now + 100 });
     };
 
+    // In live calls the remote peer reacts to received audio without a finish cue.
+    window.addEventListener(
+      "observe-live",
+      () => {
+        const listen = window.setInterval(() => {
+          meter.getFloatTimeDomainData(samples);
+          sessionStorage.setItem(
+            "live-signal",
+            samples.some((value) => Math.abs(value) > 0.02) ? "tone" : "quiet",
+          );
+          if (channel.readyState !== "open") return clearInterval(listen);
+          void remote.getStats().then((stats) =>
+            stats.forEach((report) => {
+              if (
+                report.type === "inbound-rtp" &&
+                report.kind === "video" &&
+                report.packetsReceived > 0
+              )
+                sessionStorage.setItem("live-video", "received");
+            }),
+          );
+        }, 60);
+        window.addEventListener("reply-live", () => {
+          const end = Math.round(performance.now() - start);
+          send("session.input_transcript.delta", {
+            delta: "Thursday works.",
+            start_ms: end - 150,
+            end_ms: end,
+          });
+          output("What time on Thursday?");
+        });
+      },
+      { once: true },
+    );
+
     const open = () => {
       start = performance.now();
       send("session.started", { session: { model: "gpt-live-1.2" } });
@@ -59,6 +94,7 @@ export function installLocalPeer(video: boolean) {
         void waitForAudio();
       }
       if (content.startsWith("Begin")) {
+        sessionStorage.setItem("clip-cue", "yes");
         poll = window.setInterval(() => {
           meter.getFloatTimeDomainData(samples);
           if (samples.some((sample) => Math.abs(sample) > 0.02))

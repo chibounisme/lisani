@@ -49,6 +49,7 @@ fn both_capture_and_export_must_match_camera_consent() {
             state.clone(),
             None,
             Some(!enabled),
+            None,
         );
         assert!(block_on(start).is_err());
         assert!(!lock(&state).unwrap().capturing());
@@ -163,15 +164,15 @@ fn a_discard_or_reload_during_encoding_invalidates_the_read() {
         let app = app(false);
         let state = app.state::<SharedStudio>();
         let id = insert(&state, vec![]);
-        let clip = current(&lock(&state).unwrap(), id).unwrap();
+        let (clip, streamed) = current(&lock(&state).unwrap(), id).unwrap();
         clip.speech_verified.store(true, Ordering::Release);
-        assert!(media(&clip).unwrap().frames.is_empty());
+        assert!(media(&clip, streamed).unwrap().frames.is_empty());
         if reload {
             lock(&state).unwrap().clear();
         } else {
             studio::discard_clip(state.clone(), id).unwrap();
         }
-        assert!(media(&clip).is_err());
+        assert!(media(&clip, streamed).is_err());
         assert!(current(&lock(&state).unwrap(), id).is_err());
     }
 }
@@ -208,13 +209,14 @@ fn a_camera_failure_or_interruption_never_downgrades_to_audio_only() {
     let mut clip = clip();
     clip.speech_verified.store(true, Ordering::Release);
     clip.frames = vec![frame(1100)];
-    assert_eq!(media(&clip).err(), Some(UNAVAILABLE));
+    assert_eq!(media(&clip, false).err(), Some(UNAVAILABLE));
+    assert_eq!(media(&clip, true).err(), Some(UNAVAILABLE));
     clip.frames.clear();
     clip.interrupted = true;
-    assert!(media(&clip).is_err());
+    assert!(media(&clip, false).is_err());
     clip.interrupted = false;
     clip.samples.resize(120 * RATE + 1, 0.);
-    assert!(media(&clip).is_err());
+    assert!(media(&clip, false).is_err());
 }
 
 #[cfg(feature = "smoke")]

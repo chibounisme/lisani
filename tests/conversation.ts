@@ -31,7 +31,7 @@ export async function ready(
       sessionStorage.setItem("openaiSaved", "yes");
       localStorage.setItem(
         "lisani.preferences.v1",
-        JSON.stringify({ captions, partner: { provider: "openai", ...partner } }),
+        JSON.stringify({ captions, partner: { provider: "openai", mode: "manual", ...partner } }),
       );
     },
     { partner, captions },

@@ -3,10 +3,10 @@ import type { Meter } from "../desktop";
 import { recording } from "../i18n/Recording";
 import { useI18n } from "../i18n/useI18n";
 import { SignalBars } from "./SignalBars";
-import { type End, type Pause, type Turn, turnLimit } from "./turn";
+import { type End, type Turn, turnLimit } from "./turn";
 import { useMeter } from "./useMeter";
 
-function Signal({ meter }: { meter: Meter }) {
+export function Signal({ meter }: { meter: Meter }) {
   const { language } = useI18n();
   const level = Math.round(Math.min(1, Math.max(0, meter.level)) * 100);
   return (
@@ -19,22 +19,11 @@ function Signal({ meter }: { meter: Meter }) {
   );
 }
 
-export function LiveInput({
-  turn,
-  pause,
-  onEnd,
-  focusDone,
-}: {
-  turn: Turn;
-  pause: Pause;
-  onEnd: (reason: End) => void;
-  focusDone: () => void;
-}) {
+export function LiveInput({ turn, onEnd }: { turn: Turn; onEnd: (reason: End) => void }) {
   const { language, format } = useI18n();
   const copy = recording[language];
   const [until] = useState(() => performance.now() + turnLimit);
   const [remaining, setRemaining] = useState(turnLimit / 1000);
-  const [countdown, setCountdown] = useState<number | "manual">();
   const expire = useEffectEvent(() => onEnd("limit"));
   useEffect(() => {
     const timer = setTimeout(() => expire(), until - performance.now());
@@ -42,14 +31,10 @@ export function LiveInput({
   }, [until]);
   const meter = useMeter(
     () => onEnd("interrupt"),
-    (frame) => {
+    () => {
       const now = performance.now();
       if (now >= until) return onEnd("limit");
       setRemaining(Math.ceil((until - now) / 1000));
-      if (turn.mode !== "natural" || countdown === "manual") return;
-      const left = pause.remaining(frame, now, turn.patience);
-      if (left === 0) onEnd("pause");
-      else setCountdown(left);
     },
   );
   return (
@@ -64,21 +49,6 @@ export function LiveInput({
         <p role="status" className="level-warning">
           {copy.loud}
         </p>
-      )}
-      {turn.mode === "natural" && typeof countdown === "number" && (
-        <div className="pause-notice">
-          <span role="status">{copy.sendIn(format.count(countdown))}</span>
-          <button
-            type="button"
-            className="quiet"
-            onClick={() => {
-              setCountdown(pause.keepTalking());
-              focusDone();
-            }}
-          >
-            {copy.keepTalking}
-          </button>
-        </div>
       )}
       {turn.camera && (
         <p role="status">{language === "ar" ? "الكاميرا قيد التسجيل" : "Camera recording"}</p>

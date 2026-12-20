@@ -41,6 +41,9 @@ test("a missing partner opens Settings, and Enter in a draft never submits it", 
   await press(page, "Done");
   await expect(draft).toHaveValue("Move the meeting.\nAsk for Friday.");
   await begin(page);
+  await expect(page.getByRole("meter")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Unmute microphone" })).toBeEnabled();
   await page.keyboard.press("Escape");
   await page.getByRole("dialog").getByRole("button", { name: "Hang up" }).click();
   await expect(draft).toHaveValue("");

@@ -118,8 +118,11 @@ export function features(config: Options) {
           const signal = sessionStorage.getItem("signal");
           const silent = signal === "silent";
           const elapsed = Number(sessionStorage.getItem("stalledAt") ?? performance.now());
+          const live =
+            args?.liveId != null && args.confirmed === true && args.recordingId === recordingId;
           return {
             recordingId,
+            ...(live ? { live: { audio: btoa("\0".repeat(640)), frames: [] } } : {}),
             analyzedMs: Math.floor(elapsed / 20) * 20,
             level: silent ? 0 : 0.5,
             levels: Array.from({ length: 25 }, (_, i) =>
