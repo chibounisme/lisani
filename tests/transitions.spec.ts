@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { begin, ready, reply } from "./conversation";
+import { begin, hangUp, ready, reply } from "./conversation";
 import { introduce, openDesktop, press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
 import { connect } from "./onboarding";
@@ -130,7 +130,7 @@ test("a rehearsal animates through review and Finish, then returns to Today", as
   await expectTransition(page, "session");
   await reply(page);
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await expectTransition(page, "session");
   await expect(page.getByRole("heading", { name: "Review" })).toBeFocused();
   await press(page, "Go to answer 1");

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
-import { begin, ready, reply } from "./conversation";
+import { begin, hangUp, ready, reply } from "./conversation";
 import { press } from "./desktop";
 import { enlargeText, stored } from "./features";
 
@@ -21,7 +21,7 @@ async function sample(page: Page, camera = false) {
   if (camera) await page.getByLabel(/Share camera frames with OpenAI/).check();
   await begin(page);
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await expect(page.getByRole("heading", { name: "Checkpoints" })).toBeVisible();
   await expect(page.getByText("I have", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /visible movement/ })).toHaveCount(0);
@@ -119,7 +119,7 @@ test("all retained answers share one run, preserve their own checkpoints and ope
   await reply(page);
   await page.evaluate(() => sessionStorage.setItem("finalReading", "Please confirm by Thursday."));
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await press(page, "Finish");
   await page.getByLabel("Keep the scene, partner and feedback").check();
   await page.getByLabel("Keep answer text").check();
@@ -160,7 +160,7 @@ test("a new partner cannot inherit recordings from an earlier run", async ({ pag
   await press(page, "OpenAI settings");
   await begin(page);
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await press(page, "Finish");
   await page.getByLabel("Keep this recording").check();
   await expect(page.getByLabel(/Keep all available recordings/)).toHaveCount(0);

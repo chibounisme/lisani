@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { begin, ready, reply, review } from "./conversation";
+import { begin, hangUp, ready, reply, review } from "./conversation";
 import { press } from "./desktop";
 
 test("canceling a correction restores the GPT-Live transcript and phrase links", async ({
@@ -41,7 +41,7 @@ test("a late input event cannot replace a correction after the peer closes", asy
   });
   await begin(page);
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await press(page, "Edit transcript");
   const sentence = "I need to check the return policy.";
   await page.getByLabel("What you said").fill(sentence);

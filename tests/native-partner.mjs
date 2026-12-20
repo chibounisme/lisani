@@ -97,8 +97,14 @@ window.verifyPartner = async ({ button, check, denied, key, press, waitFor }) =>
   await press("Done");
 };
 
+window.hangUp = async ({ press, check }) => {
+  await press("Hang up");
+  check(document.querySelector("dialog[open]"), "no hang-up confirmation");
+  await press("Hang up");
+};
+
 window.verifyReview = async ({ button, press, waitFor, check, invoke, scene }) => {
-  await press("End conversation");
+  await window.hangUp({ press, check });
   await waitFor(
     () => document.querySelector(".partner-feedback")?.textContent.includes("specific time"),
     "missing partner feedback",

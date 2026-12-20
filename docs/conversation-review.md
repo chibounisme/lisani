@@ -1,6 +1,6 @@
 # How to assess a whole conversation
 
-After a completed exchange, [**End conversation**](product.md#feedback-and-progress) between turns automatically requests three judgments and one next step from the current partner. If the speaker is offline or stops waiting, local measurements remain available. An AI judgment can be wrong. Use the cited answers to check what the partner inferred.
+When the speaker confirms [**Hang up**](product.md#feedback-and-progress) between turns after a completed exchange, Lisani requests three judgments and one next step from the current partner. If the speaker is offline or stops waiting, local measurements remain available. An AI judgment can be wrong. Use the cited answers to check what the partner inferred.
 
 ## Why the first turn matters
 

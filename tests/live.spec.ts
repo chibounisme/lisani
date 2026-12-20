@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { begin, ready } from "./conversation";
+import { begin, hangUp, ready } from "./conversation";
 import { press } from "./desktop";
 import { stored } from "./features";
 
@@ -64,7 +64,7 @@ test("input warnings stay visible without system recognition", async ({ page }) 
   await expect(page.getByText(/Input too loud/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Hide live transcript" })).toHaveCount(0);
   await press(page, "Send reply");
-  await press(page, "End conversation");
+  await hangUp(page);
   await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
   await press(page, "Timing and delivery");
   await expect(page.getByText("Speech", { exact: true })).toBeVisible();

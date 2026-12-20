@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { begin, ready } from "./conversation";
+import { begin, hangUp, ready } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { command, stored } from "./features";
 
@@ -78,7 +78,8 @@ test("a disconnect during the reply leaves the take available to review without 
   await expect(page.getByRole("alert")).toContainText("Nothing sent");
   await expect(page.getByText(/may have reached/)).toHaveCount(0);
   await context.setOffline(false);
-  await press(page, "End conversation");
+  await hangUp(page);
+  await press(page, "Review my answers");
   await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
   expect(await stored(page, "conversationReplies")).toBe("1");
 });

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { begin, ready, reply } from "./conversation";
+import { begin, hangUp, ready, reply } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { enlargeText } from "./features";
 
@@ -11,7 +11,7 @@ test("a conversation counts once, including the selected answer, without exposin
   await begin(page);
   await reply(page);
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await press(page, "Answer 1");
   await press(page, "Finish");
   await page.getByLabel("Keep this recording").check();
@@ -84,7 +84,7 @@ test("Arabic progress keeps the saved listener, digits and indicators readable a
     .fill("A-42 مدير المشروع في قسم التصميم");
   await begin(page);
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await press(page, "Finish");
   await page.getByLabel(/Keep the scene/).check();
   await page.getByLabel("Keep this recording").check();

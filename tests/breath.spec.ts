@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { begin, ready } from "./conversation";
+import { begin, hangUp, ready } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
 
@@ -154,6 +154,6 @@ test("Quick breath cannot replace an active conversation or interrupt a recordin
   await expect(page.locator("main.breath")).toHaveCount(0);
   await expect(meter).toBeVisible();
   await page.keyboard.press("Escape");
-  await press(page, "End conversation");
+  await hangUp(page);
   await expect(page.getByRole("button", { name: "Quick breath" })).toBeVisible();
 });

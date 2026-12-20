@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
-import { begin, ready, reply } from "./conversation";
+import { begin, hangUp, ready, reply } from "./conversation";
 import { press } from "./desktop";
 import { stored } from "./features";
 
@@ -21,7 +21,7 @@ test("the simulated partner can exchange a turn without host media APIs", async 
   await page.getByLabel(/Share camera frames/).check();
   await begin(page);
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();
   expect(await stored(page, "conversationReplies")).toBe("3");
 });
@@ -39,7 +39,7 @@ async function checkUnavailable(page: Page) {
   expect(await stored(page, "offered")).toBeNull();
   expect(await stored(page, "conversationReplies")).toBeNull();
   expect(await stored(page, "conversationState")).toBe("ended");
-  await press(page, "Back to setup");
+  await hangUp(page);
   await expect(page.getByRole("button", { name: "Start conversation" })).toBeEnabled();
 }
 
@@ -195,8 +195,8 @@ test("Live negotiates audio, data and video with a local WebRTC peer", async ({
   // WebKit binds host candidates to specific interfaces. Its loopback addresses cannot
   // complete local ICE on this harness. Verify offer, answer and cancellation there.
   if (browserName === "webkit") {
-    await press(page, "Stop reply");
-    await expect(page.getByRole("button", { name: "Start conversation" })).toBeEnabled();
+    await hangUp(page);
+    await expect(page.getByRole("button", { name: "Review scene" })).toBeVisible();
     return;
   }
   await expect(page.getByRole("heading", { name: /Tuesday/ })).toBeVisible({ timeout: 15500 });
@@ -208,7 +208,7 @@ test("Live negotiates audio, data and video with a local WebRTC peer", async ({
       .poll(() => page.evaluate((k) => sessionStorage.getItem(`received-${k}`), kind))
       .toBe("yes");
   }
-  await press(page, "End conversation");
+  await hangUp(page);
   await page.getByRole("button", { name: /Possible block with visible movement/ }).click();
   await expect(page.getByRole("button", { name: "Pause playback" })).toBeVisible();
 });

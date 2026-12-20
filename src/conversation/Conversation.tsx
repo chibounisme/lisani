@@ -1,11 +1,9 @@
-import { Square } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { callMessages } from "../i18n/conversation";
 import { useI18n } from "../i18n/useI18n";
 import { PracticeSession } from "../practice/PracticeSession";
 import { AppLogo } from "../ui/AppLogo";
 import { changeView } from "../ui/changeView";
-import { IconButton } from "../ui/IconButton";
 import { PageHeader } from "../ui/PageHeader";
 import { StepTitle } from "../ui/StepTitle";
 import { useOnline } from "../ui/useOnline";
@@ -60,17 +58,22 @@ export function Conversation({
   const [reviewStep, setStep] = useState<ReviewStep>();
   const step = reviewStep ?? (partner.review ? "review" : "finish");
 
+  function callAction() {
+    if (phase.kind === "feedback") return "waiting";
+    if (phase.kind === "failed") return "setup";
+    if (!ready && !speaking) return;
+    if (!hasAnswers) return "today";
+    return ready && phase.followUp && online ? "feedback" : "review";
+  }
+
   return (
     <PracticeSession
       ref={session}
       busy={mic || closing || checking || (phase.kind === "review" && step !== "review")}
       hasAnswers={hasAnswers}
       close={conversation.close}
-      review={
-        ready || speaking || phase.kind === "failed" || phase.kind === "feedback"
-          ? review
-          : undefined
-      }
+      call={callAction()}
+      endCall={end}
     >
       {(exit) =>
         phase.kind === "review" ? (
@@ -161,21 +164,12 @@ export function Conversation({
                   <p className="self-start" role="status">
                     {phase.speaking ? copy.speaking : copy.waitingForReply}
                   </p>
-                  <div className="call-controls partner-speaking">
-                    <IconButton
-                      label={copy.stop}
-                      title={copy.stopHint}
-                      onClick={() => void end("setup")}
-                    >
-                      <Square fill="currentColor" />
-                    </IconButton>
-                    {exit}
-                  </div>
+                  <div className="call-controls partner-speaking">{exit}</div>
                 </div>
               </>
             )}
             {phase.kind === "failed" && (
-              <FailedTurn error={phase.error} unsent={phase.unsent} back={() => void end("setup")}>
+              <FailedTurn error={phase.error} unsent={phase.unsent}>
                 {exit}
               </FailedTurn>
             )}

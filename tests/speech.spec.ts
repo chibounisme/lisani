@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
-import { begin, openArabicRehearsal, openRehearsal, ready, reply } from "./conversation";
+import { begin, hangUp, openArabicRehearsal, openRehearsal, ready, reply } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { stored } from "./features";
 
@@ -85,7 +85,7 @@ test("a camera take waits for consent and stops on Escape without sending", asyn
   await expect(page.getByText("Camera recording", { exact: true })).toHaveCount(0);
   expect(await stored(page, "canceled")).toBe("yes");
   expect(await stored(page, "conversationReplies")).toBe("1");
-  await press(page, "End conversation");
+  await hangUp(page);
   await openRehearsal(page);
   await expect(camera(page)).not.toBeChecked();
 });

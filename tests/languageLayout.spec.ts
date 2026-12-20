@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { hangUp } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
 import { checkLogoGap, enterKey } from "./onboarding";
@@ -196,7 +197,7 @@ test("Arabic setup passes the draft to Today for a one-person review", async ({ 
     listener: "صديقتي",
   });
   await check(page);
-  await press(page, "إنهاء المحادثة");
+  await hangUp(page, "ar");
 });
 
 test("switching languages during setup keeps the profile and updates key validation", async ({

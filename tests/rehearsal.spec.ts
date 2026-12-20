@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { begin, openRehearsal, ready, reply } from "./conversation";
+import { begin, hangUp, openRehearsal, ready, reply } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { command, stored } from "./features";
 
@@ -48,7 +48,7 @@ test("Review scene waits for a single listener and explicit start", async ({ pag
     situation: "Ask my manager to extend the deadline by one day.",
   });
   expect(await stored(page, "micStarts")).toBeNull();
-  await press(page, "End conversation");
+  await hangUp(page);
   await expect(draft).toHaveValue("");
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("deadline");
 });
@@ -108,7 +108,7 @@ test("a secret blocks the whole prompt and cancelling an edit keeps the original
     situation,
     listener: "Librarian",
   });
-  await press(page, "End conversation");
+  await hangUp(page);
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("librarian");
 });
 
@@ -131,7 +131,7 @@ test("choosing a partner for a personal scene only changes the default on Start"
   await page.getByRole("switch", { name: "Use OpenAI" }).check();
   await press(page, "Done");
   await begin(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await press(page, "Settings");
   await press(page, "Providers");
   await expect(enabled).toBeChecked();
@@ -167,7 +167,7 @@ test("review shows each prompt in effect when the answer was recorded", async ({
   await page.getByLabel("Conversation partner").fill("Dentist");
   await press(page, "Start conversation");
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await expect(page.getByText(next)).toBeVisible();
   await expect(page.getByText("Dentist", { exact: true })).toBeVisible();
   await expect(page.getByText(/Your scene ·/)).toContainText(next);

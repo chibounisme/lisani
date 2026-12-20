@@ -17,19 +17,24 @@ import { Dialog } from "../ui/Dialog";
 import { IconButton } from "../ui/IconButton";
 import { WindowDrag } from "../ui/WindowDrag";
 
+type CallEnd = "setup" | "review" | "feedback";
+type HangUp = CallEnd | "today";
+type Confirmation = "quit" | "end" | "blocked" | { hangUp: HangUp };
+
 type Props = {
   busy: boolean;
   children: (exit: ReactNode) => ReactNode;
   ref?: Ref<HTMLDivElement>;
-  review?: () => void;
+  call?: HangUp | "waiting";
+  endCall: (destination: CallEnd) => void;
   hasAnswers: boolean;
   close: (quit: boolean) => Promise<void>;
 };
 
-export function PracticeSession({ ref, busy, hasAnswers, children, review, close }: Props) {
+export function PracticeSession({ ref, busy, hasAnswers, children, call, endCall, close }: Props) {
   const { language, actions, explain } = useI18n();
   const copy = reviewMessages[language];
-  const [confirm, ask] = useState<"quit" | "end" | "blocked" | null>(null);
+  const [confirm, ask] = useState<Confirmation | null>(null);
   const [error, report] = useState("");
   const [closing, setClosing] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -54,7 +59,7 @@ export function PracticeSession({ ref, busy, hasAnswers, children, review, close
   function cancel() {
     report("");
     flushSync(() => ask(null));
-    if (confirm === "end") trigger.current?.focus();
+    if (confirm === "end" || hangUp) trigger.current?.focus();
   }
 
   async function discard() {
@@ -73,9 +78,23 @@ export function PracticeSession({ ref, busy, hasAnswers, children, review, close
   function end() {
     if (busy || closing) return;
     report("");
-    if (!hasAnswers) void discard();
-    else if (review) review();
+    if (call === "waiting") endCall("review");
+    else if (call) ask({ hangUp: call });
+    else if (!hasAnswers) void discard();
     else ask("end");
+  }
+
+  let hangUp: HangUp | undefined;
+  if (confirm && typeof confirm === "object" && call !== "waiting") {
+    // A late reply or reconnect must never add a paid request to an open prompt.
+    hangUp = call === "feedback" ? confirm.hangUp : call;
+  }
+
+  function confirmHangUp() {
+    if (!hangUp || busy || closing) return;
+    ask(null);
+    if (hangUp === "today") void discard();
+    else endCall(hangUp);
   }
 
   const handleEscape = useEffectEvent((event: KeyboardEvent) => {
@@ -120,9 +139,10 @@ export function PracticeSession({ ref, busy, hasAnswers, children, review, close
         </button>
         {error && <p role="alert">{error}</p>}
       </fieldset>
-    ) : review ? (
+    ) : call ? (
       <IconButton
         label={copy.endCall}
+        aria-haspopup="dialog"
         className="end-call"
         ref={trigger}
         disabled={busy || closing}
@@ -151,6 +171,19 @@ export function PracticeSession({ ref, busy, hasAnswers, children, review, close
         <p role="alert" className="error">
           {confirm === "blocked" ? copy.finishBeforeQuit : error}
         </p>
+      )}
+      {hangUp && (
+        <Dialog title={copy.hangUpPrompt} onClose={cancel}>
+          <p>{copy.hangUpDetail[hangUp]}</p>
+          <div className="actions">
+            <button type="button" className="secondary" onClick={cancel}>
+              {actions.cancel}
+            </button>
+            <button type="button" className="primary danger" onClick={confirmHangUp}>
+              {copy.endCall}
+            </button>
+          </div>
+        </Dialog>
       )}
       {confirm === "quit" && (
         <Dialog title={copy.quitPrompt} locked={closing} onClose={cancel}>

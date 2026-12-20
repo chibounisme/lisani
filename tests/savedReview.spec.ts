@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { begin, ready, reply, review } from "./conversation";
+import { begin, hangUp, ready, reply, review } from "./conversation";
 import { press } from "./desktop";
 
 async function openSaved(page: Page) {
@@ -18,7 +18,7 @@ test("retained feedback follows its conversation, replay follows the selected an
   await begin(page);
   await reply(page);
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await press(page, "Answer 1");
   await press(page, "Finish");
   await expect(page.getByLabel(keepReview)).not.toBeChecked();
@@ -83,7 +83,7 @@ test("only the current partner's scene, answer numbers and assessment follow tha
   await page.getByRole("textbox", { name: "What do you want to say?" }).fill("Ask for a book.");
   await begin(page);
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await press(page, "Finish");
   await page.getByLabel("Answer to keep").selectOption("0");
   await expect(page.getByLabel("Keep the scene and partner")).toBeVisible();
@@ -155,7 +155,7 @@ test("history opens the right run after switching partners, including offline", 
     await begin(page);
     await reply(page);
     if (index === 1) await reply(page);
-    await press(page, "End conversation");
+    await hangUp(page);
     await press(page, "Finish");
     await page.getByLabel(keepReview).check();
     if (index !== 1) await page.getByLabel("Keep this recording").check();

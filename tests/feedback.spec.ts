@@ -1,12 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
-import { begin, ready, reply } from "./conversation";
+import { begin, hangUp, ready, reply } from "./conversation";
 import { press } from "./desktop";
 import { command, stored } from "./features";
 
 test("ending a call requests feedback once even when automatic review is off", async ({ page }) => {
   await ready(page, { review: false }, { speech: "unavailable" });
   await begin(page);
-  const end = page.getByRole("button", { name: "End conversation" });
+  const end = page.getByRole("button", { name: "Hang up" });
   await expect(end).toHaveText("");
   await reply(page);
   await expect(page.getByRole("button", { name: /feedback/i })).toHaveCount(0);
@@ -17,6 +17,14 @@ test("ending a call requests feedback once even when automatic review is off", a
   await expect(end).toBeEnabled();
   expect(await stored(page, "conversationReplies")).toBe("2");
   await end.click();
+  const prompt = page.getByRole("dialog", { name: "Hang up?" });
+  await expect(prompt).toContainText("API charges apply");
+  await expect(prompt.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await press(page, "Cancel");
+  await expect(end).toBeFocused();
+  expect(await stored(page, "conversationReplies")).toBe("2");
+  expect(await stored(page, "conversationEnds")).toBeNull();
+  await hangUp(page);
   await expect(page.getByRole("heading", { name: "Finish practice" })).toBeVisible();
   expect(await stored(page, "conversationTurn")).toBe(JSON.stringify({ kind: "feedback" }));
   await press(page, "Back to review");
@@ -33,13 +41,41 @@ test("ending a call requests feedback once even when automatic review is off", a
   await expect(page.getByRole("button", { name: "Pause playback" })).toBeVisible();
 });
 
-test("Escape ends a completed call with feedback", async ({ page }) => {
+test("Escape asks before ending a call and a second Escape keeps it open", async ({ page }) => {
   await ready(page);
   await begin(page);
   await reply(page);
   await page.keyboard.press("Escape");
+  const prompt = page.getByRole("dialog", { name: "Hang up?" });
+  await expect(prompt).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Hang up" })).toBeFocused();
+  expect(await stored(page, "conversationReplies")).toBe("2");
+  expect(await stored(page, "conversationEnds")).toBeNull();
+  await page.keyboard.press("Escape");
+  await prompt.getByRole("button", { name: "Hang up" }).click();
   await expect(page.getByRole("region", { name: "Partner feedback" })).toBeVisible();
   expect(await stored(page, "conversationReplies")).toBe("3");
+});
+
+test("a reply arriving during confirmation cannot add a paid feedback request", async ({
+  page,
+}) => {
+  await ready(page);
+  await begin(page);
+  await page.evaluate(() => sessionStorage.setItem("conversationDelay", "audio"));
+  await press(page, "Start speaking");
+  await press(page, "Send reply");
+  await expect.poll(() => stored(page, "conversationReplies")).toBe("2");
+  await press(page, "Hang up");
+  const prompt = page.getByRole("dialog");
+  await expect(prompt).toContainText("without requesting feedback");
+  await page.evaluate(() => window.dispatchEvent(new Event("conversation-continue")));
+  await expect(page.locator("main h1")).toContainText("Thursday");
+  await expect(prompt).toContainText("without requesting feedback");
+  await prompt.getByRole("button", { name: "Hang up" }).click();
+  await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
+  expect(await stored(page, "conversationReplies")).toBe("2");
 });
 
 for (const preference of [true, false]) {
@@ -50,7 +86,7 @@ for (const preference of [true, false]) {
     await begin(page);
     await reply(page);
     await page.evaluate(() => sessionStorage.setItem("conversationDelay", "feedback"));
-    await press(page, "End conversation");
+    await hangUp(page);
     await expect(page.getByText("Waiting for feedback…")).toBeVisible();
     await command(page, "quit");
     const quit = page.getByRole("dialog", { name: "Quit Lisani?" });
@@ -89,7 +125,7 @@ for (const reason of ["offline", "interrupted"] as const) {
       await press(page, "Send reply");
       await expect(page.getByText("Partner speaking…")).toBeVisible();
     }
-    await press(page, "End conversation");
+    await hangUp(page);
     await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();
     if (reason === "interrupted")
       await page.evaluate(() => window.dispatchEvent(new Event("conversation-continue")));
@@ -113,7 +149,7 @@ async function changePartner(page: Page) {
 
 test("the new partner cannot assess answers from the previous call", async ({ page }) => {
   await changePartner(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Partner feedback" })).toHaveCount(0);
   expect(await stored(page, "conversationReplies")).toBe("3");
@@ -124,7 +160,7 @@ test("the new partner assesses only its own exchange", async ({ page }) => {
   await press(page, "Start speaking");
   await press(page, "Send reply");
   await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
-  await press(page, "End conversation");
+  await hangUp(page);
   await expect(page.getByRole("heading", { name: "Try this next" })).toBeVisible();
   expect(await stored(page, "conversationStarts")).toBe("2");
   expect(await stored(page, "conversationReplies")).toBe("5");
@@ -151,7 +187,7 @@ for (const action of ["stop", "escape", "fail"] as const) {
       (key) => sessionStorage.setItem(key, "feedback"),
       action === "fail" ? "conversationFailure" : "conversationDelay",
     );
-    await press(page, "End conversation");
+    await hangUp(page);
     if (action !== "fail") {
       await expect(page.getByText("Waiting for feedback…")).toBeVisible();
       if (action === "stop") await press(page, "Stop waiting");

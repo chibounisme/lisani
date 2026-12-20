@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { begin, ready, reply } from "./conversation";
+import { begin, hangUp, ready, reply } from "./conversation";
 import { press } from "./desktop";
 import { stored } from "./features";
 
@@ -25,7 +25,7 @@ test("a stored legacy text preference uses only GPT-Live and skips transcript ap
   await expect(page.getByRole("button", { name: "Send transcript" })).toHaveCount(0);
   expect(JSON.parse((await stored(page, "conversationSetup")) ?? "{}").model).toBe("gpt-live-1.2");
   expect(await stored(page, "conversationTurn")).toBe(JSON.stringify({ kind: "audio", id: 1 }));
-  await press(page, "End conversation");
+  await hangUp(page);
   await expect(page.getByText("Our risk-management plan")).toBeVisible();
   await expect(page.getByRole("group", { name: "Your answers" })).toHaveCount(0);
 });
@@ -52,7 +52,7 @@ test("hiding the review transcript leaves checkpoints and explicit save choices 
   await begin(page);
   await record(page, "I I would like to meet on Friday morning.");
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
-  await press(page, "End conversation");
+  await hangUp(page);
   await expect(page.getByText("I I would like to meet on Friday morning.")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Repeated sound or word/ })).toBeVisible();
   await press(page, "Timing and delivery");
@@ -82,9 +82,8 @@ test("stopping as the seventh turn displaces a recording keeps six usable answer
     await record(page, `Fictional response number ${i}`);
     if (i < 7) await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
   }
-  await press(page, "Stop reply");
+  await hangUp(page);
   await page.evaluate(() => window.dispatchEvent(new Event("allow-discard")));
-  await press(page, "Review my answers");
   await expect(page.getByRole("group", { name: "Your answers" }).getByRole("button")).toHaveCount(
     6,
   );
@@ -108,7 +107,7 @@ test("a new partner starts a distinct conversation and preserves only the select
   await page.getByRole("button", { name: "OpenAI settings" }).click();
   await begin(page);
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await press(page, "Finish");
   await page.getByLabel("Keep this recording").check();
   await page.getByLabel("Keep answer text").check();

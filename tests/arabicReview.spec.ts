@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openArabicRehearsal, ready } from "./conversation";
+import { hangUp, openArabicRehearsal, ready } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { enlargeText, stored } from "./features";
 
@@ -46,7 +46,7 @@ test("Arabic review preserves an English conversation, saved note and usage when
   await press(page, "ابدأ التحدث");
   await press(page, "إرسال الرد");
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
-  await press(page, "إنهاء المحادثة");
+  await hangUp(page, "ar");
   await expect(page.getByRole("heading", { name: "المراجعة" })).toBeVisible();
   await expect(page.getByText("Try offering a specific time.")).toHaveCSS("direction", "ltr");
   await page.getByText("مقاييس المحادثة", { exact: true }).click();

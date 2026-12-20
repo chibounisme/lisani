@@ -63,12 +63,12 @@ export function useConversation(onExit: (started: boolean) => void) {
     });
   }
 
-  async function end(destination: "setup" | "review" | (() => void)) {
+  async function end(destination: "setup" | "review" | "feedback" | (() => void)) {
     const active = current.current;
     let feedback: Feedback | undefined;
     // A new partner can have earlier answers in Review but no completed exchange of its own.
     if (
-      destination === "review" &&
+      destination === "feedback" &&
       active &&
       phase.kind === "ready" &&
       phase.followUp &&
@@ -90,7 +90,7 @@ export function useConversation(onExit: (started: boolean) => void) {
       pending.current = false;
       await changeView(() => {
         if (typeof destination === "function") destination();
-        else show(destination === "review" ? { kind: "review", feedback } : { kind: "setup" });
+        else show(destination === "setup" ? { kind: "setup" } : { kind: "review", feedback });
       });
     } catch (error) {
       pending.current = false;

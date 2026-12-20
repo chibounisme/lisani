@@ -55,7 +55,13 @@ Set **Turn-taking** in **Settings → Conversation**. With **Hold to talk**, hol
 
 ## Feedback and progress
 
-Between turns, select the phone icon (**End conversation**) or press **Esc**. After a completed exchange with this partner, Lisani automatically [requests feedback](voice-providers.md#change-or-stop-a-conversation) if you’re online. This is a paid request. **Stop waiting** or **Esc** opens local review without waiting for the assessment. The request may still cost money.
+Between turns or while your partner replies, select the red phone or press **Esc**. Choose **Hang up** to end the call. **Cancel** or **Esc** closes the prompt and keeps the call open.
+
+If you hang up before submitting an answer, Lisani clears your draft and returns you to **Today**. If you interrupt a reply to your answer, you can still listen back without requesting AI feedback.
+
+After a failed call, confirm **Hang up** to return to your scene. You can try again or choose **Review my answers** if you have recordings.
+
+For AI feedback, wait for your partner to finish replying to your answer. Confirm **Hang up** between turns and Lisani [requests feedback](voice-providers.md#change-or-stop-a-conversation) if you’re online. This is a paid request. **Stop waiting** or **Esc** opens local review without waiting for the assessment. The request may still cost money.
 
 Turning off **Show review when I finish** in **Settings → Conversation** opens **Finish practice** first. It still requests feedback. Choose **Back to review** to read it.
 

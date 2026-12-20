@@ -140,7 +140,7 @@ test("Settings, scene review and partner changes share one configuration", async
   await expect(heading).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("region", { name: "Change partner" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Does Tuesday work for you?" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "End conversation" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Hang up" })).toHaveCount(0);
   await expect(enabled).toHaveCount(0);
   await checkShared();
   await expect(page.getByRole("button", { name: "Test voice" })).toHaveCount(0);

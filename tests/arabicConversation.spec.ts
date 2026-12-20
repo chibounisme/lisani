@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { openArabicRehearsal } from "./conversation";
+import { hangUp, openArabicRehearsal } from "./conversation";
 import { type Options, openDesktop, press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
 
@@ -105,11 +105,15 @@ for (const height of [580, 691, 782]) {
     await expect(page.locator(".spoken-line")).toBeVisible();
     await check(page, "reply");
     expect.soft(await page.locator(".spoken-line").boundingBox()).toEqual(title);
-    expect
-      .soft(await page.getByRole("button", { name: "إيقاف الرد" }).boundingBox())
-      .toEqual(before);
-    await press(page, "إيقاف الرد");
-    await expect(page.getByRole("button", { name: "ابدأ المحادثة" })).toBeEnabled();
+    const hangup = page.getByRole("button", { name: "إنهاء المكالمة" });
+    await expect(page.getByRole("button", { name: "إيقاف الرد" })).toHaveCount(0);
+    await expect(hangup).toBeInViewport({ ratio: 1 });
+    await hangup.click();
+    const dialog = page.getByRole("dialog", { name: "هل تريد إنهاء المكالمة؟" });
+    await expect(dialog.getByRole("button", { name: "إلغاء" })).toBeFocused();
+    await check(page, "hang up");
+    await dialog.getByRole("button", { name: "إنهاء المكالمة" }).click();
+    await expect(page.getByRole("button", { name: "تشغيل الإجابة" })).toBeEnabled();
     expect(await stored(page, "conversationReplies")).toBe("2");
   });
 }
@@ -189,7 +193,7 @@ test("Arabic playback keeps times in order and quitting can be cancelled", async
   await press(page, "ابدأ التحدث");
   await press(page, "إرسال الرد");
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
-  await press(page, "إنهاء المحادثة");
+  await hangUp(page, "ar");
   const seek = page.getByRole("slider", { name: "موضع التشغيل" });
   await expect(seek).toHaveCSS("direction", "ltr");
   await expect(page.locator(".player .time bdi")).toHaveText(["0:00", "0:17"]);

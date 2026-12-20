@@ -8,7 +8,7 @@ Lisani is a desktop app for practising conversations out loud. Rehearse a job in
 
 [Run from source](CONTRIBUTING.md#start-the-app) · [First launch](docs/product.md#first-launch) · [Contribute](CONTRIBUTING.md)
 
-First launch requires your own [OpenAI API key](docs/voice-providers.md) and microphone access. Setup is free. Starting a conversation can incur charges before you speak. Ending it online after a completed exchange [requests feedback](docs/voice-providers.md#change-or-stop-a-conversation) in the same paid session.
+First launch requires your own [OpenAI API key](docs/voice-providers.md) and microphone access. Setup is free. Starting a conversation can incur charges before you speak. If you confirm **Hang up** between turns after a completed exchange, Lisani [requests feedback](docs/voice-providers.md#change-or-stop-a-conversation) in the same paid session while online.
 
 ![Lisani asks “Does Tuesday work for you?” while the microphone bars show incoming sound.](docs/assets/recorder.jpg)
 
@@ -30,7 +30,7 @@ Review lets you replay possible repetitions, prolonged sounds, blocks and langua
 | When you press **Esc** | What happens |
 | --- | --- |
 | While recording | Lisani discards the current take without sending it. |
-| Between turns after a completed exchange | Like **End conversation**, this ends the call and requests feedback if you’re online. |
+| Between turns or while your partner replies | Lisani asks you to confirm **Hang up**. Choose **Cancel** or press **Esc** again to stay on the call. |
 | While waiting for feedback | Like **Stop waiting**, this skips the assessment. The request may still cost money. |
 
 [Choose what to save in Progress](docs/product.md#choose-what-to-keep). The overview counts saved practices and measured answers. Keep one recording or up to six answers together. Reopen a practice to check its benchmark, read feedback you kept or replay a checkpoint with the original audio and any saved camera frames. [Usage](docs/product.md#usage) keeps local cost estimates separately, even if you finish without saving.

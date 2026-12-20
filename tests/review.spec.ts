@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { begin, ready, reply, review } from "./conversation";
+import { begin, hangUp, ready, reply, review } from "./conversation";
 import { press } from "./desktop";
 import { enlargeText, stored } from "./features";
 
@@ -63,7 +63,7 @@ test("editing stays with its answer during playback and Escape restores the tran
   await begin(page);
   await reply(page);
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   const edit = page.getByRole("button", { name: "Edit transcript" });
   await edit.press("Enter");
   const draft = page.getByRole("textbox", { name: "What you said" });
@@ -109,7 +109,7 @@ test("a disconnected device never produces an invented review or partial upload"
   await expect(page.getByRole("alert")).toContainText("Recording interrupted");
   await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
   expect(await stored(page, "conversationReplies")).toBe("1");
-  await press(page, "End conversation");
+  await hangUp(page);
   await expect(page.getByRole("heading", { name: "Review" })).toHaveCount(0);
 });
 

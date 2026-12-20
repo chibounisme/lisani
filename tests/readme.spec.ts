@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openRehearsal } from "./conversation";
+import { hangUp, openRehearsal } from "./conversation";
 import { introduce, openDesktop, press } from "./desktop";
 import { stored } from "./features";
 import { connect } from "./onboarding";
@@ -42,7 +42,7 @@ test("README personal conversation from setup through discard, feedback and repl
   await press(page, "Start speaking");
   await press(page, "Send reply");
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
-  await press(page, "End conversation");
+  await hangUp(page);
   await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();
   expect(await stored(page, "conversationReplies")).toBe("3");
   await press(page, "Play answer");

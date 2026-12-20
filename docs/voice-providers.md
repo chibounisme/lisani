@@ -16,7 +16,7 @@ On **Today**, describe your situation and choose **Review scene**. In **Conversa
 
 Check both fields before choosing **Start conversation**. This sends the situation and partner to OpenAI and can incur charges before you speak. Leave out private details you don’t want to share.
 
-If you see **Live audio is unavailable**, the system webview lacks a required audio or connection feature. Lisani stops before contacting OpenAI. Check for system updates, then choose **Back to setup** to try again.
+If you see **Live audio is unavailable**, the system webview lacks a required audio or connection feature. Lisani stops before contacting OpenAI. Select the red phone and confirm **Hang up** to return to your scene. Check for system updates before trying again.
 
 To hear a voice before starting, choose **Test voice** in **Settings → Conversation**. **Cancel** closes the prompt. **Run paid test** requests a short greeting without your draft. Your microphone stays off. If you choose **Stop test**, a request already sent can still cost money.
 
@@ -53,11 +53,11 @@ If you previously selected Gemini or OpenRouter, add or reuse an OpenAI key duri
 
 Between turns, select the **OpenAI settings** gear beside the microphone. Adjust **Voice and practice** or open **Review scene** to edit the situation and partner. **Cancel** keeps the current conversation. **Start conversation** closes it and sends the new scene without the previous dialogue. The new opening reply can cost money. Your last six answers remain available for review until you leave practice.
 
-An idle connection closes after three minutes between turns. Recording an answer pauses that timer.
+An idle connection closes after three minutes between turns. Recording an answer pauses that timer. Time spent connected while you decide whether to [hang up](product.md#feedback-and-progress) still counts toward [costs](#check-costs).
 
-**Stop reply** ends the conversation and returns to setup. If you recorded an answer, choose **Review my answers** to listen back. After a failed request, **Back to setup** lets you start again. Lisani never repeats a failed paid request automatically.
+If you interrupt a reply, Lisani skips feedback. If you confirm **Hang up** between turns after a completed exchange, Lisani asks GPT-Live for a private review when you’re online. The same paid session continues while you wait. **Stop waiting** opens local review without waiting for feedback. Lisani sends no new recording, private notes or local measurements for the review.
 
-**End conversation** or **Esc** between turns asks GPT-Live for a private review after a completed exchange when online. The same paid session continues while you wait. **Stop waiting** opens local review without waiting for feedback. Lisani sends no new recording, private notes or local measurements for the review.
+After a failed request, confirm **Hang up** to return to your scene. Lisani never repeats a failed paid request automatically.
 
 The review can describe possible repetitions, prolonged sounds, restarts, blocks, pace, wording and grammar. A possible visual block needs both audible and visible evidence. These checkpoints can be missing, mistimed or wrong. Listen to the original answer before acting on a suggestion. Spoken audio cannot establish spelling. Lisani checks review coverage for up to 100 answers. You can keep practising beyond that point. If feedback cannot be validated, local measurements remain available. See [how the review works](conversation-review.md).
 

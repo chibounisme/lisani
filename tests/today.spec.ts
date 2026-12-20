@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { begin, ready } from "./conversation";
+import { begin, hangUp, ready } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { command, stored } from "./features";
 
@@ -42,6 +42,7 @@ test("a missing partner opens Settings, and Enter in a draft never submits it", 
   await expect(draft).toHaveValue("Move the meeting.\nAsk for Friday.");
   await begin(page);
   await page.keyboard.press("Escape");
+  await page.getByRole("dialog").getByRole("button", { name: "Hang up" }).click();
   await expect(draft).toHaveValue("");
 });
 
@@ -92,7 +93,7 @@ test("cancelling review keeps unsent changes and the next attempt needs confirma
   await expect(page.getByLabel("Conversation partner")).toHaveValue("My neighbour");
   expect(await stored(page, "conversationStarts")).toBeNull();
   await begin(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await expect(draft).toHaveValue("");
 });
 
@@ -188,7 +189,7 @@ test("the transition starts once and a late opening cannot replace the next rehe
   });
   await expect(page.getByText("Waiting for reply…")).toBeVisible();
   expect(await stored(page, "conversationStarts")).toBe("1");
-  await press(page, "End conversation");
+  await hangUp(page);
   await expect(draft).toHaveValue("");
   await page.evaluate(() => {
     sessionStorage.removeItem("conversationDelay");

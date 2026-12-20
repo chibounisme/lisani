@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import type { UsageRecord } from "../src/usage/totals";
-import { begin, ready, reply } from "./conversation";
+import { begin, hangUp, ready, reply } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
 
@@ -19,7 +19,7 @@ test("an unsaved Live practice and old usage still show their own costs after a 
   await begin(page);
   await reply(page);
   await expect(page.getByRole("main")).not.toContainText(/\$|cost/i);
-  await press(page, "End conversation");
+  await hangUp(page);
   await finish(page);
   await press(page, "Progress");
   await expect(page.getByText("No saved practices yet")).toBeVisible();
@@ -68,7 +68,7 @@ test("a canceled review does not double charge a closed Live session", async ({ 
   await begin(page);
   await reply(page);
   await page.evaluate(() => sessionStorage.setItem("conversationDelay", "feedback"));
-  await press(page, "End conversation");
+  await hangUp(page);
   await press(page, "Stop waiting");
   await finish(page);
   await page.evaluate(() => window.dispatchEvent(new Event("conversation-continue")));
@@ -81,7 +81,7 @@ test("voice tests count separately, and clearing usage keeps saved practices", a
   await ready(page);
   await begin(page);
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await press(page, "Finish");
   await press(page, "Save and finish");
   await press(page, "Settings");

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { begin, ready, reply } from "./conversation";
+import { begin, hangUp, ready, reply } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { command, enlargeText } from "./features";
 
@@ -21,7 +21,7 @@ test("the speaker can review and save mixed-direction transcripts in an English 
   await page.getByLabel("Conversation partner").fill("مديري");
   await begin(page);
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await press(page, "Edit transcript");
   await page.getByLabel("What you said").fill(answer);
   await expect(page.getByLabel("What you said")).toHaveCSS("direction", "rtl");
@@ -69,7 +69,7 @@ test("mirroring keeps Mac controls clear and elapsed time aligned with the wavef
   expect(close?.x).toBeGreaterThan(92);
   await begin(page);
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   const seek = page.getByRole("slider", { name: "Playback position" });
   await expect(seek).toHaveCSS("direction", "ltr");
   await seek.press("ArrowRight");

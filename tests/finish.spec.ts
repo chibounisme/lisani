@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { begin, ready, reply, review } from "./conversation";
+import { begin, hangUp, ready, reply, review } from "./conversation";
 import { press } from "./desktop";
 import { command, stored } from "./features";
 
@@ -29,7 +29,7 @@ test("Back to review restores the answer, expanded timing and keyboard position"
   await begin(page);
   await reply(page);
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await press(page, "Answer 1");
   await press(page, "Timing and delivery");
   const finish = page.getByRole("button", { name: "Finish", exact: true });
@@ -57,7 +57,7 @@ test("skipping review opens Finish directly without saving until asked", async (
   await ready(page, { review: false });
   await begin(page);
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await expect(page.getByRole("heading", { name: "Finish practice" })).toBeFocused();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Play answer" })).toHaveCount(0);

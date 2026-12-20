@@ -27,11 +27,6 @@
   width: 44px;
   height: 44px;
 }
-/* Leave the Settings slot open so Stop reply stays on the mic target. */
-.partner-speaking::before {
-  content: "";
-  width: 44px;
-}
 .call-controls .record-button {
   color: var(--color-ink);
   background: var(--color-glass-fill);
@@ -49,8 +44,16 @@
   width: 14px;
   height: 14px;
 }
+.call-controls .icon.end-call {
+  color: var(--color-on-action);
+  background: var(--color-danger);
+}
+.end-call:enabled:hover {
+  filter: brightness(1.08);
+}
 .end-call .lucide {
-  color: var(--color-danger);
+  width: 20px;
+  height: 20px;
   transform: rotate(135deg);
 }
 .input-source {

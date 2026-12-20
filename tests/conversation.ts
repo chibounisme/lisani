@@ -52,10 +52,16 @@ export async function reply(page: Page) {
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
 }
 
+export async function hangUp(page: Page, language: "en" | "ar" = "en") {
+  const name = language === "ar" ? "إنهاء المكالمة" : "Hang up";
+  await press(page, name);
+  await page.getByRole("dialog").getByRole("button", { name, exact: true }).click();
+}
+
 export async function review(page: Page, options: Options = {}) {
   await ready(page, {}, options);
   await begin(page);
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();
 }

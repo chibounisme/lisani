@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { begin, openRehearsal, ready, reply, review } from "./conversation";
+import { begin, hangUp, openRehearsal, ready, reply, review } from "./conversation";
 import { press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
 
@@ -100,7 +100,7 @@ test("a personal follow-up has its own comparison even without transcripts", asy
   await begin(page);
   await reply(page);
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await previous(page, "conversation-personal", "Arabic");
   await press(page, "Timing and delivery");
   const table = page.getByRole("table", { name: "Answer timing" });
@@ -130,7 +130,7 @@ test("the selected answer keeps its original partner language after a switch", a
   await page.getByLabel("Partner language").selectOption("English");
   await begin(page);
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await previous(page, "conversation-personal", "French");
   await press(page, "Timing and delivery");
   const table = page.getByRole("table", { name: "Answer timing" });
@@ -153,7 +153,7 @@ test("unavailable history leaves the measured answer playable and skippable", as
   await ready(page);
   await begin(page);
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await page.evaluate(() => {
     const bridge = Reflect.get(window, "__TAURI_INTERNALS__");
     const invoke = bridge.invoke.bind(bridge);
@@ -196,7 +196,7 @@ test("a pending history clear cannot bring back a deleted comparison", async ({ 
   await openRehearsal(page);
   await begin(page);
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await press(page, "Timing and delivery");
   const table = page.getByRole("table", { name: "Answer timing" });
   await expect(table.getByText("42 wpm")).toBeVisible();

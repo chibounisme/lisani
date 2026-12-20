@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { begin, ready, reply, review } from "./conversation";
+import { begin, hangUp, ready, reply, review } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { enlargeText, stored } from "./features";
 
@@ -94,7 +94,7 @@ test("answer-specific checkboxes, rating and note never transfer to a different 
   await reply(page);
   await page.evaluate(() => sessionStorage.setItem("finalReading", "Ten would be best."));
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await expect(page.getByText("Ten would be best.")).toBeVisible();
   await page.evaluate(() => sessionStorage.removeItem("finalReading"));
   await press(page, "Answer 1");

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { begin, openRehearsal, ready, reply } from "./conversation";
+import { begin, hangUp, openRehearsal, ready, reply } from "./conversation";
 import { press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
 
@@ -28,7 +28,7 @@ test("seven completed answers count even after the first recording expires", asy
   await ready(page);
   await begin(page);
   for (let i = 0; i < 7; i++) await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   const assessment = page.getByRole("region", { name: "Partner feedback" });
   await expect(assessment.getByText("Answer 1 · Replay expired")).toBeVisible();
   await expect(assessment.getByText("Go to answer 7").first()).toBeVisible();
@@ -82,7 +82,7 @@ test("seven completed answers count even after the first recording expires", asy
   await begin(page);
   await reply(page);
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   await assessment.getByRole("button", { name: "Go to answer 1" }).click();
   await expect(page.getByRole("button", { name: "Answer 1", exact: true })).toHaveAttribute(
     "aria-pressed",
@@ -125,7 +125,7 @@ test("personal goals need evidence and a confirmed match, including without capt
     await page.getByRole("textbox", { name: "Conversation partner" }).fill("زميلي");
     await begin(page);
     await reply(page);
-    await press(page, "End conversation");
+    await hangUp(page);
     await expect(page.getByText("Insufficient evidence", { exact: true })).toBeVisible();
     const table = await benchmark(page);
     await expect(table.getByText("Words per minute")).toHaveCount(0);
@@ -155,7 +155,7 @@ test("missing input transcript preserves the exchange without word-rate estimate
   await ready(page, {}, { transcript: "empty" });
   await begin(page);
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   const table = await benchmark(page);
   await expect(table.getByRole("row", { name: /Completed answers/ })).toContainText("1");
   await press(page, "Finish");
@@ -178,7 +178,7 @@ test("partial feedback leaves the local conversation intact without retrying", a
     await press(page, "Send reply");
   }
   await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
-  await press(page, "End conversation");
+  await hangUp(page);
   await expect(page.getByRole("alert")).toContainText("couldn’t confirm the complete conversation");
   await expect(page.getByRole("region", { name: "Partner feedback" })).toHaveCount(0);
   const table = await benchmark(page);
@@ -202,7 +202,7 @@ test("unmeasurable endings show coverage and keep timing available", async ({ pa
   });
   await begin(page);
   await reply(page);
-  await press(page, "End conversation");
+  await hangUp(page);
   const table = await benchmark(page);
   await expect(table.getByText("Unavailable (0/1)")).toHaveCount(2);
   await expect(table.getByText("4.0", { exact: true })).toBeVisible();

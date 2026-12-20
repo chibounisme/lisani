@@ -4,9 +4,9 @@
   };
   const delay = () => new Promise((resolve) => setTimeout(resolve, 50));
   const button = (name) =>
-    Array.from(document.querySelectorAll("button")).find(
-      (b) => b.textContent.trim() === name || b.getAttribute("aria-label") === name,
-    );
+    Array.from(
+      (document.querySelector("dialog[open]") ?? document).querySelectorAll("button"),
+    ).find((b) => b.textContent.trim() === name || b.getAttribute("aria-label") === name);
   async function waitFor(condition, message, timeout = 8000) {
     const deadline = performance.now() + timeout;
     while (performance.now() < deadline) {
@@ -214,7 +214,7 @@
       () => document.querySelector("[role=alert]")?.textContent.includes("Nothing sent"),
       "silence was submitted",
     );
-    await press("End conversation");
+    await window.hangUp({ press, check });
   }
   await window.verifyUsage({ check, denied, invoke, press, waitFor });
   await window.reviewScene({ button, check, press, waitFor });

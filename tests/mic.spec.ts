@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { begin, ready } from "./conversation";
+import { begin, hangUp, ready } from "./conversation";
 import { press } from "./desktop";
 import { enlargeText, stored } from "./features";
 
@@ -85,7 +85,7 @@ test("an unavailable default can be changed before retrying, without overwriting
   await press(page, "Start speaking");
   await expect(page.locator(".input-source bdi")).toHaveText("USB microphone");
   await page.keyboard.press("Escape");
-  await press(page, "End conversation");
+  await hangUp(page);
   await press(page, "Settings");
   await expect(input(page)).toHaveValue("");
 });
