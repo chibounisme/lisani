@@ -32,7 +32,7 @@ export function useConversation(onExit: (started: boolean) => void) {
   const copy = callMessages[language];
   const { quality } = review[language];
   const [phase, show] = useState<Phase>({ kind: "setup" });
-  const [session, select] = useState<{ setup: Setup; scene: Scene; camera: boolean }>();
+  const [session, select] = useState<{ client: ConversationClient; scene: Scene }>();
   const { responses: answers, keep, complete, patchAnswer } = useAnswers();
   const current = useRef<ConversationClient | null>(null);
   const draft = useRef<Take | null>(null);
@@ -170,15 +170,15 @@ export function useConversation(onExit: (started: boolean) => void) {
     }
   }
 
-  function start(config: Setup, draft: Scene, camera = false) {
+  function start(config: Setup, draft: Scene) {
     if (current.current) return;
     const scene = { listener: draft.listener.trim(), situation: draft.situation.trim() };
-    const client = new ConversationClient(config, scene, camera);
+    const client = new ConversationClient(config, scene);
     client.onDisconnect = (cause) => {
       if (current.current === client) show({ kind: "failed", error: explain(cause) });
     };
     current.current = client;
-    select({ setup: config, scene, camera });
+    select({ client, scene });
     void ask(client);
   }
 
@@ -236,8 +236,8 @@ export function useConversation(onExit: (started: boolean) => void) {
       void current.current?.close().catch(errorText);
       show({ kind: "failed", error: copy.expired, unsent: true });
     },
-    setup: session?.setup,
-    camera: session?.camera ?? false,
+    setup: session?.client.setup,
+    client: session?.client,
     answers,
     patchAnswer,
     start,

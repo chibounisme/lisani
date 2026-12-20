@@ -1,4 +1,13 @@
+import { cameraSupported } from "../platform";
 import type { Frame } from "../practice/moments";
+
+// Reserve a sender without a track. Only a submitted recording can attach video.
+export function reserveVideo(rtc: RTCPeerConnection) {
+  if (!cameraSupported || !HTMLCanvasElement.prototype.captureStream || !rtc.addTransceiver) return;
+  const codecs = globalThis.RTCRtpSender?.getCapabilities?.("video")?.codecs;
+  if (codecs && !codecs.some((codec) => codec.mimeType.toLowerCase() === "video/h264")) return;
+  return rtc.addTransceiver("video", { direction: "sendonly" }).sender;
+}
 
 function decode(frame: Frame) {
   const image = new Image();

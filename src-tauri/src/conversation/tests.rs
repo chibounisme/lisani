@@ -1,6 +1,24 @@
 use super::*;
 use serde_json::Value;
 
+impl Session {
+    pub(crate) fn test_active(camera: bool) -> Box<Self> {
+        Box::new(Self {
+            id: 1,
+            preview: false,
+            recording: None,
+            answers: 0,
+            camera: Some(if camera { Choice::On } else { Choice::Off }),
+            video_submitted: false,
+            language: "English".into(),
+            phase: Phase::Active {
+                started: Instant::now(),
+                usage_id: None,
+            },
+        })
+    }
+}
+
 fn config() -> Config {
     Config {
         voice: "marin".into(),
@@ -45,19 +63,51 @@ fn old_id_cannot_close_a_new_session_or_access_preview_media() {
     let session = Session::current(&mut studio, id).unwrap();
     assert!(session.connect(true).is_err());
     session.connect(false).unwrap();
-    session.phase = Phase::Active {
-        camera: false,
-        usage_id: None,
-        started: Instant::now(),
-    };
+    session.activate(Instant::now(), None, false);
     assert!(!session.can_record());
     assert!(session.connect(false).is_err());
+    assert!(Session::camera_choice(&mut studio, id).is_none());
     Session::end(&mut studio, id).unwrap();
     studio.in_practice = true;
     let current = begin(&mut studio).unwrap();
     assert_ne!(id, current);
     assert!(Session::end(&mut studio, id).unwrap().is_none());
     assert!(Session::current(&mut studio, current).is_ok());
+}
+
+#[test]
+fn a_negotiated_video_track_requires_consent_per_call_and_preserves_submitted_usage() {
+    let mut studio = Studio::default();
+    studio.in_practice = true;
+    for video in [true, false, true] {
+        let id = begin(&mut studio).unwrap();
+        assert!(Session::camera_choice(&mut studio, id).is_none());
+        Session::current(&mut studio, id)
+            .unwrap()
+            .connect(true)
+            .unwrap();
+        assert!(Session::camera_choice(&mut studio, id).is_none());
+        let session = Session::current(&mut studio, id).unwrap();
+        session.activate(Instant::now(), None, video);
+        assert!(!session.camera());
+        assert!(session.can_record());
+        session.recording = Some(1);
+        session.consume(1).unwrap();
+        assert!(!session.video_submitted);
+        assert_eq!(Session::camera_choice(&mut studio, id).is_some(), video);
+        if video {
+            *Session::camera_choice(&mut studio, id).unwrap() = Choice::On;
+            let session = Session::current(&mut studio, id).unwrap();
+            assert!(!session.video_submitted);
+            session.recording = Some(2);
+            session.consume(2).unwrap();
+            *Session::camera_choice(&mut studio, id).unwrap() = Choice::Off;
+        }
+        let ended = Session::end(&mut studio, id).unwrap().unwrap();
+        assert!(!ended.camera());
+        assert_eq!(ended.video_submitted, video);
+        assert!(Session::camera_choice(&mut studio, id).is_none());
+    }
 }
 
 #[test]

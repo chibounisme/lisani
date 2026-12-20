@@ -64,7 +64,11 @@ for (const height of [580, 691, 782]) {
     await expect(prompt).toHaveCSS("direction", "rtl");
     await check(page, "start");
     const before = await record.boundingBox();
-    expect(before).toMatchObject({ width: 44, height: 44, x: (small ? 760 : 1136) / 2 - 22 });
+    expect(before).toMatchObject({ width: 44, height: 44 });
+    const camera = await page.locator(".camera-button").boundingBox();
+    if (!before || !camera) throw new Error("Missing call controls");
+    expect(before.x + before.width).toBeLessThan(camera.x);
+    expect((before.x + before.width + camera.x) / 2).toBe((small ? 760 : 1136) / 2);
     const title = await prompt.boundingBox();
     const stable = async (step: string) => {
       await check(page, step);
@@ -141,11 +145,12 @@ test("Arabic scene review requires one person while the situation may mention ot
 });
 test("Arabic partner and microphone setup remain usable with larger type", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
-  await rehearsal(page, {}, { micAccess: "prompt" });
+  await rehearsal(page, { provider: "off" }, { micAccess: "prompt" });
   const header = page.locator(".page-header");
   const position = await header.boundingBox();
   await check(page, "preview");
-  await press(page, "إعدادات OpenAI");
+  await press(page, "إعداد محاور الذكاء الاصطناعي");
+  await page.getByRole("switch", { name: "استخدام OpenAI" }).check();
   const model = page.getByText("GPT-Live 1.2", { exact: true });
   await expect(model).toBeVisible();
   await check(page, "partner");
@@ -161,6 +166,9 @@ test("Arabic partner and microphone setup remain usable with larger type", async
   await check(page, "voice");
   await press(page, "إلغاء");
   await press(page, "تم");
+  await expect(page.getByRole("button", { name: "ابدأ المحادثة" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "إعدادات OpenAI" })).toHaveCount(0);
+  await expect(page.getByText(/يرسل التطبيق الموقف|الرسوم طوال الاتصال/)).toHaveCount(0);
   await press(page, "ابدأ المحادثة");
   await check(page, "permission");
   await press(page, "إلغاء");

@@ -15,6 +15,7 @@ export function useRecorder(
   onTake: (take: Take) => void,
   turn: Turn,
   selectDevice: (device: string | null) => void,
+  disabled: boolean,
 ) {
   const { language, explain } = useI18n();
   const copy = recording[language];
@@ -23,7 +24,11 @@ export function useRecorder(
   const [phase, setPhase] = useState<Phase | "ready">("ready");
   const [input, setInput] = useState<{ name: string; pause: Pause }>();
   const [switching, setSwitching] = useState(false);
-  const [failure, setFailure] = useState<{ device: string | null; message: string }>();
+  const [failure, setFailure] = useState<{
+    device: string | null;
+    camera: boolean;
+    message: string;
+  }>();
 
   function idle(run: Capture, message?: string) {
     if (run !== current.current) return;
@@ -32,12 +37,12 @@ export function useRecorder(
     setSwitching(false);
     setInput(undefined);
     setPhase("ready");
-    setFailure(message ? { device, message } : undefined);
+    setFailure(message ? { device, camera: turn.camera, message } : undefined);
     onActive(false);
   }
 
   async function begin(held: boolean) {
-    if (current.current) return;
+    if (current.current || disabled) return;
     const run = new Capture(held);
     current.current = run;
     onActive(true);
@@ -131,7 +136,7 @@ export function useRecorder(
       setInput({ name, pause: run.pause });
       selectDevice(next);
     } catch (error) {
-      if (active()) setFailure({ device, message: explain(error) });
+      if (active()) setFailure({ device, camera: turn.camera, message: explain(error) });
     } finally {
       run.changing = false;
       if (active()) setSwitching(false);

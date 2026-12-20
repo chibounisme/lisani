@@ -1,12 +1,17 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { begin, ready } from "./conversation";
 import { press } from "./desktop";
 import { stored } from "./features";
 
-test("key removal takes over a voice test without leaving a second Cancel", async ({ page }) => {
-  await ready(page);
-  await press(page, "OpenAI settings");
+async function voiceSetup(page: Page) {
+  await ready(page, { provider: "off" });
+  await press(page, "Set up AI partner");
+  await page.getByRole("switch", { name: "Use OpenAI" }).check();
   await page.getByText(/Voice and practice/).click();
+}
+
+test("key removal takes over a voice test without leaving a second Cancel", async ({ page }) => {
+  await voiceSetup(page);
   const cancel = page.getByRole("button", { name: "Cancel", exact: true });
   await press(page, "Test voice");
   await expect(cancel).toBeFocused();
@@ -25,9 +30,7 @@ test("key removal takes over a voice test without leaving a second Cancel", asyn
 });
 
 test("a late voice sample cannot replace a key removal decision", async ({ page }) => {
-  await ready(page);
-  await press(page, "OpenAI settings");
-  await page.getByText(/Voice and practice/).click();
+  await voiceSetup(page);
   await page.evaluate(() => sessionStorage.setItem("conversationDelay", "reply"));
   await press(page, "Test voice");
   await press(page, "Run paid test");
@@ -48,7 +51,7 @@ test("a late voice sample cannot replace a key removal decision", async ({ page 
 test("a failed key lookup restores Done after leaving key removal", async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem("locked", "yes"));
   await ready(page);
-  await press(page, "OpenAI settings");
+  await press(page, "Set up AI partner");
   await press(page, "Manage");
   await press(page, "Remove OpenAI key");
   await expect(page.getByRole("button", { name: "Cancel" })).toBeVisible();
@@ -57,7 +60,7 @@ test("a failed key lookup restores Done after leaving key removal", async ({ pag
   await expect(page.getByRole("alert")).toContainText("Couldn’t check");
   await expect(page.getByRole("button", { name: "Cancel" })).toHaveCount(0);
   await press(page, "Done");
-  await expect(page.getByRole("button", { name: "OpenAI settings" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Set up AI partner" })).toBeFocused();
   expect(await stored(page, "remove_provider_key")).toBeNull();
 });
 

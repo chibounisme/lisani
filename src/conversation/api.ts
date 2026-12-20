@@ -32,13 +32,21 @@ export class ConversationClient {
   observations: Observation[] = [];
   onDisconnect?: (cause: string) => void;
   readonly setup: Setup;
-  private camera: boolean;
   private preview: boolean;
-  constructor(setup: Setup, scene: Scene | null, camera = false) {
+  constructor(setup: Setup, scene: Scene | null) {
     this.setup = setup;
     this.preview = !scene;
-    this.camera = camera;
     this.session = invoke<number>("begin_conversation", { setup, scene, confirmed: true });
+  }
+
+  get cameraAvailable() {
+    return !!this.peer?.cameraAvailable;
+  }
+
+  async setCamera(confirmed: boolean) {
+    const id = await this.session;
+    if (!this.cameraAvailable || this.closing || this.busy) return false;
+    return invoke<boolean>("camera_access", { id, confirmed });
   }
 
   async reply(turn: Turn, receive?: (event: Progress) => void): Promise<Reply | undefined> {
@@ -46,7 +54,7 @@ export class ConversationClient {
     if (this.closing) return;
     this.busy = true;
     try {
-      this.peer ??= new LivePeer(id, this.camera, this.preview);
+      this.peer ??= new LivePeer(id, this.preview);
       this.peer.onDisconnect = (cause) => {
         if (this.busy || this.closing) return;
         this.onDisconnect?.(cause);

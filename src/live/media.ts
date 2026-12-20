@@ -8,6 +8,15 @@ type Media = { audio: string; frames: Frame[] };
 export class ClipStream {
   private context = new AudioContext();
   readonly destination = this.context.createMediaStreamDestination();
+  private silence = this.context.createConstantSource();
+
+  constructor() {
+    // A disconnected destination can send no RTP. Live needs audio time to
+    // advance before the first question and between submitted clips.
+    this.silence.offset.value = 0;
+    this.silence.connect(this.destination);
+    this.silence.start();
+  }
 
   async resume() {
     if (this.context.state !== "running") await this.context.resume();
@@ -15,6 +24,8 @@ export class ClipStream {
   }
 
   close() {
+    this.silence.stop();
+    this.silence.disconnect();
     for (const track of this.destination.stream.getTracks()) track.stop();
     void this.context.close();
   }
@@ -22,12 +33,15 @@ export class ClipStream {
   async send(
     id: number,
     sender: RTCRtpSender | undefined,
+    prepare: (video: boolean) => Promise<void>,
     begin: (durationMs: number) => void,
     signal: AbortSignal,
   ) {
     const { audio, frames } = await invoke<Media>("live_media", { id });
     signal.throwIfAborted();
     if (frames.length && !sender) throw new Error("Unexpected camera frames");
+    await prepare(frames.length > 0);
+    signal.throwIfAborted();
     await this.resume();
     const pcm = atob(audio);
     const buffer = this.context.createBuffer(1, pcm.length / 2, 16000);
@@ -37,7 +51,7 @@ export class ClipStream {
       samples[i] = ((raw << 16) >> 16) / 32768;
     }
     signal.throwIfAborted();
-    const video = sender ? await videoTrack(sender, frames, signal) : undefined;
+    const video = sender && frames.length ? await videoTrack(sender, frames, signal) : undefined;
     const source = this.context.createBufferSource();
     source.buffer = buffer;
     source.connect(this.destination);

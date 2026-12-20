@@ -31,11 +31,9 @@ Lisani uses [GPT-Live 1.2](voice-providers.md#choose-what-to-share) for the part
 
 Choose **Review scene**. Under **Who are you speaking to?**, enter one name or role in **Conversation partner**. If the situation involves a whole team, pick one person to answer, such as “my manager”. You speak for yourself. You can still edit the description. This check runs on your device and catches common group names and lists.
 
-For visual feedback on Mac, select **Share camera frames with OpenAI for this conversation** and allow camera access. This is optional. Keep other people and private material out of view. If the camera is unavailable, continue with audio alone.
-
 Choose **Start conversation** to send the description and role to OpenAI. Charges can begin before you speak. To return to your draft before starting, choose **End practice**.
 
-Use **OpenAI settings** to change partners for this conversation. If the partner is unavailable, choose **Set up AI partner** and [connect OpenAI](voice-providers.md). Return to the scene and choose **Start conversation** when ready.
+If the partner is unavailable, choose **Set up AI partner** and [connect OpenAI](voice-providers.md). Return to the scene and choose **Start conversation** when ready.
 
 If **Set up your microphone** appears, allow access and select a connected input. If the list is empty, connect a microphone and choose **Check again**. Choose **Done** to return to your scene, then start again. **Cancel** returns without starting the conversation.
 
@@ -43,12 +41,15 @@ In **Settings → General → Theme**, choose **System**, **Light** or **Dark**.
 
 ## Answer in your own time
 
+Each conversation starts with the camera off. For visual feedback on Mac, select the crossed-out camera icon (**Turn on camera**) between turns and allow access if prompted. Keep other people and private material out of view. If you deny access, audio still works. Choose **Turn off camera** between turns to return to audio alone.
+
 Select the microphone below the question to **Start speaking**. The bars below the question show the microphone signal. Select the microphone name to change inputs. If you enabled the camera, choose the microphone before recording so the images stay in sync with your voice. For audio alone you can also switch during an answer. The change lasts until you leave practice. Set your usual input in **Settings → General → Microphone**.
 
 - With **Take your time**, select the stop square before the two-minute limit. If time runs out, Lisani discards the take without sending it.
 - **Send reply** checks the recording on your device. If there’s enough clear speech, Lisani plays the answer into the GPT-Live session with any camera frames you agreed to share. Allow roughly the length of your recording for it to reach the partner. There’s no transcript approval step.
 - Press **Esc** while recording to discard the current take. In **Take your time** or **Natural conversation**, press Command Return on Mac or Ctrl Enter on Windows and Linux to start or finish a turn.
 - If the microphone is unavailable, check the selected input and microphone permissions, then choose **Start speaking** again. You can also end the conversation.
+- If camera capture fails, Lisani leaves that take unsent. Check camera access or choose **Turn off camera** and record again.
 - If you see **Reconnect to reply**, reconnect before starting your turn. Lisani won’t send an answer automatically when you reconnect.
 
 Set **Turn-taking** in **Settings → Conversation**. With **Hold to talk**, hold the shortcut to speak and release it to finish. **Natural conversation** finishes after the silence you set in **Wait after speech**. If you choose **Keep talking** or open the microphone picker while recording, select the stop square to finish that turn.

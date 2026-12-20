@@ -56,7 +56,6 @@ pub(super) async fn finish(
 ) {
     if let Phase::Active {
         started,
-        camera,
         usage_id: Some(id),
     } = session.phase
     {
@@ -64,7 +63,7 @@ pub(super) async fn finish(
         let usage = metrics(
             session.preview,
             active,
-            if camera { video } else { 0 },
+            if session.video_submitted { video } else { 0 },
             answers.min(session.answers),
             recorded,
         );

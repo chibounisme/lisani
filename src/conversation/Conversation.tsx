@@ -14,6 +14,7 @@ import { FailedTurn } from "./FailedTurn";
 import type { Options } from "./partners";
 import { Rehearsal } from "./Rehearsal";
 import { TurnActions } from "./TurnActions";
+import { useCallCamera } from "./useCallCamera";
 import type { useConversation } from "./useConversation";
 
 export function Conversation({
@@ -30,7 +31,8 @@ export function Conversation({
   const { language } = useI18n();
   const copy = callMessages[language];
   const online = useOnline();
-  const { phase, setup, answers, start, recorded, discard, end, camera } = conversation;
+  const { phase, setup, answers, start, recorded, discard, end, client } = conversation;
+  const camera = useCallCamera(client);
   const [changing, editPartner] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const [mic, recording] = useState(false);
@@ -102,11 +104,11 @@ export function Conversation({
               scene={scene}
               change={change}
               settings={settings}
-              start={(config, selection, shareCamera) =>
+              start={(config, selection) =>
                 changeView(() => {
                   if (!preview.current) return;
                   update(selection);
-                  start(config, scene, shareCamera);
+                  start(config, scene);
                 })
               }
             >
@@ -178,6 +180,7 @@ export function Conversation({
                 <StepTitle>{phase.line || copy.yourTurn}</StepTitle>
                 {phase.error && <p role="alert">{phase.error}</p>}
                 <TurnActions
+                  camera={camera}
                   active={mic}
                   online={online}
                   exit={exit}
@@ -190,7 +193,7 @@ export function Conversation({
                   turn={{
                     mode: partner.mode,
                     patience: partner.patience,
-                    camera,
+                    camera: camera.enabled,
                   }}
                   onActive={(active) => {
                     recording(active);

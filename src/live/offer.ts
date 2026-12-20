@@ -1,5 +1,19 @@
 import { invoke } from "@tauri-apps/api/core";
 
+export function createConnection() {
+  // Fail before allocating a peer or sending an offer on webviews without live audio.
+  if (
+    typeof RTCPeerConnection !== "function" ||
+    typeof MediaStream !== "function" ||
+    typeof Audio !== "function" ||
+    typeof AudioContext !== "function" ||
+    typeof AudioContext.prototype.createConstantSource !== "function" ||
+    typeof AudioContext.prototype.createMediaStreamDestination !== "function"
+  )
+    throw "Live audio is unavailable. Check for system updates.";
+  return new RTCPeerConnection();
+}
+
 // Some WebKit versions gather candidates without ever signalling completion.
 // Send the best available local description once, as Live doesn't use trickle ICE.
 export async function offer(

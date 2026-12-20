@@ -3,6 +3,7 @@ window.installLiveFixture = () => {
   // clock tied to the PCM duration and leave real transport tests on native APIs.
   if (
     !window.AudioContext?.prototype.createMediaStreamDestination ||
+    !window.AudioContext?.prototype.createConstantSource ||
     !window.MediaStream ||
     !window.Audio
   ) {
@@ -24,6 +25,19 @@ window.installLiveFixture = () => {
       }
       createMediaStreamDestination() {
         return { stream: new MediaStream([{ kind: "audio", stop() {} }]) };
+      }
+      createConstantSource() {
+        return {
+          offset: { value: 1 },
+          connect(destination) {
+            this.destination = destination;
+          },
+          start() {
+            if (!this.destination || this.offset.value !== 0) throw new Error("Expected silence");
+          },
+          stop() {},
+          disconnect() {},
+        };
       }
       createBuffer(channels, length, rate) {
         if (channels !== 1 || rate !== 16000) throw new Error("Expected mono 16 kHz");
@@ -142,6 +156,11 @@ window.installLiveFixture = () => {
       this.dispatchEvent(new Event("close"));
     }
   }
+
+  // The fixture offers H.264 even on hosts without a native video encoder.
+  window.RTCRtpSender = {
+    getCapabilities: () => ({ codecs: [{ mimeType: "video/H264" }] }),
+  };
 
   window.RTCPeerConnection = class extends EventTarget {
     channel = new Channel();

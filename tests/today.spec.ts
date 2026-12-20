@@ -25,7 +25,7 @@ test("a missing partner opens Settings, and Enter in a draft never submits it", 
   await press(page, "Add key");
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "OpenAI settings" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Start conversation" })).toBeFocused();
   await expect(draft).toHaveValue("Move the meeting.\nAsk for Friday.");
   expect(await stored(page, "studio")).toBe("busy");
   expect(await stored(page, "conversationStarts")).toBeNull();
@@ -44,6 +44,36 @@ test("a missing partner opens Settings, and Enter in a draft never submits it", 
   await page.keyboard.press("Escape");
   await page.getByRole("dialog").getByRole("button", { name: "Hang up" }).click();
   await expect(draft).toHaveValue("");
+});
+
+for (const name of ["Conversation partner", question]) {
+  test(`finishing partner setup returns focus to the empty “${name}” field`, async ({ page }) => {
+    await ready(page, { provider: "off" });
+    const field = page.getByRole("textbox", { name });
+    await field.clear();
+    await press(page, "Set up AI partner");
+    await page.getByRole("switch", { name: "Use OpenAI" }).check();
+    await press(page, "Done");
+    await expect(field).toBeFocused();
+    await expect(page.getByRole("button", { name: "Start conversation" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Set up AI partner" })).toHaveCount(0);
+    expect(await stored(page, "conversationStarts")).toBeNull();
+  });
+}
+
+test("going offline disables Start without asking to set up a connected partner again", async ({
+  page,
+  context,
+}) => {
+  await ready(page);
+  const start = page.getByRole("button", { name: "Start conversation" });
+  await context.setOffline(true);
+  await expect(page.getByText("Reconnect to start the conversation.")).toBeVisible();
+  await expect(start).toBeDisabled();
+  await expect(page.locator(".composer").getByRole("button")).toHaveText(["Start conversation"]);
+  await context.setOffline(false);
+  await expect(start).toBeEnabled();
+  expect(await stored(page, "conversationStarts")).toBeNull();
 });
 
 test("sidebar provider settings preserve the draft without sending it", async ({ page }) => {

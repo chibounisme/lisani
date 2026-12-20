@@ -8,6 +8,7 @@ mod tests;
 mod usage;
 
 use crate::{
+    camera::Choice,
     openai,
     studio::{self, SharedStudio, Studio},
 };
@@ -36,7 +37,6 @@ enum Phase {
     },
     Active {
         started: Instant,
-        camera: bool,
         usage_id: Option<i64>,
     },
 }
@@ -46,31 +46,18 @@ pub struct Session {
     preview: bool,
     language: String,
     answers: u32,
+    video_submitted: bool,
+    camera: Option<Choice>,
     pub(crate) recording: Option<u32>,
     phase: Phase,
 }
 
 impl Session {
-    #[cfg(test)]
-    pub(crate) fn test_active(camera: bool) -> Box<Self> {
-        Box::new(Self {
-            id: 1,
-            preview: false,
-            recording: None,
-            answers: 0,
-            language: "English".into(),
-            phase: Phase::Active {
-                started: Instant::now(),
-                camera,
-                usage_id: None,
-            },
-        })
-    }
-
     pub(crate) fn consume(&mut self, id: u32) -> Result<(), &'static str> {
         if !self.can_record() || self.recording != Some(id) {
             return Err(CLOSED);
         }
+        self.video_submitted |= self.camera();
         self.recording = None;
         self.answers += 1;
         Ok(())
@@ -81,11 +68,27 @@ impl Session {
     }
 
     pub fn can_record(&self) -> bool {
-        !self.preview && matches!(self.phase, Phase::Active { .. })
+        !self.preview
+            && matches!(self.phase, Phase::Active { .. })
+            && !matches!(self.camera, Some(Choice::Pending(_)))
     }
 
     pub(crate) fn camera(&self) -> bool {
-        matches!(self.phase, Phase::Active { camera: true, .. })
+        matches!(self.camera, Some(Choice::On))
+    }
+
+    pub(crate) fn camera_choice(studio: &mut Studio, id: u32) -> Option<&mut Choice> {
+        if !studio.in_practice || studio.capturing() || studio.session.check().is_err() {
+            return None;
+        }
+        let session = Self::current(studio, id).ok()?;
+        if session.preview
+            || session.recording.is_some()
+            || !matches!(session.phase, Phase::Active { .. })
+        {
+            return None;
+        }
+        session.camera.as_mut()
     }
 
     fn begin(
@@ -111,6 +114,8 @@ impl Session {
             preview,
             language,
             answers: 0,
+            video_submitted: false,
+            camera: None,
             recording: None,
             phase: Phase::Ready(config),
         }));
@@ -135,6 +140,12 @@ impl Session {
             unreachable!()
         };
         Ok((config, end))
+    }
+
+    fn activate(&mut self, started: Instant, usage_id: Option<i64>, video: bool) {
+        // Reserving video for a possible later turn never authorizes capture.
+        self.camera = video.then_some(Choice::Off);
+        self.phase = Phase::Active { started, usage_id };
     }
 
     fn end(studio: &mut Studio, id: u32) -> Result<Option<Box<Self>>, &'static str> {
@@ -195,16 +206,12 @@ pub async fn live_offer(
     };
     let mut studio = studio::lock(&state)?;
     let session = Session::current(&mut studio, id)?;
-    match response.and_then(|sdp| {
+    match response.and_then(|answer| {
         openai::check_conversation_key(&app, config.revision)?;
-        Ok(sdp)
+        Ok(answer)
     }) {
-        Ok(sdp) => {
-            session.phase = Phase::Active {
-                started,
-                camera,
-                usage_id,
-            };
+        Ok((sdp, video)) => {
+            session.activate(started, usage_id, video);
             Ok(sdp)
         }
         Err(error) => {

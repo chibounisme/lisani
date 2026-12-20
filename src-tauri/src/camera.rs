@@ -1,5 +1,6 @@
 use crate::{
     audio::Clip,
+    conversation::Session,
     studio::{SharedStudio, Studio, lock},
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD};
@@ -51,17 +52,62 @@ pub fn valid_frames(frames: &[Frame], duration_ms: usize) -> bool {
     })
 }
 
-#[tauri::command]
-pub async fn camera_access(confirmed: bool) -> bool {
-    if !confirmed {
-        return false;
-    }
+pub(crate) enum Choice {
+    Off,
+    Pending(Arc<()>),
+    On,
+}
+
+async fn permission() -> bool {
     #[cfg(all(target_os = "macos", not(feature = "smoke")))]
     return tauri::async_runtime::spawn_blocking(macos::request)
         .await
         .unwrap_or(false);
     #[cfg(any(not(target_os = "macos"), feature = "smoke"))]
     return cfg!(feature = "smoke");
+}
+
+#[tauri::command]
+pub async fn camera_access(
+    state: State<'_, SharedStudio>,
+    id: u32,
+    confirmed: bool,
+) -> Result<bool, &'static str> {
+    change(&state, id, confirmed, permission()).await
+}
+
+async fn change(
+    state: &SharedStudio,
+    id: u32,
+    confirmed: bool,
+    request: impl Future<Output = bool>,
+) -> Result<bool, &'static str> {
+    let token = Arc::new(());
+    {
+        let mut studio = lock(state)?;
+        let Some(choice) = Session::camera_choice(&mut studio, id) else {
+            return Ok(false);
+        };
+        if !confirmed {
+            *choice = Choice::Off;
+            return Ok(false);
+        }
+        if !matches!(choice, Choice::Off) {
+            return Ok(matches!(choice, Choice::On));
+        }
+        *choice = Choice::Pending(token.clone());
+    }
+    // The OS prompt may outlive a cancellation, the conversation or the window.
+    let granted = request.await;
+    let mut studio = lock(state)?;
+    let Some(choice) = Session::camera_choice(&mut studio, id) else {
+        return Ok(false);
+    };
+    if !matches!(choice, Choice::Pending(pending) if Arc::ptr_eq(pending, &token)) {
+        return Ok(false);
+    }
+    *choice = if granted { Choice::On } else { Choice::Off };
+    Ok(granted)
 }
 
 pub struct Capture {

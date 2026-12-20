@@ -5,7 +5,7 @@ import { press } from "./desktop";
 import { enlargeText, stored } from "./features";
 
 async function sample(page: Page, camera = false) {
-  await ready(page);
+  await ready(page, {}, { mac: true });
   const jpeg = camera ? readFileSync("src-tauri/src/camera/gray.jpg", "base64") : undefined;
   await page.evaluate((jpeg) => {
     sessionStorage.setItem("finalReading", "I I has a meeting on Thursday.");
@@ -18,8 +18,11 @@ async function sample(page: Page, camera = false) {
       sessionStorage.setItem("liveFrames", JSON.stringify([{ atMs: 0, jpeg }]));
     }
   }, jpeg);
-  if (camera) await page.getByLabel(/Share camera frames with OpenAI/).check();
   await begin(page);
+  if (camera) {
+    await press(page, "Turn on camera");
+    await expect(page.getByRole("button", { name: "Turn off camera" })).toBeVisible();
+  }
   await reply(page);
   await hangUp(page);
   await expect(page.getByRole("heading", { name: "Checkpoints" })).toBeVisible();

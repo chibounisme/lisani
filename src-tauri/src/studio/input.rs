@@ -70,7 +70,7 @@ pub async fn start_recording<R: tauri::Runtime>(
             .as_ref()
             .ok_or("Start an AI conversation before recording.")?;
         if camera != partner.camera() {
-            return Err("Check the camera choice and start a new conversation.");
+            return Err("Check the camera button and try again.");
         }
         studio.prepare_capture()?;
         studio.recording_id

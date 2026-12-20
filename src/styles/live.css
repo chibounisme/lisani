@@ -27,6 +27,10 @@
   width: 44px;
   height: 44px;
 }
+.call-controls .camera-button[aria-pressed="true"] {
+  background: var(--color-accent);
+  color: var(--color-on-action);
+}
 .call-controls .record-button {
   color: var(--color-ink);
   background: var(--color-glass-fill);

@@ -1,24 +1,12 @@
 import type { Progress, Turn } from "../conversation/api";
 import type { Frame } from "../practice/moments";
 import { ClipStream } from "./media";
-import { offer } from "./offer";
+import { createConnection, offer } from "./offer";
 import { drainSpeech } from "./playback";
 import { type EventData, Timeline } from "./timeline";
+import { reserveVideo } from "./video";
 
 const failed = "OpenAI could not reply.";
-
-function createConnection() {
-  // Fail before allocating a peer or sending an offer on webviews without live audio.
-  if (
-    typeof RTCPeerConnection !== "function" ||
-    typeof MediaStream !== "function" ||
-    typeof Audio !== "function" ||
-    typeof AudioContext !== "function" ||
-    typeof AudioContext.prototype.createMediaStreamDestination !== "function"
-  )
-    throw "Live audio is unavailable. Check for system updates.";
-  return new RTCPeerConnection();
-}
 
 export class LivePeer {
   private rtc = createConnection();
@@ -37,13 +25,13 @@ export class LivePeer {
 
   private id: number;
   private preview: boolean;
-  constructor(id: number, video: boolean, preview: boolean) {
+  constructor(id: number, preview: boolean) {
     this.id = id;
     this.preview = preview;
     const track = this.stream.destination.stream.getAudioTracks()[0];
     if (!track) throw failed;
     this.rtc.addTrack(track);
-    if (video) this.camera = this.rtc.addTransceiver("video", { direction: "sendonly" }).sender;
+    if (!preview) this.camera = reserveVideo(this.rtc);
     this.speaker.muted = true;
     this.rtc.ontrack = (event) => {
       if (event.track.kind !== "audio" || this.lifetime.signal.aborted) return;
@@ -73,6 +61,10 @@ export class LivePeer {
       }
     };
     window.addEventListener("pagehide", this.leave);
+  }
+
+  get cameraAvailable() {
+    return !!this.camera;
   }
 
   private leave = () => this.close();
@@ -127,7 +119,7 @@ export class LivePeer {
 
   // The data channel and RTP have independent delivery schedules. Wait for the
   // numbered cue before starting the clip, then rebase our estimate on the server clock.
-  private async prepareAnswer() {
+  private async prepareAnswer(video: boolean) {
     const eventId = `cue_${this.cue + 1}`;
     const signal = this.lifetime.signal;
     await new Promise<void>((resolve, reject) => {
@@ -152,7 +144,7 @@ export class LivePeer {
         resolve();
       };
       this.send(
-        `Begin answer ${this.answers + 1}. ${this.camera ? "Camera frames present." : "No camera."} Listen silently until Finish answer.`,
+        `Begin answer ${this.answers + 1}. ${video ? "Camera frames present." : "No camera."} Listen silently until Finish answer.`,
       );
     });
   }
@@ -207,13 +199,15 @@ export class LivePeer {
     };
     try {
       if (turn.kind === "audio") {
-        await this.prepareAnswer();
-        signal.throwIfAborted();
-        listen();
         let duration = 0;
         frames = await this.stream.send(
           turn.id,
           this.camera,
+          async (video) => {
+            await this.prepareAnswer(video);
+            signal.throwIfAborted();
+            listen();
+          },
           (ms) => {
             duration = ms;
             timeline.startClip(now(), ms);

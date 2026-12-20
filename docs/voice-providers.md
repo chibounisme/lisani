@@ -20,17 +20,15 @@ If you see **Live audio is unavailable**, the system webview lacks a required au
 
 To hear a voice before starting, choose **Test voice** in **Settings → Conversation**. **Cancel** closes the prompt. **Run paid test** requests a short greeting without your draft. Your microphone stays off. If you choose **Stop test**, a request already sent can still cost money.
 
-**Settings** saves your defaults. When reviewing your scene, open **OpenAI settings → Voice and practice** to adjust the controls. Choose **Done** to return to the scene. Your choices become the defaults when you choose **Start conversation**.
-
 ## Choose what to share
 
 When you finish setup, Lisani saves only your name in [`profile.json`](engineering.md#local-files) on this device. Lisani leaves your profile out of the scene. Share only what you’re comfortable sending in the two scene fields and your answers.
 
 Lisani uses [GPT-Live 1.2](https://developers.openai.com/api/docs/models/gpt-live-1.2) for the conversation, transcript and review. There is no fallback model or separate speech recognizer. The native app uses your key to create a [WebRTC session](https://developers.openai.com/api/docs/guides/voice-webrtc?api=live). It sends the connection offer, practice instructions, voice settings and the scene to OpenAI. The connection carries your submitted answers and the partner’s speech.
 
-The camera starts off. On macOS, select **Share camera frames with OpenAI for this conversation** before starting if you want visual checkpoints. Give Lisani camera access when prompted. The camera records during each answer. Anyone or anything in view can appear in the frames you send. On Windows or Linux, or if the camera is unavailable, practise with audio alone.
+The camera starts off for every conversation. On macOS, choose **Turn on camera** between turns and allow access if prompted. Lisani captures frames only while you record an answer. Anyone or anything in view can appear in those frames. Choose **Turn off camera** between turns to stop sharing. If you decline access, you can continue with audio alone. Windows and Linux support audio only.
 
-While you record, Lisani keeps the current take on your device. **Esc** discards it. Once you [finish a turn](product.md#answer-in-your-own-time), Lisani checks the signal locally, then plays a usable recording and any selected camera frames into the session. This takes about the length of the recording. Automatic turn-taking can submit your answer after a pause. To control when each answer goes out, choose **Take your time** under **Settings → Conversation → Turn-taking**.
+While you record, Lisani keeps the current take on your device. **Esc** discards it. Once you [finish a turn](product.md#answer-in-your-own-time), Lisani checks the signal locally. If the recording passes, Lisani streams it and any matching camera frames to OpenAI. This takes about the length of the recording. Automatic turn-taking can submit your answer after a pause. To control when each answer goes out, choose **Take your time** under **Settings → Conversation → Turn-taking**.
 
 The app sets `store` to `false` and uses client delegation without requesting another AI model. Check [OpenAI’s data controls](https://developers.openai.com/api/docs/guides/your-data) for provider retention. Saving or deleting a practice in Lisani controls the local copy.
 
@@ -51,7 +49,7 @@ If you previously selected Gemini or OpenRouter, add or reuse an OpenAI key duri
 
 ## Change or stop a conversation
 
-Between turns, select the **OpenAI settings** gear beside the microphone. Adjust **Voice and practice** or open **Review scene** to edit the situation and partner. **Cancel** keeps the current conversation. **Start conversation** closes it and sends the new scene without the previous dialogue. The new opening reply can cost money. Your last six answers remain available for review until you leave practice.
+Between turns, select **OpenAI settings** in the call. Adjust **Voice and practice** or open **Review scene** to edit the situation and partner. **Cancel** keeps the current conversation. **Start conversation** closes it and sends the new scene without the previous dialogue. The camera starts off again. The new opening reply can cost money. Your last six answers remain available for review until you leave practice.
 
 An idle connection closes after three minutes between turns. Recording an answer pauses that timer. Time spent connected while you decide whether to [hang up](product.md#feedback-and-progress) still counts toward [costs](#check-costs).
 

@@ -123,19 +123,19 @@ test("Settings, scene review and partner changes share one configuration", async
   await press(page, "Review scene");
   const listener = page.getByRole("textbox", { name: "Conversation partner" });
   await listener.fill("My friend");
-  await press(page, "OpenAI settings");
-  const heading = page.getByRole("heading", { name: "Settings" });
-  await expect(heading).toBeFocused();
-  await expect(page.getByRole("button", { name: "Start conversation" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "End practice" })).toHaveCount(0);
-  await expect(enabled).toBeChecked();
-  await checkShared();
-  await press(page, "Done");
-  await expect(page.getByRole("button", { name: "OpenAI settings" })).toBeFocused();
-  await press(page, "Start conversation");
+  await expect(page.getByRole("button", { name: "OpenAI settings" })).toHaveCount(0);
+  await begin(page);
+  expect(JSON.parse((await stored(page, "conversationSetup")) ?? "null")).toMatchObject({
+    model: "gpt-live-1.2",
+    language: "Arabic",
+    voice: "gleam",
+    speed: 0.8,
+    difficulty: "challenging",
+  });
   await page.setViewportSize({ width: 760, height: 580 });
   await enlargeText(page);
   await press(page, "OpenAI settings");
+  const heading = page.getByRole("heading", { name: "Settings" });
   await expect(heading).toBeFocused();
   await expect(heading).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("region", { name: "Change partner" })).toBeVisible();

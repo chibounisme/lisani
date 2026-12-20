@@ -47,7 +47,7 @@ test("home, practice, progress and settings work from the keyboard in a small wi
   await checkScreen(page, "partner setup");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "OpenAI settings" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Set up AI partner" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("textbox", { name: "What do you want to say?" })).toBeFocused();
 });
@@ -86,8 +86,9 @@ test("setup, speech, review and finish stay usable with enlarged text", async ({
 });
 
 test("usage, updated model, and key controls remain accessible", async ({ page }) => {
-  await ready(page);
-  await press(page, "OpenAI settings");
+  await ready(page, { provider: "off" });
+  await press(page, "Set up AI partner");
+  await page.getByRole("switch", { name: "Use OpenAI" }).check();
   await page.getByText(/Voice and practice/).click();
   await checkScreen(page, "model");
   await press(page, "Test voice");

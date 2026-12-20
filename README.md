@@ -10,7 +10,7 @@ Lisani is a desktop app for practising conversations out loud. Rehearse a job in
 
 First launch requires your own [OpenAI API key](docs/voice-providers.md) and microphone access. Setup is free. Starting a conversation can incur charges before you speak. If you confirm **Hang up** between turns after a completed exchange, Lisani [requests feedback](docs/voice-providers.md#change-or-stop-a-conversation) in the same paid session while online.
 
-![Lisani asks “Does Tuesday work for you?” while the microphone bars show incoming sound.](docs/assets/recorder.jpg)
+![Lisani asks “Does Tuesday work for you?” The microphone bars show incoming sound and the camera is off.](docs/assets/recorder.jpg)
 
 ## Try Lisani
 
@@ -23,7 +23,7 @@ First launch requires your own [OpenAI API key](docs/voice-providers.md) and mic
 
 ## What happens during a call?
 
-Lisani uses [GPT-Live 1.2](https://developers.openai.com/api/docs/models/gpt-live-1.2) for the partner, transcript and feedback. OpenAI receives your scene and each submitted recording. On macOS you can also [share camera frames](docs/voice-providers.md#choose-what-to-share) for this conversation. You pay for connected time, including waiting. Each submitted answer streams at speaking speed.
+Lisani uses [GPT-Live 1.2](https://developers.openai.com/api/docs/models/gpt-live-1.2) for the partner, transcript and feedback. OpenAI receives your scene and each submitted recording. The camera starts off for every call. On macOS, choose **Turn on camera** between turns to [share frames with OpenAI](docs/voice-providers.md#choose-what-to-share). You pay for connected time, including waiting. Each submitted answer streams at speaking speed.
 
 Review lets you replay possible repetitions, prolonged sounds, blocks and language suggestions. Camera observations need matching frames and audio. Times are approximate. You can confirm or dismiss a suggestion. Silence alone does not establish a stutter, and speech cannot establish spelling.
 

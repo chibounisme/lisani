@@ -1,11 +1,13 @@
-import { Settings } from "lucide-react";
+import { Ellipsis, Settings, Video, VideoOff } from "lucide-react";
 import type { ComponentProps, ReactNode, Ref } from "react";
 import { callMessages } from "../i18n/conversation";
 import { useI18n } from "../i18n/useI18n";
 import { IconButton } from "../ui/IconButton";
 import { Recorder } from "../ui/Recorder";
+import type { useCallCamera } from "./useCallCamera";
 
-type Props = Omit<ComponentProps<typeof Recorder>, "children"> & {
+type Props = Omit<ComponentProps<typeof Recorder>, "children" | "disabled"> & {
+  camera: ReturnType<typeof useCallCamera>;
   settingsButton: Ref<HTMLButtonElement>;
   openSettings: () => void;
   exit: ReactNode;
@@ -15,6 +17,7 @@ type Props = Omit<ComponentProps<typeof Recorder>, "children"> & {
 };
 
 export function TurnActions({
+  camera,
   settingsButton,
   openSettings,
   exit,
@@ -33,6 +36,18 @@ export function TurnActions({
             <Settings />
           </IconButton>
         )}
+        {camera.available && (
+          <IconButton
+            className="camera-button"
+            label={camera.enabled ? copy.cameraOff : copy.cameraOn}
+            title={camera.enabled ? copy.cameraOff : copy.shareCamera}
+            aria-pressed={camera.enabled}
+            disabled={active || camera.pending}
+            onClick={camera.toggle}
+          >
+            {camera.pending ? <Ellipsis /> : camera.enabled ? <Video /> : <VideoOff />}
+          </IconButton>
+        )}
         {button}
         {!active && exit}
       </div>
@@ -41,13 +56,16 @@ export function TurnActions({
   return (
     <div className="turn">
       {!active && children}
+      {!active && camera.unavailable && <p role="alert">{copy.cameraUnavailable}</p>}
       {!online && !active ? (
         <>
           <p role="status">{copy.reconnectReply}</p>
           {controls()}
         </>
       ) : (
-        <Recorder {...recorder}>{controls}</Recorder>
+        <Recorder {...recorder} disabled={camera.pending}>
+          {controls}
+        </Recorder>
       )}
     </div>
   );

@@ -1,4 +1,4 @@
-import { expect, type Locator, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { begin, ready } from "./conversation";
 import { press } from "./desktop";
 import { enlargeText, stored } from "./features";
@@ -70,11 +70,22 @@ test("a long prompt and input warning leave the bottom controls in reach", async
   expect(await stored(page, "conversationReplies")).toBe("1");
 });
 
+async function centeredControls(page: Page) {
+  const row = page.locator(".call-controls");
+  const offset = await row.getByRole("button").evaluateAll((buttons) => {
+    const boxes = buttons.map((button) => button.getBoundingClientRect());
+    const left = Math.min(...boxes.map((box) => box.left));
+    const right = Math.max(...boxes.map((box) => box.right));
+    return (left + right - innerWidth) / 2;
+  });
+  expect(Math.abs(offset)).toBeLessThan(1);
+}
+
 for (const dir of ["ltr", "rtl"]) {
-  test(`the prompt, microphone and waveform share one center in ${dir}`, async ({ page }) => {
+  test(`the prompt, controls and waveform share one center in ${dir}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.setViewportSize({ width: 760, height: 580 });
-    await ready(page);
+    await ready(page, {}, { mac: true });
     await enlargeText(page);
     await page.evaluate((direction) => {
       document.documentElement.dir = direction;
@@ -89,10 +100,11 @@ for (const dir of ["ltr", "rtl"]) {
     await expect(page.locator(".input-source bdi")).toHaveCSS("text-overflow", "ellipsis");
     const record = page.locator(".record-button");
     const readyBox = await bottomControl(record);
+    await centeredControls(page);
     await record.click();
     for (const control of [
       page.getByRole("heading"),
-      record,
+      page.locator(".call-controls"),
       source,
       page.locator(".signal-bars"),
     ]) {
@@ -101,6 +113,8 @@ for (const dir of ["ltr", "rtl"]) {
       if (!box) throw Error("Missing recording control");
       expect(Math.abs(box.x + box.width / 2 - 380)).toBeLessThan(1);
     }
+    await centeredControls(page);
+    await expect(page.locator(".camera-button")).toBeDisabled();
     expect(await bottomControl(record)).toEqual(readyBox);
     await expect(page.getByRole("meter")).toBeVisible();
     await page.keyboard.press("Escape");
