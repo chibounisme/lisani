@@ -114,7 +114,6 @@ test("onboarding keeps the microphone and both final actions accessible at large
   await expect(page.getByRole("heading", { name: "What should we call you?" })).toBeFocused();
   await checkScreen(page, "profile");
   await page.getByRole("textbox", { name: "Name" }).fill("نور Mira");
-  await page.getByRole("combobox", { name: "Gender" }).selectOption("undisclosed");
   await press(page, "Continue");
   const key = page.getByLabel("OpenAI API key", { exact: true });
   await expect(key).toHaveAttribute("type", "password");

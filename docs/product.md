@@ -12,7 +12,7 @@ To practise in English, Arabic, French or Spanish, use **Settings → Conversati
 
 First launch requires an [OpenAI API key](voice-providers.md) and microphone access. If you’re upgrading from a version that let you skip setup, complete these steps once. You can use a key already saved on this device.
 
-1. On **Welcome to Lisani**, choose **Get started**. Under **Name**, enter what you’d like Lisani to call you. Pick an option under **Gender**, such as **Prefer not to say**, then choose **Continue**.
+1. On **Welcome to Lisani**, choose **Get started**. Under **Name**, enter what you’d like Lisani to call you and choose **Continue**.
 2. On **Set up OpenAI**, choose **Get an API key** if you need to create one. Paste it into the masked **OpenAI API key** field and choose **Continue** to [save it on this device](voice-providers.md). If Lisani finds a saved key, choose **Continue** and allow access if prompted.
 3. On **What would you like to practise?**, check your microphone. You can write a short answer here or leave it blank.
    - On Mac, choose **Allow microphone** if asked, then select your input. This grants permission without recording. If access was denied, choose **Open System Settings**, allow Lisani and return.

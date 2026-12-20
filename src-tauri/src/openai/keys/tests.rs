@@ -53,11 +53,7 @@ fn completed_setup_refuses_inline_entry_even_without_a_saved_key() {
     let root = tempfile::tempdir().unwrap();
     let app = first_launch(root.path());
     let handle = app.handle();
-    std::fs::write(
-        root.path().join("profile.json"),
-        r#"{"name":"Kai","gender":"other"}"#,
-    )
-    .unwrap();
+    std::fs::write(root.path().join("profile.json"), r#"{"name":"Kai"}"#).unwrap();
     assert!(crate::onboarding::onboarding_complete(handle.clone()));
     let add = save_onboarding_key(handle.clone(), 0, Fixture::key().to_string());
     assert!(block_on(add).is_err());

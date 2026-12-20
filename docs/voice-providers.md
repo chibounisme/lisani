@@ -24,7 +24,7 @@ To hear a voice before starting, choose **Test voice** in **Settings → Convers
 
 ## Choose what to share
 
-When you finish setup, Lisani saves your name and gender choice in [`profile.json`](engineering.md#local-files) on this device. Lisani leaves your profile out of the scene. Share only what you’re comfortable sending in the two scene fields and your answers.
+When you finish setup, Lisani saves only your name in [`profile.json`](engineering.md#local-files) on this device. Lisani leaves your profile out of the scene. Share only what you’re comfortable sending in the two scene fields and your answers.
 
 Lisani uses [GPT-Live 1.2](https://developers.openai.com/api/docs/models/gpt-live-1.2) for the conversation, transcript and review. There is no fallback model or separate speech recognizer. The native app uses your key to create a [WebRTC session](https://developers.openai.com/api/docs/guides/voice-webrtc?api=live). It sends the connection offer, practice instructions, voice settings and the scene to OpenAI. The connection carries your submitted answers and the partner’s speech.
 

@@ -17,7 +17,7 @@ First launch requires your own [OpenAI API key](docs/voice-providers.md) and mic
 [Build the desktop app](CONTRIBUTING.md#start-the-app) on macOS, Windows or Ubuntu. Installers stay local.
 
 - [Choose English or Arabic](docs/product.md#change-the-app-language) at any setup step or in **Settings → General → App language**.
-- Choose **Get started** to [set up your profile, OpenAI and microphone](docs/product.md#first-launch). Your profile stays on this device. Enter your project key in the masked field and choose **Continue** to save it in this device’s credential manager. You can also use a saved key.
+- Choose **Get started** to [set up Lisani](docs/product.md#first-launch). Enter the name you’d like Lisani to use and choose **Continue**. Your name stays on this device. Enter your project key in the masked field and choose **Continue** to save it in this device’s credential manager. You can also use a saved key.
 - Answer **What would you like to practise?** if you’d like a head start. Choose **Finish setup**. On **Today**, [describe your situation](docs/product.md#start-an-ai-conversation), choose **Review scene** and enter one **Conversation partner**. Only **Start conversation** sends the scene and role to OpenAI.
 - After setup, [**Quick breath**](docs/product.md#quick-breath) works offline. The wind icon on **Today** and the tray shortcut open the same guide in the main window. Choose **Start** for a four-second countdown. The ring opens into a wave just before **Breathe in**. Press **Esc** to return.
 

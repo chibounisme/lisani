@@ -2,7 +2,7 @@
 
 On **Today**, describe a conversation you want to practise. Choose **Review scene** and enter one person for Lisani to play. You can edit both fields before **Start conversation** sends them to OpenAI. Your previous saved practices remain in **Progress**.
 
-- [Set up your profile](product.md#first-launch) on first launch. Your name and gender choice stay on this device. For **Gender**, you can choose **Prefer not to say**.
+- The [profile step](product.md#first-launch) asks only for your name, which stays on this device. If you already have a saved profile, Lisani opens **Today** as usual.
 - Setup requires an OpenAI API key and microphone access. Enter a key in the masked field and choose **Continue** to save it in this device’s credential manager. If you’re upgrading from a version that let you skip setup, complete it once. You can reuse a saved key. If you used another provider, [check your old keys](voice-providers.md#keys-from-earlier-versions).
 - Answer **What would you like to practise?** or leave it blank. With your microphone ready, choose **Finish setup** to open **Today** without a paid request. Starting a conversation can incur charges before you speak.
 - Manage your key in **Settings → Providers**. Change the Live voice, speed, difficulty and turn-taking in **Settings → Conversation**.

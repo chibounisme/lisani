@@ -12,7 +12,6 @@ export function press(page: Page, name: string) {
 export async function introduce(page: Page, name = "Mira") {
   await press(page, "Get started");
   await page.getByRole("textbox", { name: "Name" }).fill(name);
-  await page.getByRole("combobox", { name: "Gender" }).selectOption("undisclosed");
   await press(page, "Continue");
 }
 

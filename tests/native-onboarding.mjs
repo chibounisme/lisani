@@ -5,7 +5,7 @@ window.finishSetup = async ({ button, check, denied, invoke, key, press, waitFor
   }
 
   window.lisaniCheck = "setup";
-  const profile = { name: "Avery Example", gender: "undisclosed" };
+  const profile = { name: "Avery Example" };
   const permissions = ["granted", "prompt", "denied", "restricted", "unknown"];
   check(permissions.includes(await invoke("microphone_access")), "unexpected permission");
   const missing = await key();
@@ -21,12 +21,10 @@ window.finishSetup = async ({ button, check, denied, invoke, key, press, waitFor
   await press("Get started");
   await waitFor(() => button("Continue"), "missing profile");
   const name = document.querySelector("input[name=name]");
-  const gender = document.querySelector("select[name=gender]");
-  check(name && gender && button("Continue").disabled, "profile fields not required");
+  check(name && button("Continue").disabled, "empty name accepted");
+  check(!document.querySelector("main select"), "unexpected profile dropdown");
   fill(name, profile.name);
-  check(button("Continue").disabled, "missing gender accepted");
-  gender.value = profile.gender;
-  gender.dispatchEvent(new Event("change", { bubbles: true }));
+  await waitFor(() => button("Continue")?.disabled === false, "name alone did not enable Continue");
   await press("Continue");
   const password = 'input[type="password"]';
   await waitFor(() => document.querySelector(password), "missing masked key input");
@@ -44,7 +42,7 @@ window.finishSetup = async ({ button, check, denied, invoke, key, press, waitFor
   check(!(await invoke("onboarding_complete")), "stale key finished setup");
   await denied("finish_onboarding", {
     revision: active.revision,
-    profile: { ...profile, name: "" },
+    profile: { name: "" },
   });
   check(!(await invoke("onboarding_complete")), "empty profile finished setup");
   check(button("Finish setup")?.disabled !== false, "setup enabled before microphone access");
@@ -68,10 +66,7 @@ window.finishSetup = async ({ button, check, denied, invoke, key, press, waitFor
   for (const storage of [localStorage, sessionStorage]) {
     const saved = JSON.stringify(storage);
     check(!saved.includes(fixture), "key in web storage");
-    check(
-      !saved.includes(profile.name) && !saved.includes(profile.gender),
-      "profile in web storage",
-    );
+    check(!saved.includes(profile.name), "profile in web storage");
   }
   await denied("meter");
   check((await invoke("list_usage")).length === 0, "finishing setup sent a request");

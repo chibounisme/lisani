@@ -23,7 +23,7 @@ Keep page and section headings free of buttons. Group actions below the content 
 
 Omit instructions that repeat a label or the available actions. Show empty states without unavailable filters.
 
-During setup, put fields directly on the background. Use plain text buttons in the theme’s ink color. Ask only for a name and gender on the profile step. On the [OpenAI step](src/onboarding/KeySetup.tsx), show the masked field or saved key status, what goes to OpenAI and the **Get an API key** link. **Continue** goes straight to the microphone after the key is saved or restored. Keep setup free of paid actions. Put the cost warning beside **Start conversation**.
+During setup, put fields directly on the background. Use plain text buttons in the theme’s ink color. Ask only for a name on the profile step. On the [OpenAI step](src/onboarding/KeySetup.tsx), show the masked field or saved key status, what goes to OpenAI and the **Get an API key** link. **Continue** goes straight to the microphone after the key is saved or restored. Keep setup free of paid actions.
 
 Show window errors in [Notices](src/ui/Notices.tsx) so the page heading stays in place.
 

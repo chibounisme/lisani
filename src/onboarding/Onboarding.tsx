@@ -18,7 +18,7 @@ import { useEscape } from "../ui/useEscape";
 import { WindowDrag } from "../ui/WindowDrag";
 import { KeySetup } from "./KeySetup";
 import { useSetupInput } from "./useSetupInput";
-import { type Profile, ProfileForm, Welcome } from "./Welcome";
+import { ProfileForm, Welcome } from "./Welcome";
 
 const previous = { key: "profile", mic: "key" } as const;
 type Step = "profile" | "welcome" | keyof typeof previous;
@@ -33,7 +33,7 @@ export function Onboarding({ settings, update, finish }: Props) {
   const [step, setStep] = useState<Step>("welcome");
   const welcome = step === "welcome";
   const canGoBack = step === "key" || step === "mic";
-  const [profile, setProfile] = useState<Profile>({ name: "", gender: "" });
+  const [name, setName] = useState("");
   const [situation, setSituation] = useState("");
   const secret = containsKey(situation);
   const partner = usePartnerSetup(settings, update);
@@ -59,7 +59,7 @@ export function Onboarding({ settings, update, finish }: Props) {
     try {
       await invoke("finish_onboarding", {
         revision: partner.setup.revision,
-        profile: { name: profile.name.trim(), gender: profile.gender },
+        profile: { name: name.trim() },
       });
       notify({ id: "key", message: "" });
       await finish(situation);
@@ -91,7 +91,7 @@ export function Onboarding({ settings, update, finish }: Props) {
           <div className="page intro-step">
             {welcome && <Welcome next={() => visit("profile")} />}
             {step === "profile" && (
-              <ProfileForm profile={profile} change={setProfile} next={() => visit("key")} />
+              <ProfileForm name={name} change={setName} next={() => visit("key")} />
             )}
             {step === "key" && (
               <>
