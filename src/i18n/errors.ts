@@ -7,7 +7,7 @@ const translations = new Map(
   Object.entries({
     ...providerErrors,
     "That didn’t work. Please try again.": "تعذّر إتمام العملية. حاول مجددًا.",
-    "Check your name and gender selection.": "تحقّق من الاسم والنوع الاجتماعي.",
+    "Check your name.": "تحقّق من الاسم.",
     "Couldn’t save setup.": "تعذّر حفظ الإعداد.",
     "Couldn’t save setup. Check the available disk space and try again.":
       "تعذّر حفظ الإعداد. تحقّق من مساحة القرص المتاحة وحاول مجددًا.",

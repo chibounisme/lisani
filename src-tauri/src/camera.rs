@@ -1,5 +1,6 @@
 use crate::{
     audio::Clip,
+    conversation::Session,
     studio::{SharedStudio, Studio, lock},
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD};
@@ -9,6 +10,7 @@ use tauri::State;
 
 #[cfg(all(target_os = "macos", not(feature = "smoke")))]
 mod macos;
+mod stream;
 #[cfg(test)]
 mod tests;
 
@@ -51,17 +53,62 @@ pub fn valid_frames(frames: &[Frame], duration_ms: usize) -> bool {
     })
 }
 
-#[tauri::command]
-pub async fn camera_access(confirmed: bool) -> bool {
-    if !confirmed {
-        return false;
-    }
+pub(crate) enum Choice {
+    Off,
+    Pending(Arc<()>),
+    On,
+}
+
+async fn permission() -> bool {
     #[cfg(all(target_os = "macos", not(feature = "smoke")))]
     return tauri::async_runtime::spawn_blocking(macos::request)
         .await
         .unwrap_or(false);
     #[cfg(any(not(target_os = "macos"), feature = "smoke"))]
     return cfg!(feature = "smoke");
+}
+
+#[tauri::command]
+pub async fn camera_access(
+    state: State<'_, SharedStudio>,
+    id: u32,
+    confirmed: bool,
+) -> Result<bool, &'static str> {
+    change(&state, id, confirmed, permission()).await
+}
+
+async fn change(
+    state: &SharedStudio,
+    id: u32,
+    confirmed: bool,
+    request: impl Future<Output = bool>,
+) -> Result<bool, &'static str> {
+    let token = Arc::new(());
+    {
+        let mut studio = lock(state)?;
+        let Some(choice) = Session::camera_choice(&mut studio, id) else {
+            return Ok(false);
+        };
+        if !confirmed {
+            *choice = Choice::Off;
+            return Ok(false);
+        }
+        if !matches!(choice, Choice::Off) {
+            return Ok(matches!(choice, Choice::On));
+        }
+        *choice = Choice::Pending(token.clone());
+    }
+    // The OS prompt may outlive a cancellation, the conversation or the window.
+    let granted = request.await;
+    let mut studio = lock(state)?;
+    let Some(choice) = Session::camera_choice(&mut studio, id) else {
+        return Ok(false);
+    };
+    if !matches!(choice, Choice::Pending(pending) if Arc::ptr_eq(pending, &token)) {
+        return Ok(false);
+    }
+    *choice = if granted { Choice::On } else { Choice::Off };
+    Ok(granted)
 }
 
 pub struct Capture {
@@ -123,26 +170,29 @@ fn covered(frames: &[Frame], duration_ms: usize) -> bool {
 #[derive(Serialize)]
 pub struct Media {
     audio: String,
-    frames: Vec<Frame>,
+    pub(crate) frames: Vec<Frame>,
 }
 
-fn current(studio: &Studio, id: u32) -> Result<Arc<Clip>, &'static str> {
+fn current(studio: &Studio, id: u32) -> Result<(Arc<Clip>, bool), &'static str> {
     studio.session.check()?;
     let clip = studio.clip(id)?;
     let has_camera = !clip.frames.is_empty();
+    let session = studio
+        .conversation
+        .as_ref()
+        .ok_or("This recording has ended.")?;
     if !studio.in_practice
         || studio.capturing()
-        || !studio
-            .conversation
-            .as_ref()
-            .is_some_and(|s| s.can_record() && s.recording == Some(id) && s.camera() == has_camera)
+        || !session.can_record()
+        || session.recording != Some(id)
+        || session.camera() != has_camera
     {
         return Err("This recording has ended.");
     }
-    Ok(clip)
+    Ok((clip, session.live_id.is_some()))
 }
 
-fn media(clip: &Clip) -> Result<Media, &'static str> {
+fn media(clip: &Clip, streamed: bool) -> Result<Media, &'static str> {
     if clip.cancelled.load(Ordering::Acquire) || clip.interrupted || clip.duration_ms() > 120_000 {
         return Err("Choose an uninterrupted recording of up to two minutes.");
     }
@@ -152,21 +202,19 @@ fn media(clip: &Clip) -> Result<Media, &'static str> {
     if !clip.frames.is_empty() && !covered(&clip.frames, clip.duration_ms()) {
         return Err(UNAVAILABLE);
     }
-    let pcm: Vec<_> = clip
-        .samples
-        .iter()
-        .flat_map(|s| ((s.clamp(-1.0, 1.0) * i16::MAX as f32).round() as i16).to_le_bytes())
-        .collect();
-    Ok(Media {
-        audio: STANDARD.encode(pcm),
-        frames: clip.frames.clone(),
-    })
+    // Live audio already left through the meter. Only the review frames are needed now.
+    let samples = if streamed {
+        &[][..]
+    } else {
+        clip.samples.as_slice()
+    };
+    Ok(Media::encode(samples.iter().copied(), clip.frames.clone()))
 }
 
 #[tauri::command]
 pub async fn live_media(state: State<'_, SharedStudio>, id: u32) -> Result<Media, &'static str> {
-    let clip = current(&*lock(&state)?, id)?;
-    let result = tauri::async_runtime::spawn_blocking(move || media(&clip))
+    let (clip, streamed) = current(&*lock(&state)?, id)?;
+    let result = tauri::async_runtime::spawn_blocking(move || media(&clip, streamed))
         .await
         .map_err(|_| "Couldn’t read the recording.")??;
     // Discard, reload or another take can invalidate this read while encoding.

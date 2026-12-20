@@ -160,7 +160,9 @@ for (const provider of ["gemini", "openrouter"]) {
       sessionStorage.setItem("openaiSaved", "yes");
       localStorage.setItem(
         "lisani.preferences.v1",
-        JSON.stringify({ partner: { provider, openai: "gpt-realtime-2.1", openaiVoice: "cedar" } }),
+        JSON.stringify({
+          partner: { provider, mode: "manual", openai: "gpt-realtime-2.1", openaiVoice: "cedar" },
+        }),
       );
     }, provider);
     await openDesktop(page);
@@ -184,10 +186,12 @@ for (const provider of ["gemini", "openrouter"]) {
     await expect(partner).toHaveValue("My manager");
     await expect(draft).toHaveValue("Ask to move a meeting.");
     expect(await stored(page, "sceneShared")).toBeNull();
+    await expect(page.getByText(/microphone streams live/)).toHaveCount(0);
     await press(page, "Start conversation");
     await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
     expect(JSON.parse((await stored(page, "conversationSetup")) ?? "null")).toEqual({
       model: "gpt-live-1.2",
+      live: false,
       voice: "marin",
       language: "English",
       difficulty: "everyday",

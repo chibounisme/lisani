@@ -87,8 +87,6 @@ def practice(pid):
     press("Tab")
     run("xdotool", "type", "--window", window, "Mira")
     press("Tab")
-    press("p")  # Prefer not to say
-    press("Tab")
     wait_for("Continue").do_action(0)
     wait_for("Set up OpenAI", Atspi.Role.HEADING)
     press("Escape")

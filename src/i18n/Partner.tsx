@@ -23,8 +23,6 @@ const en = {
       Hold <bdi dir="ltr">{keys}</bdi> to speak.
     </>
   ),
-  wait: "Wait after speech",
-  seconds: (count: string) => `${count} seconds`,
   review: "Show review when I finish",
   noAudio: "The partner sent text without audio. Try another sample.",
   test: "Test voice",
@@ -76,8 +74,6 @@ const ar: typeof en = {
       اضغط مطوّلًا على <bdi dir="ltr">{keys}</bdi> للتحدث.
     </>
   ),
-  wait: "الانتظار بعد الكلام",
-  seconds: (count) => `${count} ثوانٍ`,
   review: "عرض المراجعة عند الانتهاء",
   noAudio: "أرسل المحاور نصًا بلا صوت. جرّب عيّنة أخرى.",
   test: "اختبار الصوت",

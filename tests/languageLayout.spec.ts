@@ -133,7 +133,6 @@ test("Arabic setup keeps Back at the top right as the key and microphone change"
   await name.clear();
   await expect(name).toHaveCSS("direction", "rtl");
   await name.fill("Mira نور");
-  await page.getByLabel("النوع الاجتماعي").selectOption("woman");
   await press(page, "متابعة");
   await expect(page.getByLabel("مفتاح OpenAI API", { exact: true })).toBeInViewport({ ratio: 1 });
   const next = page.getByRole("button", { name: "متابعة", exact: true });
@@ -176,7 +175,6 @@ test("Arabic setup passes the draft to Today for a one-person review", async ({ 
   await enlargeText(page);
   await press(page, "لنبدأ");
   await page.getByRole("textbox").fill("نور Mira");
-  await page.getByLabel("النوع الاجتماعي").selectOption("undisclosed");
   await press(page, "متابعة");
   await enterKey(page);
   await press(page, "متابعة");
@@ -191,7 +189,8 @@ test("Arabic setup passes the draft to Today for a one-person review", async ({ 
   await check(page);
   expect(await stored(page, "conversationStarts")).toBeNull();
   await press(page, "ابدأ المحادثة");
-  await expect(page.getByRole("button", { name: "ابدأ التحدث" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "كتم الميكروفون", exact: true })).toBeEnabled();
+  await expect(page.getByRole("meter")).toBeVisible();
   expect(JSON.parse((await stored(page, "sceneShared")) ?? "null")).toEqual({
     situation,
     listener: "صديقتي",
@@ -207,11 +206,10 @@ test("switching languages during setup keeps the profile and updates key validat
   await press(page, "Get started");
   const name = page.getByRole("textbox");
   await name.fill("نور Mira");
-  await page.getByLabel("Gender").selectOption("undisclosed");
   await press(page, "العربية");
   await expect(name).toHaveValue("نور Mira");
   await expect(name).toHaveCSS("direction", "rtl");
-  await expect(page.getByLabel("النوع الاجتماعي")).toHaveValue("undisclosed");
+  await expect(page.getByRole("combobox")).toHaveCount(0);
   await press(page, "متابعة");
   const key = page.locator('input[type="password"]');
   await expect(key).toHaveCSS("direction", "rtl");

@@ -136,7 +136,7 @@ test("Arabic first launch requires a key and retries microphone setup without st
   await page.getByRole("textbox", { name: "الاسم" }).fill("Noor نور");
   await languages("ar");
   expect((await arabic.boundingBox())?.x).toBeLessThan((await english.boundingBox())?.x ?? 0);
-  await page.getByLabel("النوع الاجتماعي").selectOption("undisclosed");
+  await expect(page.getByRole("combobox")).toHaveCount(0);
   await press(page, "متابعة");
   await expect(page.getByLabel("مفتاح OpenAI API", { exact: true })).toHaveAttribute(
     "type",

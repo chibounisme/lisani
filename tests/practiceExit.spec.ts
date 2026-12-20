@@ -25,7 +25,7 @@ test("practice controls stay with the task and leave the window edge clear", asy
   await expect(end).toHaveText("");
   await speak.click();
   await expect(page.getByRole("meter")).toBeVisible();
-  await expect(page.getByRole("button", { name: "OpenAI settings" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "OpenAI settings" })).toBeDisabled();
   const done = page.getByRole("button", { name: "Send reply" });
   expect((await done.boundingBox())?.y).toBe(top);
   await done.click();
@@ -60,10 +60,10 @@ test("cancelling Hang up keeps the same unanswered call ready to record", async 
 });
 
 test("Escape closes partner setup before leaving an empty practice", async ({ page }) => {
-  await ready(page);
-  await press(page, "OpenAI settings");
+  await ready(page, { provider: "off" });
+  await press(page, "Set up AI partner");
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "OpenAI settings", exact: true })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Set up AI partner" })).toBeFocused();
   expect(await stored(page, "studio")).toBe("busy");
   await page.keyboard.press("Escape");
   await expect.poll(() => stored(page, "studio")).toBe("idle");

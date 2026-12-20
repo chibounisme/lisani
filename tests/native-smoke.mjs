@@ -42,7 +42,7 @@
   await press("Today");
   // The later menu check must see newly opened Settings, never the outgoing page.
   await waitFor(today, "Today not ready for the menu check");
-  check(!(await invoke("camera_access", { confirmed: false })), "camera consent bypassed");
+  check(!(await invoke("camera_access", { id: 0, confirmed: false })), "camera consent bypassed");
   await denied("live_media", { id: 1 });
   await denied("plugin:event|emit", { event: "test", payload: null });
   window.lisaniCheck = "delivery and history";
@@ -121,6 +121,7 @@
   await waitFor(() => mic()?.options.length === 3, "missing test microphones");
   check(!button("Dictation settings"), "unexpected dictation");
   check(!button("Sample call and setup"), "Settings offered first launch again");
+  await window.selectManualTurns({ change, check, press });
   await press("Providers");
   const enabled = document.querySelector('.partner-settings input[role="switch"]');
   check(enabled?.checked, "setup left OpenAI off");
@@ -217,16 +218,16 @@
     await window.hangUp({ press, check });
   }
   await window.verifyUsage({ check, denied, invoke, press, waitFor });
+  await window.verifyLiveInput({ check, denied, invoke, key, scene });
   await window.reviewScene({ button, check, press, waitFor });
   window.lisaniCheck = "close";
   await waitFor(() => button("Discard and quit"), "no window close confirmation");
   await press("Continue");
   window.lisaniCheck = "camera consent";
-  const camera = document.querySelector('.rehearsal input[type="checkbox"]');
-  check(camera && !camera.checked, "camera enabled without consent");
-  camera.click();
-  await waitFor(() => camera.checked && !camera.disabled, "camera access not granted");
+  check(!button("Turn on camera"), "camera control outside call");
   await press("Start conversation");
+  await press("Turn on camera");
+  await waitFor(() => button("Turn off camera"), "camera access not granted");
   await press("Start speaking");
   await waitFor(() => document.querySelector(".signal") && mic()?.disabled, "camera not recording");
   await denied("switch_microphone", {

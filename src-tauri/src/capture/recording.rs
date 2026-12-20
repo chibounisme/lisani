@@ -1,3 +1,5 @@
+mod live;
+
 use super::{FORMAT, Meter, NO_DEVICE, devices::input_error, drain};
 use crate::audio::{Clip, RATE, resample};
 use cpal::traits::{DeviceTrait, StreamTrait};
@@ -33,6 +35,7 @@ pub struct Recording {
 impl Recording {
     pub fn prepare(
         device_id: Option<String>,
+        live: bool,
         still_opening: impl FnOnce() -> Result<(), &'static str>,
     ) -> Result<Self, &'static str> {
         #[cfg(feature = "smoke")]
@@ -40,7 +43,12 @@ impl Recording {
             device_id.as_deref(),
             None | Some("lisani-fixture" | "lisani-second" | "lisani-missing")
         ) {
-            let mut test = Self::synthetic(&crate::smoke::sample()?.samples)?;
+            let mut sample = crate::smoke::sample()?;
+            // Synthetic input arrives in one burst. Keep a live burst within one poll.
+            if live {
+                sample.samples.truncate(RATE / 5);
+            }
+            let mut test = Self::fixture(&sample.samples, live)?;
             match device_id.as_deref() {
                 None | Some("lisani-fixture") => (),
                 Some("lisani-second") => test.device_name = "Second synthetic input".into(),
@@ -53,17 +61,22 @@ impl Recording {
         still_opening()?;
         let (device, config) = super::devices::input(device_id.as_deref())?;
         match config.sample_format() {
-            SampleFormat::F32 => Self::open::<f32>(device, config.into()),
-            SampleFormat::I16 => Self::open::<i16>(device, config.into()),
-            SampleFormat::I32 => Self::open::<i32>(device, config.into()),
+            SampleFormat::F32 => Self::open::<f32>(device, config.into(), live),
+            SampleFormat::I16 => Self::open::<i16>(device, config.into(), live),
+            SampleFormat::I32 => Self::open::<i32>(device, config.into(), live),
             _ => Err(FORMAT),
         }
     }
 
-    #[cfg(any(feature = "smoke", test))]
+    #[cfg(test)]
     pub(crate) fn synthetic(samples: &[f32]) -> Result<Self, &'static str> {
+        Self::fixture(samples, false)
+    }
+
+    #[cfg(any(feature = "smoke", test))]
+    pub(crate) fn fixture(samples: &[f32], live: bool) -> Result<Self, &'static str> {
         let (mut frames, receiver) = RingBuffer::new(samples.len());
-        let meter = Arc::new(Meter::default());
+        let meter = Arc::new(Meter::new(live));
         meter.feed(&mut frames, samples, 1);
         drop(frames);
         Self::listen(
@@ -78,6 +91,7 @@ impl Recording {
     fn open<T: SizedSample>(
         device: cpal::Device,
         config: cpal::StreamConfig,
+        live: bool,
     ) -> Result<Self, &'static str>
     where
         f32: FromSample<T>,
@@ -85,7 +99,7 @@ impl Recording {
         let rate = config.sample_rate as usize;
         let channels = config.channels as usize;
         let (mut frames, receiver) = RingBuffer::new(rate * 2);
-        let meter = Arc::new(Meter::default());
+        let meter = Arc::new(Meter::new(live));
         let signal = meter.clone();
         let errors = meter.clone();
         let stream = device

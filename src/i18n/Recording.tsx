@@ -8,11 +8,11 @@ const en = {
   recheck: "Check again",
   systemSettings: "Open System Settings",
   checkPrivacy: "Lisani briefly opens your microphone to check access. No audio is saved or sent.",
-  off: (
-    <>
-      Your microphone stays off until you choose <strong>Start speaking</strong>.
-    </>
-  ),
+  off: "Your microphone stays off during setup.",
+  mute: "Mute microphone",
+  unmute: "Unmute microphone",
+  live: "When unmuted, your microphone streams live to OpenAI.",
+  liveLimit: "Microphone muted after two minutes. Unmute to continue.",
   checkingAccess: "Checking microphone access…",
   allowed: "Microphone access allowed",
   whenSpeaking: "Lisani can only check access when you start speaking.",
@@ -45,8 +45,6 @@ const en = {
   level: "Microphone level",
   timeLeft: "Time left",
   loud: "Input too loud. Move back a little.",
-  sendIn: (seconds: string) => `Sending in ${seconds} s`,
-  keepTalking: "Keep talking",
   pause: "Pause playback",
   play: "Play answer",
   position: "Playback position",
@@ -63,11 +61,11 @@ const ar: typeof en = {
   recheck: "إعادة التحقق",
   systemSettings: "فتح إعدادات النظام",
   checkPrivacy: "يشغّل لساني الميكروفون للحظات للتحقق من إمكانية استخدامه. لن يُحفظ أي صوت أو يُرسل.",
-  off: (
-    <>
-      يبقى الميكروفون متوقفًا حتى تختار <strong>ابدأ التحدث</strong>.
-    </>
-  ),
+  off: "يبقى الميكروفون مغلقًا أثناء الإعداد.",
+  mute: "كتم الميكروفون",
+  unmute: "إلغاء كتم الميكروفون",
+  live: "عند إلغاء الكتم، يُبث صوت الميكروفون مباشرةً إلى OpenAI.",
+  liveLimit: "كُتم الميكروفون بعد دقيقتين. ألغِ الكتم للمتابعة.",
   checkingAccess: "جارٍ التحقق من إذن استخدام الميكروفون…",
   allowed: "استخدام الميكروفون مسموح",
   whenSpeaking: "لا يمكن للساني التحقق من الإذن إلا عند بدء التحدث.",
@@ -100,8 +98,6 @@ const ar: typeof en = {
   level: "مستوى صوت الميكروفون",
   timeLeft: "الوقت المتبقي",
   loud: "الصوت مرتفع جدًا. ابتعد قليلًا عن الميكروفون.",
-  sendIn: (seconds) => `الإرسال بعد ${seconds} ث`,
-  keepTalking: "متابعة التحدث",
   pause: "إيقاف التشغيل مؤقتًا",
   play: "تشغيل الإجابة",
   position: "موضع التشغيل",

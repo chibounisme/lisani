@@ -7,6 +7,7 @@ Promise.all(
     "history",
     "begin_session",
     "start_recording",
+    "meter",
     "switch_microphone",
     "microphone_access",
     "request_microphone_access",
@@ -28,6 +29,7 @@ Promise.all(
     "clear_usage",
   ].map(async (command) => {
     const args = command === "start_recording" ? { deviceId: "unavailable" } : {};
+    if (command === "meter") Object.assign(args, { liveId: 1, recordingId: 1, confirmed: true });
     try {
       await window.__TAURI_INTERNALS__.invoke(command, args);
     } catch (error) {

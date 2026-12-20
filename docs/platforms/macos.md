@@ -16,9 +16,9 @@ Expect `arm64` and paths to Clang and Swift. If the architecture is `x86_64`, op
 
 ## Check the window
 
-Select **Settings → General → Microphone**. In a conversation, press ⌘ Return to start, check that the bars respond and press Esc to discard. For denied access, open **System Settings → Privacy & Security → Microphone**. Check the app or terminal that requested permission. Return to Lisani and choose **Start speaking** again.
+Select **Settings → General → Microphone**. In **Natural conversation**, check that the bars respond when listening starts. Press Esc to mute. Use ⌘ Return to unmute and again to mute. In **Take your time**, use the same shortcut to start and Esc to discard. For denied access, open **System Settings → Privacy & Security → Microphone**. Check the app or terminal that requested permission. Return to Lisani and choose **Start speaking** again.
 
-Camera access is optional. With it off, check that recording starts without a camera prompt. Enable it for a new conversation and allow access in **System Settings → Privacy & Security → Camera**. Lisani uses AVFoundation to take up to five small JPEG images per second during each spoken reply. Check that the camera indicator turns off after finishing, discarding or closing the window. If access is denied or capture fails, turn the camera off to continue with audio alone.
+Each conversation starts with the camera off. Check that listening starts without a camera prompt. Choose **Turn on camera** and deny access. Audio should still work. Allow access in **System Settings → Privacy & Security → Camera** and try again. Lisani uses AVFoundation to capture up to five small JPEG images per second. While listening, choose **Turn off camera** and verify audio continues without new frames. Check that muting, discarding a manual recording or closing the window releases the camera.
 
 Use ⌘ , for Settings. Open **About Lisani** from the footer below any Settings section and from the application menu. Check that both show the same installed version. Use **View → Toggle Sidebar** (⌃⌘S), resize to the smallest window and check that the title bar buttons stay clear of the app controls. Try [VoiceOver](https://support.apple.com/guide/voiceover/welcome/mac) through replay and deletion.
 

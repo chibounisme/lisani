@@ -3,7 +3,7 @@ import { audio, type Take } from "../desktop";
 import { recording } from "../i18n/Recording";
 import { useI18n } from "../i18n/useI18n";
 import { mac } from "../platform";
-import { Capture, type End, type Pause, type Phase, type Turn, unusableTurn } from "./turn";
+import { Capture, type End, type Phase, type Turn, unusableTurn } from "./turn";
 
 function focused() {
   return !document.hidden && document.hasFocus();
@@ -15,15 +15,20 @@ export function useRecorder(
   onTake: (take: Take) => void,
   turn: Turn,
   selectDevice: (device: string | null) => void,
+  disabled: boolean,
 ) {
   const { language, explain } = useI18n();
   const copy = recording[language];
   const opening = useRef<Promise<string> | null>(null);
   const current = useRef<Capture | null>(null);
   const [phase, setPhase] = useState<Phase | "ready">("ready");
-  const [input, setInput] = useState<{ name: string; pause: Pause }>();
+  const [input, setInput] = useState<{ name: string }>();
   const [switching, setSwitching] = useState(false);
-  const [failure, setFailure] = useState<{ device: string | null; message: string }>();
+  const [failure, setFailure] = useState<{
+    device: string | null;
+    camera: boolean;
+    message: string;
+  }>();
 
   function idle(run: Capture, message?: string) {
     if (run !== current.current) return;
@@ -32,12 +37,12 @@ export function useRecorder(
     setSwitching(false);
     setInput(undefined);
     setPhase("ready");
-    setFailure(message ? { device, message } : undefined);
+    setFailure(message ? { device, camera: turn.camera, message } : undefined);
     onActive(false);
   }
 
   async function begin(held: boolean) {
-    if (current.current) return;
+    if (current.current || disabled) return;
     const run = new Capture(held);
     current.current = run;
     onActive(true);
@@ -49,7 +54,7 @@ export function useRecorder(
       if (current.current !== run) return;
       if (!focused()) void end("blur");
       if (!run.opened()) return;
-      setInput({ name, pause: run.pause });
+      setInput({ name });
       setPhase("recording");
     } catch (error) {
       if (run.phase !== "discarding") idle(run, explain(error));
@@ -60,7 +65,7 @@ export function useRecorder(
     const run = current.current;
     if (!run) return;
     const pending = run.phase === "opening" ? opening.current : null;
-    const automatic = reason === "pause" || reason === "release";
+    const automatic = reason === "release";
     const next = run.stop(automatic && !focused() ? "blur" : reason);
     setPhase(run.phase);
     if (!next) return;
@@ -128,10 +133,10 @@ export function useRecorder(
       if (!active()) return;
       const name = await audio.switchInput(recordingId, next);
       if (!active()) return;
-      setInput({ name, pause: run.pause });
+      setInput({ name });
       selectDevice(next);
     } catch (error) {
-      if (active()) setFailure({ device, message: explain(error) });
+      if (active()) setFailure({ device, camera: turn.camera, message: explain(error) });
     } finally {
       run.changing = false;
       if (active()) setSwitching(false);

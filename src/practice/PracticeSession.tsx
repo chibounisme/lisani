@@ -23,7 +23,7 @@ type Confirmation = "quit" | "end" | "blocked" | { hangUp: HangUp };
 
 type Props = {
   busy: boolean;
-  children: (exit: ReactNode) => ReactNode;
+  children: (exit: ReactNode, paused: boolean) => ReactNode;
   ref?: Ref<HTMLDivElement>;
   call?: HangUp | "waiting";
   endCall: (destination: CallEnd) => void;
@@ -165,7 +165,7 @@ export function PracticeSession({ ref, busy, hasAnswers, children, call, endCall
     <div className="session conversation">
       <WindowDrag />
       <div className="session-content" ref={ref}>
-        {children(exit)}
+        {children(exit, !!confirm || closing)}
       </div>
       {(confirm === "blocked" || (error && !confirm)) && (
         <p role="alert" className="error">

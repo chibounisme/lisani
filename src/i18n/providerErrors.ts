@@ -10,8 +10,7 @@ export const providerErrors = {
     "تعذّر فتح صفحة OpenAI. تحقّق من المتصفح الافتراضي.",
   "Check that your OpenAI project has access to this model.":
     "تحقّق من أن مشروعك في OpenAI يتيح استخدام هذا النموذج.",
-  "Check the camera choice and start a new conversation.":
-    "راجع اختيار الكاميرا وابدأ محادثة جديدة.",
+  "Check the camera button and try again.": "تحقّق من زر الكاميرا وحاول مجددًا.",
   "Check the recording for clear speech before sending.":
     "تأكّد من وضوح الكلام في التسجيل قبل الإرسال.",
   "Check your OpenAI key.": "تحقّق من مفتاح OpenAI.",
@@ -50,8 +49,7 @@ export const providerErrors = {
   "Finish the current activity before starting a conversation.":
     "أنهِ النشاط الحالي قبل بدء محادثة.",
   "Finish the current turn first.": "أنهِ دورك الحالي أولًا.",
-  "H.264 video is unavailable. Turn off the camera and try again.":
-    "فيديو H.264 غير متاح. أوقف تشغيل الكاميرا وحاول مجددًا.",
+  "This device can’t send H.264 video.": "لا يمكن لهذا الجهاز إرسال فيديو بتنسيق H.264.",
   "Key entry cancelled. Nothing changed.": "أُلغي إدخال المفتاح ولم يتغيّر شيء.",
   "Live audio is unavailable. Check for system updates.":
     "الصوت المباشر غير متاح. تحقّق من تحديثات النظام.",

@@ -5,9 +5,16 @@ import { command, enlargeText, stored } from "./features";
 
 test("a manual turn waits for Send reply and opens review on hangup", async ({ page }) => {
   await ready(page, {}, { speech: "unavailable" });
-  await expect(page.getByRole("button", { name: "OpenAI settings", exact: true })).toBeVisible();
+  const settings = page.getByRole("button", { name: "OpenAI settings", exact: true });
+  await expect(settings).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Set up AI partner" })).toHaveCount(0);
+  await expect(
+    page.getByText(/GPT-Live 1\.2 receives|API charges apply while connected/),
+  ).toHaveCount(0);
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
   expect(await stored(page, "conversationStarts")).toBeNull();
   await begin(page);
+  await expect(settings).toBeVisible();
   expect(await stored(page, "micStarts")).toBeNull();
   expect(await stored(page, "conversationPreview")).toBe("no");
   await expect(page.getByRole("button", { name: "Type a reply" })).toHaveCount(0);
@@ -106,18 +113,17 @@ test("a failed opening keeps the selected model and never retries", async ({ pag
   await expect(phone).toBeFocused();
   await expect(page.getByRole("alert")).toContainText("could not reply");
   await hangUp(page);
-  await press(page, "OpenAI settings");
-  await expect(page.getByRole("heading", { name: "Settings" })).toBeFocused();
-  await expect(page.getByRole("button", { name: "Start conversation" })).toHaveCount(0);
-  await expect(page.getByText("GPT-Live 1.2", { exact: true })).toBeVisible();
-  await press(page, "Done");
-  await expect(page.getByRole("button", { name: "OpenAI settings" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Start conversation" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "OpenAI settings" })).toHaveCount(0);
+  expect(JSON.parse((await stored(page, "conversationSetup")) ?? "null")).toMatchObject({
+    model: "gpt-live-1.2",
+  });
   expect(await stored(page, "conversationStarts")).toBe("1");
   await press(page, "End practice");
   expect(await stored(page, "studio")).toBe("idle");
 });
 
-test("Settings after a failed turn keeps the earlier recording available for review", async ({
+test("returning to the scene after a failed turn keeps the recording available for review", async ({
   page,
 }) => {
   await ready(page);
@@ -129,10 +135,8 @@ test("Settings after a failed turn keeps the earlier recording available for rev
   await hangUp(page);
   const review = page.getByRole("button", { name: "Review my answers" });
   await expect(review).toBeVisible();
-  await press(page, "OpenAI settings");
-  await expect(review).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "End practice" })).toHaveCount(0);
-  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "OpenAI settings" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Start conversation" })).toBeEnabled();
   await review.click();
   await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
   expect(await stored(page, "conversationStarts")).toBe("1");
@@ -164,17 +168,14 @@ test("a personal scene keeps temporary settings and waits for a separate Start",
   expect(await page.getByRole("main").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(
     true,
   );
-  await press(page, "Done");
-  await expect(page.getByRole("button", { name: "OpenAI settings" })).toBeFocused();
-  await press(page, "OpenAI settings");
-  await expect(model).toBeVisible();
   await expect(page.getByText(/Voice and practice/)).toContainText("Arabic");
   await command(page, "quit");
   await expect(page.getByRole("dialog", { name: "Quit Lisani?" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(setup).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "OpenAI settings" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Start conversation" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "OpenAI settings" })).toHaveCount(0);
   expect(await stored(page, "conversationStarts")).toBeNull();
   expect(await stored(page, "sceneShared")).toBeNull();
   await begin(page);

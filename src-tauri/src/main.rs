@@ -116,6 +116,8 @@ fn main() {
                 }
             }
         });
+    #[cfg(any(target_os = "macos", feature = "smoke"))]
+    let builder = builder.append_invoke_initialization_script(";window.__LISANI_CAMERA__ = true;");
     #[cfg(windows)]
     let builder = builder.append_invoke_initialization_script(";window.__LISANI_WINDOWS__ = true;");
     let context = tauri::generate_context!();

@@ -4,8 +4,13 @@ import { begin, hangUp, openArabicRehearsal, openRehearsal, ready, reply } from 
 import { openDesktop, press } from "./desktop";
 import { stored } from "./features";
 
-function camera(page: Page) {
-  return page.getByRole("checkbox", { name: /Share camera frames with OpenAI/ });
+function camera(page: Page, on = false) {
+  return page.getByRole("button", { name: on ? "Turn off camera" : "Turn on camera", pressed: on });
+}
+
+async function enableCamera(page: Page) {
+  await camera(page).click();
+  await expect(camera(page, true)).toBeVisible();
 }
 
 async function observeCapture(page: Page, permission: "grant" | "deny" | "pending") {
@@ -39,42 +44,46 @@ async function observeCapture(page: Page, permission: "grant" | "deny" | "pendin
 }
 
 test("audio replies run without requesting a camera or local recognizer", async ({ page }) => {
-  await ready(page);
+  await ready(page, {}, { mac: true });
   await observeCapture(page, "deny");
-  await expect(camera(page)).not.toBeChecked();
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "OpenAI settings" })).toHaveCount(0);
+  await expect(page.getByText(/API charges apply while connected/)).toHaveCount(0);
+  await expect(camera(page)).toHaveCount(0);
   await begin(page);
+  await expect(camera(page)).toBeVisible();
   await reply(page);
+  expect(await stored(page, "announcedCamera")).toBe("false");
   expect(await stored(page, "requestedCamera")).toBeNull();
   expect(await stored(page, "recordCamera")).toBe("false");
   expect(await stored(page, "localRecognizer")).toBeNull();
 });
 
-test("denied camera access leaves the scene private until an audio-only start", async ({
-  page,
-}) => {
-  await ready(page);
+test("denied camera access still allows voice replies in the same call", async ({ page }) => {
+  await ready(page, {}, { mac: true });
   await observeCapture(page, "deny");
+  await begin(page);
   await camera(page).click();
   await expect(page.getByRole("alert")).toContainText("Camera unavailable");
-  await expect(camera(page)).not.toBeChecked();
+  await expect(camera(page)).toBeEnabled();
   expect(await stored(page, "requestedCamera")).toBe("true");
-  expect(await stored(page, "conversationStarts")).toBeNull();
   expect(await stored(page, "micStarts")).toBeNull();
-  await begin(page);
   await reply(page);
+  expect(await stored(page, "conversationStarts")).toBe("1");
   expect(await stored(page, "recordCamera")).toBe("false");
 });
 
 test("a camera take waits for consent and stops on Escape without sending", async ({ page }) => {
-  await ready(page);
+  await ready(page, {}, { mac: true });
   await observeCapture(page, "pending");
+  await begin(page);
   await camera(page).click();
   await expect(camera(page)).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Start conversation" })).toBeDisabled();
-  expect(await stored(page, "conversationStarts")).toBeNull();
+  await expect(page.getByRole("button", { name: "Start speaking" })).toBeDisabled();
+  await page.keyboard.press("Meta+Enter");
+  expect(await stored(page, "recordCamera")).toBeNull();
   await page.evaluate(() => window.dispatchEvent(new Event("grant-camera")));
-  await expect(camera(page)).toBeChecked();
-  await begin(page);
+  await expect(camera(page, true)).toBeVisible();
   expect(await stored(page, "recordCamera")).toBeNull();
   await press(page, "Start speaking");
   await expect(page.getByText("Camera recording", { exact: true })).toBeVisible();
@@ -87,18 +96,41 @@ test("a camera take waits for consent and stops on Escape without sending", asyn
   expect(await stored(page, "conversationReplies")).toBe("1");
   await hangUp(page);
   await openRehearsal(page);
-  await expect(camera(page)).not.toBeChecked();
+  await begin(page);
+  await expect(camera(page)).toBeEnabled();
+});
+
+test("permission from a closed call cannot turn on a new call’s camera", async ({ page }) => {
+  await ready(page, {}, { mac: true });
+  await observeCapture(page, "pending");
+  await begin(page);
+  await camera(page).click();
+  await expect(camera(page)).toBeDisabled();
+  await hangUp(page);
+  await openRehearsal(page);
+  await begin(page);
+  await page.evaluate(() => window.dispatchEvent(new Event("grant-camera")));
+  await expect(camera(page)).toBeEnabled();
+  await reply(page);
+  expect(await stored(page, "recordCamera")).toBe("false");
+});
+
+test("hosts without camera support keep voice controls", async ({ page }) => {
+  await ready(page, {}, { mac: false });
+  await begin(page);
+  await expect(camera(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
 });
 
 test("a camera-enabled reply sends once with the selected microphone", async ({ page }) => {
-  await ready(page);
+  await ready(page, {}, { mac: true });
   await observeCapture(page, "grant");
   const jpeg = readFileSync("src-tauri/src/camera/gray.jpg", "base64");
   await page.evaluate((jpeg) => {
     sessionStorage.setItem("liveFrames", JSON.stringify([{ atMs: 0, jpeg }]));
   }, jpeg);
-  await camera(page).check();
   await begin(page);
+  await enableCamera(page);
   await page.getByRole("combobox", { name: "Microphone" }).selectOption("usb");
   await press(page, "Start speaking");
   await expect(page.locator(".input-source bdi")).toHaveText("USB microphone");
@@ -107,23 +139,32 @@ test("a camera-enabled reply sends once with the selected microphone", async ({ 
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
   expect(await stored(page, "recordCamera")).toBe("true");
   expect(await stored(page, "conversationReplies")).toBe("2");
+  expect(await stored(page, "announcedCamera")).toBe("true");
+  await camera(page, true).click();
+  await expect(camera(page)).toBeEnabled();
+  await reply(page);
+  await expect.poll(() => stored(page, "announcedCamera")).toBe("false");
+  expect(await stored(page, "conversationStarts")).toBe("1");
+  expect(await stored(page, "recordCamera")).toBe("false");
 });
 
-test("revoking consent before starting keeps camera capture off", async ({ page }) => {
-  await ready(page);
+test("turning off the camera before the first take revokes consent", async ({ page }) => {
+  await ready(page, {}, { mac: true });
   await observeCapture(page, "grant");
-  await camera(page).check();
-  await camera(page).uncheck();
   await begin(page);
+  await enableCamera(page);
+  await camera(page, true).click();
+  await expect(camera(page)).toBeEnabled();
+  expect(await stored(page, "requestedCamera")).toBe("false");
   await reply(page);
   expect(await stored(page, "recordCamera")).toBe("false");
 });
 
 test("a failed camera start never silently sends an audio-only reply", async ({ page }) => {
-  await ready(page);
+  await ready(page, {}, { mac: true });
   await observeCapture(page, "grant");
-  await camera(page).check();
   await begin(page);
+  await enableCamera(page);
   await page.evaluate(() => sessionStorage.setItem("cameraFailed", "yes"));
   await press(page, "Start speaking");
   await expect(page.getByRole("alert")).toContainText("Camera unavailable");
@@ -139,14 +180,15 @@ test("a camera error in an Arabic rehearsal gives a localized recovery step", as
     sessionStorage.setItem("cameraFailed", "yes");
     localStorage.setItem(
       "lisani.preferences.v1",
-      JSON.stringify({ appLanguage: "ar", partner: { provider: "openai" } }),
+      JSON.stringify({ appLanguage: "ar", partner: { provider: "openai", mode: "manual" } }),
     );
   });
   await openDesktop(page, { mac: true });
   await openArabicRehearsal(page);
   await observeCapture(page, "grant");
-  await page.getByRole("checkbox", { name: /إرسال لقطات الكاميرا/ }).check();
   await press(page, "ابدأ المحادثة");
+  await press(page, "تشغيل الكاميرا");
+  await expect(page.getByRole("button", { name: "إيقاف الكاميرا" })).toBeInViewport({ ratio: 1 });
   await press(page, "ابدأ التحدث");
   await expect(page.getByRole("alert")).toContainText("تحقّق من إذن استخدامها");
   await expect(page.getByRole("button", { name: "ابدأ التحدث" })).toBeInViewport({ ratio: 1 });

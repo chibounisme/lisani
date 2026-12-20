@@ -1,3 +1,9 @@
+.conversation:has(.focus) {
+  background-image: none;
+  --color-muted: var(--color-ink);
+  --color-line: var(--color-ink);
+  --color-glass-fill: var(--color-surface);
+}
 .turn,
 .recorder {
   display: grid;
@@ -13,7 +19,6 @@
   flex: 1 0 calc(128px + 8rem);
 }
 .turn:has(.live-input),
-.turn:has(.partner-speaking),
 .recorder:has(.live-input) {
   grid-template-rows: 1fr;
 }
@@ -27,22 +32,23 @@
   width: 44px;
   height: 44px;
 }
+.call-controls .camera-button[aria-pressed="true"] {
+  background: var(--color-accent);
+  color: var(--color-on-action);
+}
 .call-controls .record-button {
   color: var(--color-ink);
   background: var(--color-glass-fill);
   border: 1px solid var(--color-line);
 }
-.call-controls .record-button:hover {
+.call-controls .record-button:enabled:hover {
   background: var(--color-surface);
   border-color: var(--color-edge);
 }
+.record-button .lucide-send,
 .record-button .lucide-mic {
   width: 20px;
   height: 20px;
-}
-.call-controls .lucide-square {
-  width: 14px;
-  height: 14px;
 }
 .call-controls .icon.end-call {
   color: var(--color-on-action);
@@ -141,19 +147,8 @@
 .level-warning {
   color: var(--color-danger);
 }
-.level-warning,
-.pause-notice {
+.level-warning {
   font-size: var(--text-control);
-}
-.pause-notice {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  color: var(--color-muted);
-}
-.pause-notice button {
-  color: var(--color-accent);
-  background: var(--color-hover);
 }
 .captions {
   position: relative;

@@ -12,7 +12,7 @@ test("ending a call requests feedback once even when automatic review is off", a
   await expect(page.getByRole("button", { name: /feedback/i })).toHaveCount(0);
   await expect(page.getByRole("main")).not.toContainText(/extra paid reply/i);
   await press(page, "Start speaking");
-  await expect(end).toHaveCount(0);
+  await expect(end).toBeDisabled();
   await page.keyboard.press("Escape");
   await expect(end).toBeEnabled();
   expect(await stored(page, "conversationReplies")).toBe("2");

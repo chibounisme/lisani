@@ -2,13 +2,14 @@ import { invoke } from "@tauri-apps/api/core";
 import type { Segment } from "../desktop";
 import { type Observation, parseReview } from "../live/analysis";
 import { LivePeer } from "../live/peer";
+import { supportsVideo } from "../live/video";
 import type { Frame } from "../practice/moments";
 import type { Assessment } from "./benchmark";
 import type { setupFor } from "./partners";
 
 export type Scene = { situation: string; listener: string };
 export type Setup = ReturnType<typeof setupFor>;
-export type Turn = { kind: "opening" | "feedback" } | { kind: "audio"; id: number };
+export type Turn = { kind: "opening" | "feedback" } | { kind: "audio"; id: number; live?: boolean };
 export type Progress = { kind: "audio" } | { kind: "caption" | "input"; text: string };
 export type Reply = {
   assessment?: Assessment;
@@ -26,19 +27,35 @@ export function containsKey(text: string) {
 
 export class ConversationClient {
   private busy = false;
-  private session: Promise<number>;
+  readonly session: Promise<number>;
   private peer?: LivePeer;
   private closing?: Promise<void>;
   observations: Observation[] = [];
   onDisconnect?: (cause: string) => void;
   readonly setup: Setup;
-  private camera: boolean;
   private preview: boolean;
-  constructor(setup: Setup, scene: Scene | null, camera = false) {
+  readonly cameraAvailable: boolean;
+  constructor(setup: Setup, scene: Scene | null) {
     this.setup = setup;
     this.preview = !scene;
-    this.camera = camera;
+    this.cameraAvailable = !!scene && supportsVideo();
     this.session = invoke<number>("begin_conversation", { setup, scene, confirmed: true });
+  }
+
+  listen(video: boolean, partner: () => void) {
+    if (!this.setup.live || this.busy || this.closing || !this.peer)
+      throw "This conversation has ended.";
+    return this.peer.listen(video, partner);
+  }
+
+  stopListening() {
+    this.peer?.stopListening();
+  }
+
+  async setCamera(confirmed: boolean) {
+    const id = await this.session;
+    if (!this.cameraAvailable || this.closing || this.busy) return false;
+    return invoke<boolean>("camera_access", { id, confirmed });
   }
 
   async reply(turn: Turn, receive?: (event: Progress) => void): Promise<Reply | undefined> {
@@ -46,7 +63,7 @@ export class ConversationClient {
     if (this.closing) return;
     this.busy = true;
     try {
-      this.peer ??= new LivePeer(id, this.camera, this.preview);
+      this.peer ??= new LivePeer(id, this.preview, this.cameraAvailable);
       this.peer.onDisconnect = (cause) => {
         if (this.busy || this.closing) return;
         this.onDisconnect?.(cause);

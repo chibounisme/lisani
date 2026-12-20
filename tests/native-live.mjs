@@ -3,6 +3,7 @@ window.installLiveFixture = () => {
   // clock tied to the PCM duration and leave real transport tests on native APIs.
   if (
     !window.AudioContext?.prototype.createMediaStreamDestination ||
+    !window.AudioContext?.prototype.createConstantSource ||
     !window.MediaStream ||
     !window.Audio
   ) {
@@ -24,6 +25,19 @@ window.installLiveFixture = () => {
       }
       createMediaStreamDestination() {
         return { stream: new MediaStream([{ kind: "audio", stop() {} }]) };
+      }
+      createConstantSource() {
+        return {
+          offset: { value: 1 },
+          connect(destination) {
+            this.destination = destination;
+          },
+          start() {
+            if (!this.destination || this.offset.value !== 0) throw new Error("Expected silence");
+          },
+          stop() {},
+          disconnect() {},
+        };
       }
       createBuffer(channels, length, rate) {
         if (channels !== 1 || rate !== 16000) throw new Error("Expected mono 16 kHz");
@@ -81,7 +95,24 @@ window.installLiveFixture = () => {
     start = 0;
     answer = 0;
 
+    partner = () => {
+      const now = Math.round(performance.now() - this.start);
+      this.emit({
+        type: "session.input_transcript.delta",
+        delta: "Could we meet on Thursday?",
+        start_ms: now - 10,
+        end_ms: now + 1,
+      });
+      this.emit({
+        type: "session.output_transcript.delta",
+        delta: "What time on Thursday works for you?",
+        start_ms: now + 1,
+        end_ms: now + 100,
+      });
+    };
+
     open() {
+      window.addEventListener("live-model-reply", this.partner);
       if (this.readyState !== "connecting") return;
       this.readyState = "open";
       this.start = performance.now();
@@ -137,11 +168,17 @@ window.installLiveFixture = () => {
 
     close() {
       if (this.readyState === "closed") return;
+      window.removeEventListener("live-model-reply", this.partner);
       this.readyState = "closed";
       this.onclose?.();
       this.dispatchEvent(new Event("close"));
     }
   }
+
+  // The fixture offers H.264 even on hosts without a native video encoder.
+  window.RTCRtpSender = {
+    getCapabilities: () => ({ codecs: [{ mimeType: "video/H264" }] }),
+  };
 
   window.RTCPeerConnection = class extends EventTarget {
     channel = new Channel();

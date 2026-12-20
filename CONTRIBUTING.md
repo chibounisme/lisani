@@ -17,7 +17,7 @@ npm ci --ignore-scripts
 npm run tauri dev
 ```
 
-The first build fetches native dependencies and opens the desktop window. On **Welcome to Lisani**, choose **Get started**. Enter a fictional name, choose **Prefer not to say** and select **Continue**. If there’s no saved key, leave **OpenAI API key** blank and check that you can’t advance. Press Esc to return to the profile. To test the full flow with a fictional key and simulated input, run `npm run test:window` after [setting up the checks](#set-up-the-checks).
+The first build fetches native dependencies and opens the desktop window. On **Welcome to Lisani**, choose **Get started**. Enter a fictional name and select **Continue**. If there’s no saved key, leave **OpenAI API key** blank and check that you can’t advance. Press Esc to return to the profile. To test the full flow with a fictional key and simulated input, run `npm run test:window` after [setting up the checks](#set-up-the-checks).
 
 Read [what goes to OpenAI](docs/voice-providers.md#choose-what-to-share) before [first launch](docs/product.md#first-launch). Automated checks use local fixtures and fictional credentials. `npm run dev` alone opens a Vite server for browser previews without the native bridge.
 
@@ -26,7 +26,7 @@ Read [what goes to OpenAI](docs/voice-providers.md#choose-what-to-share) before 
 | Task | Start here | Check the result |
 | --- | --- | --- |
 | Change a screen | [App navigation](src/shell/App.tsx) and the [design system](DESIGN.md) | [Layout and accessibility](DESIGN.md#verify-a-change) |
-| Follow a spoken turn | [Recorder](src/ui/Recorder.tsx) → [audio capture](docs/engineering.md#follow-a-recording) → [provider boundary](docs/engineering.md#boundaries) | [Permission and cancellation tests](docs/testing.md#pick-a-test) |
+| Follow a spoken turn | [Live input](src/live/feed.ts) or [manual recording](src/ui/Recorder.tsx) → [audio capture](docs/engineering.md#follow-a-recording) → [provider boundary](docs/engineering.md#boundaries) | [Permission and cancellation tests](docs/testing.md#pick-a-test) |
 | Change a measurement or assessment | [Speech evidence](docs/research.md) and [conversation rubric](docs/conversation-review.md) | [Paired examples](docs/conversation-review.md#calibrate-the-reviewer) |
 | Change saved data | [History and usage](docs/engineering.md#local-files) | [Reopen and delete a practice](tests/history.spec.ts) and [clear usage](tests/usage.spec.ts) |
 

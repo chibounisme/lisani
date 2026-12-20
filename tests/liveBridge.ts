@@ -18,28 +18,36 @@ export async function installLive(page: Page, settings: Options) {
   }
   await page.addInitScript((options) => {
     const storage = sessionStorage;
+    let camera = false;
     let session = 0,
       take = 0;
     const original = window.conversation;
     window.conversation = (cmd, args) => {
       if (cmd === "live_offer") {
+        camera = false;
         session = args.id ?? 0;
         return Promise.resolve("lisani-smoke");
       }
-      if (cmd === "camera_access")
-        return Promise.resolve(storage.getItem("cameraAccess") === "yes");
+      if (cmd === "camera_access") {
+        if (args.id !== session) return Promise.resolve(false);
+        camera = !!args.confirmed && storage.getItem("cameraAccess") === "yes";
+        return Promise.resolve(camera);
+      }
       if (cmd === "validate_review") return Promise.resolve();
       if (cmd === "live_media") {
         take = args.id ?? 0;
         return Promise.resolve({
           audio: btoa("\0".repeat(3200)),
-          frames: JSON.parse(storage.getItem("liveFrames") ?? "[]"),
+          frames: camera ? JSON.parse(storage.getItem("liveFrames") ?? "[]") : [],
         });
       }
       return original(cmd, args);
     };
     window.simulateLive = async (content) => {
-      if (content.startsWith("Begin answer")) return {};
+      if (content.startsWith("Begin answer")) {
+        storage.setItem("announcedCamera", String(content.includes("Camera frames present.")));
+        return {};
+      }
       const turn: Turn = content.startsWith("Review")
         ? { kind: "feedback" }
         : content.startsWith("Finish")

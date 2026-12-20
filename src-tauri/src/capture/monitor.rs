@@ -7,6 +7,8 @@ use serde::Serialize;
 use std::collections::VecDeque;
 
 const UNAVAILABLE: &str = "Live speech detection is unavailable. Finish to review the recording.";
+// A stalled webview must not build up a second, ever-growing copy of the recording.
+const LIVE_FRAMES: usize = 500 / FRAME_MS;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -18,6 +20,8 @@ pub struct Status {
     pub(super) speech: bool,
     pub(super) clipping: bool,
     pub(super) interrupted: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) live: Option<crate::camera::Media>,
 }
 
 pub(super) struct Monitor {
@@ -74,12 +78,24 @@ impl Monitor {
             let range = offset(recent.count)..offset(recent.count + 1);
             recent.push(frame, input.get(range).ok_or(UNAVAILABLE)?);
             recent.levels = levels;
+            if let Some(queue) = &mut recent.live {
+                if queue.len() == LIVE_FRAMES {
+                    // Dropping samples would desynchronize the spoken answer and its review.
+                    meter
+                        .interrupted
+                        .store(true, std::sync::atomic::Ordering::Release);
+                    recent.live = None;
+                    return Err(UNAVAILABLE);
+                }
+                queue.push(*mono);
+            }
         }
     }
 }
 
 #[derive(Default)]
 pub(super) struct Recent {
+    live: Option<Vec<[f32; FRAME]>>,
     frames: VecDeque<Frame>,
     levels: [f32; BANDS],
     clipped: u16,
@@ -88,6 +104,21 @@ pub(super) struct Recent {
 }
 
 impl Recent {
+    pub(super) fn new(live: bool) -> Self {
+        Self {
+            live: live.then(|| Vec::with_capacity(LIVE_FRAMES)),
+            ..Self::default()
+        }
+    }
+
+    pub(super) fn take_live(&mut self) -> Result<Vec<[f32; FRAME]>, &'static str> {
+        if self.failed {
+            return Err(UNAVAILABLE);
+        }
+        let queue = self.live.as_mut().ok_or(UNAVAILABLE)?;
+        Ok(queue.split_off(0))
+    }
+
     fn push(&mut self, frame: Frame, raw: &[f32]) {
         if self.frames.len() == VOICE_WINDOW {
             self.frames.pop_front();
@@ -103,6 +134,7 @@ impl Recent {
         let speech = detected_speech_ms(self.frames.iter().rev().map(|f| f.voiced)) > 0;
         let usable = !self.failed && !interrupted;
         Status {
+            live: None,
             recording_id,
             analyzed_ms: usable.then_some(self.count * FRAME_MS),
             level,
@@ -111,5 +143,30 @@ impl Recent {
             clipping: usable && self.clipped.count_ones() >= 3,
             speech: usable && speech,
         }
+    }
+}
+
+#[test]
+fn live_audio_follows_the_resampled_monitor_clock_without_replaying_a_frame() {
+    for rate in [16_000, 44_100, 48_000] {
+        let meter = Meter::new(true);
+        let mut monitor = Monitor::new(rate).unwrap();
+        let samples = vec![0.5; rate];
+        let mut streamed = Vec::new();
+        for end in (rate / 10..=rate).step_by(rate / 10) {
+            monitor.update(&samples[..end], &meter).unwrap();
+            let mut recent = meter.recent.lock().unwrap();
+            streamed.extend(recent.take_live().unwrap());
+            assert_eq!(streamed.len(), recent.count);
+            assert!(recent.take_live().unwrap().is_empty());
+        }
+        assert_eq!(streamed.len() * FRAME, RATE);
+        assert!(
+            streamed
+                .last()
+                .unwrap()
+                .iter()
+                .all(|s| (*s - 0.5).abs() < 0.01)
+        );
     }
 }

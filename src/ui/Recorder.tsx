@@ -1,4 +1,4 @@
-import { Ellipsis, Mic, Square } from "lucide-react";
+import { Ellipsis, Mic, Send } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import type { Take } from "../desktop";
 import { recording } from "../i18n/Recording";
@@ -11,6 +11,8 @@ import type { Turn } from "./turn";
 import { useRecorder } from "./useRecorder";
 
 type Props = {
+  waiting: boolean;
+  disabled: boolean;
   device: string | null;
   selectDevice: (device: string | null) => void;
   onTake: (take: Take) => void;
@@ -19,22 +21,33 @@ type Props = {
   children: (button: ReactNode) => ReactNode;
 };
 
-export function Recorder({ device, selectDevice, onTake, onActive, turn, children }: Props) {
+export function Recorder({
+  waiting,
+  disabled: pending,
+  device,
+  selectDevice,
+  onTake,
+  onActive,
+  turn,
+  children,
+}: Props) {
   const { language } = useI18n();
   const copy = recording[language];
+  const disabled = waiting || pending;
   const { phase, input, failure, switching, choose, prepareChoice, toggle, end } = useRecorder(
     device,
     onActive,
     onTake,
     turn,
     selectDevice,
+    disabled,
   );
   const button = useRef<HTMLButtonElement>(null);
   const active = phase === "recording";
   const locked = phase !== "ready" && !active;
   const finish = copy.send;
-  const label = active ? finish : copy[phase];
-  const shortcut = !locked && !(active && turn.mode === "hold");
+  const label = waiting ? copy.microphone : active ? finish : copy[phase];
+  const shortcut = !disabled && !locked && !(active && turn.mode === "hold");
   const title = [label, shortcut && copy.shortcut(recordKeys), active && copy.escape]
     .filter(Boolean)
     .join(" · ");
@@ -43,16 +56,13 @@ export function Recorder({ device, selectDevice, onTake, onActive, turn, childre
       <span className="sr-only" role="status">
         {active && input ? copy.micOn(input.name) : ""}
       </span>
-      {active && input && (
-        <LiveInput
-          turn={turn}
-          pause={input.pause}
-          onEnd={end}
-          focusDone={() => button.current?.focus({ preventScroll: true })}
-        />
+      {active && input && <LiveInput turn={turn} onEnd={end} />}
+      {failure?.device === device && failure.camera === turn.camera && (
+        <p role="alert">{failure.message}</p>
       )}
-      {failure?.device === device && <p role="alert">{failure.message}</p>}
-      {phase === "ready" && turn.mode === "hold" && <p className="hint">{copy.hold(recordKeys)}</p>}
+      {!waiting && phase === "ready" && turn.mode === "hold" && (
+        <p className="hint">{copy.hold(recordKeys)}</p>
+      )}
       <MicrophonePicker
         compact
         label={copy.microphone}
@@ -61,7 +71,7 @@ export function Recorder({ device, selectDevice, onTake, onActive, turn, childre
         active={input?.name}
         prepare={prepareChoice}
         busy={switching}
-        disabled={locked || (turn.camera && !!input)}
+        disabled={waiting || locked || (turn.camera && !!input)}
       />
       {children(
         <IconButton
@@ -70,10 +80,11 @@ export function Recorder({ device, selectDevice, onTake, onActive, turn, childre
           label={label}
           title={title}
           aria-keyshortcuts={shortcut ? (mac ? "Meta+Enter" : "Control+Enter") : undefined}
-          aria-disabled={locked}
+          disabled={disabled}
+          aria-disabled={disabled || locked}
           onClick={toggle}
         >
-          {locked ? <Ellipsis /> : active ? <Square fill="currentColor" /> : <Mic />}
+          {locked ? <Ellipsis /> : active ? <Send /> : <Mic />}
         </IconButton>,
       )}
     </div>

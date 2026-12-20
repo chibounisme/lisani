@@ -26,10 +26,9 @@ test("README personal conversation from setup through discard, feedback and repl
   await openRehearsal(page);
   await press(page, "Start conversation");
   await expect(page.getByRole("heading", { name: "Does Tuesday work for you?" })).toBeVisible();
-  await press(page, "Start speaking");
   await expect(page.getByRole("meter")).toBeVisible();
   await expect(page.locator(".signal-bars")).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole("button", { name: "Send reply" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Mute microphone" })).toBeInViewport({ ratio: 1 });
   await page.mouse.move(2, 2);
   await page.screenshot({
     path: info.outputPath("recorder.jpg"),
@@ -37,14 +36,15 @@ test("README personal conversation from setup through discard, feedback and repl
     quality: 92,
   });
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Unmute microphone" })).toBeVisible();
   expect(await stored(page, "conversationReplies")).toBe("1");
-  await press(page, "Start speaking");
-  await press(page, "Send reply");
+  await press(page, "Unmute microphone");
+  await expect(page.getByRole("meter")).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("live-model-reply")));
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
   await hangUp(page);
   await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();
-  expect(await stored(page, "conversationReplies")).toBe("3");
+  expect(await stored(page, "conversationReplies")).toBe("2");
   await press(page, "Play answer");
   await expect(page.getByRole("button", { name: "Pause playback" })).toBeVisible();
 });

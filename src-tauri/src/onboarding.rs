@@ -11,7 +11,6 @@ const FILE: &str = "profile.json";
 #[serde(deny_unknown_fields)]
 pub struct Profile {
     name: String,
-    gender: String,
 }
 
 impl Profile {
@@ -21,26 +20,43 @@ impl Profile {
             && name.chars().count() <= 60
             && !self.name.chars().any(char::is_control)
             && !openai::contains_credential(name)
-            && matches!(
-                self.gender.as_str(),
-                "woman" | "man" | "nonbinary" | "other" | "undisclosed"
-            )
     }
+}
+
+fn read_profile(data: &str) -> Option<Profile> {
+    // The old format is accepted only on disk. Never rewrite a completed profile.
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct LegacyProfile {
+        name: String,
+        gender: String,
+    }
+
+    if !data.trim_start().starts_with('{') {
+        return None;
+    }
+    serde_json::from_str(data).ok().or_else(|| {
+        let old = serde_json::from_str::<LegacyProfile>(data).ok()?;
+        matches!(
+            old.gender.as_str(),
+            "woman" | "man" | "nonbinary" | "other" | "undisclosed"
+        )
+        .then_some(Profile { name: old.name })
+    })
 }
 
 fn complete(path: &Path) -> bool {
     // Even a 60-character name in four-byte UTF-8 fits in this small file.
     fs::symlink_metadata(path).is_ok_and(|entry| entry.is_file() && entry.len() <= 512)
         && fs::read_to_string(path).is_ok_and(|data| {
-            data.trim_start().starts_with('{')
-                && serde_json::from_str::<Profile>(&data)
-                    .is_ok_and(|profile| profile.valid() && profile.name.trim() == profile.name)
+            read_profile(&data)
+                .is_some_and(|profile| profile.valid() && profile.name.trim() == profile.name)
         })
 }
 
 fn save(directory: &Path, mut profile: Profile) -> Result<(), &'static str> {
     if !profile.valid() {
-        return Err("Check your name and gender selection.");
+        return Err("Check your name.");
     }
     profile.name = profile.name.trim().to_owned();
     fs::create_dir_all(directory).map_err(|_| STORAGE)?;
@@ -94,11 +110,8 @@ mod tests {
         utils::config::AppDirectoriesOverride,
     };
 
-    fn profile(name: &str, gender: &str) -> Profile {
-        Profile {
-            name: name.into(),
-            gender: gender.into(),
-        }
+    fn profile(name: &str) -> Profile {
+        Profile { name: name.into() }
     }
 
     #[test]
@@ -114,33 +127,45 @@ mod tests {
         let handle = app.handle();
         let directory = handle.path().app_local_data_dir().unwrap();
         assert!(directory.starts_with(root.path()));
-        let finish = || finish_onboarding(handle.clone(), 0, profile("Kai", "man"));
+        let finish = || finish_onboarding(handle.clone(), 0, profile("Kai"));
         let missing = finish().unwrap_err();
         openai::clear(handle);
         assert_ne!(finish().unwrap_err(), missing);
         assert!(!directory.join(FILE).exists());
         assert!(!onboarding_complete(handle.clone()));
-        save(&directory, profile("Kai", "man")).unwrap();
+        save(&directory, profile("Kai")).unwrap();
         assert!(onboarding_complete(handle.clone()));
     }
 
     #[test]
-    fn stores_only_the_trimmed_name_and_choice_once() {
+    fn stores_only_the_trimmed_name_once() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join(FILE);
+        let name = "نور".repeat(20);
+        save(directory.path(), profile(&format!(" {name} "))).unwrap();
+        assert!(complete(&path));
+        save(directory.path(), profile("Someone else")).unwrap();
+        let stored: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert_eq!(stored, json!({"name": name}));
+        assert_eq!(fs::read_dir(directory.path()).unwrap().count(), 1);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(fs::metadata(&path).unwrap().permissions().mode() & 0o077, 0);
+        }
+    }
+
+    #[test]
+    fn legacy_profiles_complete_setup_but_cannot_be_submitted_or_replaced() {
         for choice in ["woman", "man", "nonbinary", "other", "undisclosed"] {
             let directory = tempfile::tempdir().unwrap();
             let path = directory.path().join(FILE);
-            let name = "نور".repeat(20);
-            save(directory.path(), profile(&format!(" {name} "), choice)).unwrap();
+            let data = json!({"name": "Kai", "gender": choice}).to_string();
+            assert!(serde_json::from_str::<Profile>(&data).is_err());
+            fs::write(&path, &data).unwrap();
             assert!(complete(&path));
-            save(directory.path(), profile("Someone else", "other")).unwrap();
-            let stored: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
-            assert_eq!(stored, json!({"name": name, "gender": choice}));
-            assert_eq!(fs::read_dir(directory.path()).unwrap().count(), 1);
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                assert_eq!(fs::metadata(&path).unwrap().permissions().mode() & 0o077, 0);
-            }
+            save(directory.path(), profile("Someone else")).unwrap();
+            assert_eq!(fs::read_to_string(&path).unwrap(), data);
         }
     }
 
@@ -155,10 +180,10 @@ mod tests {
             "sk-fictional-key",
             &"ع".repeat(61),
         ] {
-            assert!(save(directory.path(), profile(name, "other")).is_err());
-        }
-        for choice in ["", "Woman", "unknown"] {
-            assert!(save(directory.path(), profile("Kai", choice)).is_err());
+            assert_eq!(
+                save(directory.path(), profile(name)),
+                Err("Check your name.")
+            );
         }
         assert_eq!(fs::read_dir(directory.path()).unwrap().count(), 0);
     }
@@ -169,15 +194,18 @@ mod tests {
         let path = directory.path().join(FILE);
         for data in [
             "unfinished",
+            r#"["Kai"]"#,
             r#"["Kai","other"]"#,
-            r#"{"name":"Kai"}"#,
+            r#"{"name":" Kai"}"#,
+            r#"{"name":"Kai","extra":true}"#,
+            r#"{"name":"Kai","gender":null}"#,
             r#"{"name":" ","gender":"other"}"#,
             r#"{"name":"Kai","gender":"invalid"}"#,
             r#"{"name":"Kai","gender":"other","extra":true}"#,
         ] {
             fs::write(&path, data).unwrap();
             assert!(!complete(&path));
-            assert!(save(directory.path(), profile("Kai", "other")).is_err());
+            assert!(save(directory.path(), profile("Kai")).is_err());
             assert_eq!(fs::read_to_string(&path).unwrap(), data);
         }
     }
@@ -189,11 +217,11 @@ mod tests {
         let other = tempfile::tempdir().unwrap();
         let path = directory.path().join(FILE);
         let target = other.path().join(FILE);
-        save(other.path(), profile("Kai", "man")).unwrap();
+        save(other.path(), profile("Kai")).unwrap();
         let original = fs::read(&target).unwrap();
         std::os::unix::fs::symlink(&target, &path).unwrap();
         assert!(!complete(&path));
-        assert!(save(directory.path(), profile("Avery", "other")).is_err());
+        assert!(save(directory.path(), profile("Avery")).is_err());
         assert_eq!(fs::read(&target).unwrap(), original);
     }
 }

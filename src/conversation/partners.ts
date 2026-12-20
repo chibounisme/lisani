@@ -1,5 +1,5 @@
 import type { Preferences } from "../preferences";
-import { modes, type TurnTaking, waits } from "../ui/turn";
+import { modes, type TurnTaking } from "../ui/turn";
 
 export type Options = {
   settings: Preferences;
@@ -69,8 +69,7 @@ export function readPartner(data: unknown): Partner {
     language: pick(languages, field("language")),
     speed: pick(speeds, field("speed"), 1),
     difficulty: pick(levels, field("difficulty"), "everyday"),
-    mode: pick(modes, field("mode")),
-    patience: pick(waits, field("patience"), 6),
+    mode: pick(modes, field("mode"), "natural"),
     review: field("review") !== false,
   };
 }
@@ -78,6 +77,7 @@ export function readPartner(data: unknown): Partner {
 export function setupFor(p: Partner, revision?: number) {
   return {
     model: models[0],
+    live: p.mode === "natural",
     voice: p.openaiVoice,
     revision,
     language: p.language,

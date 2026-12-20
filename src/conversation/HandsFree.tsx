@@ -1,0 +1,172 @@
+import { Mic, MicOff } from "lucide-react";
+import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
+import type { Meter, Take } from "../desktop";
+import { recording } from "../i18n/Recording";
+import { useI18n } from "../i18n/useI18n";
+import { mac, recordKeys } from "../platform";
+import { IconButton } from "../ui/IconButton";
+import { Signal } from "../ui/LiveInput";
+import { MicrophonePicker } from "../ui/MicrophonePicker";
+import type { ConversationClient } from "./api";
+import { Listening } from "./listening";
+import type { useCallCamera } from "./useCallCamera";
+
+type Props = {
+  client: ConversationClient;
+  muted: boolean;
+  mute: (value: boolean) => void;
+  waiting: boolean;
+  paused: boolean;
+  device: string | null;
+  selectDevice: (device: string | null) => void;
+  onTake: (take: Take) => void;
+  camera: ReturnType<typeof useCallCamera>;
+  children: (button: ReactNode, toggleCamera: () => void, pause: () => void) => ReactNode;
+};
+
+export function HandsFree({
+  client,
+  muted,
+  mute,
+  waiting,
+  paused,
+  device,
+  selectDevice,
+  onTake,
+  camera,
+  children,
+}: Props) {
+  const { language, explain } = useI18n();
+  const copy = recording[language];
+  const [input, setInput] = useState<{ name: string; meter: Meter }>();
+  const [error, report] = useState("");
+  const [switching, setSwitching] = useState(false);
+  const current = useRef<Listening | undefined>(undefined);
+  const disabled = waiting || paused || camera.pending || switching;
+  function pause() {
+    void current.current?.stop();
+    setInput(undefined);
+    mute(true);
+  }
+  const fail = useEffectEvent((error: unknown) => {
+    pause();
+    report(
+      error === "limit"
+        ? copy.liveLimit
+        : error === "interrupted"
+          ? copy.interrupted
+          : explain(error),
+    );
+  });
+  const take = useEffectEvent((value: Take) => {
+    setInput(undefined);
+    onTake(value);
+  });
+  useEffect(() => {
+    if (paused) mute(true);
+    if (disabled || muted) return;
+    const run = new Listening(client, {
+      update: (name, meter) => setInput({ name, meter }),
+      take: (value) => take(value),
+      problem: (error) => fail(error),
+    });
+    const previous = current.current?.stop();
+    current.current = run;
+    report("");
+    void Promise.resolve(previous).then(() => run.start(device, camera.enabled));
+    return () => {
+      void run.stop();
+      setInput(undefined);
+    };
+  }, [client, disabled, paused, muted, mute, device, camera.enabled]);
+
+  function toggle() {
+    if (muted) mute(false);
+    else pause();
+  }
+  const stop = useEffectEvent(pause);
+  const key = useEffectEvent((event: KeyboardEvent) => {
+    if (event.isComposing || event.defaultPrevented || document.querySelector("dialog[open]"))
+      return;
+    const modifier = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+    if (event.key === "Escape" && !muted && !waiting) {
+      event.preventDefault();
+      if (!event.repeat) pause();
+    } else if (event.key === "Enter" && modifier && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      if (!event.repeat && !paused) toggle();
+    }
+  });
+  useEffect(() => {
+    const blur = () => stop();
+    const hide = () => {
+      if (document.hidden) stop();
+    };
+    const press = (event: KeyboardEvent) => key(event);
+    window.addEventListener("keydown", press, true);
+    window.addEventListener("blur", blur);
+    window.addEventListener("offline", blur);
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      window.removeEventListener("keydown", press, true);
+      window.removeEventListener("blur", blur);
+      window.removeEventListener("offline", blur);
+      document.removeEventListener("visibilitychange", hide);
+    };
+  }, []);
+
+  async function changeCamera() {
+    if (switching || camera.pending) return;
+    setSwitching(true);
+    try {
+      await current.current?.stop();
+      await camera.toggle();
+    } finally {
+      setSwitching(false);
+    }
+  }
+  const label = muted ? copy.unmute : copy.mute;
+  return (
+    <div className="recorder">
+      {!waiting && input && (
+        <div className="live-input">
+          <div className="signal-row">
+            <Signal meter={input.meter} />
+          </div>
+          {input.meter.clipping && (
+            <p role="status" className="level-warning">
+              {copy.loud}
+            </p>
+          )}
+        </div>
+      )}
+      {error && <p role="alert">{error}</p>}
+      <MicrophonePicker
+        compact
+        label={copy.microphone}
+        device={device}
+        active={input?.name}
+        disabled={disabled}
+        prepare={pause}
+        select={(value) => {
+          pause();
+          selectDevice(value);
+        }}
+      />
+      {children(
+        <IconButton
+          className="record-button"
+          label={label}
+          title={`${label} · ${recordKeys}`}
+          aria-keyshortcuts={mac ? "Meta+Enter" : "Control+Enter"}
+          aria-pressed={muted}
+          onClick={toggle}
+        >
+          {muted ? <MicOff /> : <Mic />}
+        </IconButton>,
+        changeCamera,
+        pause,
+      )}
+    </div>
+  );
+}

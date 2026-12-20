@@ -43,8 +43,9 @@ test("returning to Today stops the sample without sending the draft", async ({ p
 test("a voice change stops the sample, and a late reply cannot replace a new confirmation", async ({
   page,
 }) => {
-  await ready(page);
-  await press(page, "OpenAI settings");
+  await ready(page, { provider: "off" });
+  await press(page, "Set up AI partner");
+  await page.getByRole("switch", { name: "Use OpenAI" }).check();
   await page.getByText(/Voice and practice/).click();
   await page.evaluate(() => sessionStorage.setItem("conversationDelay", "reply"));
   await press(page, "Test voice");

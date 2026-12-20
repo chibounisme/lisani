@@ -12,7 +12,6 @@ export function press(page: Page, name: string) {
 export async function introduce(page: Page, name = "Mira") {
   await press(page, "Get started");
   await page.getByRole("textbox", { name: "Name" }).fill(name);
-  await page.getByRole("combobox", { name: "Gender" }).selectOption("undisclosed");
   await press(page, "Continue");
 }
 
@@ -43,7 +42,10 @@ export async function openDesktop(page: Page, options: Options = {}) {
   await page.addInitScript(conversationBridge);
   await installLive(page, settings);
   await page.addInitScript((config) => {
-    if (config.mac) Object.defineProperty(window, "__LISANI_MAC__", { value: true });
+    if (config.mac) {
+      Object.defineProperty(window, "__LISANI_MAC__", { value: true });
+      Object.defineProperty(window, "__LISANI_CAMERA__", { value: true });
+    }
     const entries = new Map<number, Record<string, unknown>>();
     let recording = false;
     let id = 0;

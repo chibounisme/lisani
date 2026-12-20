@@ -18,6 +18,10 @@ export type Answer = {
   bookmark?: number;
 };
 
+export function recordedAnswer(take: Take, delivery: Delivery): Answer {
+  return { take, delivery, signal: delivery.signal, pending: false, text: "", segments: [] };
+}
+
 export function useAnswers() {
   const [responses, keep] = useState<Response[]>([]);
   function patchAnswer(id: number, patch: Partial<Answer>, transcript = false) {

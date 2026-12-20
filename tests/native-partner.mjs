@@ -1,3 +1,69 @@
+window.selectManualTurns = async ({ change, check, press }) => {
+  window.lisaniCheck = "turn-taking";
+  await press("Conversation");
+  const mode = document.querySelector('select[aria-label="Turn-taking"]');
+  check(
+    mode?.value === "natural" && mode.selectedOptions[0]?.label === "Natural conversation",
+    "expected Natural conversation by default",
+  );
+  change(mode, "manual");
+  check(
+    mode.value === "manual" && mode.selectedOptions[0]?.label === "Take your time",
+    "could not select Take your time",
+  );
+};
+
+window.verifyLiveInput = async ({ check, denied, invoke, key, scene }) => {
+  window.lisaniCheck = "live microphone";
+  const setup = {
+    model: "gpt-live-1.2",
+    voice: "marin",
+    revision: (await key()).revision,
+    speed: 1,
+    difficulty: "gentle",
+    language: "English",
+    live: true,
+  };
+  await invoke("begin_session");
+  const id = await invoke("begin_conversation", { setup, scene, confirmed: true });
+  const sdp = [
+    "v=0",
+    "m=audio 9 UDP/TLS/RTP/SAVPF 111",
+    "m=application 9 UDP/DTLS/SCTP webrtc-datachannel",
+    "m=video 9 UDP/TLS/RTP/SAVPF 96",
+    "a=rtpmap:96 H264/90000",
+  ].join("\r\n");
+  await invoke("live_offer", { id, sdp, camera: true });
+  const input = { liveId: id, deviceId: "lisani-fixture" };
+  await denied("start_recording", { ...input, liveId: id + 1 });
+  await denied("start_recording", { ...input, camera: true });
+  for (const camera of [false, true]) {
+    if (camera) check(await invoke("camera_access", { id, confirmed: true }), "camera denied");
+    await invoke("start_recording", { ...input, camera });
+    const plain = await invoke("meter");
+    check(!("live" in plain), "plain meter returned media");
+    const args = { liveId: id, recordingId: plain.recordingId, confirmed: true };
+    await denied("meter", { ...args, confirmed: false });
+    await denied("meter", { ...args, liveId: id + 1 });
+    await denied("meter", { ...args, recordingId: plain.recordingId + 1 });
+    const deadline = performance.now() + 3000;
+    let samples = 0;
+    let frames = 0;
+    do {
+      const { live } = await invoke("meter", args);
+      samples += atob(live.audio).length / 2;
+      frames += live.frames.length;
+    } while (!samples && performance.now() < deadline);
+    check(samples > 0 && samples <= 8000 && samples % 320 === 0, "invalid live PCM");
+    check(frames === Number(camera), "unexpected live camera frame");
+    await invoke("cancel_recording");
+    await denied("meter", args);
+  }
+  await invoke("end_conversation", { id });
+  await invoke("clear_session", { quit: false });
+  await invoke("clear_usage", { confirmed: true });
+};
+
 window.verifyOfflineBreak = async ({ button, check, press, pressEscape, waitFor }) => {
   window.lisaniCheck = "offline Quick breath";
   // The partner is local. Drive the webview's network events independently of the host.

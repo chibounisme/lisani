@@ -3,27 +3,27 @@ import { introduce, openDesktop, press } from "./desktop";
 import { enlargeText, stored } from "./features";
 import { checkLogoGap, connect, enterKey } from "./onboarding";
 
-test("the profile stays local and is saved only on completion", async ({ page }) => {
+test("the profile asks for a name only and saves it locally on completion", async ({ page }) => {
   await openDesktop(page, { firstRun: true });
   await expect(page.locator(".welcome .app-logo")).toHaveCSS("animation-name", "none");
   await press(page, "Get started");
   const name = page.getByRole("textbox", { name: "Name" });
-  const gender = page.getByRole("combobox", { name: "Gender" });
   const next = page.getByRole("button", { name: "Continue" });
-  await expect(page.locator("form input, form select")).toHaveCount(2);
+  await expect(page.locator("form input, form select, form textarea")).toHaveCount(1);
+  await expect(page.getByRole("combobox")).toHaveCount(0);
+  await expect(next).toBeDisabled();
   await press(page, "العربية");
   await expect(page.getByRole("textbox")).toHaveCSS("direction", "rtl");
   await press(page, "English");
   await name.fill("Noor");
-  await expect(next).toBeDisabled();
-  await gender.selectOption("woman");
+  await expect(next).toBeEnabled();
   await name.fill("   ");
   await expect(next).toBeDisabled();
   await name.fill("  نور Mira  ");
   await name.press("Enter");
   await press(page, "Back");
   await expect(name).toHaveValue("  نور Mira  ");
-  await expect(gender).toHaveValue("woman");
+  await expect(page.getByRole("combobox")).toHaveCount(0);
   await next.click();
   await connect(page);
   await expect(
@@ -32,10 +32,7 @@ test("the profile stays local and is saved only on completion", async ({ page })
   expect(await stored(page, "profile")).toBeNull();
   await press(page, "Finish setup");
   await expect(page.locator(".today")).toBeVisible();
-  expect(JSON.parse((await stored(page, "profile")) ?? "null")).toEqual({
-    name: "نور Mira",
-    gender: "woman",
-  });
+  expect(JSON.parse((await stored(page, "profile")) ?? "null")).toEqual({ name: "نور Mira" });
   for (const key of ["conversationSetup", "sceneShared"])
     expect(await stored(page, key)).toBeNull();
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("Mira");
@@ -98,7 +95,6 @@ test("the opening plays once and setup reaches Today without a separate moving l
   await expect(page.getByRole("button", { name: "Back" })).toHaveCount(0);
   await expect(page.locator(".onboarding .surface")).toHaveCount(0);
   await page.getByRole("textbox", { name: "Name" }).fill("Mira");
-  await page.getByRole("combobox", { name: "Gender" }).selectOption("undisclosed");
   await advance("Continue");
   await advance("Back");
   await advance("Continue");

@@ -46,9 +46,7 @@ test("switching OpenAI off and on keeps the model and never retries a failed pai
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   const enabled = panel.getByRole("switch", { name: "Use OpenAI" });
   await enabled.check();
-  await expect(
-    panel.getByText(/OpenAI receives your scene and submitted recordings/),
-  ).toBeVisible();
+  await expect(panel.getByText(/GPT-Live 1\.2 receives your scene and audio/)).toBeVisible();
   const model = page.getByText("GPT-Live 1.2", { exact: true });
   await expect(page.getByLabel("Conversation model")).toHaveCount(0);
   await expect(model).toBeVisible();
@@ -94,8 +92,11 @@ test("Settings, scene review and partner changes share one configuration", async
   await expect(model).toHaveCount(0);
   await language.selectOption("Arabic");
   await voice.selectOption("gleam");
+  await expect(mode).toHaveValue("natural");
+  await expect(page.getByLabel("Wait after speech")).toHaveCount(0);
+  await mode.selectOption("manual");
+  await expect(mode).toHaveValue("manual");
   await mode.selectOption("natural");
-  await page.getByLabel("Wait after speech").selectOption("10");
   await speed.selectOption("0.8");
   await difficulty.selectOption("challenging");
   const checkShared = async (
@@ -107,7 +108,7 @@ test("Settings, scene review and partner changes share one configuration", async
     await expect(voice).toHaveValue("gleam");
     await expect(speed).toHaveValue("0.8");
     await expect(mode).toHaveValue("natural");
-    await expect(page.getByLabel("Wait after speech")).toHaveValue("10");
+    await expect(page.getByLabel("Wait after speech")).toHaveCount(0);
     await expect(difficulty).toHaveValue("challenging");
   };
   await page.reload();
@@ -123,19 +124,26 @@ test("Settings, scene review and partner changes share one configuration", async
   await press(page, "Review scene");
   const listener = page.getByRole("textbox", { name: "Conversation partner" });
   await listener.fill("My friend");
-  await press(page, "OpenAI settings");
-  const heading = page.getByRole("heading", { name: "Settings" });
-  await expect(heading).toBeFocused();
-  await expect(page.getByRole("button", { name: "Start conversation" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "End practice" })).toHaveCount(0);
-  await expect(enabled).toBeChecked();
-  await checkShared();
-  await press(page, "Done");
-  await expect(page.getByRole("button", { name: "OpenAI settings" })).toBeFocused();
-  await press(page, "Start conversation");
+  await expect(page.getByRole("button", { name: "OpenAI settings" })).toHaveCount(0);
+  await expect(
+    page.getByText("When unmuted, your microphone streams live to OpenAI."),
+  ).toBeVisible();
+  expect(await stored(page, "micStarts")).toBeNull();
+  await begin(page);
+  expect(JSON.parse((await stored(page, "conversationSetup")) ?? "null")).toMatchObject({
+    model: "gpt-live-1.2",
+    live: true,
+    language: "Arabic",
+    voice: "gleam",
+    speed: 0.8,
+    difficulty: "challenging",
+  });
   await page.setViewportSize({ width: 760, height: 580 });
   await enlargeText(page);
+  await expect(page.getByRole("meter")).toBeVisible();
   await press(page, "OpenAI settings");
+  await expect(page.getByRole("meter")).toHaveCount(0);
+  const heading = page.getByRole("heading", { name: "Settings" });
   await expect(heading).toBeFocused();
   await expect(heading).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("region", { name: "Change partner" })).toBeVisible();
@@ -189,7 +197,7 @@ test("a former text partner cannot silently share audio", async ({ page }) => {
   await expect(enabled).not.toBeChecked();
   expect(await stored(page, "sceneShared")).toBeNull();
   await enabled.check();
-  await expect(page.getByText(/OpenAI receives your scene and submitted recordings/)).toBeVisible();
+  await expect(page.getByText(/Natural conversation streams your mic while unmuted/)).toBeVisible();
   await press(page, "Done");
   await begin(page);
   expect(await stored(page, "speechPrompt")).toBeNull();

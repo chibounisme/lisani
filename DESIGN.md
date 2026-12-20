@@ -23,7 +23,7 @@ Keep page and section headings free of buttons. Group actions below the content 
 
 Omit instructions that repeat a label or the available actions. Show empty states without unavailable filters.
 
-During setup, put fields directly on the background. Use plain text buttons in the theme’s ink color. Ask only for a name and gender on the profile step. On the [OpenAI step](src/onboarding/KeySetup.tsx), show the masked field or saved key status, what goes to OpenAI and the **Get an API key** link. **Continue** goes straight to the microphone after the key is saved or restored. Keep setup free of paid actions. Put the cost warning beside **Start conversation**.
+During setup, put fields directly on the background. Use plain text buttons in the theme’s ink color. Ask only for a name on the profile step. On the [OpenAI step](src/onboarding/KeySetup.tsx), show the masked field or saved key status, what goes to OpenAI and the **Get an API key** link. **Continue** goes straight to the microphone after the key is saved or restored. Keep setup free of paid actions.
 
 Show window errors in [Notices](src/ui/Notices.tsx) so the page heading stays in place.
 
@@ -40,12 +40,14 @@ See [Progress](src/progress/Progress.tsx) for keyboard focus and scroll restorat
 | --- | --- | --- |
 | Today and offline | Centered mark, display heading and primary action | Show one growing text box above **Review scene**. Keep the draft when the speaker leaves the page. The offline page offers Quick breath. |
 | First launch | Keep **English** and **العربية** at the top of [Welcome](src/onboarding/Welcome.tsx) and later steps, on the right in English and left in Arabic. Underline the selected language. | Keep the mark and question in the same grid with space between them. Leave room for wrapped headings. **Back** and Esc on the key and microphone screens move one step toward the profile. Offer **Finish setup** once the input is ready. |
-| Scene review | Use the same writing field as Today | Ask for one conversation partner. Keep editing local until **Start conversation**. |
+| Scene review | Use the same writing field as Today | Ask for one conversation partner. Keep editing local until **Start conversation**. Show **Set up AI partner** only when OpenAI needs setup. |
 | Progress | Keep totals above the newest saved runs, with consistent dividers and chevrons | Show which details were saved. Distinguish missing values from zero, preserve position on return and offer a new rehearsal in the empty state. |
 | Usage | Keep the filters and totals in one surface. | Use a segmented date range and tabular numbers. Offer a filter for multiple models and compare models only when multiple models are visible. |
 | Settings | One surface under the page title | Keep section choices above the fields. Align labels with controls. Place **About Lisani** in the footer below every section,. |
-| Rehearsal and Review | Use `<PageHeader step … />` to focus and announce a new step. Keep the composer or review in the same column. | Keep the question and meter together. Offer a separate camera opt-in before starting. Show transcript and replayable checkpoints in Review. Anchor the call controls at the bottom. Keep the microphone and **Send reply** square in the same 44px target. Use one red phone for **Hang up**, including during a reply and after a failure. |
+| Rehearsal and Review | Use `<PageHeader step … />` to focus and announce a new step. Keep the composer or review in the same column. | Keep the question and meter together. Use a solid background in the selected theme. Center one row below the input selector. Keep the icon order fixed from left to right in both languages (settings, camera where supported, microphone, phone). Disable unavailable actions in place. Use one red phone for **Hang up**, including during a reply and after a failure. Show transcript and replayable checkpoints in Review. |
 | Quick breath | Open the same full-page guide from Today or the tray | Center the four-second countdown and keep the corner close button available. Have the wave ready when the first inhale starts. Show the clock, Pause and Stop immediately. Match the bottom controls to the call controls. |
+
+Start each call with the camera off. In **Natural conversation**, use the microphone to mute or unmute. GPT-Live handles pauses, so omit a silence countdown and a send button. In manual modes, replace the microphone with the **Send reply** paper plane in the same 44px target while recording.
 
 ## Layout and type
 

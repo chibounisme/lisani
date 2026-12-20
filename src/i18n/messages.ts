@@ -34,7 +34,7 @@ const turnModes = {
 
 const sharing = {
   voice:
-    "OpenAI receives your scene and submitted recordings through GPT-Live 1.2. Camera sharing is optional.",
+    "GPT-Live 1.2 receives your scene and audio. Natural conversation streams your mic while unmuted. Camera sharing is optional.",
 };
 
 const keyMessages = {
@@ -126,7 +126,7 @@ const ar: typeof en = {
   turnModes: { manual: "خذ وقتك", natural: "محادثة طبيعية", hold: "اضغط مطوّلًا للتحدث" },
   sharing: {
     voice:
-      "تتلقّى OpenAI تفاصيل الموقف والتسجيلات التي ترسلها عبر GPT-Live 1.2. مشاركة الكاميرا اختيارية.",
+      "يتلقّى GPT-Live 1.2 الموقف وصوتك. في المحادثة الطبيعية، يُبثّ صوت الميكروفون عند إلغاء الكتم. مشاركة الكاميرا اختيارية.",
   },
   keyMessages: {
     title: "المفاتيح المحفوظة",
