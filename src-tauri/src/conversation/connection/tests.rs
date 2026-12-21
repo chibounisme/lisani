@@ -53,7 +53,7 @@ fn one_native_key_and_only_client_delegation() {
     };
     let request = offer(&client().unwrap(), "fictional", &live, AUDIO).unwrap();
     let body: Value = serde_json::from_slice(request.body().unwrap().as_bytes().unwrap()).unwrap();
-    assert_eq!(body["session"]["speech_eagerness"], "medium");
+    assert_eq!(body["session"]["speech_eagerness"], "high");
 }
 
 #[tokio::test]

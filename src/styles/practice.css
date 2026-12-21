@@ -40,9 +40,13 @@
   content: "";
   flex: 1;
 }
+/* Keep the mark still as a streamed reply grows, with room below for the mic. */
+.focus:has(> .app-logo)::before {
+  flex: 0 0 clamp(0px, 50dvh - 18rem, 25dvh);
+}
 .focus h1,
 .focus .spoken-line {
-  font-size: var(--text-prompt);
+  font-size: min(var(--text-prompt), 1rem + 1.6dvh);
   font-weight: var(--font-weight-medium);
   line-height: 1.36;
   letter-spacing: -0.024em;
@@ -71,9 +75,5 @@
   .focus {
     padding-block: 12px 24px;
     gap: 16px;
-  }
-  .focus h1,
-  .focus .spoken-line {
-    max-height: 3lh;
   }
 }

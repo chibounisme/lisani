@@ -106,6 +106,7 @@
 .focus .app-logo {
   width: 60px;
   flex-shrink: 0;
+  filter: none;
 }
 @media (max-height: 690px) {
   .scene-preview .composer > :is(.bar, .setup-panel) {
