@@ -37,7 +37,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         shell: bash
         run: node scripts/ci-scope.mjs "$BASE" | tee -a "$GITHUB_OUTPUT"
-      - name: Check code, docs and types
+      - name: Check code and types
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm run lint

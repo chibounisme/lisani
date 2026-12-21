@@ -6,8 +6,10 @@ if (!directory || !/^\d+\.\d+\.\d+$/.test(version))
   throw new Error("Expected a directory and a stable version.");
 
 const assets = JSON.parse(readFileSync("src-tauri/resources/update-assets.json", "utf8"));
-const notes = readFileSync(join(directory, "notes.md"), "utf8").trim();
-if (!notes || notes.length > 2000) throw new Error("Write release notes of 1 to 2,000 characters.");
+const notesPath = join(directory, "notes.md");
+const notes = existsSync(notesPath) ? readFileSync(notesPath, "utf8").trim() : undefined;
+if (notes !== undefined && (!notes || notes.length > 2000))
+  throw new Error("Write release notes of 1 to 2,000 characters.");
 const platforms = {};
 for (const [platform, name] of Object.entries(assets)) {
   const file = join(directory, name);

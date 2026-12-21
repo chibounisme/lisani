@@ -64,7 +64,6 @@ case "$target" in
     ;;
 esac
 
-cp docs/release-notes.md "$stage/notes.md"
 echo "$revision" > "$stage/revision.txt"
 (
   cd "$stage"
@@ -73,6 +72,6 @@ echo "$revision" > "$stage/revision.txt"
 )
 require_clean_checkout
 if [[ ${1:-} != --ci ]]; then
-  mv "$stage/$name" "$stage/$name.sha256" "$stage/notes.md" "$stage/revision.txt" releases/
+  mv "$stage/$name" "$stage/$name.sha256" "$stage/revision.txt" releases/
   echo "Local build at releases/$name"
 fi

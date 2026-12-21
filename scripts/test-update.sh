@@ -7,7 +7,6 @@ unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PATH
 TAURI_SIGNING_PRIVATE_KEY_PASSWORD="$(openssl rand -hex 16)"
 export TAURI_SIGNING_PRIVATE_KEY_PASSWORD
 tauri signer generate --ci --password "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" --write-keys "$tmp/signing.key" >/dev/null
-printf 'Review changes to the sample practice.\n' > "$tmp/notes.md"
 reject() {
   if node scripts/release-manifest.mjs "$tmp" "$1" 2>"$tmp/error"; then
     echo "Accepted an incomplete or unstable update." >&2
@@ -23,6 +22,12 @@ for asset in $assets; do
   tauri signer sign --private-key-path "$tmp/signing.key" --app-version 999.0.1 "$tmp/$asset" >/dev/null
 done
 reject 999.0.1-beta
+printf '\n' > "$tmp/notes.md"
+reject 999.0.1
+printf 'Sample update.\n' > "$tmp/notes.md"
+node scripts/release-manifest.mjs "$tmp" 999.0.1
+node -e 'require("node:assert/strict").equal(require(process.argv[1]).notes, "Sample update.")' "$tmp/latest.json"
+unlink "$tmp/notes.md"
 node scripts/release-manifest.mjs "$tmp" 999.0.1
 case "$(uname -s)" in
   MINGW*|MSYS*) LISANI_UPDATE_TEST=$(cygpath -w "$tmp") ;;

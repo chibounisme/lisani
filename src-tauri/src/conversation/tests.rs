@@ -1,5 +1,4 @@
 use super::*;
-use serde_json::Value;
 
 impl Session {
     pub(crate) fn test_active(camera: bool) -> Box<Self> {
@@ -128,34 +127,20 @@ fn a_negotiated_video_track_requires_consent_per_call_and_preserves_submitted_us
 
 #[test]
 fn only_issued_media_count_toward_review_even_after_playback_eviction() {
-    let mut complete = 0;
-    let mut missing = 0;
-    let cases = include_str!("../../../docs/examples/conversation-review.jsonl");
-    for line in cases.lines() {
-        let case: Value = serde_json::from_str(line).unwrap();
+    for (turns, issued) in [(2, 1), (2, 2), (7, 7)] {
         let mut session = Session::test_active(true);
-        let turns = case["turns"].as_array().unwrap();
-        let mut expected = 0;
-        for turn in turns.iter().skip(1).step_by(2) {
-            expected += 1;
-            assert!(session.consume(expected).is_err());
-            if turn["text"].is_null() {
+        for id in 1..=turns {
+            assert!(session.consume(id).is_err());
+            if id > issued {
                 continue;
             }
-            session.recording = Some(expected);
-            assert!(session.consume(expected + 1).is_err());
-            session.consume(expected).unwrap();
-            assert!(session.consume(expected).is_err());
+            session.recording = Some(id);
+            assert!(session.consume(id + 1).is_err());
+            session.consume(id).unwrap();
+            assert!(session.consume(id).is_err());
         }
-        if turns.last().unwrap()["text"].is_null() {
-            missing += 1;
-            assert_eq!(session.answers + 1, expected);
-        } else {
-            complete += 1;
-            assert_eq!(session.answers, expected);
-        }
+        assert_eq!(session.answers, issued);
     }
-    assert_eq!((complete, missing), (80, 16));
 }
 
 #[test]

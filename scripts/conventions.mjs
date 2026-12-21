@@ -23,8 +23,9 @@ function fail(file, reason) {
 
 for (const file of files) {
   const ext = extname(file);
-  if (ext && !(names[ext] ?? scriptOrStyle).test(basename(file))) {
-    fail(file, "Check the filename against CONTRIBUTING.md#code-layout.");
+  const pattern = names[ext] ?? scriptOrStyle;
+  if (ext && !pattern.test(basename(file))) {
+    fail(file, `Expected a filename matching ${pattern}.`);
   }
   const content = readFileSync(file, "utf8");
   const lines = content.split("\n").length - Number(content.endsWith("\n"));

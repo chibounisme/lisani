@@ -7,7 +7,6 @@ export function selectTests(changes, base) {
   const scope = { unit: "none", browsers: "none", desktop: "none" };
   for (const [status, path] of changes) {
     if (status !== "A" && status !== "M") return full;
-    if (/^(AGENTS|README|CONTRIBUTING)\.md$|^docs\/.*\.(md|png|jpg|svg)$/.test(path)) continue;
     if (/^src\/.*\.test\.ts$/.test(path)) {
       scope.unit = base;
     } else if (/^tests\/.*\.spec\.ts$/.test(path)) {

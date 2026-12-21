@@ -6,9 +6,7 @@ import { connect } from "./onboarding";
 
 test.use({ viewport: { width: 760, height: 580 }, deviceScaleFactor: 2 });
 
-test("README personal conversation from setup through discard, feedback and replay", async ({
-  page,
-}, info) => {
+test("first conversation from setup through mute, feedback and replay", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await openDesktop(page, { firstRun: true, mac: true, micAccess: "prompt" });
   await introduce(page);
@@ -17,24 +15,12 @@ test("README personal conversation from setup through discard, feedback and repl
   await press(page, "Finish setup");
   await expect(page.getByRole("button", { name: "Review scene" })).toBeVisible();
   await page.evaluate(() => document.activeViewTransition?.finished);
-  await page.mouse.move(2, 2);
-  await page.screenshot({
-    path: info.outputPath("today.jpg"),
-    animations: "disabled",
-    quality: 92,
-  });
   await openRehearsal(page);
   await press(page, "Start conversation");
   await expect(page.getByRole("heading", { name: "Does Tuesday work for you?" })).toBeVisible();
   await expect(page.getByRole("meter")).toBeVisible();
   await expect(page.locator(".signal-bars")).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("button", { name: "Mute microphone" })).toBeInViewport({ ratio: 1 });
-  await page.mouse.move(2, 2);
-  await page.screenshot({
-    path: info.outputPath("recorder.jpg"),
-    animations: "disabled",
-    quality: 92,
-  });
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Unmute microphone" })).toBeVisible();
   expect(await stored(page, "conversationReplies")).toBe("1");
@@ -49,7 +35,7 @@ test("README personal conversation from setup through discard, feedback and repl
   await expect(page.getByRole("button", { name: "Pause playback" })).toBeVisible();
 });
 
-test("README offline path after setup starts no conversation or recording", async ({
+test("offline practice after setup starts no conversation or recording", async ({
   page,
   context,
 }) => {

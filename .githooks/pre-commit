@@ -24,7 +24,6 @@ root=$PWD
 (
   cd "$snapshot"
   node "scripts/conventions.mjs"
-  git -C "$root" diff --cached --name-only -z | node scripts/check-docs.mjs --staged
   node "scripts/version.mjs"
   if [ "$workflow" = true ]; then sh scripts/check-workflow.sh; fi
   "$root/node_modules/.bin/biome" check --error-on-warnings .

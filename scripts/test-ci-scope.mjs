@@ -11,8 +11,7 @@ const scope = (...paths) =>
     base,
   );
 
-test("documentation and isolated test edits leave the app alone", () => {
-  assert.deepEqual(scope("README.md", "docs/assets/practice.png"), none);
+test("isolated test edits run only the affected suites", () => {
   assert.deepEqual(scope("src/ui/turn.test.ts"), { ...none, unit: base });
   assert.deepEqual(scope("tests/mic.spec.ts"), { ...none, browsers: base });
   assert.deepEqual(scope("tests/desktop.ts", "tests/mic.spec.ts"), { ...none, browsers: "all" });
@@ -44,6 +43,6 @@ test("uncertain changes, deletions and shared inputs run everything", () => {
     ".github/workflows/ci.yml",
     "new",
   ]) {
-    assert.deepEqual(scope("docs/testing.md", path), full);
+    assert.deepEqual(scope("tests/mic.spec.ts", path), full);
   }
 });
