@@ -11,6 +11,9 @@
 .setting strong {
   font-weight: var(--font-weight-medium);
 }
+.setting .segments button {
+  font-weight: var(--font-weight-medium);
+}
 .setting > select {
   width: min(60%, 14rem);
   flex-shrink: 0;

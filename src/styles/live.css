@@ -33,7 +33,7 @@
   color: var(--color-accent);
 }
 .record-button {
-  min-width: 7.5rem;
+  min-width: 8.5rem;
   font-variant-numeric: tabular-nums;
 }
 .camera-button {
