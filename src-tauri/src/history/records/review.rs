@@ -8,6 +8,8 @@ use serde_json::Value;
 struct Feedback {
     text: String,
     assessment: Assessment,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    language: Option<Language>,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -53,11 +55,13 @@ impl Review {
         let Some(feedback) = &self.feedback else {
             return true;
         };
-        let language = match language {
+        // Older reviews were always written in the recorded practice language.
+        let language = match feedback.language.as_ref().unwrap_or(language) {
             Language::English => "English",
             Language::Arabic => "Arabic",
-            Language::French => "French",
-            Language::Spanish => "Spanish",
+            Language::French if feedback.language.is_none() => "French",
+            Language::Spanish if feedback.language.is_none() => "Spanish",
+            _ => return false,
         };
         feedback
             .assessment

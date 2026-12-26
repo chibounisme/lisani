@@ -2,23 +2,6 @@
   color: var(--color-ink);
   text-align: start;
 }
-dialog[open]:has(> .call-options) {
-  display: flex;
-  flex-direction: column;
-}
-.call-options {
-  width: min(100%, 440px);
-  display: grid;
-  gap: 12px;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scroll-padding-block: 6px;
-  padding-block: 4px;
-  overflow-wrap: anywhere;
-}
-.call-options > .link {
-  justify-self: start;
-}
 .microphone-setup {
   gap: 16px;
 }

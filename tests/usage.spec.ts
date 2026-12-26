@@ -90,10 +90,9 @@ test("voice tests count separately, and clearing usage keeps saved practices", a
   await press(page, "Finish");
   await press(page, "Save");
   await press(page, "Settings");
-  await press(page, "Conversation");
-  await press(page, "Test voice");
+  await press(page, "Preview voice");
   await press(page, "Play sample");
-  await expect(page.getByText(/Reply received in/)).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Voice sample" })).toContainText("Hello there.");
   await press(page, "Done");
   await press(page, "Usage");
   await expect(page.getByRole("region", { name: "By session" })).toContainText("Voice test");

@@ -4,7 +4,7 @@ import { openDesktop, press } from "./desktop";
 test("an input reconnected while Settings is open becomes selectable", async ({ page }) => {
   await openDesktop(page);
   await press(page, "Settings");
-  const mic = page.getByRole("combobox", { name: "Microphone", exact: true });
+  const mic = page.getByRole("combobox", { name: "Default microphone", exact: true });
   await mic.selectOption("usb");
   for (const connected of ["no", "yes"]) {
     await page.evaluate((value) => {

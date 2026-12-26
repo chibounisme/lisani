@@ -64,7 +64,7 @@ export function useConversation(onExit: (started: boolean) => void) {
     });
   }
 
-  async function end(destination: "setup" | "review" | "feedback" | (() => void)) {
+  async function end(destination: "setup" | "review" | "feedback") {
     const active = current.current;
     let feedback: Feedback | undefined;
     // A new partner can have earlier answers in Review but no completed exchange of its own.
@@ -80,8 +80,8 @@ export function useConversation(onExit: (started: boolean) => void) {
       show({ kind: "feedback" });
       feedback = await assess(active, answers.at(-1));
       if (current.current !== active) return;
-      if (active.observations.length) {
-        keep((list) => reviewed(list, active.observations));
+      if (feedback && !("error" in feedback)) {
+        keep((list) => reviewed(list, active.observations, active.spokenLanguage));
       }
     }
     current.current = null;
@@ -90,8 +90,7 @@ export function useConversation(onExit: (started: boolean) => void) {
       await active?.close();
       pending.current = false;
       await changeView(() => {
-        if (typeof destination === "function") destination();
-        else show(destination === "setup" ? { kind: "setup" } : { kind: "review", feedback });
+        show(destination === "setup" ? { kind: "setup" } : { kind: "review", feedback });
       });
     } catch (error) {
       pending.current = false;
@@ -111,7 +110,7 @@ export function useConversation(onExit: (started: boolean) => void) {
     try {
       if (response) {
         const oldest = answers.length >= 6 ? answers[0]?.answer.take : null;
-        const { model, difficulty, language } = client.setup;
+        const { model, difficulty } = client.setup;
         keep((list) =>
           appendTurn(list, {
             prompt: response.prompt.line,
@@ -119,7 +118,7 @@ export function useConversation(onExit: (started: boolean) => void) {
             answer: { ...response.answer, followUp: response.prompt.followUp },
             model,
             difficulty,
-            language,
+            language: "Unknown",
             mode: "natural",
           }),
         );
@@ -230,7 +229,6 @@ export function useConversation(onExit: (started: boolean) => void) {
       void current.current?.close().catch(errorText);
       show({ kind: "failed", error: copy.expired, unsent: true });
     },
-    setup: session?.client.setup,
     client: session?.client,
     answers,
     patchAnswer,

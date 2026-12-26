@@ -1,3 +1,4 @@
+import type { Language } from "../i18n/messages";
 import type { Preferences } from "../preferences";
 
 export type Options = {
@@ -21,7 +22,6 @@ export const openAI = {
     "destello",
   ],
   keysPage: "openai",
-  usagePage: "openaiUsage",
 } as const;
 
 // Old labels are only used for saved reviews and usage.
@@ -33,13 +33,10 @@ export const names = {
   "gpt-6-luna": "GPT-6 Luna",
 };
 
-export const languages = ["English", "Arabic", "French", "Spanish"] as const;
-
 export type Partner = {
   provider: typeof openAI.id | "off";
   openai: typeof openAI.model;
   openaiVoice: (typeof openAI.voices)[number];
-  language: (typeof languages)[number];
 };
 
 function pick<T>(values: readonly [T, ...T[]], value: unknown): T {
@@ -63,17 +60,17 @@ export function readPartner(data: unknown): Partner {
     provider: enabled ? openAI.id : "off",
     openai: model,
     openaiVoice: pick(openAI.voices, field("openaiVoice")),
-    language: pick(languages, field("language")),
   };
 }
 
-export function setupFor(p: Partner, revision?: number) {
+export function setupFor(p: Partner, appLanguage: Language, revision?: number) {
   return {
     model: p.openai,
     live: true,
     voice: p.openaiVoice,
     revision,
-    language: p.language,
+    // The opening and private review use the UI language. Live replies follow the speaker.
+    language: appLanguage === "ar" ? "Arabic" : "English",
     difficulty: "everyday",
     speed: 1,
   } as const;

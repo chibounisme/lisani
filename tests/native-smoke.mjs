@@ -107,12 +107,14 @@
   await denied("local_voice_status");
   await denied("indicator_state");
   window.lisaniCheck = "menu";
-  await waitFor(() => button("AI settings"), "menu did not open settings");
-  await waitFor(() => mic()?.options.length === 3, "missing test microphones");
+  await waitFor(() => button("Disconnect"), "menu did not open connected settings");
+  await waitFor(
+    () => document.querySelector('select[aria-label="Default microphone"]')?.options.length === 3,
+    "missing test microphones",
+  );
   check(!button("Dictation settings"), "unexpected dictation");
   check(!button("Sample call and setup"), "Settings offered first launch again");
-  await window.verifyConversationSettings({ check, press });
-  await press("AI settings");
+  await window.verifyConversationSettings({ check, button });
   await press("Disconnect");
   await waitFor(() => button("Connect"), "OpenAI did not disconnect");
   await press("Practice");
@@ -151,7 +153,7 @@
     "lost selected scenario",
   );
   await denied("start_recording", { deviceId: "lisani-fixture", camera: true });
-  check(button("Call settings") && !button("Record") && !button("Send"), "manual call controls");
+  check(!button("Call settings") && !button("Record") && !button("Send"), "manual call controls");
   check(!document.querySelector(".recorder [role=timer], .live-words"), "unexpected call status");
   const first = (await invoke("meter")).recordingId;
   await denied("switch_microphone", { deviceId: "lisani-missing", recordingId: first });

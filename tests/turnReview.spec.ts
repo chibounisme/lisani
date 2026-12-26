@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { begin, hangUp, ready, reply, signalReply } from "./conversation";
+import { begin, hangUp, ready, reply, retryWithoutFeedback, signalReply } from "./conversation";
 import { press } from "./desktop";
 import { stored } from "./features";
 
@@ -105,16 +105,13 @@ test("stopping as the seventh turn displaces a recording keeps six usable answer
   expect(await stored(page, "conversationReplies")).toBe("7");
 });
 
-test("a new partner starts a distinct conversation and preserves only the selected answer", async ({
+test("retrying starts a distinct conversation and preserves only the selected answer", async ({
   page,
 }) => {
   await ready(page);
   await begin(page);
   await reply(page);
-  await press(page, "Call settings");
-  await page.getByLabel("Voice", { exact: true }).selectOption("gleam");
-  await press(page, "Start again");
-  await expect(page.getByRole("heading", { name: /Tuesday/ })).toBeVisible();
+  await retryWithoutFeedback(page);
   await reply(page);
   await hangUp(page);
   await press(page, "Finish");

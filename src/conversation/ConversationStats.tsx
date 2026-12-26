@@ -4,7 +4,8 @@ import { useI18n } from "../i18n/useI18n";
 import { useComparisons } from "../practice/DeliveryStats";
 import { type HistoryItem, previousConversation } from "../progress/history";
 import { type Benchmark, deliveryRates, dimensions } from "./benchmark";
-import { names, type Partner } from "./partners";
+import { names } from "./partners";
+import type { SpokenLanguage } from "./spokenLanguage";
 
 function values(totals: Benchmark, { format, language, timing }: ReturnType<typeof useI18n>) {
   const copy = benchmark[language];
@@ -31,7 +32,7 @@ function values(totals: Benchmark, { format, language, timing }: ReturnType<type
 
 type Props = {
   totals: Benchmark;
-  language: Partner["language"];
+  language: SpokenLanguage;
   exercise: string;
   entries?: HistoryItem[];
   beforeId?: number;

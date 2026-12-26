@@ -7,7 +7,6 @@ import { StepTitle } from "../ui/StepTitle";
 import { useOnline } from "../ui/useOnline";
 import type { Scene } from "./api";
 import { CallAccess } from "./CallAccess";
-import { CallSettings } from "./CallSettings";
 import { ConversationReview, type ReviewStep } from "./ConversationReview";
 import { FailedTurn } from "./FailedTurn";
 import type { Options } from "./partners";
@@ -45,9 +44,8 @@ export function Conversation({
   const { language } = useI18n();
   const copy = callMessages[language];
   const online = useOnline();
-  const { phase, setup, answers, start, recorded, end, client } = conversation;
+  const { phase, answers, start, recorded, end, client } = conversation;
   const camera = useCallCamera(client);
-  const [changing, editSettings] = useState(false);
   const [muted, mute] = useState(false);
   const [device, select] = useState(settings.device);
   const { partner } = settings;
@@ -59,9 +57,8 @@ export function Conversation({
   const inCall = ready || speaking || checking;
 
   useLayoutEffect(() => {
-    if (!ready) editSettings(false);
     if (phase.kind === "ready" && phase.error) mute(true);
-  }, [ready, phase]);
+  }, [phase]);
   const expire = useEffectEvent(conversation.expire);
   useEffect(() => {
     if (!ready || !muted) return;
@@ -146,18 +143,17 @@ export function Conversation({
                 {exit}
               </FailedTurn>
             )}
-            {inCall && setup && client && (
+            {inCall && client && (
               <TurnActions
                 client={client}
                 muted={muted}
                 mute={mute}
-                paused={paused || changing}
+                paused={paused}
                 camera={camera}
                 waiting={!ready}
                 speaking={speaking && phase.speaking}
                 online={online}
                 exit={exit}
-                openSettings={() => editSettings(true)}
                 device={device}
                 selectDevice={select}
                 onTake={recorded}
@@ -169,27 +165,6 @@ export function Conversation({
                 )}
                 {checking && <p role="status">{copy.checkingAudio}</p>}
               </TurnActions>
-            )}
-            {ready && changing && setup && (
-              <CallSettings
-                setup={setup}
-                device={device}
-                settings={settings}
-                close={() => editSettings(false)}
-                apply={(patch, next) => {
-                  editSettings(false);
-                  const save = () => {
-                    update(patch);
-                    if (patch.device !== undefined) select(patch.device);
-                  };
-                  if (!next) return save();
-                  void end(() => {
-                    save();
-                    mute(false);
-                    start(next, scene);
-                  });
-                }}
-              />
             )}
           </main>
         )

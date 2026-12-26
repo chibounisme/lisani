@@ -6,22 +6,22 @@ import { rejectedKey } from "../i18n/providerErrors";
 import { useI18n } from "../i18n/useI18n";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
+import { IconButton } from "../ui/IconButton";
 import { useNotice } from "../ui/Notices";
-import { ConversationClient, type Reply, type Setup } from "./api";
-import { names } from "./partners";
+import { ConversationClient, type Setup } from "./api";
 
 type Result =
   | { phase: "confirm" }
   | { phase: "waiting" | "speaking" }
   | { phase: "failed"; issue: "noAudio" | { cause: unknown } }
-  | { phase: "done"; reply: Reply; elapsed: number };
+  | { phase: "done"; text: string };
 
 type Trial = { client?: ConversationClient };
 
 type Props = { setup: Setup; onRejected: (cause: unknown, revision?: number) => void };
 
 export function TestVoice({ setup, onRejected }: Props) {
-  const { language, actions, format, explain } = useI18n();
+  const { language, actions, explain } = useI18n();
   const copy = partnerMessages[language];
   const notice = useNotice();
   const current = useRef<Trial | null>(null);
@@ -62,25 +62,17 @@ export function TestVoice({ setup, onRejected }: Props) {
     const trial: Trial = {};
     current.current = trial;
     try {
-      const started = performance.now();
       trial.client = new ConversationClient(setup, null);
-      let first: number | undefined;
+      let heard = false;
       set({ phase: "waiting" });
       const reply = await trial.client.reply({ kind: "opening" }, (event) => {
-        if (event.kind === "audio") {
-          first = performance.now();
+        if (current.current === trial && event.kind === "audio") {
+          heard = true;
           set({ phase: "speaking" });
         }
       });
       if (current.current !== trial || !reply) return;
-      if (first === undefined) {
-        set({
-          phase: "failed",
-          issue: "noAudio",
-        });
-        return;
-      }
-      set({ phase: "done", reply, elapsed: (first ?? performance.now()) - started });
+      set(heard ? { phase: "done", text: reply.text } : { phase: "failed", issue: "noAudio" });
     } catch (error) {
       if (current.current === trial) set({ phase: "failed", issue: { cause: error } });
     } finally {
@@ -95,17 +87,19 @@ export function TestVoice({ setup, onRejected }: Props) {
 
   return (
     <>
-      <Button
+      <IconButton
         ref={trigger}
+        label={copy.preview}
+        className="play"
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => set({ phase: "confirm" })}
       >
-        <Volume2 /> {copy.test}
-      </Button>
+        <Volume2 />
+      </IconButton>
       {state && (
-        <Dialog title={copy.testProvider} onClose={stop}>
-          {state.phase !== "done" && <p>{copy.trial(names[setup.model])}</p>}
+        <Dialog title={copy.sample} onClose={stop}>
+          {state.phase !== "done" && <p>{copy.trial}</p>}
           {(state.phase === "waiting" || state.phase === "speaking") && (
             <p role="status">{state.phase === "speaking" ? copy.playing : copy.waiting}</p>
           )}
@@ -115,15 +109,9 @@ export function TestVoice({ setup, onRejected }: Props) {
             </p>
           )}
           {state.phase === "done" && (
-            <>
-              <p role="status">
-                {copy.received(format.decimal(state.elapsed / 1000))}
-                {state.reply.costUsd !== null && (
-                  <> {copy.estimate(format.dollars(state.reply.costUsd))}</>
-                )}
-              </p>
-              <p dir="auto">{state.reply.text}</p>
-            </>
+            <p role="status" dir="auto">
+              {state.text}
+            </p>
           )}
           <div className="actions">
             <Button
@@ -131,7 +119,7 @@ export function TestVoice({ setup, onRejected }: Props) {
               variant={state.phase === "done" ? "primary" : "secondary"}
               onClick={stop}
             >
-              {active ? copy.stopTest : state.phase === "done" ? copy.close : actions.cancel}
+              {active ? copy.stop : state.phase === "done" ? copy.close : actions.cancel}
             </Button>
             {!active && !rejected && state.phase !== "done" && (
               <Button variant="primary" onClick={run}>

@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Scene } from "../conversation/api";
 import type { Assessment, Benchmark } from "../conversation/benchmark";
-import type { Partner } from "../conversation/partners";
+import type { SpokenLanguage } from "../conversation/spokenLanguage";
 import type { Segment, Take } from "../desktop";
 import { historyTitles } from "../i18n/history";
 import type { Language } from "../i18n/messages";
@@ -23,7 +23,7 @@ export type Ratings = Partial<Record<Area, number>>;
 export type SavedReview = {
   scene: Scene;
   answerNumber: number;
-  feedback?: { text: string; assessment: Assessment };
+  feedback?: { text: string; assessment: Assessment; language?: "English" | "Arabic" };
 };
 export type Keep = {
   review?: boolean;
@@ -85,7 +85,7 @@ function recording(answer: Answer, keep: Keep) {
 
 export function buildSave(
   exercise: string,
-  language: Partner["language"],
+  language: SpokenLanguage,
   answer: Answer,
   ratings: Ratings,
   keep: Keep,
@@ -139,10 +139,11 @@ export type HistoryItem = {
 export function previousConversation(
   current: Benchmark,
   exercise: string,
-  language: Partner["language"],
+  language: SpokenLanguage,
   entries: HistoryItem[],
   beforeId = Infinity,
 ) {
+  if (language === "Unknown" || language === "Mixed") return;
   for (const { id, summary, createdMs } of entries) {
     const previous = summary?.conversation;
     if (
@@ -159,7 +160,14 @@ export function previousConversation(
 }
 
 export function previousAnswer(current: Summary, entries: HistoryItem[], beforeId = Infinity) {
-  if (!current.language || !current.exercise.startsWith("conversation-") || !rates(current)) return;
+  if (
+    !current.language ||
+    current.language === "Unknown" ||
+    current.language === "Mixed" ||
+    !current.exercise.startsWith("conversation-") ||
+    !rates(current)
+  )
+    return;
   for (const { id, summary, createdMs } of entries) {
     if (
       id < beforeId &&

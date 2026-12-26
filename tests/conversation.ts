@@ -67,6 +67,13 @@ export async function hangUp(page: Page, language: "en" | "ar" = "en") {
   ).click();
 }
 
+export async function retryWithoutFeedback(page: Page) {
+  await press(page, "End call");
+  await press(page, "Skip feedback");
+  await press(page, "Try again");
+  await expect(page.getByRole("heading", { name: /Tuesday/ })).toBeVisible();
+}
+
 export async function review(page: Page, options: Options = {}) {
   await ready(page, {}, options);
   await begin(page);

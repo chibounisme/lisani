@@ -15,14 +15,12 @@ async function direction(page: Page, language: "en" | "ar") {
 }
 
 async function positions(page: Page) {
-  return page
-    .locator(".page-header, .settings, .onboarding button, select[name=appLanguage]")
-    .evaluateAll((nodes) =>
-      nodes.map((node) => {
-        const { top, height } = node.getBoundingClientRect();
-        return { top, height };
-      }),
-    );
+  return page.locator(".page-header, .settings select, .onboarding button").evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const { top, height } = node.getBoundingClientRect();
+      return { top, height };
+    }),
+  );
 }
 
 async function layout(page: Page) {
@@ -49,9 +47,7 @@ test("English and Arabic share scenario, appearance and call settings", async ({
   await page.getByRole("radio", { name: "Reschedule an appointment" }).check();
   await press(page, "Settings");
   await press(page, "Dark");
-  await press(page, "Conversation");
-  await picker(page, "Language").selectOption("French");
-  await press(page, "General");
+  await picker(page, "Voice").selectOption("gleam");
   const select = picker(page);
   await expect(select.getByRole("option")).toHaveText(["English", "العربية"]);
   await select.focus();
@@ -64,12 +60,10 @@ test("English and Arabic share scenario, appearance and call settings", async ({
   await expect(page.getByRole("button", { name: "داكن", pressed: true })).toBeVisible();
   expect((await page.locator("aside").boundingBox())?.x).toBeGreaterThan(500);
   await accessible(page);
-  await press(page, "المحادثة");
-  await expect(picker(page, "اللغة")).toHaveValue("French");
-  await expect(picker(page, "اللغة").locator("option:checked")).toHaveText("الفرنسية");
-  await layout(page);
-  await press(page, "إعدادات الذكاء الاصطناعي");
-  await layout(page);
+  await expect(picker(page, "الصوت")).toHaveValue("gleam");
+  await expect(picker(page, "الميكروفون الافتراضي")).toBeVisible();
+  await expect(picker(page, "اللغة")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "اتصل", exact: true })).toBeVisible();
   await press(page, "التدريب");
   const selected = page.getByRole("radio", { name: "تغيير موعد" });
   await expect(selected).toBeChecked();
@@ -134,11 +128,10 @@ test("Arabic first launch requires a key and retries microphone setup without st
   await expect(page.getByRole("heading", { name: "أهلًا بك في لساني" })).toBeVisible();
   await accessible(page);
   await press(page, "لنبدأ");
-  await page.getByRole("textbox", { name: "الاسم" }).fill("Noor نور");
+  await expect(page.getByRole("heading", { name: "الاتصال بـ OpenAI" })).toBeFocused();
   await languages("ar");
   expect((await arabic.boundingBox())?.x).toBeLessThan((await english.boundingBox())?.x ?? 0);
   await expect(page.getByRole("combobox")).toHaveCount(0);
-  await press(page, "متابعة");
   await expect(page.getByLabel("مفتاح OpenAI API", { exact: true })).toHaveAttribute(
     "type",
     "password",

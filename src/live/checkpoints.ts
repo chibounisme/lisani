@@ -1,4 +1,5 @@
 import type { Response } from "../conversation/benchmark";
+import type { SpokenLanguage } from "../conversation/spokenLanguage";
 import type { Segment } from "../desktop";
 import { type Moment, visualEvidence } from "../practice/moments";
 import type { Answer } from "../practice/useAnswers";
@@ -93,12 +94,16 @@ export function checkpoints(answer: Answer, observations: Observation[] = []) {
   return moments.slice(0, 12).sort((a, b) => a.startMs - b.startMs);
 }
 
-export function reviewed(list: Response[], observations: Observation[]) {
+export function reviewed(list: Response[], observations: Observation[], language: SpokenLanguage) {
   const offset = list.at(-1)?.offset;
   return list.map((item) => {
     if (item.offset !== offset || item.answer.corrected || !item.completed) return item;
     const cues = observations.filter((c) => c.answer === item.number - item.offset);
-    if (!cues.length) return item;
-    return { ...item, answer: { ...item.answer, moments: checkpoints(item.answer, cues) } };
+    if (!cues.length) return { ...item, language };
+    return {
+      ...item,
+      language,
+      answer: { ...item.answer, moments: checkpoints(item.answer, cues) },
+    };
   });
 }

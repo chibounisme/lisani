@@ -81,7 +81,7 @@ window.installLiveFixture = () => {
     if (content.startsWith("Review")) {
       return {
         output:
-          "Review one. Clarity yes answer one. The final choice was clear. Relevance yes answer one. The response addressed the question. Goal partly answer one. One detail still needs confirmation. Next. Try offering a specific time. End review.",
+          "Review one. Language English. Clarity yes answer one. The final choice was clear. Relevance yes answer one. The response addressed the question. Goal partly answer one. One detail still needs confirmation. Next. Try offering a specific time. End review.",
       };
     }
     return {};

@@ -1,17 +1,6 @@
-.settings,
-#settings-panel {
+.settings {
   @apply grid min-w-0 gap-6;
   grid-template-columns: minmax(0, 1fr);
-}
-.settings > .segments {
-  width: 100%;
-}
-.settings > .segments button {
-  flex: 1;
-  padding-inline: 8px;
-}
-.settings > .segments:lang(ar) button:nth-child(2):not(:last-child) {
-  flex-grow: 2;
 }
 .settings-group {
   @apply min-w-0 px-4;
@@ -22,12 +11,21 @@
 .setting strong {
   font-weight: var(--font-weight-medium);
 }
-.setting select {
+.setting > select,
+.voice-controls {
+  width: min(60%, 14rem);
   flex-shrink: 0;
-  max-width: min(60%, 14rem);
+}
+.voice-controls {
+  @apply flex items-center gap-2;
+}
+.voice-controls select {
+  flex: 1;
+}
+.setting select {
   font-size: var(--text-control);
 }
-.setting p:not([role="alert"]),
+.setting > p:not([role="alert"]),
 .setting .sub {
   color: var(--color-muted);
   font-size: var(--text-caption);
@@ -62,8 +60,7 @@ progress {
   }
 }
 @media (max-height: 640px) {
-  .settings,
-  #settings-panel {
+  .settings {
     gap: 14px;
   }
   .settings .setting {

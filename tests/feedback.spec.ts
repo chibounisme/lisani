@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { begin, hangUp, ready, reply, signalReply } from "./conversation";
+import { begin, hangUp, ready, reply, retryWithoutFeedback, signalReply } from "./conversation";
 import { press } from "./desktop";
 import { command, stored } from "./features";
 
@@ -138,27 +138,23 @@ for (const reason of ["offline", "interrupted"] as const) {
   });
 }
 
-async function changePartner(page: Page) {
+async function retryAfterAnswer(page: Page) {
   await ready(page);
   await begin(page);
   await reply(page);
-  await press(page, "Call settings");
-
-  await page.getByLabel("Voice", { exact: true }).selectOption("gleam");
-  await press(page, "Start again");
-  await expect(page.getByRole("heading", { name: /Tuesday/ })).toBeVisible();
+  await retryWithoutFeedback(page);
 }
 
-test("the new partner cannot assess answers from the previous call", async ({ page }) => {
-  await changePartner(page);
+test("a restarted call cannot assess answers from the previous call", async ({ page }) => {
+  await retryAfterAnswer(page);
   await hangUp(page);
   await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Partner feedback" })).toHaveCount(0);
   expect(await stored(page, "conversationReplies")).toBe("3");
 });
 
-test("the new partner assesses only its own exchange", async ({ page }) => {
-  await changePartner(page);
+test("a restarted call assesses only its own exchange", async ({ page }) => {
+  await retryAfterAnswer(page);
   await reply(page);
   await hangUp(page);
   await expect(page.getByRole("heading", { name: "Suggestion" })).toBeVisible();

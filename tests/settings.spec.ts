@@ -25,42 +25,33 @@ async function watchUpdates(page: Page, delay: "check_update" | "install_update"
   }, delay);
 }
 
-test("General includes the theme alongside the microphone and keeps partner settings separate", async ({
-  page,
-}) => {
+test("Settings shows app, audio and provider controls together", async ({ page }) => {
   await openDesktop(page);
   await press(page, "Settings");
-  const microphone = page.getByRole("combobox", { name: "Microphone" });
-  const theme = page.getByRole("group", { name: "Appearance" });
-  const keys = page.getByRole("button", { name: "Saved keys" });
-  const language = page.getByLabel("Language", { exact: true });
-  await expect(microphone).toBeVisible();
-  await expect(keys).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Appearance" })).toHaveCount(0);
-  await expect(page.getByRole("switch", { name: "Larger text" })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Practice", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("switch", { name: "Show my transcript" })).toHaveCount(0);
-  await expect(page.getByRole("switch", { name: "Ask to save after practice" })).toHaveCount(0);
+  const main = page.getByRole("main");
+  const microphone = main.getByRole("combobox", { name: "Default microphone" });
+  const theme = main.getByRole("group", { name: "Appearance" });
+  const voice = main.getByRole("combobox", { name: "Voice", exact: true });
+  await expect(main.getByRole("group", { name: "Settings sections" })).toHaveCount(0);
+  await expect(main.getByRole("combobox")).toHaveCount(3);
+  await expect(main.getByRole("combobox", { name: "App language" })).toHaveValue("en");
+  await expect(microphone).toHaveValue("");
+  await expect(voice).toHaveValue("marin");
+  await expect(main.getByRole("button", { name: "Saved keys" })).toBeVisible();
+  await expect(main.getByRole("button", { name: "Connect", exact: true })).toBeEnabled();
+  await expect(main.getByRole("button", { name: "Preview voice" })).toHaveCount(0);
+  await expect(main.getByRole("switch")).toHaveCount(0);
+  await expect(main.getByRole("heading", { name: "Practice", exact: true })).toHaveCount(0);
   await expect(theme.getByRole("button", { name: "System", pressed: true })).toBeVisible();
   await theme.getByRole("button", { name: "Dark" }).press("Enter");
-
-  await press(page, "AI settings");
-  await expect(keys).toBeVisible();
-  await expect(language).toHaveCount(0);
-  await expect(theme).toHaveCount(0);
-  await press(page, "Conversation");
-  await expect(keys).toHaveCount(0);
-  await expect(page.getByRole("switch", { name: "Use OpenAI" })).toHaveCount(0);
-  await expect(page.getByRole("switch", { name: "Show review after a call" })).toHaveCount(0);
-  await language.selectOption("French");
-  await expect(page.getByRole("button", { name: "Test voice" })).toHaveCount(0);
+  await voice.selectOption("gleam");
+  await microphone.selectOption("usb");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await press(page, "Settings");
-  await expect(microphone).toBeVisible();
+  await expect(microphone).toHaveValue("usb");
+  await expect(voice).toHaveValue("gleam");
   await expect(theme.getByRole("button", { name: "Dark", pressed: true })).toBeVisible();
-  await press(page, "Conversation");
-  await expect(language).toHaveValue("French");
   expect(await page.evaluate(() => sessionStorage.getItem("provider_status"))).toBeNull();
 });
 
@@ -84,7 +75,8 @@ test("obsolete preferences are dropped without losing the saved theme", async ({
   await press(page, "Light");
   const saved = await page.evaluate(() => localStorage.getItem("lisani.preferences.v1"));
   const settings = JSON.parse(saved ?? "{}");
-  expect(settings).toMatchObject({ theme: "light", partner: { language: "French" } });
+  expect(settings.theme).toBe("light");
+  expect(settings.partner).not.toHaveProperty("language");
   expect(settings).not.toHaveProperty("largeText");
   expect(settings).not.toHaveProperty("captions");
   expect(settings).not.toHaveProperty("history");
@@ -112,7 +104,7 @@ test("About Lisani shows only the installed version on a local build", async ({ 
   await expect(main.getByRole("button", { name: "Check for updates" })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(about).toBeFocused();
-  await expect(page.getByRole("button", { name: "General", pressed: true })).toBeVisible();
+  await expect(main.getByRole("heading", { name: "Settings" })).toBeVisible();
 });
 
 test("the application menu opens the same About page with a hidden sidebar", async ({ page }) => {

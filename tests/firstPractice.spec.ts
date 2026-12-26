@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { hangUp, openRehearsal } from "./conversation";
-import { introduce, openDesktop, press } from "./desktop";
+import { openDesktop, press } from "./desktop";
 import { stored } from "./features";
 import { connect } from "./onboarding";
 
@@ -9,7 +9,7 @@ test.use({ viewport: { width: 760, height: 580 }, deviceScaleFactor: 2 });
 test("first conversation from setup through mute, feedback and replay", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await openDesktop(page, { firstRun: true, mac: true, micAccess: "prompt" });
-  await introduce(page);
+  await press(page, "Get started");
   await connect(page);
   await press(page, "Allow microphone");
   await press(page, "Done");
@@ -28,9 +28,11 @@ test("first conversation from setup through mute, feedback and replay", async ({
   await expect(page.getByRole("meter")).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("live-model-reply")));
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
+  expect(await stored(page, "conversationReplies")).toBe("2");
   await hangUp(page);
   await expect(page.getByRole("heading", { name: "Review", exact: true })).toBeVisible();
-  expect(await stored(page, "conversationReplies")).toBe("2");
+  await expect(page.getByRole("region", { name: "Partner feedback" })).toBeVisible();
+  expect(await stored(page, "conversationReplies")).toBe("3");
   await press(page, "Answers");
   await press(page, "Play answer");
   await expect(page.getByRole("button", { name: "Pause playback" })).toBeVisible();
@@ -41,7 +43,7 @@ test("offline practice after setup starts no conversation or recording", async (
   context,
 }) => {
   await openDesktop(page, { firstRun: true });
-  await introduce(page);
+  await press(page, "Get started");
   await connect(page);
   await context.setOffline(true);
   await press(page, "Done");

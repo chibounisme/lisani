@@ -4,10 +4,8 @@ import { openDesktop, press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
 
 async function connectForPreview(page: Page) {
-  await press(page, "AI settings");
   await press(page, "Connect");
   await expect(page.getByRole("button", { name: "Disconnect" })).toBeEnabled();
-  await press(page, "Conversation");
 }
 
 test("returning to Practice stops the sample without sending the draft", async ({ page }) => {
@@ -16,12 +14,12 @@ test("returning to Practice stops the sample without sending the draft", async (
   await draft.check();
   await press(page, "Settings");
   await connectForPreview(page);
-  await press(page, "Test voice");
+  await press(page, "Preview voice");
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Test voice" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Preview voice" })).toBeFocused();
   expect(await stored(page, "conversationStarts")).toBeNull();
   await page.evaluate(() => sessionStorage.setItem("conversationDelay", "reply"));
-  await press(page, "Test voice");
+  await press(page, "Preview voice");
   await press(page, "Play sample");
   await expect.poll(() => stored(page, "conversationState")).toBe("waiting");
   await command(page, "today");
@@ -41,16 +39,16 @@ test("stopping the sample allows a voice change, and a late reply cannot replace
   await press(page, "Settings");
   await connectForPreview(page);
   await page.evaluate(() => sessionStorage.setItem("conversationDelay", "reply"));
-  await press(page, "Test voice");
+  await press(page, "Preview voice");
   await press(page, "Play sample");
   await expect.poll(() => stored(page, "conversationState")).toBe("waiting");
   const start = page.getByRole("button", { name: "Start" });
   await expect(start).toHaveCount(0);
-  await press(page, "Stop test");
+  await press(page, "Stop preview");
   await page.getByLabel("Voice", { exact: true }).selectOption("gleam");
   await expect(start).toHaveCount(0);
   await expect.poll(() => stored(page, "conversationEnds")).toBe("1");
-  await press(page, "Test voice");
+  await press(page, "Preview voice");
   await page.evaluate(() => window.dispatchEvent(new Event("conversation-continue")));
   await expect(page.getByRole("button", { name: "Play sample" })).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
@@ -64,11 +62,11 @@ test("returning from shortcuts never resumes a cancelled voice test", async ({ p
   await openDesktop(page);
   await press(page, "Settings");
   await connectForPreview(page);
-  await press(page, "Test voice");
+  await press(page, "Preview voice");
   await command(page, "shortcuts");
   await expect(page.getByRole("heading", { name: "Help" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Test voice" })).toHaveAttribute(
+  await expect(page.getByRole("button", { name: "Preview voice" })).toHaveAttribute(
     "aria-expanded",
     "false",
   );
@@ -85,7 +83,7 @@ test("a spoken sample must include audio to report success", async ({ page }) =>
   });
   await connectForPreview(page);
   await page.evaluate(() => sessionStorage.setItem("conversationSilent", "yes"));
-  await press(page, "Test voice");
+  await press(page, "Preview voice");
   await press(page, "Play sample");
   await expect(page.getByRole("alert")).toContainText("The partner sent text without audio.");
   await expect(page.getByRole("dialog", { name: "Voice sample" })).not.toContainText(
@@ -96,7 +94,9 @@ test("a spoken sample must include audio to report success", async ({ page }) =>
     sessionStorage.setItem("conversationText", "مرحبًا يا Mira!");
   });
   await press(page, "Play sample");
-  await expect(page.getByRole("dialog", { name: "Voice sample" })).toContainText("Reply received");
+  await expect(page.getByRole("dialog", { name: "Voice sample" })).not.toContainText(
+    /Reply received|Estimated cost/,
+  );
   await expect(page.getByText("مرحبًا يا Mira!")).toHaveAttribute("dir", "auto");
   await expect(page.getByRole("button", { name: "Done" })).toBeInViewport();
   expect(await page.getByRole("main").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(

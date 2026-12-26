@@ -204,3 +204,43 @@ fn cancelled_writes_roll_back_and_damaged_reviews_do_not_block_a_take() {
     store.remove(Some(id)).unwrap();
     assert_eq!(reviews(&store), 0);
 }
+
+#[test]
+fn spoken_language_is_independent_of_the_saved_review_language() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut store = History::open(dir.path()).unwrap();
+    let mut data = example();
+    data["summary"]["conversation"]["words"] = Value::Null;
+    data["review"]["feedback"]["language"] = json!("English");
+    for name in ["Mixed", "French", "it", "Unknown"] {
+        data["summary"]["language"] = json!(name);
+        let id = store
+            .save(
+                serde_json::from_value(data.clone()).unwrap(),
+                None,
+                &studio::Session::default(),
+            )
+            .unwrap();
+        assert_eq!(json!(store.get(id).unwrap().review), data["review"]);
+        assert_eq!(json!(&store.list().unwrap()[0].summary)["language"], name);
+    }
+    data["review"]["feedback"]["language"] = json!("Arabic");
+    assert_eq!(
+        serde_json::from_value::<Save>(data.clone())
+            .unwrap()
+            .validate(None),
+        Err(INVALID)
+    );
+    data["review"]["feedback"]["text"] = json!("جرّب توضيح القرار.");
+    for dimension in ["clarity", "relevance", "goal"] {
+        data["review"]["feedback"]["assessment"][dimension]["reason"] = json!("رفض المتحدث الطلب.");
+    }
+    assert_eq!(
+        serde_json::from_value::<Save>(data.clone())
+            .unwrap()
+            .validate(None),
+        Ok(())
+    );
+    data["summary"]["language"] = json!("private transcript");
+    assert!(serde_json::from_value::<Save>(data).is_err());
+}

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { begin, hangUp, openRehearsal, ready, reply } from "./conversation";
+import { begin, hangUp, openRehearsal, ready, reply, signalReply } from "./conversation";
 import { press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
 
@@ -113,7 +113,8 @@ test("seven completed answers count even after the first recording expires", asy
 
 test("personal goals need evidence and a confirmed match", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
-  await ready(page, { language: "Arabic" });
+  await ready(page);
+  await page.evaluate(() => sessionStorage.setItem("spokenLanguage", "Arabic"));
   await enlargeText(page);
   await page.locator("html").evaluate((root) => root.setAttribute("dir", "rtl"));
   const topic = "Introduce yourself to a new coworker";
@@ -145,6 +146,40 @@ test("personal goals need evidence and a confirmed match", async ({ page }) => {
     }
   }
   expect(await stored(page, "transcribed")).toBeNull();
+});
+
+test("Arabic and French answers share one call and save as mixed languages", async ({ page }) => {
+  await ready(page);
+  await begin(page);
+  for (const [answer, question] of [
+    ["نهار الثلاثاء ما نجمش، نبدلوا الموعد؟", "وقتاش تنجم؟"],
+    ["Je suis disponible jeudi matin à partir de dix heures.", "Jeudi à dix heures, ça vous va ?"],
+  ] as const) {
+    await page.evaluate(
+      ({ input, output }) => {
+        sessionStorage.setItem("finalReading", input);
+        sessionStorage.setItem("conversationText", output);
+      },
+      { input: answer, output: question },
+    );
+    await signalReply(page);
+    await expect(page.getByRole("heading", { name: question })).toBeVisible();
+    await expect(page.getByRole("meter")).toBeVisible();
+  }
+  await page.evaluate(() => sessionStorage.setItem("spokenLanguage", "Mixed"));
+  await hangUp(page);
+  const table = await benchmark(page);
+  await expect(page.getByRole("region", { name: "Whole conversation" })).toContainText(
+    "Mixed languages",
+  );
+  await expect(table.getByText("Words per minute")).toHaveCount(0);
+  await finish(page);
+  expect((await saved(page)).summary).toMatchObject({
+    language: "Mixed",
+    wpm: null,
+    conversation: { answers: 2, words: null },
+  });
+  expect(await stored(page, "conversationStarts")).toBe("1");
 });
 
 test("missing input transcript preserves the exchange without word-rate estimates", async ({

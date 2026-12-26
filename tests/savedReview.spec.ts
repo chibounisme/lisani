@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { begin, hangUp, ready, reply, review } from "./conversation";
+import { begin, hangUp, ready, reply, retryWithoutFeedback, review } from "./conversation";
 import { press } from "./desktop";
 
 async function openSaved(page: Page) {
@@ -73,16 +73,13 @@ test("keeping the scene after a correction cannot restore stale feedback", async
   await expect(page.getByText("We can meet tomorrow.")).toHaveCount(0);
 });
 
-test("only the current partner's scene, answer numbers and assessment follow that partner", async ({
+test("only the latest attempt’s scene, answer numbers and assessment appear in its review", async ({
   page,
 }) => {
   await ready(page);
   await begin(page);
   await reply(page);
-  await press(page, "Call settings");
-  await page.getByLabel("Voice", { exact: true }).selectOption("gleam");
-  await press(page, "Start again");
-  await expect(page.getByRole("heading", { name: /Tuesday/ })).toBeVisible();
+  await retryWithoutFeedback(page);
   await reply(page);
   await hangUp(page);
   await press(page, "Finish");

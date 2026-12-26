@@ -2,6 +2,7 @@ import { countWords, gapRate, pace } from "../practice/feedback";
 import type { Answer } from "../practice/useAnswers";
 import type { ConversationClient, Scene, Setup } from "./api";
 import type { Model } from "./partners";
+import type { SpokenLanguage } from "./spokenLanguage";
 
 export const dimensions = ["clarity", "relevance", "goal"] as const;
 export type Dimension = (typeof dimensions)[number];
@@ -9,7 +10,8 @@ export type Rating = "yes" | "partly" | "no" | "insufficient";
 export type Judgment = { rating: Rating; reason: string; evidence: number[] };
 export type Assessment = { answers: number } & Record<Dimension, Judgment>;
 export type Feedback =
-  { text: string; assessment: Assessment } | { error: "tooLong" | "incomplete" | "failed" };
+  | { text: string; assessment: Assessment; language: Setup["language"] }
+  | { error: "tooLong" | "incomplete" | "failed" };
 
 // Keep the original conditions when reading practices from older versions.
 type Conditions = {
@@ -35,7 +37,7 @@ export type Benchmark = Conditions & {
 
 export type Response = Conditions & {
   answer: Answer;
-  language: Setup["language"];
+  language: SpokenLanguage;
   scene?: Scene;
   prompt: string;
   number: number;
@@ -49,7 +51,8 @@ function accumulate(turn: Response, previous?: Benchmark): Benchmark {
   const { delivery } = answer;
   if (delivery?.signal !== "usable" || !turn.completed || answer.take.interrupted)
     throw new Error("Only completed, usable answers contribute to a conversation.");
-  const words = turn.language === "English" ? countWords(answer.text) : null;
+  // Early clips can expire before the review identifies the spoken language.
+  const words = countWords(answer.text);
   const { pitchChange, ending } = delivery;
   return {
     version: 1,
@@ -100,6 +103,7 @@ export function conversationSummary(
     current && feedback && !("error" in feedback) && !changed ? feedback : undefined;
   let totals = turns[0]?.earlier;
   for (const turn of turns) totals = accumulate(turn, totals);
+  if (totals && selected.language !== "English") totals.words = null;
   if (totals && evaluation) {
     const { clarity, relevance, goal } = evaluation.assessment;
     totals.assessment = { clarity: clarity.rating, relevance: relevance.rating, goal: goal.rating };
@@ -137,7 +141,7 @@ export async function assess(
       reply.assessment.answers !== last.number - last.offset
     )
       return { error: "incomplete" };
-    return { text: reply.text, assessment: reply.assessment };
+    return { text: reply.text, assessment: reply.assessment, language: client.setup.language };
   } catch (cause) {
     if (cause === "The conversation is too long for a complete review.")
       return { error: "tooLong" };

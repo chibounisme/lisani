@@ -1,6 +1,6 @@
 import { Bookmark, Play } from "lucide-react";
 import type { RefObject } from "react";
-import type { Partner } from "../conversation/partners";
+import type { SpokenLanguage } from "../conversation/spokenLanguage";
 import type { Span } from "../desktop";
 import { review } from "../i18n/review";
 import { useI18n } from "../i18n/useI18n";
@@ -18,7 +18,7 @@ type Props = {
   answer: Answer;
   change: (patch: Partial<Answer>) => void;
   exercise: string;
-  language: Partner["language"];
+  language: SpokenLanguage;
   editing: boolean;
   timing: boolean;
   edit: (active: boolean) => void;

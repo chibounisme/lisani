@@ -97,7 +97,8 @@ test("Review and Progress compare the same answer and keep personal ratings sepa
 
 test("a personal follow-up has its own comparison even without transcripts", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
-  await ready(page, { language: "Arabic" });
+  await ready(page);
+  await page.evaluate(() => sessionStorage.setItem("spokenLanguage", "Arabic"));
   await press(page, "Settings");
   await press(page, "Dark");
   await enlargeText(page);
@@ -130,14 +131,17 @@ test("a personal follow-up has its own comparison even without transcripts", asy
   ).toBe(true);
 });
 
-test("the selected answer keeps its original partner language after a switch", async ({ page }) => {
-  await ready(page, { language: "French" });
+test("retrying in another language preserves the previous answer’s detected language", async ({
+  page,
+}) => {
+  await ready(page);
+  await page.evaluate(() => sessionStorage.setItem("spokenLanguage", "French"));
   await begin(page);
   await reply(page);
-  await press(page, "Call settings");
-
-  await page.getByLabel("Language", { exact: true }).selectOption("English");
-  await press(page, "Start again");
+  await hangUp(page);
+  await expect(page.getByRole("heading", { name: "Review", exact: true })).toBeVisible();
+  await page.evaluate(() => sessionStorage.setItem("spokenLanguage", "English"));
+  await press(page, "Try again");
   await expect(page.getByRole("heading", { name: /Tuesday/ })).toBeVisible();
   await reply(page);
   await hangUp(page);

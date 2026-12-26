@@ -17,10 +17,10 @@ import { useEscape } from "../ui/useEscape";
 import { WindowDrag } from "../ui/WindowDrag";
 import { KeySetup } from "./KeySetup";
 import { useSetupInput } from "./useSetupInput";
-import { ProfileForm, Welcome } from "./Welcome";
+import { Welcome } from "./Welcome";
 
-const previous = { profile: "welcome", key: "profile", mic: "key" } as const;
-type Step = "profile" | "welcome" | keyof typeof previous;
+const previous = { key: "welcome", mic: "key" } as const;
+type Step = "welcome" | keyof typeof previous;
 type Props = Options & {
   finish: () => void | Promise<void>;
 };
@@ -32,7 +32,6 @@ export function Onboarding({ settings, update, finish }: Props) {
   const [step, setStep] = useState<Step>("welcome");
   const welcome = step === "welcome";
   const canGoBack = step !== "welcome";
-  const [name, setName] = useState("");
 
   const partner = usePartnerSetup(settings, update);
   const mic = useSetupInput(settings.device, step === "mic");
@@ -55,10 +54,7 @@ export function Onboarding({ settings, update, finish }: Props) {
     report("");
     setSaving(true);
     try {
-      await invoke("finish_onboarding", {
-        revision: partner.setup.revision,
-        profile: { name: name.trim() },
-      });
+      await invoke("finish_onboarding", { revision: partner.setup.revision });
       notify({ id: "key", message: "" });
       await finish();
     } catch (cause) {
@@ -88,12 +84,9 @@ export function Onboarding({ settings, update, finish }: Props) {
         <div className="intro-body" key={step}>
           <div className="page intro-step">
             {welcome && (
-              <Welcome next={() => visit("profile")}>
+              <Welcome next={() => visit("key")}>
                 <LanguagePicker compact change={(appLanguage) => update({ appLanguage })} />
               </Welcome>
-            )}
-            {step === "profile" && (
-              <ProfileForm name={name} change={setName} next={() => visit("key")} />
             )}
             {step === "key" && (
               <>

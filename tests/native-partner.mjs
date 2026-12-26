@@ -1,11 +1,13 @@
-window.verifyConversationSettings = async ({ check, press }) => {
+window.verifyConversationSettings = async ({ check, button }) => {
   window.lisaniCheck = "conversation settings";
-  await press("Conversation");
-  const fields = document.querySelectorAll("#settings-panel select");
+  const fields = document.querySelectorAll(".settings select");
   check(
-    fields.length === 2 && fields[0].value === "English" && fields[1].value === "marin",
-    "expected only language and voice",
+    fields.length === 3 &&
+      document.querySelector('select[name="appLanguage"]')?.value === "en" &&
+      document.querySelector(".voice-controls select")?.value === "marin",
+    "expected only app language, default microphone and voice",
   );
+  check(!button("AI settings") && !button("Conversation"), "unexpected settings tabs");
 };
 
 window.verifyLiveInput = async ({ check, denied, invoke, key, scene }) => {

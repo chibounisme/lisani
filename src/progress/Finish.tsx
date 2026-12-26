@@ -1,7 +1,7 @@
 import { ChevronLeft, NotebookPen } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Benchmark } from "../conversation/benchmark";
-import type { Partner } from "../conversation/partners";
+import type { SpokenLanguage } from "../conversation/spokenLanguage";
 import { audio, explain as nativeError } from "../desktop";
 import { benchmark } from "../i18n/benchmark";
 import { progress } from "../i18n/Progress";
@@ -25,7 +25,7 @@ type Props = {
     label: string;
     title?: string;
     offset: number;
-    language: Partner["language"];
+    language: SpokenLanguage;
     conversation?: Benchmark;
     review?: SavedReview;
     pending: boolean;
@@ -71,7 +71,7 @@ export function Finish({ answers, exercise, turns, initial, goBack, close }: Pro
   async function finish(
     shouldSave: boolean,
     selected: Answer,
-    language: Partner["language"],
+    language: SpokenLanguage,
     conversation?: Benchmark,
   ) {
     if (lock.current) return;

@@ -13,17 +13,17 @@ test("Arabic review preserves an English conversation, saved note and usage when
   await useArabic(page);
   await openArabicRehearsal(page);
   await press(page, "ابدأ");
-  await expect(page.getByRole("heading", { name: "Does Tuesday work for you?" })).toHaveCSS(
+  await expect(page.getByRole("heading", { name: "هل يناسبك يوم الثلاثاء؟" })).toHaveCSS(
     "direction",
-    "ltr",
+    "rtl",
   );
   expect(JSON.parse((await stored(page, "conversationSetup")) ?? "{}")).toMatchObject({
-    language: "English",
+    language: "Arabic",
   });
   await reply(page);
   await hangUp(page, "ar");
   await expect(page.getByRole("heading", { name: "المراجعة" })).toBeVisible();
-  await expect(page.getByText("Try offering a specific time.")).toHaveCSS("direction", "ltr");
+  await expect(page.getByText("جرّب اقتراح وقت محدد.")).toHaveCSS("direction", "rtl");
   await page.getByText("قارن", { exact: true }).click();
   const benchmark = page.getByRole("table", { name: "المقارنة" });
   await expect(benchmark.getByRole("cell", { name: "13.2 ث" })).toBeVisible();

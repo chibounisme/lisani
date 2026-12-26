@@ -27,6 +27,18 @@ pub(super) enum Language {
     Arabic,
     French,
     Spanish,
+    Mixed,
+    Unknown,
+    #[serde(untagged)]
+    Code(#[serde(deserialize_with = "language_code")] String),
+}
+
+fn language_code<'de, D: Deserializer<'de>>(input: D) -> Result<String, D::Error> {
+    let code = String::deserialize(input)?;
+    if code.len() != 2 || !code.bytes().all(|b| b.is_ascii_lowercase()) {
+        return Err(serde::de::Error::custom(INVALID));
+    }
+    Ok(code)
 }
 
 // Serde also accepts positional arrays for structs. Saved metrics require named fields.

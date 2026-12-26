@@ -95,14 +95,19 @@ export function conversationBridge() {
     storage.setItem("conversationTurn", JSON.stringify(turn));
     storage.setItem("conversationState", "waiting");
     await pause(id, turn.kind);
+    const arabic = session.setup.language === "Arabic";
     const text =
       turn.kind === "feedback"
-        ? "Try offering a specific time."
+        ? arabic
+          ? "جرّب اقتراح وقت محدد."
+          : "Try offering a specific time."
         : (storage.getItem("conversationText") ??
           (session.preview
             ? "Hello there."
             : turn.kind === "opening"
-              ? "Does Tuesday work for you?"
+              ? arabic
+                ? "هل يناسبك يوم الثلاثاء؟"
+                : "Does Tuesday work for you?"
               : "What time on Thursday works for you?"));
     const spoken = turn.kind !== "feedback";
     const silent = spoken && storage.getItem("conversationSilent");
@@ -119,23 +124,33 @@ export function conversationBridge() {
       const answers = session.answers;
       const assessment = {
         answers,
-        clarity: { rating: "yes", reason: "The final choice was clear.", evidence: [1] },
+        clarity: {
+          rating: "yes",
+          reason: arabic ? "كان الاختيار النهائي واضحًا." : "The final choice was clear.",
+          evidence: [1],
+        },
         relevance: {
           rating: "yes",
-          reason: "The response addressed the question.",
+          reason: arabic ? "تناولت الإجابة السؤال." : "The response addressed the question.",
           evidence: [answers],
         },
         goal: storage.getItem("missingGoal")
-          ? { rating: "insufficient", reason: "A specific goal was missing.", evidence: [] }
+          ? {
+              rating: "insufficient",
+              reason: arabic ? "لم يتضح الهدف المحدد." : "A specific goal was missing.",
+              evidence: [],
+            }
           : {
               rating: "partly",
-              reason: "One detail still needs confirmation.",
+              reason: arabic
+                ? "ما زال أحد التفاصيل بحاجة إلى تأكيد."
+                : "One detail still needs confirmation.",
               evidence: [answers],
             },
       };
-      return { text, costUsd: null, assessment };
+      return { text, assessment };
     }
-    return { text, costUsd: null };
+    return { text };
   }
 
   async function invoke(command: string, args: Args = {}) {

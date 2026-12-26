@@ -164,10 +164,12 @@ test("Arabic partner and microphone setup remain usable with larger type", async
   await expect(page.getByRole("button", { name: "كتم الصوت", exact: true })).toBeVisible();
   await expect(page.getByRole("meter")).toBeVisible();
   await check(page, "ready");
-  await press(page, "إعدادات المكالمة");
+  await expect(page.getByRole("button", { name: "إعدادات المكالمة" })).toHaveCount(0);
+  const input = page.getByRole("combobox", { name: "الميكروفون" });
+  await expect(input).toHaveValue("usb");
+  await input.selectOption("internal");
+  await expect(page.getByRole("button", { name: "إلغاء الكتم" })).toBeEnabled();
   await check(page, "change");
-  await press(page, "إلغاء");
-  await expect(page.getByRole("button", { name: "إعدادات المكالمة" })).toBeFocused();
 });
 test("Arabic playback keeps times in order and quitting can be cancelled", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });

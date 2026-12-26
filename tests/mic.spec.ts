@@ -98,7 +98,7 @@ test("an unavailable default can be changed before retrying, without overwriting
   await page.keyboard.press("Escape");
   await hangUp(page);
   await press(page, "Settings");
-  await expect(input(page)).toHaveValue("");
+  await expect(page.getByRole("combobox", { name: "Default microphone" })).toHaveValue("");
 });
 
 test("a window Escape event after switching inputs drops only the take", async ({ page }) => {

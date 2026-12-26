@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
-import { begin, hangUp, ready, reply } from "./conversation";
+import { begin, hangUp, ready, reply, retryWithoutFeedback } from "./conversation";
 import { press } from "./desktop";
 import { enlargeText, stored } from "./features";
 
@@ -160,14 +160,11 @@ test("all retained answers share one run, preserve their own checkpoints and ope
   await expect(page.getByText("No saved practices yet")).toBeVisible();
 });
 
-test("a new partner cannot inherit recordings from an earlier run", async ({ page }) => {
+test("a retry cannot inherit recordings from an earlier run", async ({ page }) => {
   await ready(page);
   await begin(page);
   await reply(page);
-  await press(page, "Call settings");
-  await page.getByLabel("Voice", { exact: true }).selectOption("gleam");
-  await press(page, "Start again");
-  await expect(page.getByRole("heading", { name: /Tuesday/ })).toBeVisible();
+  await retryWithoutFeedback(page);
   await reply(page);
   await hangUp(page);
   await press(page, "Finish");

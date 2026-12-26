@@ -59,7 +59,6 @@ test("connecting before a practice only saves the provider choice on Start", asy
   expect(await stored(page, "conversationStarts")).toBeNull();
   expect(await stored(page, "openaiSaved")).toBe("yes");
   await press(page, "Settings");
-  await press(page, "AI settings");
   await expect(page.getByRole("button", { name: "Connect", exact: true })).toBeEnabled();
   await openRehearsal(page);
   await press(page, "Start");
@@ -68,7 +67,6 @@ test("connecting before a practice only saves the provider choice on Start", asy
   expect(await stored(page, "set_provider_key")).toBe("1");
   await hangUp(page);
   await press(page, "Settings");
-  await press(page, "AI settings");
   await expect(page.getByRole("button", { name: "Disconnect" })).toBeEnabled();
 });
 

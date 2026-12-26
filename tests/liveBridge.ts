@@ -66,7 +66,7 @@ export async function installLive(page: Page, settings: Options) {
       );
       return {
         output: [
-          `Review ${a.answers}.`,
+          `Review ${a.answers}. Language ${storage.getItem("spokenLanguage") ?? "English"}.`,
           ...fields,
           "Next.",
           text,

@@ -9,12 +9,6 @@ export function press(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true }).click();
 }
 
-export async function introduce(page: Page, name = "Mira") {
-  await press(page, "Get started");
-  await page.getByRole("textbox", { name: "Name" }).fill(name);
-  await press(page, "Continue");
-}
-
 export type Options = {
   firstRun?: boolean;
   realPeer?: boolean;
@@ -78,7 +72,7 @@ export async function openDesktop(page: Page, options: Options = {}) {
               if (args.revision === undefined || args.revision !== window.openaiRevision())
                 throw "Check your OpenAI key.";
               if (sessionStorage.getItem("refuseSetup")) throw "Couldn’t save setup.";
-              sessionStorage.setItem("profile", JSON.stringify(args.profile));
+              if ("profile" in args) throw "Unexpected profile data.";
               sessionStorage.setItem("setupComplete", "yes");
               return;
             case "history":

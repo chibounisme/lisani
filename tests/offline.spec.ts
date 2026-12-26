@@ -46,8 +46,7 @@ test("reconnecting preserves the selected scenario and never submits it automati
   await context.setOffline(false);
   await expect(draft).toBeChecked();
   await press(page, "Settings");
-  await press(page, "AI settings");
-  await expect(page.getByText("GPT-Live 1.2", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Disconnect" })).toBeEnabled();
   await command(page, "rehearsal");
   await expect(draft).toBeFocused();
   await expect(draft).toBeChecked();

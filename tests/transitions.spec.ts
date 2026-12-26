@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { begin, hangUp, ready, reply } from "./conversation";
-import { introduce, openDesktop, press } from "./desktop";
+import { openDesktop, press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
 import { connect } from "./onboarding";
 
@@ -81,7 +81,7 @@ test("sidebar navigation animates the incoming page and help restores keyboard f
   await expectTransition(page, "today");
 });
 
-test("Settings switches sections by keyboard without shifting the controls", async ({ page }) => {
+test("Appearance changes by keyboard without shifting the Settings controls", async ({ page }) => {
   await watchTransitions(page);
   await page.setViewportSize({ width: 760, height: 580 });
   await openDesktop(page);
@@ -89,36 +89,35 @@ test("Settings switches sections by keyboard without shifting the controls", asy
   await page.locator("html").evaluate((root) => root.setAttribute("dir", "rtl"));
   await press(page, "Settings");
   await expectTransition(page, "settings");
-  const tabs = page.getByRole("group", { name: "Settings sections" });
+  const appearance = page.getByRole("group", { name: "Appearance" });
   const layout = () =>
     page
-      .locator(".page-header, .settings > .segments button")
+      .locator(".page-header, .settings .segments button, .settings select")
       .evaluateAll((elements) => elements.map((el) => el.getBoundingClientRect().toJSON()));
+  const system = appearance.getByRole("button", { name: "System" });
+  const light = appearance.getByRole("button", { name: "Light" });
+  const dark = appearance.getByRole("button", { name: "Dark" });
+  await expect(system).toHaveAttribute("aria-pressed", "true");
+  await system.focus();
   const before = await layout();
-  const general = tabs.getByRole("button", { name: "General" });
-  const ai = tabs.getByRole("button", { name: "AI settings" });
-  const conversation = tabs.getByRole("button", { name: "Conversation" });
-  await expect(general).toHaveAttribute("aria-pressed", "true");
-  await general.press("ArrowLeft");
-  await expect(ai).toBeFocused();
-  await expect(ai).toHaveAttribute("aria-pressed", "true");
-  await expect(general).toHaveAttribute("aria-pressed", "false");
-  await expect(page.getByRole("region", { name: "AI settings" })).toBeVisible();
+  await system.press("ArrowLeft");
+  await expect(light).toBeFocused();
+  await expect(light).toHaveAttribute("aria-pressed", "true");
+  await expect(system).toHaveAttribute("aria-pressed", "false");
   expect(await layout()).toEqual(before);
-  await ai.press("ArrowLeft");
-  await expect(conversation).toBeFocused();
-  await expect(page.getByRole("region", { name: "Conversation" })).toBeVisible();
-  await expect(conversation).toHaveAttribute("aria-pressed", "true");
+  await light.press("ArrowLeft");
+  await expect(dark).toBeFocused();
+  await expect(dark).toHaveAttribute("aria-pressed", "true");
   expect(await layout()).toEqual(before);
   expect(await stored(page, "animatedPage")).toBeNull();
 
-  await tabs.evaluate(async (el) => {
+  await appearance.evaluate(async (el) => {
     await Promise.all(el.getAnimations({ subtree: true }).map((animation) => animation.finished));
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await press(page, "General");
-  await expect(page.getByRole("region", { name: "General" })).toBeVisible();
-  expect(await tabs.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+  await dark.press("ArrowLeft");
+  await expect(system).toHaveAttribute("aria-pressed", "true");
+  expect(await appearance.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
 });
 
 test("a rehearsal animates through review and Finish, then returns to Practice", async ({
@@ -162,7 +161,7 @@ test("a rehearsal animates through review and Finish, then returns to Practice",
 test("setup and Breathing animate without starting a recording", async ({ page }) => {
   await watchTransitions(page);
   await openDesktop(page, { firstRun: true });
-  await introduce(page);
+  await press(page, "Get started");
   await connect(page);
   await expectTransition(page, "onboarding");
   await expect(page.getByRole("heading", { name: "Check your microphone" })).toBeFocused();

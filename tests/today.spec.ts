@@ -61,7 +61,6 @@ test("settings and a breathing break preserve the scenario without sharing it", 
 }) => {
   await ready(page);
   await press(page, "Settings");
-  await press(page, "AI settings");
   await expect(page.getByRole("button", { name: "Disconnect" })).toBeEnabled();
   await press(page, "Breathing");
   await command(page, "rehearsal");

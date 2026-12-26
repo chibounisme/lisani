@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { introduce, openDesktop, press } from "./desktop";
+import { openDesktop, press } from "./desktop";
 import { command, stored } from "./features";
 import { connect, enterKey } from "./onboarding";
 
@@ -36,7 +36,7 @@ test("preferences, Escape and desktop commands cannot reveal another page during
     await command(page, id);
     await expect(welcome).toBeVisible();
   }
-  await introduce(page);
+  await press(page, "Get started");
   const key = page.getByRole("heading", { name: "Connect to OpenAI" });
   await expect(key).toBeFocused();
   await enterKey(page);
@@ -72,7 +72,7 @@ test("finishing requires a confirmed key and successful save, then survives a re
   page,
 }) => {
   await openDesktop(page, { firstRun: true });
-  await introduce(page);
+  await press(page, "Get started");
   const field = page.getByLabel("OpenAI API key", { exact: true });
   await expect(field).toHaveAttribute("type", "password");
   await expect(page.getByRole("button", { name: "Connect" })).toBeDisabled();
@@ -98,7 +98,6 @@ test("finishing requires a confirmed key and successful save, then survives a re
   await expect(today).toBeVisible();
   await press(page, "Settings");
   await expect(page.getByRole("button", { name: "Sample call and setup" })).toHaveCount(0);
-  await press(page, "AI settings");
   await press(page, "Manage");
   await press(page, "Remove OpenAI key");
   await press(page, "Remove key");
@@ -109,15 +108,11 @@ test("finishing requires a confirmed key and successful save, then survives a re
   expect(await stored(page, "conversationStarts")).toBeNull();
 });
 
-test("profile rejects credentials and practice never asks for a draft", async ({ page }) => {
+test("setup skips names and practice never asks for a draft", async ({ page }) => {
   await openDesktop(page, { firstRun: true });
   await press(page, "Get started");
-  const name = page.getByRole("textbox", { name: "Name" });
-  await name.fill("sk-fictional-key");
-  await expect(page.getByRole("alert")).toContainText("Enter your name");
-  await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
-  await name.fill("Mira");
-  await press(page, "Continue");
+  await expect(page.getByRole("heading", { name: "Connect to OpenAI" })).toBeFocused();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
   await connect(page);
   await press(page, "Done");
   await expect(page.getByRole("radio")).toHaveCount(5);
@@ -207,7 +202,7 @@ test("opening settings to choose an input never records a sample", async ({ page
     window.dispatchEvent(new Event("focus"));
   });
   await expect(page.getByRole("alert")).toHaveCount(0);
-  await page.getByRole("combobox", { name: "Microphone" }).selectOption("usb");
+  await page.getByRole("combobox", { name: "Default microphone" }).selectOption("usb");
   await expect(page.getByRole("button", { name: /Record|Test microphone|Dictation/ })).toHaveCount(
     0,
   );

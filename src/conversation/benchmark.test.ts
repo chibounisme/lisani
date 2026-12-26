@@ -1,6 +1,12 @@
 import { expect, it } from "vitest";
+import { reviewed } from "../live/checkpoints";
 import type { Answer } from "../practice/useAnswers";
-import { buildSave, type HistoryItem, previousConversation } from "../progress/history";
+import {
+  buildSave,
+  type HistoryItem,
+  previousAnswer,
+  previousConversation,
+} from "../progress/history";
 import {
   appendTurn,
   type Benchmark,
@@ -9,11 +15,11 @@ import {
   type Feedback,
   type Response,
 } from "./benchmark";
-import { languages, type Partner } from "./partners";
+import type { SpokenLanguage } from "./spokenLanguage";
 
 function submit(
   list: Response[],
-  language: Partner["language"] = "English",
+  language: SpokenLanguage = "English",
   followUp = true,
   patch: Partial<Answer> = {},
 ) {
@@ -59,6 +65,7 @@ function result(turns: Response[], feedback?: Feedback) {
 
 const rating = { rating: "yes", reason: "The day is clear.", evidence: [1] } as const;
 const feedback: Feedback = {
+  language: "English",
   text: "Try checking the time too.",
   assessment: {
     answers: 2,
@@ -70,7 +77,14 @@ const feedback: Feedback = {
 it.each(["personal", "interview", "drill-call", "boundary", "introduction"])(
   "uses the same conversation benchmark for %s in all languages",
   (id) => {
-    for (const language of languages) {
+    for (const language of [
+      "English",
+      "Arabic",
+      "French",
+      "Spanish",
+      "Mixed",
+      "Unknown",
+    ] as const) {
       const turns = submit(submit([], language, false), language);
       const totals = result(turns, feedback);
       const last = turns.at(-1);
@@ -168,7 +182,7 @@ it("matches only complete conversation records under the same conditions", () =>
     id: number,
     changes: Partial<Benchmark> = {},
     scene = exercise,
-    language: Partner["language"] = "English",
+    language: SpokenLanguage = "English",
   ): HistoryItem {
     const summary = buildSave(scene, language, sample, {}, {}, { ...current, ...changes }).summary;
     return { id, createdMs: id * 100, hasAudio: false, hasText: false, summary };
@@ -185,4 +199,25 @@ it("matches only complete conversation records under the same conditions", () =>
   ];
   expect(previousConversation(current, exercise, "English", entries, 9)?.createdMs).toBe(300);
   expect(previousConversation(current, exercise, "English", entries, 2)).toBeUndefined();
+});
+
+it("applies the language reported at review to this attempt, including expired answers", () => {
+  let list = submit([], "Unknown", false);
+  for (let i = 1; i < 8; i++) list = submit(list, "Unknown");
+  expect(result(list).words).toBeNull();
+  const english = reviewed(list, [], "English");
+  expect(result(english)).toMatchObject({ answers: 8, words: 32 });
+  const mixed = reviewed(submit(english, "Unknown", false), [], "Mixed");
+  expect(mixed[0]?.language).toBe("English");
+  expect(mixed.at(-1)?.language).toBe("Mixed");
+  expect(result(mixed)).toMatchObject({ answers: 1, words: null });
+  for (const language of ["Mixed", "Unknown"] as const) {
+    const last = mixed.at(-1);
+    if (!last) throw new Error("Missing last turn");
+    const exercise = "conversation-personal";
+    const summary = buildSave(exercise, language, last.answer, {}, {}, result(mixed)).summary;
+    const entries = [{ id: 1, createdMs: 1, hasAudio: false, hasText: false, summary }];
+    expect(previousConversation(result(mixed), exercise, language, entries)).toBeUndefined();
+    expect(previousAnswer(summary, entries)).toBeUndefined();
+  }
 });

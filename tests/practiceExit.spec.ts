@@ -26,7 +26,7 @@ test("practice controls stay with the task and leave the window edge clear", asy
   await expect(end).toHaveText("End call");
   await mute.click();
   await expect(page.getByRole("meter")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Call settings" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Call settings" })).toHaveCount(0);
   const unmute = page.getByRole("button", { name: "Unmute" });
   expect((await unmute.boundingBox())?.y).toBe(top);
   await unmute.click();

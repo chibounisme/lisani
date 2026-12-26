@@ -13,13 +13,16 @@ test("all calls use normal speed, Everyday difficulty and hands-free turns", () 
       provider: "openai",
       openai: "gpt-live-1.2",
       openaiVoice: "marin",
-      language: "English",
     });
-    expect(setupFor(partner, 3)).toMatchObject({ speed: 1, difficulty: "everyday", live: true });
+    expect(setupFor(partner, "en", 3)).toMatchObject({
+      speed: 1,
+      difficulty: "everyday",
+      live: true,
+    });
   }
 });
 
-test("old selections turn off without losing the speaker’s OpenAI or practice settings", () => {
+test("old selections turn off and stored practice languages are ignored", () => {
   const saved = {
     openai: "gpt-6-luna",
     openaiVoice: "cedar",
@@ -34,7 +37,6 @@ test("old selections turn off without losing the speaker’s OpenAI or practice 
       openrouter: "openai/gpt-6-luna",
     });
     expect(partner).toEqual({
-      ...saved,
       provider: "off",
       openai: "gpt-live-1.2",
       openaiVoice: "marin",
@@ -56,20 +58,20 @@ test("migrating text users requires a new opt in and all setups use Live", () =>
     language: "French",
   });
   expect(partner.provider).toBe("off");
-  expect(setupFor(partner, 3)).toEqual({
+  expect(setupFor(partner, "en", 3)).toEqual({
     model: "gpt-live-1.2",
     voice: "marin",
     live: true,
-    language: "French",
+    language: "English",
     speed: 1,
     difficulty: "everyday",
     revision: 3,
   });
   for (const openai of ["gpt-realtime-2.1", "gpt-realtime-2.1-mini"] as const) {
-    expect(setupFor(readPartner({ ...partner, openai }), 3)).toMatchObject({
+    expect(setupFor(readPartner({ ...partner, openai }), "ar", 3)).toMatchObject({
       model: "gpt-live-1.2",
       voice: "marin",
-      language: "French",
+      language: "Arabic",
     });
   }
 });

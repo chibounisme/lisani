@@ -6,23 +6,23 @@ import { stored } from "./features";
 async function voiceSetup(page: Page) {
   await ready(page);
   await press(page, "Settings");
-  await press(page, "Conversation");
 }
 
 test("voice test and key removal each have their own Cancel action", async ({ page }) => {
   await voiceSetup(page);
   const cancel = page.getByRole("button", { name: "Cancel", exact: true });
-  await press(page, "Test voice");
+  await press(page, "Preview voice");
   await expect(cancel).toBeFocused();
   await press(page, "Cancel");
-  await expect(page.getByRole("button", { name: "Test voice" })).toBeFocused();
-  await press(page, "AI settings");
+  await expect(page.getByRole("button", { name: "Preview voice" })).toBeFocused();
   await press(page, "Manage");
   await press(page, "Remove OpenAI key");
   await expect(cancel).toHaveCount(1);
   await expect(cancel).toBeFocused();
   await expect(page.getByRole("button", { name: "Play sample" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Test voice" })).toHaveCount(0);
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Preview voice" })).toHaveCount(
+    0,
+  );
 
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Remove OpenAI key" })).toBeFocused();
@@ -36,11 +36,10 @@ test("voice test and key removal each have their own Cancel action", async ({ pa
 test("a late voice sample cannot replace a key removal decision", async ({ page }) => {
   await voiceSetup(page);
   await page.evaluate(() => sessionStorage.setItem("conversationDelay", "reply"));
-  await press(page, "Test voice");
+  await press(page, "Preview voice");
   await press(page, "Play sample");
   await expect.poll(() => stored(page, "conversationState")).toBe("waiting");
-  await press(page, "Stop test");
-  await press(page, "AI settings");
+  await press(page, "Stop preview");
   await press(page, "Manage");
   await press(page, "Remove OpenAI key");
   await expect.poll(() => stored(page, "conversationEnds")).toBe("1");
@@ -48,8 +47,7 @@ test("a late voice sample cannot replace a key removal decision", async ({ page 
   await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
   await press(page, "Cancel");
   await press(page, "Cancel");
-  await press(page, "Conversation");
-  await expect(page.getByRole("button", { name: "Test voice" })).toHaveAttribute(
+  await expect(page.getByRole("button", { name: "Preview voice" })).toHaveAttribute(
     "aria-expanded",
     "false",
   );
@@ -79,10 +77,7 @@ test("a failed key lookup leaves the call unstarted after leaving key removal", 
 });
 
 test("only the native key prompt can cancel while a replacement is pending", async ({ page }) => {
-  await ready(page);
-  await begin(page);
-  await press(page, "Call settings");
-  await press(page, "AI settings");
+  await voiceSetup(page);
   await press(page, "Manage");
   await page.evaluate(() => {
     const call = window.conversation;
@@ -102,8 +97,8 @@ test("only the native key prompt can cancel while a replacement is pending", asy
   await page.evaluate(() => window.dispatchEvent(new Event("cancel-key-dialog")));
   await expect(page.getByRole("button", { name: "Replace OpenAI key" })).toBeEnabled();
   await page.keyboard.press("Escape");
-  await cancel.click();
-  await expect(page.getByRole("button", { name: "Call settings" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Manage" })).toBeFocused();
+  expect(await stored(page, "conversationStarts")).toBeNull();
 });
 
 async function rejectNextKey(page: Page) {
@@ -145,15 +140,14 @@ test("a rejected key can be replaced without losing the scenario or starting a p
   expect(await page.evaluate(() => window.openaiRevision())).not.toBe(revision);
 });
 
-test("a rejected voice sample offers key replacement in AI settings", async ({ page }) => {
+test("a rejected voice sample offers key replacement in Settings", async ({ page }) => {
   await voiceSetup(page);
   await rejectNextKey(page);
-  await press(page, "Test voice");
+  await press(page, "Preview voice");
   await press(page, "Play sample");
   await expect(page.getByRole("alert")).toContainText("rejected the key");
   await expect(page.getByRole("button", { name: "Play sample" })).toHaveCount(0);
   await press(page, "Cancel");
-  await press(page, "AI settings");
   await expect(page.getByRole("button", { name: "Replace key" })).toBeEnabled();
   await press(page, "Disconnect");
   expect(await stored(page, "conversationStarts")).toBe("1");

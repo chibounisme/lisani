@@ -1,4 +1,5 @@
 import type { Assessment, Judgment } from "../conversation/benchmark";
+import { spokenLanguage } from "../conversation/spokenLanguage";
 import type { Moment } from "../practice/moments";
 
 export type Observation = {
@@ -79,19 +80,22 @@ export function parseReview(raw: string, answers: number) {
     .trim()
     .replace(/\s+/gu, " ")
     .match(
-      /^review[.,: ]+(\w+)[.,: ]+clarity\b(.+?)\brelevance\b(.+?)\bgoal\b(.+?)\bnext\b(.+?)\bend review[.! ]*$/i,
+      /^review[.,: ]+(\w+)[.,: ]+(?:language[.,: ]+([^.,:]{1,60})[.,: ]+)?clarity\b(.+?)\brelevance\b(.+?)\bgoal\b(.+?)\bnext\b(.+?)\bend review[.! ]*$/i,
     );
-  if (!full || number(full[1] ?? "") !== answers || answers < 1 || answers > 100) return;
-  const clarity = judgment(full[2] ?? "", answers);
-  const relevance = judgment(full[3] ?? "", answers);
-  const goal = judgment(full[4] ?? "", answers);
+  if (!full || answers < 1 || answers > 100) return;
+  const [, count, language, clarityText, relevanceText, goalText, next] = full;
+  if (number(count ?? "") !== answers) return;
+  const clarity = judgment(clarityText ?? "", answers);
+  const relevance = judgment(relevanceText ?? "", answers);
+  const goal = judgment(goalText ?? "", answers);
   if (!clarity || !relevance || !goal) return;
   const assessment: Assessment = { answers, clarity, relevance, goal };
-  const [advice = "", ...candidates] = (full[5] ?? "").split(/\bmarker[.,: ]+/i);
+  const [advice = "", ...candidates] = (next ?? "").split(/\bmarker[.,: ]+/i);
   const text = advice.replace(/^[.,: ]+/, "").trim();
   if (!text) return;
   return {
     assessment,
+    language: spokenLanguage(language),
     text,
     observations: candidates.slice(0, 6).flatMap((m) => observation(m, answers)),
   };

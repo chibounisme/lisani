@@ -27,7 +27,8 @@ test("home, practice, progress and settings work from the keyboard in a small wi
   await openDesktop(page, { mac: true });
   await press(page, "Settings");
   await enlargeText(page);
-  for (const screen of ["General", "AI settings", "Conversation", "Progress", "Practice"]) {
+  await checkScreen(page, "Settings");
+  for (const screen of ["Progress", "Practice"]) {
     const button = page.getByRole("button", { name: screen, exact: true });
     await button.focus();
     await page.keyboard.press("Enter");
@@ -86,19 +87,15 @@ test("setup, speech, review and finish stay usable with enlarged text", async ({
   await expect(button).toBeInViewport({ ratio: 1 });
 });
 
-test("usage, updated model, and key controls remain accessible", async ({ page }) => {
+test("provider, voice preview and key controls remain accessible", async ({ page }) => {
   await ready(page, { provider: "off" });
   await press(page, "Settings");
-  await press(page, "AI settings");
   await press(page, "Connect");
   await expect(page.getByRole("button", { name: "Disconnect" })).toBeEnabled();
   await checkScreen(page, "connected provider settings");
-  await press(page, "Conversation");
-  await checkScreen(page, "model");
-  await press(page, "Test voice");
+  await press(page, "Preview voice");
   await checkScreen(page, "paid preview");
   await press(page, "Cancel");
-  await press(page, "AI settings");
   await press(page, "Manage");
   await checkScreen(page, "key settings");
 });
@@ -118,10 +115,7 @@ test("onboarding keeps the microphone and both final actions accessible at large
   await expect(page.getByRole("button", { name: "Back", exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await press(page, "Get started");
-  await expect(page.getByRole("heading", { name: "What should we call you?" })).toBeFocused();
-  await checkScreen(page, "profile");
-  await page.getByRole("textbox", { name: "Name" }).fill("نور Mira");
-  await press(page, "Continue");
+  await expect(page.getByRole("heading", { name: "Connect to OpenAI" })).toBeFocused();
   const key = page.getByLabel("OpenAI API key", { exact: true });
   await expect(key).toHaveAttribute("type", "password");
   await checkScreen(page, "key setup");

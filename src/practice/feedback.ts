@@ -1,4 +1,4 @@
-import type { Partner } from "../conversation/partners";
+import type { SpokenLanguage } from "../conversation/spokenLanguage";
 import type { Answer } from "./useAnswers";
 
 const minimumRateMs = 5000;
@@ -21,7 +21,7 @@ export function gapRate(gaps: number, durationMs: number) {
   return durationMs < minimumRateMs ? null : (gaps * 60_000) / durationMs;
 }
 
-export function summarize(exercise: string, language: Partner["language"], answer: Answer) {
+export function summarize(exercise: string, language: SpokenLanguage, answer: Answer) {
   const { take, delivery, text } = answer;
   const signal = take.interrupted ? "interrupted" : (answer.signal ?? delivery?.signal);
   const usable = signal === "usable" && delivery?.signal === "usable";
@@ -39,7 +39,7 @@ export function summarize(exercise: string, language: Partner["language"], answe
 
 export type Summary = Omit<ReturnType<typeof summarize>, "durationMs" | "language"> & {
   durationMs: number | null;
-  language?: Partner["language"];
+  language?: SpokenLanguage;
 };
 
 export function rates({ durationMs, speechMs, gaps, signal }: Summary) {

@@ -2,15 +2,14 @@ import { expect, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
 import { command } from "./features";
 
-test("increased contrast keeps the keyboard ring on selected tabs and buttons", async ({
+test("increased contrast keeps the keyboard ring on selected appearance and provider buttons", async ({
   page,
 }) => {
   await page.emulateMedia({ contrast: "more" });
   await openDesktop(page, { mac: true });
   await press(page, "Settings");
-  await press(page, "AI settings");
   await page.keyboard.press("Tab");
-  for (const name of ["AI settings", "Saved keys"]) {
+  for (const name of ["System", "Connect", "Saved keys"]) {
     const control = page.getByRole("button", { name, exact: true });
     await control.focus();
     await expect(control).toBeFocused();

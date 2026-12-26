@@ -24,7 +24,7 @@ type Props = {
   selectDevice: (device: string | null) => void;
   onTake: (take: Take) => void;
   camera: ReturnType<typeof useCallCamera>;
-  children: (button: ReactNode, toggleCamera: () => void, pause: () => void) => ReactNode;
+  children: (button: ReactNode, toggleCamera: () => void) => ReactNode;
 };
 
 export function HandsFree({
@@ -176,7 +176,6 @@ export function HandsFree({
           {muted ? <Mic /> : <MicOff />} {label}
         </Button>,
         changeCamera,
-        pause,
       )}
     </div>
   );

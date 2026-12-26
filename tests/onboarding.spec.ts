@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { introduce, openDesktop, press } from "./desktop";
+import { openDesktop, press } from "./desktop";
 import { stored } from "./features";
 import { connect } from "./onboarding";
 
@@ -13,7 +13,7 @@ test("first setup opens the preset list without sending or recording anything", 
   page,
 }) => {
   await openDesktop(page, { firstRun: true, micAccess: "prompt", speech: "permission" });
-  await introduce(page);
+  await press(page, "Get started");
   await expect(page.getByRole("heading", { name: "Connect to OpenAI" })).toBeFocused();
   await expect(page.locator(".key-setup details, .onboarding .surface")).toHaveCount(0);
   await press(page, "Get an API key");
@@ -60,11 +60,11 @@ test("a saved key needs explicit activation and a locked key cannot reach permis
 }) => {
   await page.addInitScript(() => sessionStorage.setItem("openaiSaved", "yes"));
   await openDesktop(page, { firstRun: true, micAccess: "prompt" });
-  await introduce(page);
+  await press(page, "Get started");
   await expect(page.getByText("Saved OpenAI key")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.reload();
-  await introduce(page);
+  await press(page, "Get started");
   await expect(page.getByText("Saved OpenAI key")).toBeVisible();
   expect(await stored(page, "openaiRestores")).toBeNull();
   await page.evaluate(() => sessionStorage.setItem("locked", "yes"));
@@ -72,8 +72,8 @@ test("a saved key needs explicit activation and a locked key cannot reach permis
   await expect(page.getByRole("alert")).toContainText("Allow access");
   await expect(page.getByRole("button", { name: "Allow microphone" })).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("textbox", { name: "Name" })).toHaveValue("Mira");
-  await press(page, "Continue");
+  await expect(page.getByRole("heading", { name: "Welcome to Lisani" })).toBeFocused();
+  await press(page, "Get started");
   await page.evaluate(() => sessionStorage.removeItem("locked"));
   await press(page, "Connect");
   await expect(page.getByRole("button", { name: "Allow microphone" })).toBeVisible();
@@ -82,7 +82,7 @@ test("a saved key needs explicit activation and a locked key cannot reach permis
 
 test("permission denial can be fixed in Settings without starting a session", async ({ page }) => {
   await openDesktop(page, { firstRun: true, micAccess: "prompt" });
-  await introduce(page);
+  await press(page, "Get started");
   await connect(page);
   await page.evaluate(() => sessionStorage.setItem("refusePermission", "yes"));
   await press(page, "Allow microphone");
@@ -100,7 +100,7 @@ test("permission denial can be fixed in Settings without starting a session", as
 
 test("a restricted microphone prevents setup from finishing", async ({ page }) => {
   await openDesktop(page, { firstRun: true, micAccess: "restricted" });
-  await introduce(page);
+  await press(page, "Get started");
   await connect(page);
   await expect(page.getByRole("alert")).toContainText("restricted");
   await expect(
@@ -115,7 +115,7 @@ test("a restricted microphone prevents setup from finishing", async ({ page }) =
 
 test("an unknown permission requires a successful check for this input", async ({ page }) => {
   await openDesktop(page, { firstRun: true, micAccess: "unknown" });
-  await introduce(page);
+  await press(page, "Get started");
   await connect(page);
   await page.evaluate(() => sessionStorage.setItem("checkFails", "yes"));
   await press(page, "Check microphone");
@@ -137,7 +137,7 @@ test("finishing offline opens the scenario picker after reconnecting", async ({
   context,
 }) => {
   await openDesktop(page, { firstRun: true });
-  await introduce(page);
+  await press(page, "Get started");
   await connect(page);
   await context.setOffline(true);
   await press(page, "Done");
@@ -149,7 +149,7 @@ test("finishing offline opens the scenario picker after reconnecting", async ({
 
 test("revoked access hides Done when the window regains focus", async ({ page }) => {
   await openDesktop(page, { firstRun: true });
-  await introduce(page);
+  await press(page, "Get started");
   await connect(page);
   const finish = page.getByRole("button", { name: "Done" });
   await expect(finish).toBeEnabled();
@@ -164,7 +164,7 @@ test("revoked access hides Done when the window regains focus", async ({ page })
 
 test("Back cancels a pending input check and ignores a late result", async ({ page }) => {
   await openDesktop(page, { firstRun: true, micAccess: "unknown" });
-  await introduce(page);
+  await press(page, "Get started");
   await connect(page);
   await page.evaluate(() => sessionStorage.setItem("holdCheck", "yes"));
   await press(page, "Check microphone");
@@ -190,7 +190,7 @@ test("Live needs no speech recognition permission after a legacy text preference
     ),
   );
   await openDesktop(page, { firstRun: true, speech: "permission" });
-  await introduce(page);
+  await press(page, "Get started");
   await connect(page);
   expect(await stored(page, "speechPrompt")).toBeNull();
   await press(page, "Done");
@@ -200,7 +200,7 @@ test("Live needs no speech recognition permission after a legacy text preference
 
 test("going back during a microphone prompt ignores a late grant", async ({ page }) => {
   await openDesktop(page, { firstRun: true, micAccess: "prompt" });
-  await introduce(page);
+  await press(page, "Get started");
   await connect(page);
   await page.evaluate(() => sessionStorage.setItem("holdPermission", "yes"));
   await press(page, "Allow microphone");
@@ -212,9 +212,11 @@ test("going back during a microphone prompt ignores a late grant", async ({ page
   await noSession(page);
 });
 
-test("leaving key entry ignores a late save and keeps the profile step open", async ({ page }) => {
+test("leaving key entry ignores a late save and keeps the welcome screen open", async ({
+  page,
+}) => {
   await openDesktop(page, { firstRun: true });
-  await introduce(page);
+  await press(page, "Get started");
   await page.evaluate(() => {
     const save = window.providerKey;
     window.providerKey = async (command, args) => {
@@ -231,7 +233,7 @@ test("leaving key entry ignores a late save and keeps the profile step open", as
   await press(page, "Back");
   await page.evaluate(() => window.dispatchEvent(new Event("unlock-store")));
   await expect.poll(() => stored(page, "openaiSaved")).toBe("yes");
-  await expect(page.getByRole("textbox", { name: "Name" })).toHaveValue("Mira");
+  await expect(page.getByRole("heading", { name: "Welcome to Lisani" })).toBeFocused();
   await expect(page.getByRole("button", { name: "Done" })).toHaveCount(0);
   expect(await stored(page, "setupComplete")).toBeNull();
   await noSession(page);

@@ -20,7 +20,7 @@ test("hands-free calls start listening automatically and open review after the c
   await expect(page.getByRole("checkbox")).toHaveCount(0);
   expect(await stored(page, "conversationStarts")).toBeNull();
   await begin(page);
-  await expect(settings).toBeVisible();
+  await expect(settings).toHaveCount(0);
   await expect(page.getByRole("meter")).toBeVisible();
   expect(await stored(page, "micStarts")).toBe("1");
   expect(await stored(page, "conversationPreview")).toBe("no");
@@ -51,7 +51,7 @@ test("hands-free calls start listening automatically and open review after the c
   await expect(page.getByRole("button", { name: /Saved practice/ })).toBeVisible();
 });
 
-test("Live preserves the selected language and shows the transcript after submission", async ({
+test("Live ignores the legacy practice language and shows the transcript after submission", async ({
   page,
 }) => {
   await ready(page, { language: "Arabic" });
@@ -59,7 +59,7 @@ test("Live preserves the selected language and shows the transcript after submis
   expect(JSON.parse((await stored(page, "conversationSetup")) ?? "null")).toMatchObject({
     model: "gpt-live-1.2",
     voice: "marin",
-    language: "Arabic",
+    language: "English",
   });
   await expect(page.getByRole("meter")).toBeVisible();
   expect(await stored(page, "conversationReplies")).toBe("1");

@@ -12,7 +12,7 @@ test("retrying a preferences failure saves the latest choices", async ({ page })
       save.call(this, key, value);
     };
   });
-  const microphone = page.getByRole("combobox", { name: "Microphone" });
+  const microphone = page.getByRole("combobox", { name: "Default microphone" });
   await microphone.selectOption("usb");
   await press(page, "Dark");
   await press(page, "Practice");

@@ -5,25 +5,12 @@ import { partnerMessages } from "../i18n/Partner";
 import { useI18n } from "../i18n/useI18n";
 import { Button } from "../ui/Button";
 import { SavedKeys } from "../ui/SavedKeys";
-import { PartnerOptions } from "./PartnerOptions";
 import { ProviderLink } from "./ProviderLink";
-import { names, type Options } from "./partners";
-import { type PartnerSetup, usePartnerSetup } from "./usePartnerSetup";
-
-type SettingsProps = Options & { section: "providers" | "conversation" };
-
-export function PartnerSettings({ settings, update, section }: SettingsProps) {
-  const partner = usePartnerSetup(settings, update);
-  return section === "conversation" ? (
-    <PartnerOptions partner={partner} />
-  ) : (
-    <ProviderConnection partner={partner} settings />
-  );
-}
+import { names } from "./partners";
+import type { PartnerSetup } from "./usePartnerSetup";
 
 type Props = {
   partner: PartnerSetup;
-  settings?: boolean;
   practice?: { paused: boolean; start: () => void; cancel: () => void };
 };
 
@@ -31,7 +18,8 @@ function focusCancel(button: HTMLButtonElement | null) {
   if (button) button.autofocus = true;
 }
 
-export function ProviderConnection({ partner, settings, practice }: Props) {
+export function ProviderConnection({ partner, practice }: Props) {
+  const settings = !practice;
   const { language, sharing, keyMessages, actions, explain } = useI18n();
   const copy = partnerMessages[language];
   const call = callMessages[language];
@@ -110,14 +98,9 @@ export function ProviderConnection({ partner, settings, practice }: Props) {
             {practice ? (
               <span>{copy.model}</span>
             ) : (
-              <span>
-                <strong>
-                  <bdi>{provider.name}</bdi>
-                </strong>
-                <span className="sub">
-                  <bdi>{names[provider.model]}</bdi>
-                </span>
-              </span>
+              <strong>
+                <bdi>{provider.name}</bdi>
+              </strong>
             )}
             {practice ? <bdi>{names[provider.model]}</bdi> : action()}
           </div>
@@ -145,9 +128,6 @@ export function ProviderConnection({ partner, settings, practice }: Props) {
         {!error && rejected && <p role="alert">{copy.rejected(provider.name)}</p>}
         {practice && !partner.online && <p role="status">{call.reconnectStart}</p>}
         <p className="hint">{sharing.voice(provider.name)}</p>
-        {!practice && connected && (
-          <ProviderLink page={provider.usagePage}>{copy.usage}</ProviderLink>
-        )}
       </div>
       {practice && (
         <div className="actions">

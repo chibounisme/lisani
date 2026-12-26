@@ -1,46 +1,37 @@
 import { expect, test } from "@playwright/test";
-import { introduce, openDesktop, press } from "./desktop";
+import { openDesktop, press } from "./desktop";
 import { enlargeText, stored } from "./features";
 import { checkLogoGap, connect, enterKey } from "./onboarding";
 
-test("the profile asks for a name only and saves it locally on completion", async ({ page }) => {
+test("welcome opens key setup directly and saves completion only after the microphone check", async ({
+  page,
+}) => {
   await openDesktop(page, { firstRun: true });
   await expect(page.locator(".welcome .app-logo")).toHaveCSS("animation-name", "none");
   await press(page, "Get started");
-  const name = page.getByRole("textbox", { name: "Name" });
-  const next = page.getByRole("button", { name: "Continue" });
-  await expect(page.locator("form input, form select, form textarea")).toHaveCount(1);
-  await expect(page.getByRole("combobox")).toHaveCount(0);
-  await expect(next).toBeDisabled();
-  await press(page, "العربية");
-  await expect(page.getByRole("textbox")).toHaveCSS("direction", "rtl");
-  await press(page, "English");
-  await name.fill("Noor");
-  await expect(next).toBeEnabled();
-  await name.fill("   ");
-  await expect(next).toBeDisabled();
-  await name.fill("  نور Mira  ");
-  await name.press("Enter");
+  const key = page.getByRole("heading", { name: "Connect to OpenAI" });
+  await expect(key).toBeFocused();
+  await expect(page.locator("form input")).toHaveCount(1);
+  await expect(page.locator("form input")).toHaveAttribute("type", "password");
   await press(page, "Back");
-  await expect(name).toHaveValue("  نور Mira  ");
-  await expect(page.getByRole("combobox")).toHaveCount(0);
-  await next.click();
+  await expect(page.getByRole("heading", { name: "Welcome to Lisani" })).toBeFocused();
+  await press(page, "Get started");
+  await expect(key).toBeFocused();
   await connect(page);
   await expect(page.getByRole("heading", { name: "Check your microphone" })).toBeFocused();
-  expect(await stored(page, "profile")).toBeNull();
+  expect(await stored(page, "setupComplete")).toBeNull();
   await press(page, "Done");
   await expect(page.locator(".today")).toBeVisible();
-  expect(JSON.parse((await stored(page, "profile")) ?? "null")).toEqual({ name: "نور Mira" });
+  expect(await stored(page, "setupComplete")).toBe("yes");
   for (const key of ["conversationSetup", "sceneShared"])
     expect(await stored(page, key)).toBeNull();
-  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("Mira");
   expect(await page.evaluate(() => document.activeViewTransition)).toBeFalsy();
 });
 
 test("the language switch stays in its corner and preserves a masked key", async ({ page }) => {
   await openDesktop(page, { firstRun: true });
   const languages = page.locator(".onboarding .content > .segments");
-  await introduce(page);
+  await press(page, "Get started");
   const position = await languages.boundingBox();
   await enterKey(page);
   const field = page.locator('input[type="password"]');
@@ -92,10 +83,6 @@ test("the opening plays once and setup reaches Practice without a separate movin
   await advance("Get started");
   await expect(page.getByRole("button", { name: "Back" })).toHaveCount(1);
   await expect(page.locator(".onboarding .surface")).toHaveCount(0);
-  await page.getByRole("textbox", { name: "Name" }).fill("Mira");
-  await advance("Continue");
-  await advance("Back");
-  await advance("Continue");
   await enterKey(page);
   await advance("Connect");
   await advance("Done");
@@ -106,15 +93,14 @@ test("the opening plays once and setup reaches Practice without a separate movin
   expect(await stored(page, "micStarts")).toBeNull();
 });
 
-test("a long name leaves the question and input accessible in a small high contrast window", async ({
+test("setup keeps the key and microphone accessible in a small high contrast window", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 760, height: 580 });
   await page.emulateMedia({ colorScheme: "light", contrast: "more" });
   await openDesktop(page, { firstRun: true, mac: true });
   await enlargeText(page);
-  const name = `نور ${"M".repeat(56)}`;
-  await introduce(page, name);
+  await press(page, "Get started");
   const input = page.getByLabel("OpenAI API key");
   await expect(input).toBeInViewport({ ratio: 1 });
   await expect(input).toHaveCSS("border-top-width", "1px");
@@ -145,7 +131,7 @@ test("setup replaces the legacy text model and requires no recognizer", async ({
     );
   });
   await openDesktop(page, { firstRun: true, speech: "unavailable" });
-  await introduce(page);
+  await press(page, "Get started");
   await connect(page);
   await press(page, "Done");
   await expect(page.locator(".today")).toBeVisible();

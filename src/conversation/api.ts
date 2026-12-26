@@ -6,6 +6,7 @@ import { supportsVideo } from "../live/video";
 import type { Frame } from "../practice/moments";
 import type { Assessment } from "./benchmark";
 import type { setupFor } from "./partners";
+import type { SpokenLanguage } from "./spokenLanguage";
 
 export type Scene = { situation: string; listener: string };
 export type Setup = ReturnType<typeof setupFor>;
@@ -16,7 +17,6 @@ export type Reply = {
   segments?: Segment[];
   frames?: Frame[];
   text: string;
-  costUsd: number | null;
 };
 
 export function containsKey(text: string) {
@@ -31,6 +31,7 @@ export class ConversationClient {
   private peer?: LivePeer;
   private closing?: Promise<void>;
   observations: Observation[] = [];
+  spokenLanguage: SpokenLanguage = "Unknown";
   onDisconnect?: (cause: string) => void;
   readonly setup: Setup;
   private preview: boolean;
@@ -69,14 +70,15 @@ export class ConversationClient {
       };
       const reply = await this.peer.request(turn, receive);
       if (this.closing) return;
-      if (turn.kind !== "feedback") return { ...reply, costUsd: null };
+      if (turn.kind !== "feedback") return reply;
       const result = parseReview(reply.text, this.peer.answers);
-      if (!result) return { text: "", costUsd: null };
+      if (!result) return { text: "" };
       const { text, assessment, observations } = result;
       await invoke("validate_review", { id, text, assessment });
       if (this.closing) return;
       this.observations = observations;
-      return { text, assessment, costUsd: null };
+      this.spokenLanguage = result.language;
+      return { text, assessment };
     } catch (error) {
       if (!this.closing) {
         await this.close();

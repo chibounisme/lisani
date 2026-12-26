@@ -130,7 +130,7 @@ export function installLocalPeer(video: boolean) {
       }
       if (content.startsWith("Review"))
         output(
-          "Review one. Clarity yes answer one. The date was clear. Relevance yes answer one. The answer addressed availability. Goal insufficient answer zero. A specific goal was missing. Next. Try offering a specific time. Marker Visual answer one at Thursday. End review.",
+          "Review one. Language English. Clarity yes answer one. The date was clear. Relevance yes answer one. The answer addressed availability. Goal insufficient answer zero. A specific goal was missing. Next. Try offering a specific time. Marker Visual answer one at Thursday. End review.",
         );
     };
   };

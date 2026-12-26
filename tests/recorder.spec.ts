@@ -115,9 +115,8 @@ for (const language of ["en", "ar"]) {
       const mic = row.locator(".record-button");
       const button = (name: string) => row.getByRole("button", { name, exact: true });
       const phone = button(ar ? "إنهاء المكالمة" : "End call");
-      const action = row.getByRole("button").first();
-      await expect(action).toHaveAccessibleName(ar ? "إعدادات المكالمة" : "Call settings");
-      const controls = [action, button(ar ? "تشغيل الكاميرا" : "Turn on camera"), mic, phone];
+      await expect(button(ar ? "إعدادات المكالمة" : "Call settings")).toHaveCount(0);
+      const controls = [button(ar ? "تشغيل الكاميرا" : "Turn on camera"), mic, phone];
       const session = page.locator(".session");
       const subtle = await session.evaluate((el) => {
         const sample = document.createElement("span");
@@ -130,7 +129,7 @@ for (const language of ["en", "ar"]) {
       async function layout(waiting = false) {
         await expect(session).toHaveCSS("background-image", "none");
         await expect(session).toHaveCSS("background-color", subtle);
-        await expect(row.getByRole("button")).toHaveCount(4);
+        await expect(row.getByRole("button")).toHaveCount(3);
         await centeredControls(page);
         const boxes = await Promise.all(
           controls.map(async (control) => {

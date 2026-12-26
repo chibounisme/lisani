@@ -86,9 +86,9 @@ for (const [width, height, enlarged] of [
       expect.soft(await frames(page, ".sidebar button")).toEqual(rail);
       expect.soft(await heading()).toEqual(header);
     }
-    const card = ".settings > .segments button,.page-header";
+    const card = ".settings .segments button,.settings select,.page-header";
     const initial = await frames(page, card);
-    for (const label of ["إعدادات الذكاء الاصطناعي", "المحادثة", "عام"]) {
+    for (const label of ["فاتح", "داكن", "النظام"]) {
       await press(page, label);
       await check(page);
       expect.soft(await frames(page, card)).toEqual(initial);
@@ -122,15 +122,6 @@ test("Arabic setup keeps Back at the top right as the key and microphone change"
   await arabic(page, true);
   await enlargeText(page);
   await press(page, "لنبدأ");
-  await check(page);
-  const name = page.getByRole("textbox");
-  await expect(name).toHaveCSS("direction", "rtl");
-  await name.fill("Mira نور");
-  await expect(name).toHaveCSS("direction", "ltr");
-  await name.clear();
-  await expect(name).toHaveCSS("direction", "rtl");
-  await name.fill("Mira نور");
-  await press(page, "متابعة");
   await expect(page.getByLabel("مفتاح OpenAI API", { exact: true })).toBeInViewport({ ratio: 1 });
   const next = page.getByRole("button", { name: "اتصل", exact: true });
   await expect(next).toBeDisabled();
@@ -168,8 +159,6 @@ test("Arabic setup opens Practice without preselecting or sharing a scenario", a
   await arabic(page, true);
   await enlargeText(page);
   await press(page, "لنبدأ");
-  await page.getByRole("textbox").fill("نور Mira");
-  await press(page, "متابعة");
   await enterKey(page);
   await press(page, "اتصل");
   await press(page, "تم");
@@ -192,18 +181,11 @@ test("Arabic setup opens Practice without preselecting or sharing a scenario", a
   await hangUp(page, "ar");
 });
 
-test("switching languages during setup keeps the profile and updates key validation", async ({
-  page,
-}) => {
+test("switching languages during setup updates key validation", async ({ page }) => {
   await openDesktop(page, { firstRun: true });
   await press(page, "Get started");
-  const name = page.getByRole("textbox");
-  await name.fill("نور Mira");
   await press(page, "العربية");
-  await expect(name).toHaveValue("نور Mira");
-  await expect(name).toHaveCSS("direction", "rtl");
   await expect(page.getByRole("combobox")).toHaveCount(0);
-  await press(page, "متابعة");
   const key = page.locator('input[type="password"]');
   await expect(key).toHaveCSS("direction", "ltr");
   await key.fill("invalid");
