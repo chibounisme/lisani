@@ -2,6 +2,7 @@
 compile_error!("Desktop smoke tests are restricted to debug builds.");
 
 mod breath;
+mod legacy;
 #[cfg(target_os = "macos")]
 pub(crate) mod material;
 
@@ -116,6 +117,7 @@ pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
                         crate::menu::verify_access(&window, false)?;
                         breath::request(&window, false)?;
                         let shared = window.state::<studio::SharedStudio>();
+                        legacy::seed(&window, dir.path(), &clip, with_speech)?;
                         studio::begin_session(shared.clone())?;
                         studio::lock(&shared)?.insert(clip)?;
                         run(&window, duration, with_speech)?;
@@ -186,7 +188,7 @@ pub(crate) fn wait_for(view: &WebviewWindow, check: &str, error: &str) -> Result
 }
 
 pub(crate) fn check_access(view: &WebviewWindow) -> Result<(), String> {
-    view.eval(include_str!("../../tests/native-access.mjs"))
+    view.eval(include_str!("../../tests/native/access.mjs"))
         .map_err(|e| e.to_string())?;
     for _ in 0..60 {
         thread::sleep(Duration::from_millis(50));
@@ -219,11 +221,11 @@ fn run(window: &WebviewWindow, duration: usize, with_speech: bool) -> Result<(),
                 window
                     .eval(format!(
                         "window.sampleDuration = {duration}; window.liveDuration = {LIVE_MS}; window.testSpeech = {with_speech};\n{}\ninstallLiveFixture();\n{}\n{}\n{}\n{}",
-                        include_str!("../../tests/native-live.mjs"),
-                        include_str!("../../tests/native-onboarding.mjs"),
-                        include_str!("../../tests/native-partner.mjs"),
-                        include_str!("../../tests/native-usage.mjs"),
-                        include_str!("../../tests/native-smoke.mjs")
+                        include_str!("../../tests/native/live.mjs"),
+                        include_str!("../../tests/native/onboarding.mjs"),
+                        include_str!("../../tests/native/partner.mjs"),
+                        include_str!("../../tests/native/usage.mjs"),
+                        include_str!("../../tests/native/smoke.mjs")
                     ))
                     .map_err(|e| e.to_string())?;
             }

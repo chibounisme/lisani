@@ -16,15 +16,12 @@
 .page-header h1 {
   text-wrap: balance;
 }
-.page-header p {
-  font-size: var(--text-caption);
-}
 .app-logo {
   height: auto;
   user-select: none;
 }
 .surface {
-  @apply rounded-surface bg-surface;
+  @apply rounded-panel bg-surface;
   border: 1px solid var(--color-line);
 }
 .row-list {
@@ -72,8 +69,7 @@
     margin-block-end: 16px;
   }
 }
-.list-row .lucide-chevron-right,
-button.setting .lucide-chevron-right {
+.list-row .lucide-chevron-right {
   width: 15px;
   height: 15px;
   color: var(--color-muted);
@@ -89,6 +85,11 @@ button.setting .lucide-chevron-right {
 .chips,
 .actions {
   flex-wrap: wrap;
+}
+.time {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-caption);
+  color: var(--color-muted);
 }
 .hint {
   font-size: var(--text-caption);

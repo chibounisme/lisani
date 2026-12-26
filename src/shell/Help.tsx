@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import { type RefObject, useRef, useState } from "react";
 import { shell } from "../i18n/shell";
 import { useI18n } from "../i18n/useI18n";
+import { replay } from "../replay/messages";
 import { About } from "../settings/About";
 import { Button } from "../ui/Button";
 import { changeView } from "../ui/changeView";
@@ -11,11 +12,11 @@ import { useEscape } from "../ui/useEscape";
 import { Shortcuts } from "./Shortcuts";
 import type { Page } from "./Sidebar";
 
-export type Topic = "about" | "shortcuts";
+type Topic = "about" | "shortcuts";
 
 type Props = {
   topic: Topic;
-  page: Page;
+  page: Page | "review";
   installing: boolean;
   onInstall: (installing: boolean) => void;
   onSelect: (topic: Topic) => void;
@@ -43,7 +44,7 @@ export function Help({ topic, page, installing, onInstall, onSelect, goBack }: P
         {topic === "about" ? <About onInstall={onInstall} /> : <Shortcuts />}
         <div className="actions">
           <Button variant="link" disabled={installing} onClick={goBack}>
-            <ArrowLeft /> {copy.back(pages[page])}
+            <ArrowLeft /> {page === "review" ? replay[language].backReview : copy.back(pages[page])}
           </Button>
         </div>
       </div>

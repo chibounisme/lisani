@@ -5,6 +5,7 @@ use serde::Deserialize;
 pub enum Page {
     Openai,
     OpenaiUsage,
+    OpenaiPricing,
 }
 
 impl Page {
@@ -12,6 +13,7 @@ impl Page {
         match self {
             Self::Openai => "https://platform.openai.com/api-keys",
             Self::OpenaiUsage => "https://platform.openai.com/usage",
+            Self::OpenaiPricing => "https://developers.openai.com/api/docs/pricing",
         }
     }
 }
@@ -36,6 +38,12 @@ fn only_fixed_provider_pages_can_be_opened() {
             .unwrap()
             .url(),
         "https://platform.openai.com/usage"
+    );
+    assert_eq!(
+        serde_json::from_str::<Page>(r#""openaiPricing""#)
+            .unwrap()
+            .url(),
+        "https://developers.openai.com/api/docs/pricing"
     );
     for page in [
         "https://example.invalid",

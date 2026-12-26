@@ -1,6 +1,5 @@
 const en = {
   welcome: "Welcome to Lisani",
-  subtitle: "Find your voice.",
   getStarted: "Get started",
   existing: (name: string) => `Saved ${name} key`,
   connect: "Connect",
@@ -13,7 +12,6 @@ const en = {
 };
 const ar: typeof en = {
   welcome: "أهلًا بك في لساني",
-  subtitle: "عبّر عن نفسك بثقة.",
   getStarted: "لنبدأ",
   existing: (name) => `مفتاح ${name} المحفوظ`,
   connect: "اتصل",

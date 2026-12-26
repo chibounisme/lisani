@@ -1,0 +1,66 @@
+use super::{FrameOptions, UNAVAILABLE};
+use base64::{Engine, engine::general_purpose::STANDARD};
+use image::{
+    GenericImageView, ImageFormat, ImageReader, Limits, codecs::jpeg::JpegEncoder,
+    imageops::FilterType,
+};
+use std::io::Cursor;
+
+fn decode(data: String) -> Result<image::DynamicImage, &'static str> {
+    let bytes = STANDARD.decode(data).map_err(|_| UNAVAILABLE)?;
+    if bytes.len() > 256 * 1024 {
+        return Err(UNAVAILABLE);
+    }
+    let mut reader = ImageReader::with_format(Cursor::new(bytes), ImageFormat::Jpeg);
+    let mut limits = Limits::default();
+    limits.max_image_width = Some(2048);
+    limits.max_image_height = Some(2048);
+    limits.max_alloc = Some(24 * 1024 * 1024);
+    reader.limits(limits);
+    reader.decode().map_err(|_| UNAVAILABLE)
+}
+
+pub(super) fn dimensions(data: String) -> Result<(u32, u32), &'static str> {
+    Ok(decode(data)?.dimensions())
+}
+
+pub(super) fn render(data: String, options: FrameOptions) -> Result<String, &'static str> {
+    let mut image = decode(data)?;
+    if let Some(crop) = options.crop {
+        if crop.width == 0
+            || crop.height == 0
+            || crop
+                .x
+                .checked_add(crop.width)
+                .is_none_or(|x| x > image.width())
+            || crop
+                .y
+                .checked_add(crop.height)
+                .is_none_or(|y| y > image.height())
+        {
+            return Err(UNAVAILABLE);
+        }
+        image = image.crop_imm(crop.x, crop.y, crop.width, crop.height);
+    }
+    if let Some(size) = options.size {
+        if !(1..=2048).contains(&size.width)
+            || !(1..=2048).contains(&size.height)
+            || size.width * size.height > 1024 * 1024
+        {
+            return Err(UNAVAILABLE);
+        }
+        if (size.width, size.height) != image.dimensions() {
+            image = image.resize_exact(size.width, size.height, FilterType::Triangle);
+        }
+    }
+    let mut bytes = Vec::new();
+    JpegEncoder::new_with_quality(&mut bytes, 85)
+        .encode_image(&image.to_rgb8())
+        .map_err(|_| UNAVAILABLE)?;
+    if bytes.len() > 512 * 1024 {
+        return Err(UNAVAILABLE);
+    }
+    let mut url = String::from("data:image/jpeg;base64,");
+    STANDARD.encode_string(bytes, &mut url);
+    Ok(url)
+}

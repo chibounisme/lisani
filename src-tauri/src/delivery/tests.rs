@@ -1,6 +1,5 @@
 use super::*;
 use crate::audio::RATE;
-use crate::capture::Recording;
 
 #[test]
 fn pitch_estimate_tracks_periodic_frames_and_skips_flat_input() {
@@ -51,7 +50,7 @@ fn unusable_takes_have_no_timing_or_pitch_evidence() {
         assert_eq!(delivery.signal, expected);
         assert_eq!(delivery.span_ms, 0);
         assert!(delivery.gaps.is_empty());
-        assert!(delivery.pitch_hz.is_none());
+        assert!(delivery.ending.is_none());
         assert!(delivery.pitch_change.is_none());
     }
 }
@@ -76,14 +75,12 @@ fn ending_glide(start_hz: f32, end_hz: f32) -> Clip {
 }
 
 #[test]
-fn opposite_endings_with_the_same_pitch_range() {
+fn rising_and_falling_endings_show_the_direction_of_pitch_change() {
     let clip = ending_glide(160., 200.);
     let rise = measure(&clip).unwrap();
     let fall = measure(&ending_glide(200., 160.)).unwrap();
     assert_eq!(rise.signal, Signal::Usable);
     assert_eq!(fall.signal, Signal::Usable);
-    assert_eq!(rise.pitch_hz, Some([160, 200]));
-    assert_eq!(rise.pitch_hz, fall.pitch_hz);
     let json = serde_json::to_value(&rise).unwrap();
     assert_eq!(json["spanMs"], 1800);
     assert_eq!(json["pitchChange"]["startMs"], 1200);
@@ -193,23 +190,14 @@ fn out_of_range_tones_do_not_get_reported_an_octave_lower() {
 fn mixed_microphones_preserve_timing_and_withhold_pitch_and_ending_level() {
     let first = tone(160., 200., 1800);
     let second = tone(200., 160., 1800);
-    let mut recording = Recording::synthetic(&first).unwrap();
-    recording
-        .replace_input(Recording::synthetic(&second).unwrap())
-        .unwrap();
-    let switched = measure(&recording.finish().unwrap()).unwrap();
-    let single = Recording::synthetic(&[first, second].concat()).unwrap();
-    let reference = measure(&single.finish().unwrap()).unwrap();
+    let mut clip = Clip::from_input([first, second].concat(), RATE, false).unwrap();
+    let reference = measure(&clip).unwrap();
+    clip.input_changed = true;
+    let switched = measure(&clip).unwrap();
     assert_eq!(switched.signal, Signal::Usable);
     assert_eq!(switched.span_ms, reference.span_ms);
     assert_eq!(switched.speech_ms, reference.speech_ms);
     assert_eq!(switched.gaps, reference.gaps);
-    assert!(
-        reference.pitch_change.is_some()
-            && reference.pitch_hz.is_some()
-            && reference.ending.is_some()
-    );
-    assert!(
-        switched.pitch_change.is_none() && switched.pitch_hz.is_none() && switched.ending.is_none()
-    );
+    assert!(reference.pitch_change.is_some() && reference.ending.is_some());
+    assert!(switched.pitch_change.is_none() && switched.ending.is_none());
 }

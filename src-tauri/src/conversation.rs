@@ -1,5 +1,5 @@
 mod connection;
-pub mod feedback;
+mod feedback;
 pub mod pages;
 mod scene;
 mod setup;
@@ -21,11 +21,10 @@ use tokio::sync::oneshot;
 
 pub(crate) const MODEL: &str = "gpt-live-1.2";
 const CLOSED: &str = "This conversation has ended.";
-const BUSY: &str = "Finish the current turn first.";
+const BUSY: &str = "A call is already in progress.";
 
 enum Phase {
     Ready(Config),
-    // Dropping this sender cancels the in-flight POST on stop, reload or window close.
     Connecting {
         _cancel: oneshot::Sender<()>,
     },
@@ -36,52 +35,39 @@ enum Phase {
 }
 
 pub struct Session {
-    id: u32,
-    language: String,
-    answers: u32,
+    pub(crate) id: u32,
     pub(crate) video_submitted: bool,
-    pub(crate) live_id: Option<u32>,
     camera: Option<Choice>,
-    pub(crate) recording: Option<u32>,
     phase: Phase,
 }
 
 impl Session {
-    pub(crate) fn consume(&mut self, id: u32) -> Result<(), &'static str> {
-        if !self.can_record() || self.recording != Some(id) {
-            return Err(CLOSED);
-        }
-        self.video_submitted |= self.live_id.is_none() && self.camera();
-        self.recording = None;
-        self.answers += 1;
-        Ok(())
-    }
-
     pub fn busy(&self) -> bool {
         matches!(self.phase, Phase::Connecting { .. })
     }
 
     pub fn can_record(&self) -> bool {
         matches!(self.phase, Phase::Active { .. })
-            && !matches!(self.camera, Some(Choice::Pending(_)))
     }
 
-    pub(crate) fn camera(&self) -> bool {
-        matches!(self.camera, Some(Choice::On))
+    pub(crate) fn stop_video(&mut self) {
+        if self.camera.is_some() {
+            self.camera = Some(Choice::Off);
+        }
     }
 
     pub(crate) fn camera_choice(studio: &mut Studio, id: u32) -> Option<&mut Choice> {
-        if !studio.in_practice || studio.capturing() || studio.session.check().is_err() {
+        if !studio.in_practice || studio.session.check().is_err() {
             return None;
         }
         let session = Self::current(studio, id).ok()?;
-        if session.recording.is_some() || !matches!(session.phase, Phase::Active { .. }) {
+        if !session.can_record() {
             return None;
         }
         session.camera.as_mut()
     }
 
-    fn begin(studio: &mut Studio, config: Config, language: String) -> Result<u32, &'static str> {
+    fn begin(studio: &mut Studio, config: Config) -> Result<u32, &'static str> {
         if studio.installing
             || studio.capturing()
             || studio.conversation.is_some()
@@ -96,12 +82,8 @@ impl Session {
         studio.next_conversation = id;
         studio.conversation = Some(Box::new(Self {
             id,
-            language,
-            answers: 0,
             video_submitted: false,
-            live_id: config.live.then_some(id),
             camera: None,
-            recording: None,
             phase: Phase::Ready(config),
         }));
         Ok(id)
@@ -128,7 +110,6 @@ impl Session {
     }
 
     fn activate(&mut self, started: Instant, usage_id: Option<i64>, video: bool) {
-        // Reserving video for a possible later turn never authorizes capture.
         self.camera = video.then_some(Choice::Off);
         self.phase = Phase::Active { started, usage_id };
     }
@@ -158,7 +139,16 @@ pub fn begin_conversation(
     let config = setup.config(&scene)?;
     openai::check_conversation_key(&app, config.revision)?;
     let mut studio = studio::lock(&state)?;
-    Session::begin(&mut studio, config, setup.language)
+    Session::begin(&mut studio, config)
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Offer {
+    sdp: String,
+    video: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    usage_id: Option<i64>,
 }
 
 #[tauri::command]
@@ -168,7 +158,7 @@ pub async fn live_offer(
     id: u32,
     sdp: String,
     camera: bool,
-) -> Result<String, &'static str> {
+) -> Result<Offer, &'static str> {
     connection::validate_sdp(&sdp, camera)?;
     let (config, end) = {
         let mut studio = studio::lock(&state)?;
@@ -193,7 +183,11 @@ pub async fn live_offer(
     }) {
         Ok((sdp, video)) => {
             session.activate(started, usage_id, video);
-            Ok(sdp)
+            Ok(Offer {
+                sdp,
+                video,
+                usage_id,
+            })
         }
         Err(error) => {
             studio.conversation = None;
@@ -208,8 +202,8 @@ pub async fn end_conversation(
     state: State<'_, SharedStudio>,
     id: u32,
     video_ms: Option<u32>,
-    answers: Option<u32>,
     recorded_ms: Option<u32>,
+    usage: Option<usage::Report>,
 ) -> Result<(), &'static str> {
     let session = {
         let mut studio = studio::lock(&state)?;
@@ -220,8 +214,8 @@ pub async fn end_conversation(
             app,
             *session,
             video_ms.unwrap_or_default(),
-            answers.unwrap_or_default(),
             recorded_ms.unwrap_or_default(),
+            usage,
         )
         .await;
     }

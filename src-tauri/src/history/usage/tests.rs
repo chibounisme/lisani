@@ -8,6 +8,7 @@ fn metrics(kind: Kind) -> Metrics {
         duration_ms: 0,
         cost_usd: None,
         tokens: None,
+        metering: None,
         active_ms: None,
         video_ms: None,
         answers: None,
@@ -31,6 +32,7 @@ fn groups_replies_until_the_next_partner_and_retains_missing_estimates() {
             cached: 8,
             audio_input: 32,
             audio_output: 12,
+            cache_write: None,
         }),
         ..metrics(Kind::Answer)
     };
@@ -150,6 +152,7 @@ fn rejects_corrupt_totals_and_timestamps_before_display() {
             cached: 28,
             audio_input: 12,
             audio_output: 10,
+            cache_write: None,
         }),
         cost_usd: Some(0.0),
         ..metrics(Kind::Opening)

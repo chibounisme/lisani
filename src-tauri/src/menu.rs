@@ -1,4 +1,5 @@
 use crate::language::Language;
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{
     AppHandle, Emitter, Manager, Runtime,
     menu::{
@@ -102,7 +103,9 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, language: Language) -> tauri::Resul
                     )?,
                     &System::separator(app)?,
                     &shortcut("today", label("Practice", "التدريب"), "CmdOrCtrl+1")?,
-                    &shortcut("progress", label("Progress", "التقدّم"), "CmdOrCtrl+3")?,
+                    &shortcut("breath", label("Breathing", "التنفّس"), "CmdOrCtrl+2")?,
+                    &shortcut("progress", label("History", "السجل"), "CmdOrCtrl+3")?,
+                    &shortcut("stats", label("Stats", "الإحصاءات"), "CmdOrCtrl+5")?,
                     &shortcut("usage", label("Usage", "الاستخدام"), "CmdOrCtrl+4")?,
                     #[cfg(target_os = "macos")]
                     &System::separator(app)?,
@@ -148,7 +151,9 @@ const DESTINATIONS: &[&str] = &[
     "rehearsal",
     "sidebar",
     "today",
+    "breath",
     "progress",
+    "stats",
     "usage",
     "shortcuts",
 ];
@@ -179,10 +184,25 @@ pub fn verify_access(main: &tauri::WebviewWindow, expected: bool) -> Result<(), 
     Ok(())
 }
 
+#[derive(Default)]
+pub struct Unsaved(AtomicBool);
+
+#[tauri::command]
+pub fn protect_changes(app: AppHandle, pending: bool) {
+    app.state::<Unsaved>().0.store(pending, Ordering::Release);
+}
+
 pub fn confirm_quit(app: &AppHandle) -> bool {
     let active = app
         .state::<crate::studio::SharedStudio>()
         .lock()
         .is_ok_and(|studio| studio.in_practice);
-    active && app.emit_to("main", "menu-command", "quit").is_ok()
+    let event = if active {
+        "quit"
+    } else if app.state::<Unsaved>().0.load(Ordering::Acquire) {
+        "save-before-quit"
+    } else {
+        return false;
+    };
+    app.emit_to("main", "menu-command", event).is_ok()
 }

@@ -1,6 +1,5 @@
 import { expect, it } from "vitest";
 import { regionalFormats } from "./format";
-import { messages } from "./messages";
 
 it("uses 0–9 in both languages without changing playback time", () => {
   const en = regionalFormats("en-US");
@@ -20,9 +19,15 @@ it("uses 0–9 in both languages without changing playback time", () => {
   expect(regionalFormats("fr-FR").dollars(0.0045)).toContain("0,0045");
 });
 
-it("describes the breath rhythm", () => {
-  expect(messages.en.breathPace(4)).toContain("s in · ");
-  expect(messages.ar.breathPace(4)).toBe("شهيق 4 ث · زفير 4 ث");
+it("keeps precise replay intervals distinct in both languages", () => {
+  for (const locale of ["en-US", "ar-TN"]) {
+    const { precise } = regionalFormats(locale);
+    expect(precise(0)).toBe("0:00.0");
+    expect(precise(59_999)).toBe("0:59.999");
+    expect(precise(60_001)).toBe("1:00.001");
+    expect(precise(60_010)).toBe("1:00.01");
+    expect(precise(60_100)).toBe("1:00.1");
+  }
 });
 
 it("keeps the USD label unambiguous in RTL prices", () => {

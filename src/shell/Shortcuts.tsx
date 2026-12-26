@@ -8,7 +8,8 @@ export function Shortcuts() {
   const shortcuts = [
     [copy.record, recordKeys],
     [navigation.newRehearsal, mac ? "⌘ N" : "Ctrl N"],
-    [copy.destinations, mac ? "⌘ 1, 3, 4" : "Ctrl 1, 3, 4"],
+    [copy.destinations, mac ? "⌘ 1, 2, 3, 4, 5" : "Ctrl 1, 2, 3, 4, 5"],
+    [copy.pauseBreath, copy.space],
     [copy.sidebar, mac ? "⌃ ⌘ S" : "Ctrl Shift S"],
     [pages.settings, mac ? "⌘ ," : "Ctrl ,"],
     [copy.shortcuts, mac ? "⌘ /" : "Ctrl /"],

@@ -22,6 +22,7 @@
   display: flex;
   flex-direction: column;
   width: var(--rail-width);
+  container: rail / inline-size;
   padding: 10px 12px 18px;
   background: var(--color-aside);
   border-inline-end: 1px solid var(--color-line);
@@ -99,10 +100,6 @@ html[data-mac] .shell > .sidebar-toggle {
 .content:focus-visible {
   outline-offset: -3px;
 }
-.reviewing > .session {
-  grid-area: 1 / 2 / -1 / 3;
-  min-width: 0;
-}
 html[data-mac] {
   --window-drag-height: 36px;
 }
@@ -139,8 +136,16 @@ html[dir="rtl"]
 }
 @media (max-width: 745px) {
   .shell {
-    --rail-width: 82px;
+    --rail-width: clamp(82px, 5.5rem, 96px);
   }
+  .sidebar-toggle {
+    align-self: center;
+  }
+  html[data-mac] .sidebar {
+    padding-block-start: var(--window-drag-height);
+  }
+}
+@container rail (width < 7.75rem) {
   .brand {
     justify-content: center;
     margin-inline: 0;
@@ -155,17 +160,13 @@ html[dir="rtl"]
     gap: 3px;
     padding: 7px 0;
   }
-  .sidebar-toggle {
-    align-self: center;
-  }
-  html[data-mac] .sidebar {
-    padding-block-start: var(--window-drag-height);
-  }
 }
 @media (max-width: 540px) {
   .shell {
     --rail-width: 54px;
   }
+}
+@container rail (width < 4.4rem) {
   .sidebar nav span {
     display: none;
   }

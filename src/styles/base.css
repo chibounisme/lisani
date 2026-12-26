@@ -62,14 +62,6 @@ button:disabled {
 button:active:not(:disabled) {
   opacity: 0.8;
 }
-.arabic-name {
-  display: block;
-  font-family: "Geeza Pro", "Noto Naskh Arabic", "Segoe UI", serif;
-  font-weight: var(--font-weight-medium);
-  font-size: 1.9rem;
-  line-height: var(--leading-body);
-  letter-spacing: normal;
-}
 h1[tabindex="-1"]:focus {
   outline: none;
 }

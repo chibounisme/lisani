@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { benchmark } from "./benchmark";
+import { benchmark } from "../library/legacy/messages/benchmark";
 import { usage } from "./usage";
 
 it("renders the Arabic singular and dual counts without repeating the numeral", () => {

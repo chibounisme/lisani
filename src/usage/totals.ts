@@ -1,18 +1,27 @@
+export type Metering = {
+  voiceMs: number;
+  standbyMs: number;
+  videoMs: number;
+  reported: boolean;
+};
+
 export type UsageRecord = {
   id: number;
   sessionId: number;
   createdMs: number;
   model: string;
-  kind: "live" | "opening" | "answer" | "feedback" | "test";
+  kind: "live" | "opening" | "answer" | "feedback" | "review" | "test";
   durationMs: number;
   activeMs?: number;
   videoMs?: number;
   answers?: number;
+  metering?: Metering;
   costUsd: number | null;
   tokens: {
     input: number;
     output: number;
     cached: number;
+    cacheWrite?: number;
     audioInput: number;
     audioOutput: number;
   } | null;
@@ -39,9 +48,11 @@ export function totals(rows: UsageRecord[]) {
   let videoMs = 0;
   let answers = 0;
   let live = 0;
-  const tokens = { input: 0, output: 0, cached: 0, audioInput: 0, audioOutput: 0 };
+  let reviews = 0;
+  const tokens = { input: 0, output: 0, cached: 0, cacheWrite: 0, audioInput: 0, audioOutput: 0 };
   for (const row of rows) {
     sessions.add(row.sessionId);
+    if (row.kind === "review") reviews++;
     durationMs += row.durationMs;
     answers += row.answers ?? (row.kind === "answer" ? 1 : 0);
     if (row.activeMs !== undefined) {
@@ -58,6 +69,7 @@ export function totals(rows: UsageRecord[]) {
       tokens.input += row.tokens.input;
       tokens.output += row.tokens.output;
       tokens.cached += row.tokens.cached;
+      tokens.cacheWrite += row.tokens.cacheWrite ?? 0;
       tokens.audioInput += row.tokens.audioInput;
       tokens.audioOutput += row.tokens.audioOutput;
     }
@@ -65,7 +77,9 @@ export function totals(rows: UsageRecord[]) {
   return {
     sessions: sessions.size,
     records: rows.length,
-    replies: rows.length - live,
+    replies: rows.length - live - reviews,
+    requests: rows.length - live,
+    reviews,
     live,
     answers,
     activeMs,
@@ -98,13 +112,27 @@ export function usageReport(records: UsageRecord[], range: Range, model: string,
     all: -Infinity,
   }[range];
   const tomorrow = day(now, 1);
-  // Group legacy replies and Live sessions by their local start date.
   const sessions = [];
-  for (const [id, replies] of groupBy(records, (row) => row.sessionId)) {
-    replies.sort((a, b) => a.id - b.id);
-    const first = replies[0];
-    if (!first || first.createdMs < start || first.createdMs >= tomorrow) continue;
-    if (model && model !== first.model) continue;
+  const activity: { date: number; row: UsageRecord }[] = [];
+  for (const [id, group] of groupBy(records, (row) => row.sessionId)) {
+    group.sort((a, b) => a.id - b.id);
+    const anchor = group[0];
+    if (!anchor) continue;
+    // Keep a call spanning midnight together. A later re-review belongs to
+    // the date it was requested, even when the original call was months ago.
+    const endDay = day(anchor.createdMs + (anchor.activeMs ?? 0));
+    const dateOf = (row: UsageRecord) =>
+      row.kind === "review" && day(row.createdMs) > endDay ? row.createdMs : anchor.createdMs;
+    const replies = [];
+    for (const row of group) {
+      if (model && row.model !== model) continue;
+      const date = dateOf(row);
+      if (date < start || date >= tomorrow) continue;
+      activity.push({ date, row });
+      replies.push(row);
+    }
+    if (!replies[0]) continue;
+    const first = { ...replies[0], createdMs: dateOf(replies[0]) };
     sessions.push({ id, first, replies, stats: totals(replies) });
   }
   sessions.sort((a, b) => b.first.createdMs - a.first.createdMs || b.id - a.id);
@@ -122,14 +150,14 @@ export function usageReport(records: UsageRecord[], range: Range, model: string,
     const date = new Date(ms);
     return monthly ? new Date(date.getFullYear(), date.getMonth(), 1).getTime() : day(ms);
   }
-  const byDate = groupBy(sessions, (session) => bucket(session.first.createdMs));
+  const byDate = groupBy(activity, (entry) => bucket(entry.date));
   const trend = [];
   const cursor = new Date(bucket(from));
   while (cursor.getTime() < tomorrow) {
     const date = cursor.getTime();
     trend.push({
       date,
-      stats: totals(byDate.get(date)?.flatMap((session) => session.replies) ?? []),
+      stats: totals(byDate.get(date)?.map((entry) => entry.row) ?? []),
     });
     if (monthly) cursor.setMonth(cursor.getMonth() + 1);
     else cursor.setDate(cursor.getDate() + 1);

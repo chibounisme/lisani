@@ -98,6 +98,9 @@ fn offer(
             "session": {
                 "model":MODEL,
                 "store":false,
+                "speech_eagerness":"low",
+                "input":[{"type":"message","role":"developer",
+                          "content":[{"type":"input_text","text":config.greeting}]}],
                 "delegation":{"type":"client"},
                 "audio":{"output":{"voice":config.voice}},
                 "instructions":config.instructions,

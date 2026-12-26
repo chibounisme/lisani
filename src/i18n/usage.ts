@@ -12,8 +12,25 @@ const en = {
   estimate:
     "USD estimates cover completed replies on this device. OpenAI may also charge for interrupted requests.",
   liveEstimate:
-    "GPT-Live estimates use elapsed session time, including pauses, with a minimum of 15 seconds of voice. OpenAI billing can differ, especially for interrupted requests.",
-  liveDetails: "Session activity",
+    "GPT-Live includes a 15-second voice minimum. Muting keeps the call active. OpenAI charges can differ for interrupted requests.",
+  reportedTime: (voice: string, video: string | null) =>
+    video
+      ? `OpenAI reported ${voice} of voice and ${video} of video.`
+      : `OpenAI reported ${voice} of voice.`,
+  standby: (time: string) => `Standby time was ${time}.`,
+  estimatedTime:
+    "OpenAI didn’t send a final total. This estimate uses the local timer and any partial usage.",
+  reviewCosts:
+    "Reviews are billed separately. A video review may use several requests. Totals include reported usage for each request.",
+  unknownCharges: "Some charges are unknown. Check OpenAI usage for interrupted requests.",
+  unknownTokens: "Some requests have no token count.",
+  cacheWrites: (n: string) => `Input includes ${n} cache write tokens.`,
+  quantity: "Calls / requests",
+  calls: "Calls",
+  microphone: "Mic time",
+  units: "Call time / tokens",
+  perRequest: "Cost per request",
+  sessionCharges: "Session charges",
   mixed:
     "Call time and camera time cover GPT-Live sessions only. Earlier replies still count toward cost.",
   missingCost: "Some earlier replies have no cost estimate.",
@@ -38,6 +55,7 @@ const en = {
     cost: "Estimated cost",
     sessions: "Sessions",
     replies: "Replies",
+    requests: "Requests",
     tokens: "Tokens",
   },
   byPeriod: (metric: string, monthly: boolean) => `${metric} by ${monthly ? "month" : "day"}`,
@@ -53,6 +71,7 @@ const en = {
     opening: "Opening",
     answer: "Answer",
     feedback: "Feedback",
+    review: "Review request",
     test: "Voice test",
   },
   reported: "Reported tokens",
@@ -63,7 +82,6 @@ const en = {
   output: "Output",
   cached: (n: string) => `Input includes ${n} cached tokens.`,
   missingCounts: "Some replies have no token counts.",
-  details: "Activity and token details",
   duration: "Answer time",
   perSession: "Cost per session",
   perReply: "Cost per reply",
@@ -92,8 +110,25 @@ const ar: typeof en = {
   estimate:
     "تغطي التقديرات بالدولار الأمريكي الردود المكتملة على هذا الجهاز. قد تفرض OpenAI رسومًا أيضًا على الطلبات التي انقطعت.",
   liveEstimate:
-    "تستند تقديرات GPT-Live إلى مدة الجلسة بما فيها فترات التوقف، بحد أدنى 15 ثانية من الصوت. قد تختلف رسوم OpenAI، خصوصًا عند انقطاع الطلب.",
-  liveDetails: "نشاط الجلسة",
+    "الحد الأدنى لاحتساب الصوت في GPT-Live هو 15 ثانية. تستمر المكالمة عند كتم الميكروفون. قد تختلف رسوم OpenAI عند انقطاع الطلب.",
+  reportedTime: (voice, video) =>
+    video
+      ? `احتسبت OpenAI مدة \u2066${voice}\u2069 للصوت و\u2066${video}\u2069 للفيديو.`
+      : `احتسبت OpenAI مدة \u2066${voice}\u2069 للصوت.`,
+  standby: (time) => `بلغت مدة الاستعداد \u2066${time}\u2069.`,
+  estimatedTime:
+    "لم تُرسل OpenAI إجماليًا نهائيًا. يعتمد التقدير على المدة المسجّلة على جهازك وأي بيانات استخدام متاحة.",
+  reviewCosts:
+    "للمراجعة تكلفة مستقلة. قد تتطلّب مراجعة الفيديو عدة طلبات. يشمل الإجمالي الاستخدام المُبلّغ عنه لكل طلب.",
+  unknownCharges: "بعض التكاليف غير معروفة. راجع استخدام OpenAI للتحقّق من الطلبات المنقطعة.",
+  unknownTokens: "عدد الرموز غير متوفّر لبعض الطلبات.",
+  cacheWrites: (n) => `تشمل المدخلات ${n} من رموز الكتابة في الذاكرة المؤقتة.`,
+  quantity: "المكالمات / الطلبات",
+  calls: "المكالمات",
+  microphone: "مدة تشغيل الميكروفون",
+  units: "مدة المكالمة / الرموز",
+  perRequest: "تكلفة الطلب",
+  sessionCharges: "تكاليف الجلسة",
   mixed: "تقتصر مدة البث والفيديو على جلسات GPT-Live. تشمل التكلفة الردود السابقة أيضًا.",
   missingCost: "لا تتوفّر تقديرات التكلفة لبعض الردود السابقة.",
   answers: "الإجابات",
@@ -117,6 +152,7 @@ const ar: typeof en = {
     cost: "التكلفة المقدّرة",
     sessions: "الجلسات",
     replies: "الردود",
+    requests: "الطلبات",
     tokens: "الرموز",
   },
   byPeriod: (metric, monthly) => `${metric} حسب ${monthly ? "الشهر" : "اليوم"}`,
@@ -132,6 +168,7 @@ const ar: typeof en = {
     opening: "الافتتاح",
     answer: "الإجابة",
     feedback: "الملاحظات",
+    review: "طلب مراجعة",
     test: "اختبار الصوت",
   },
   reported: "أعداد الرموز المُبلّغ عنها",
@@ -142,7 +179,6 @@ const ar: typeof en = {
   output: "المخرجات",
   cached: (n) => `عدد الرموز المخزّنة مؤقتًا ضمن المدخلات هو ${n}.`,
   missingCounts: "لا تتوفّر أعداد الرموز لبعض الردود.",
-  details: "تفاصيل النشاط والرموز",
   duration: "مدة الإجابة",
   perSession: "تكلفة الجلسة",
   perReply: "تكلفة الرد",

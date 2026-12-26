@@ -1,7 +1,7 @@
 mod live;
 
 use super::{FORMAT, Meter, NO_DEVICE, devices::input_error, drain};
-use crate::audio::{Clip, RATE, resample};
+use crate::audio::Clip;
 use cpal::traits::{DeviceTrait, StreamTrait};
 use cpal::{FromSample, SampleFormat, SizedSample};
 use rtrb::{Consumer, RingBuffer};
@@ -16,16 +16,7 @@ enum Source {
     Synthetic(rtrb::Producer<f32>, std::time::Instant),
 }
 
-struct Part {
-    worker: JoinHandle<Vec<f32>>,
-    meter: Arc<Meter>,
-    rate: usize,
-}
-
 pub struct Recording {
-    earlier: Vec<Part>,
-    answer: live::Answer,
-    camera: Option<crate::camera::Capture>,
     pub device_name: String,
     source: Option<Source>,
     worker: JoinHandle<Vec<f32>>,
@@ -104,7 +95,13 @@ impl Recording {
                 move |data: &[T], info| {
                     // Core Audio timestamps the first captured sample on the host clock.
                     if !data.is_empty() && !signal.started.load(Ordering::Relaxed) {
-                        let ms = info.timestamp().capture.as_nanos() / 1_000_000;
+                        let time = info.timestamp();
+                        let delay = time.callback.duration_since(time.capture);
+                        let now = std::time::Instant::now();
+                        let _ = signal
+                            .first_sample
+                            .set(now.checked_sub(delay).unwrap_or(now));
+                        let ms = time.capture.as_nanos() / 1_000_000;
                         signal.origin_ms.store(ms as u64, Ordering::Release);
                     }
                     signal.feed(&mut frames, data, channels);
@@ -143,9 +140,6 @@ impl Recording {
             .spawn(move || drain(receiver, &worker_meter, rate))
             .map_err(|_| NO_DEVICE)?;
         Ok(Self {
-            earlier: Vec::new(),
-            answer: live::Answer::default(),
-            camera: None,
             device_name,
             source: Some(source),
             worker,
@@ -163,84 +157,20 @@ impl Recording {
         Ok(self.meter.clone())
     }
 
-    pub fn enable_camera(&mut self) -> Result<(), &'static str> {
-        self.camera = Some(crate::camera::Capture::start()?);
-        Ok(())
-    }
-
     pub(crate) fn stop_input(&mut self) {
-        self.meter.probing.store(true, Ordering::Release);
         self.source = None;
-        if let Some(camera) = &mut self.camera {
-            camera.stop(self.meter.origin_ms.load(Ordering::Acquire));
-        }
-    }
-
-    pub fn can_switch(&self) -> bool {
-        // Bound the number of retained capture workers, even for a misbehaving client.
-        self.camera.is_none() && self.earlier.len() < 8
-    }
-
-    pub fn probe(&self) -> Result<Arc<Meter>, &'static str> {
-        self.meter.probing.store(true, Ordering::Release);
-        self.start()
-    }
-
-    pub fn replace_input(&mut self, mut next: Self) -> Result<(), &'static str> {
-        next.meter.check_input()?;
-        self.meter.check_input()?;
-        self.meter.probing.store(true, Ordering::Release);
-        next.meter.probing.store(false, Ordering::Release);
-        self.stop_input();
-        next.earlier = std::mem::take(&mut self.earlier);
-        let prior = std::mem::replace(self, next);
-        self.earlier.push(Part {
-            worker: prior.worker,
-            meter: prior.meter,
-            rate: prior.rate,
-        });
-        Ok(())
     }
 
     pub fn finish(mut self) -> Result<Clip, &'static str> {
         self.stop_input();
-        let input_changed = !self.earlier.is_empty();
-        self.earlier.push(Part {
-            worker: self.worker,
-            meter: self.meter,
-            rate: self.rate,
-        });
-        let mut samples = Vec::new();
-        let mut interrupted = false;
-        for part in self.earlier {
-            let raw = part
-                .worker
-                .join()
-                .map_err(|_| "Recording interrupted. Please try again.")?;
-            interrupted |= part.meter.interrupted.load(Ordering::Acquire);
-            if raw.is_empty() {
-                continue;
-            }
-            let mut audio = if part.rate == RATE {
-                raw
-            } else {
-                resample(&raw, part.rate, RATE)?
-            };
-            if samples.is_empty() {
-                samples = audio;
-            } else {
-                samples
-                    .try_reserve(audio.len())
-                    .map_err(|_| "This recording is too long.")?;
-                samples.append(&mut audio);
-            }
-        }
-        // Check minimum duration once for the complete take, not each side of a switch.
-        let mut clip = Clip::from_input(samples, RATE, interrupted)?;
-        if let Some(camera) = self.camera {
-            clip.frames = camera.finish(clip.duration_ms())?;
-        }
-        clip.input_changed = input_changed;
-        Ok(clip)
+        let raw = self
+            .worker
+            .join()
+            .map_err(|_| "Recording interrupted. Please try again.")?;
+        Clip::from_input(
+            raw,
+            self.rate,
+            self.meter.interrupted.load(Ordering::Acquire),
+        )
     }
 }

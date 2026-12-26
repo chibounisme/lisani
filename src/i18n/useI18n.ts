@@ -1,5 +1,4 @@
 import { createContext, use } from "react";
-import type { Benchmark } from "../conversation/benchmark";
 import { languageName, type SpokenLanguage } from "../conversation/spokenLanguage";
 import { explain } from "../desktop";
 import { arabicError } from "./errors";
@@ -7,12 +6,6 @@ import { formats } from "./format";
 import { type Language, messages } from "./messages";
 
 export const AppLanguage = createContext<Language>("en");
-
-const levels: Record<Benchmark["difficulty"], string> = {
-  gentle: "سهل",
-  everyday: "اعتيادي",
-  challenging: "صعب",
-};
 
 function locale(language: Language) {
   const ar = language === "ar";
@@ -24,8 +17,6 @@ function locale(language: Language) {
     fieldDirection: (text?: string) => (text?.trim() ? "auto" : ar ? "rtl" : "ltr"),
     explain: ar ? arabicError : explain,
     languageName: (value: SpokenLanguage) => languageName(value, language),
-    difficultyName: (value: Benchmark["difficulty"]) =>
-      ar ? levels[value] : value.charAt(0).toUpperCase() + value.slice(1),
   };
 }
 

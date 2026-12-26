@@ -1,4 +1,4 @@
-use crate::{audio::Take, capture::Status, studio::Studio};
+use crate::{capture::Status, studio::Studio};
 use std::time::Instant;
 
 #[cfg(test)]
@@ -6,54 +6,18 @@ mod tests;
 
 const ENDED: &str = "This recording has ended.";
 
-#[derive(serde::Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct Boundary {
-    live_id: u32,
-    recording_id: u32,
-    through_ms: usize,
-}
-
 fn check(studio: &Studio, call: u32, recording_id: u32) -> Result<(), &'static str> {
     studio.session.check()?;
     let partner = studio.conversation.as_ref().ok_or(ENDED)?;
     if !studio.in_practice
-        || !studio.streaming()
+        || !studio.continuous()
         || studio.recording_id != recording_id
         || !partner.can_record()
-        || partner.live_id != Some(call)
+        || partner.id != call
     {
         return Err(ENDED);
     }
     Ok(())
-}
-
-pub(super) fn finish(studio: &mut Studio, boundary: Boundary) -> Result<Take, &'static str> {
-    check(studio, boundary.live_id, boundary.recording_id)?;
-    if studio
-        .conversation
-        .as_ref()
-        .ok_or(ENDED)?
-        .recording
-        .is_some()
-    {
-        return Err(ENDED);
-    }
-    let now = Instant::now();
-    let watch = studio.watchdog.as_mut().ok_or(ENDED)?;
-    if !watch.renew(now) {
-        studio.end_capture();
-        return Err(ENDED);
-    }
-    let clip = studio
-        .recording
-        .as_mut()
-        .ok_or(ENDED)?
-        .live_answer(boundary.through_ms)?;
-    let take = studio.insert(clip)?;
-    studio.conversation.as_mut().ok_or(ENDED)?.recording = Some(take.id);
-    studio.watchdog = Some(super::super::watchdog::Watchdog::new(now));
-    Ok(take)
 }
 
 pub(super) fn poll(
@@ -62,11 +26,11 @@ pub(super) fn poll(
     recording_id: u32,
 ) -> Result<Status, &'static str> {
     check(studio, call, recording_id)?;
-    let partner = studio.conversation.as_mut().ok_or(ENDED)?;
-    // Only a live take has a queue. The studio lock prevents mute, switch or reload
-    // from replacing this input between the checks and the drain.
-    let recording = studio.recording.as_mut().ok_or(ENDED)?;
-    let status = recording.live_status(recording_id, partner.camera())?;
+    let status = studio
+        .recording
+        .as_mut()
+        .ok_or(ENDED)?
+        .live_status(recording_id)?;
     if !studio
         .watchdog
         .as_mut()
@@ -75,9 +39,23 @@ pub(super) fn poll(
         studio.end_capture();
         return Err(ENDED);
     }
-    partner.video_submitted |= status
-        .live
-        .as_ref()
-        .is_some_and(|media| !media.frames.is_empty());
     Ok(status)
+}
+
+#[tauri::command]
+pub async fn stop_live_input(
+    state: tauri::State<'_, crate::studio::SharedStudio>,
+    live_id: u32,
+    recording_id: u32,
+) -> Result<crate::capture::Pcm, &'static str> {
+    let (recording, session) = {
+        let mut studio = crate::studio::lock(&state)?;
+        check(&studio, live_id, recording_id)?;
+        (studio.end_capture().ok_or(ENDED)?, studio.session.clone())
+    };
+    let tail = tauri::async_runtime::spawn_blocking(move || recording.finish_stream())
+        .await
+        .map_err(|_| ENDED)??;
+    session.check()?;
+    Ok(tail)
 }

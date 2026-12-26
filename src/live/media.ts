@@ -1,9 +1,8 @@
 import { Feed } from "./feed";
-import type { Preview } from "./video";
 
 // Only native capture supplies live audio.
 export class ClipStream {
-  private context = new AudioContext();
+  readonly context = new AudioContext();
   readonly destination = this.context.createMediaStreamDestination();
   private silence = this.context.createConstantSource();
 
@@ -20,8 +19,8 @@ export class ClipStream {
     if (this.context.state !== "running") throw "Can’t play audio. Check your output device.";
   }
 
-  feed(camera?: Preview & { sender: RTCRtpSender }) {
-    return new Feed(this.context, this.destination, camera);
+  feed() {
+    return new Feed(this.context, this.destination);
   }
 
   close() {

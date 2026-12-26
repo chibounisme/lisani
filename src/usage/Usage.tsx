@@ -1,4 +1,5 @@
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { ArrowLeft, ChartColumn, ChartPie, ListFilter, Trash2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -101,7 +102,7 @@ function Dashboard({ records, cleared }: { records: UsageRecord[]; cleared: () =
             )}
             <ClearUsage cleared={cleared} />
           </footer>
-          {report.stats.priced > 0 && (
+          {report.stats.priced > 0 && (!!report.stats.live || !report.stats.reviews) && (
             <p className="hint">{report.stats.live ? copy.liveEstimate : copy.estimate}</p>
           )}
         </div>
@@ -175,27 +176,41 @@ export function Usage() {
   const { language, pages, explain } = useI18n();
   const copy = usage[language];
   const [result, set] = useState<Result>();
+  const retry = useRef<() => void>(() => {});
+  const generation = useRef(0);
   const empty = useRef<HTMLHeadingElement>(null);
   const notify = useNotice();
   useEffect(() => {
-    if (result) return;
     let current = true;
     async function load() {
+      if (!current) return;
+      const request = ++generation.current;
       try {
         if (clearing) await clearing;
         if (!current) return;
         const records = await invoke<UsageRecord[]>("list_usage");
-        if (current) set({ records });
+        if (current && request === generation.current) set({ records });
       } catch (error) {
-        if (current) set({ error: nativeError(error) });
+        if (current && request === generation.current) set({ error: nativeError(error) });
       }
     }
-    void load();
+    retry.current = () => {
+      set(undefined);
+      void load();
+    };
+    const stop = isTauri() ? listen("usage-changed", load) : undefined;
+    if (stop) void stop.then(load, load);
+    else void load();
     return () => {
       current = false;
+      void stop?.then(
+        (unlisten) => unlisten(),
+        () => {},
+      );
     };
-  }, [result]);
+  }, []);
   function cleared() {
+    generation.current++;
     flushSync(() => set({ records: [] }));
     empty.current?.focus();
     notify({ id: "usage", message: (language) => usage[language].cleared });
@@ -214,7 +229,7 @@ export function Usage() {
         ) : "error" in result ? (
           <div className="actions">
             <p role="alert">{explain(result.error)}</p>
-            <Button onClick={() => set(undefined)}>{copy.retry}</Button>
+            <Button onClick={() => retry.current()}>{copy.retry}</Button>
             <ClearUsage cleared={cleared} />
           </div>
         ) : result.records.length ? (

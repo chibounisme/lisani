@@ -7,13 +7,46 @@
   align-items: center;
   flex-direction: column;
   gap: 21px;
-  width: min(100%, 478px);
+  width: min(100%, 438px);
   margin-inline: auto;
   text-align: center;
 }
 .today .page-header {
   margin: 0;
   text-align: center;
+}
+.today .page-header h1 {
+  font-weight: 580;
+}
+.today .hint {
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.practice-list {
+  display: grid;
+  width: 100%;
+  gap: inherit;
+}
+.practice-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-inline: 4px;
+}
+.practice-actions > [type="submit"] {
+  margin-inline-start: auto;
+}
+.personal-situation {
+  width: 100%;
+  text-align: start;
+}
+.personal-situation .practice-actions {
+  margin-block-start: 18px;
+}
+.personal-situation:dir(rtl) :is(input, textarea):placeholder-shown {
+  direction: rtl;
 }
 .scenarios {
   width: 100%;
@@ -26,9 +59,9 @@
   gap: 15px;
   border-radius: 10px;
   align-items: center;
-  min-height: 55px;
+  min-height: 46px;
   padding: 8px 15px;
-  font-size: 1.03rem;
+  font-size: var(--text-control);
   font-weight: 480;
   text-align: start;
   cursor: pointer;
@@ -85,7 +118,7 @@
     gap: 15px;
   }
   .scenarios label {
-    min-height: 47px;
+    min-height: 39px;
   }
 }
 @media (forced-colors: active) {

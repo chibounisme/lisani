@@ -24,21 +24,40 @@ const FORMAT: &str = "This microphone format isn’t supported. Choose another i
 #[cfg(target_os = "macos")]
 pub mod permission;
 
+#[derive(serde::Serialize)]
+pub struct Pcm {
+    pub(crate) audio: String,
+}
+
+impl Pcm {
+    pub(crate) fn encode(samples: impl Iterator<Item = f32>) -> Self {
+        use base64::{Engine, engine::general_purpose::STANDARD};
+        let pcm: Vec<_> = samples
+            .flat_map(|s| ((s.clamp(-1.0, 1.0) * i16::MAX as f32).round() as i16).to_le_bytes())
+            .collect();
+        Self {
+            audio: STANDARD.encode(pcm),
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct Meter {
     level: AtomicU32,
     interrupted: AtomicBool,
     started: AtomicBool,
-    probing: AtomicBool,
     recent: Mutex<monitor::Recent>,
     origin_ms: std::sync::atomic::AtomicU64,
+    first_sample: std::sync::OnceLock<Instant>,
     completed_ms: std::sync::atomic::AtomicUsize,
+    continuous: bool,
 }
 
 impl Meter {
     fn new(live: bool) -> Self {
         Self {
             recent: Mutex::new(monitor::Recent::new(live)),
+            continuous: live,
             ..Self::default()
         }
     }
@@ -61,11 +80,16 @@ impl Meter {
     }
 
     fn read(&self, recent: &monitor::Recent, recording_id: u32) -> Status {
-        recent.status(
+        let mut status = recent.status(
             f32::from_bits(self.level.load(Ordering::Relaxed)),
             self.interrupted.load(Ordering::Acquire),
             recording_id,
-        )
+        );
+        status.captured_ms = self
+            .first_sample
+            .get()
+            .map(|start| start.elapsed().as_millis() as u64);
+        status
     }
 
     fn check_input(&self) -> Result<(), &'static str> {
@@ -79,18 +103,6 @@ impl Meter {
     where
         f32: FromSample<T>,
     {
-        // Keep recording the original input until the new device actually delivers frames.
-        // Buffers used to check the new device must not be appended to the take a second time.
-        if self.probing.load(Ordering::Acquire) {
-            if !data.is_empty()
-                && data
-                    .iter()
-                    .all(|sample| sample.to_sample::<f32>().is_finite())
-            {
-                self.started.store(true, Ordering::Release);
-            }
-            return;
-        }
         let mut peak = 0.0_f32;
         for frame in data.chunks_exact(channels) {
             let sample = frame.iter().map(|s| s.to_sample::<f32>()).sum::<f32>() / channels as f32;
@@ -141,6 +153,14 @@ fn drain(mut frames: Consumer<f32>, meter: &Meter, rate: usize) -> Vec<f32> {
             }
         }
         if abandoned {
+            if meter.continuous
+                && let Ok(monitor) = monitor
+            {
+                return monitor.flush(&samples, meter).unwrap_or_else(|_| {
+                    meter.interrupted.store(true, Ordering::Release);
+                    Vec::new()
+                });
+            }
             break;
         }
         if !samples.is_empty() && last_frame.elapsed() > Duration::from_secs(3) {

@@ -8,9 +8,7 @@ import { Button } from "./Button";
 type Props = {
   label: string;
   compact?: boolean;
-  active?: string;
   busy?: boolean;
-  disabled?: boolean;
   prepare?: () => void;
   device: string | null;
   select: (device: string | null) => void;
@@ -59,9 +57,7 @@ export function MicrophoneSelect({
   label,
   select,
   compact,
-  active,
   busy,
-  disabled,
   prepare,
   devices,
   required,
@@ -70,7 +66,7 @@ export function MicrophoneSelect({
   const copy = recording[language];
   const { device, inputs, current, fallback, error, available, checking, refresh } = devices;
   const name =
-    active || current?.name || (device ? copy.disconnected : fallback?.name || copy.defaultInput());
+    current?.name || (device ? copy.disconnected : fallback?.name || copy.defaultInput());
   return (
     <>
       <label className={compact ? "input-source" : "setting microphone-setting"} title={name}>
@@ -86,7 +82,7 @@ export function MicrophoneSelect({
           value={device ?? ""}
           aria-label={label}
           aria-busy={busy || undefined}
-          disabled={disabled || busy}
+          disabled={busy}
           onPointerDown={prepare}
           onKeyDown={(event) => {
             if (event.key !== "Tab" && event.key !== "Escape") prepare?.();

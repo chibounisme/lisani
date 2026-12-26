@@ -7,14 +7,14 @@ const LIMIT: Duration = Duration::from_secs(120);
 
 pub(super) struct Watchdog {
     deadline: Instant,
-    limit: Instant,
+    limit: Option<Instant>,
 }
 
 impl Watchdog {
-    pub(super) fn new(now: Instant) -> Self {
+    pub(super) fn new(now: Instant, live: bool) -> Self {
         Self {
             deadline: now + TIMEOUT,
-            limit: now + LIMIT,
+            limit: (!live).then_some(now + LIMIT),
         }
     }
 
@@ -22,7 +22,9 @@ impl Watchdog {
         if now >= self.deadline {
             return false;
         }
-        self.deadline = (now + TIMEOUT).min(self.limit);
+        self.deadline = self
+            .limit
+            .map_or(now + TIMEOUT, |limit| (now + TIMEOUT).min(limit));
         true
     }
 }
@@ -38,12 +40,19 @@ fn remaining(studio: &mut Studio, id: u32, now: Instant) -> Option<Duration> {
         studio.end_capture();
         return None;
     }
+    if studio
+        .camera
+        .as_ref()
+        .is_some_and(|camera| camera.stale(now))
+    {
+        studio.stop_camera();
+    }
     Some(deadline - now)
 }
 
-pub(super) fn start<R: Runtime>(studio: &mut Studio, app: AppHandle<R>) {
+pub(super) fn start<R: Runtime>(studio: &mut Studio, app: AppHandle<R>, continuous: bool) {
     let id = studio.recording_id;
-    studio.watchdog = Some(Watchdog::new(Instant::now()));
+    studio.watchdog = Some(Watchdog::new(Instant::now(), continuous));
     tauri::async_runtime::spawn(async move {
         let mut delay = TIMEOUT;
         loop {
@@ -65,14 +74,11 @@ mod tests {
 
     fn record(studio: &mut Studio, now: Instant) -> u32 {
         studio.prepare_capture().unwrap();
-        let mut recording = Recording::fixture(&vec![0.2; RATE / 5], true).unwrap();
-        if cfg!(feature = "smoke") {
-            recording.enable_camera().unwrap();
-        }
+        let recording = Recording::fixture(&vec![0.2; RATE / 5], true).unwrap();
         recording.start().unwrap();
         studio.recording = Some(recording);
         studio.pending = None;
-        studio.watchdog = Some(Watchdog::new(now));
+        studio.watchdog = Some(Watchdog::new(now, false));
         studio.recording_id
     }
 
@@ -107,5 +113,39 @@ mod tests {
         }
         assert!(remaining(&mut studio, id, now + LIMIT).is_none());
         assert!(!studio.capturing());
+    }
+
+    #[test]
+    fn a_live_microphone_runs_through_long_pauses_and_still_expires_on_missed_polls() {
+        let now = Instant::now();
+        let mut timer = Watchdog::new(now, true);
+        for second in 1..=3600 {
+            assert!(timer.renew(now + Duration::from_secs(second)));
+        }
+        assert!(!timer.renew(now + Duration::from_secs(3602)));
+    }
+
+    #[cfg(feature = "smoke")]
+    #[tokio::test]
+    async fn microphone_polls_alone_cannot_leave_the_camera_running() {
+        let mut studio = Studio::default();
+        studio.begin().unwrap();
+        studio.conversation = Some(crate::conversation::Session::test_active(false));
+        let now = Instant::now();
+        let id = record(&mut studio, now);
+        let state = SharedStudio::new(studio);
+        assert!(
+            crate::camera::sharing::change(&state, 1, id, true, async { true })
+                .await
+                .unwrap()
+        );
+        let mut studio = lock(&state).unwrap();
+        for second in 1..=5 {
+            let tick = now + Duration::from_secs(second);
+            assert!(studio.watchdog.as_mut().unwrap().renew(tick));
+            assert!(remaining(&mut studio, id, tick).is_some());
+        }
+        assert!(studio.camera.is_none());
+        assert!(studio.continuous());
     }
 }

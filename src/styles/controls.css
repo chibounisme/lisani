@@ -23,9 +23,6 @@
   min-width: 94px;
   color: var(--color-on-action);
 }
-.primary.prominent {
-  gap: 8px;
-}
 .primary:enabled:hover {
   filter: brightness(0.96);
 }
@@ -76,16 +73,14 @@ fieldset {
   padding: 0;
 }
 .quiet,
-.link,
-.details-toggle {
+.link {
   min-height: 30px;
   @apply px-2 py-1 text-control;
 }
 .quiet {
   color: var(--color-muted);
 }
-.quiet:enabled:hover,
-.details-toggle:hover {
+.quiet:enabled:hover {
   background: var(--color-hover);
 }
 .link {
@@ -102,8 +97,4 @@ fieldset {
 }
 summary {
   @apply cursor-pointer py-2.5 text-control font-medium text-accent;
-}
-.error {
-  max-width: 540px;
-  margin: 12px auto;
 }

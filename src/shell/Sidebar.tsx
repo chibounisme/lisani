@@ -3,6 +3,7 @@ import {
   ChartNoAxesCombined,
   ChartPie,
   CircleHelp,
+  History,
   PanelLeft,
   Settings,
   Wind,
@@ -17,13 +18,23 @@ import { IconButton } from "../ui/IconButton";
 const destinations = {
   today: AudioLines,
   breath: Wind,
-  progress: ChartNoAxesCombined,
+  progress: History,
+  stats: ChartNoAxesCombined,
   usage: ChartPie,
   settings: Settings,
   help: CircleHelp,
 };
 
 export type Page = Exclude<keyof typeof destinations, "help">;
+const shortcuts = {
+  today: "1",
+  breath: "2",
+  progress: "3",
+  stats: "5",
+  usage: "4",
+  settings: ",",
+  help: "/",
+};
 type Props = {
   page: keyof typeof destinations;
   disabled: boolean;
@@ -74,7 +85,7 @@ export function Sidebar({ page, disabled, inert, collapsed, toggle, navigate, he
               disabled={disabled}
               aria-label={label}
               aria-current={page === name ? "page" : undefined}
-              aria-keyshortcuts={name === "usage" ? (mac ? "Meta+4" : "Control+4") : undefined}
+              aria-keyshortcuts={(mac ? "Meta+" : "Control+") + shortcuts[name]}
               onClick={() => (name === "help" ? help() : navigate(name))}
             >
               <Icon />

@@ -73,6 +73,7 @@ pub struct Clip {
     pub input_changed: bool,
     pub cancelled: AtomicBool,
     pub speech_verified: AtomicBool,
+    #[cfg(test)]
     pub frames: Vec<crate::camera::Frame>,
 }
 
@@ -118,6 +119,7 @@ impl Clip {
             input_changed: false,
             cancelled: AtomicBool::new(false),
             speech_verified: AtomicBool::new(false),
+            #[cfg(test)]
             frames: Vec::new(),
         })
     }

@@ -2,7 +2,7 @@ import { useId } from "react";
 
 type Props = {
   label: string;
-  detail?: string;
+  detail: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
 };
@@ -13,18 +13,16 @@ export function SettingSwitch({ label, detail, checked, onChange }: Props) {
     <label className="setting">
       <span>
         {label}
-        {detail && (
-          <span className="sub" id={hint}>
-            {detail}
-          </span>
-        )}
+        <span className="sub" id={hint}>
+          {detail}
+        </span>
       </span>
       <input
         type="checkbox"
         role="switch"
         aria-checked={checked}
         aria-label={label}
-        aria-describedby={detail ? hint : undefined}
+        aria-describedby={hint}
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
       />

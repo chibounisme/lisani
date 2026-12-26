@@ -34,7 +34,8 @@ impl History {
             request.transcript.as_deref(),
             &request.phrases,
             &request.moments,
-            request.keep_camera,
+            request.keep_camera
+                && (request.batch.is_none() || clip.is_some_and(|c| !c.frames.is_empty())),
         )?;
         if let Some(batch) = &request.batch {
             batch.store(&transaction, id, &request)?;

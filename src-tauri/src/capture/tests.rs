@@ -4,19 +4,6 @@ use crate::audio::Clip;
 use rtrb::RingBuffer;
 
 #[test]
-fn warming_up_the_second_input_does_not_duplicate_the_first_inputs_audio() {
-    let (mut frames, mut receiver) = RingBuffer::new(10);
-    let meter = Meter::default();
-    meter.probing.store(true, Ordering::Release);
-    meter.feed(&mut frames, &[0.1_f32; 4], 1);
-    assert!(meter.wait_for_audio().is_ok());
-    assert_eq!(receiver.slots(), 0);
-    meter.probing.store(false, Ordering::Release);
-    meter.feed(&mut frames, &[0.2_f32; 4], 1);
-    assert_eq!(receiver.pop(), Ok(0.2));
-}
-
-#[test]
 fn lost_audio_is_flagged_and_the_remaining_sound_is_preserved() {
     let (mut frames, receiver) = RingBuffer::new(4800);
     let meter = Meter::default();
@@ -194,7 +181,18 @@ fn live_fixture_fits_one_poll_and_retains_the_expected_signal() {
     let recording = Recording::prepare(None, true, || Ok(())).unwrap();
     let meter = recording.start().unwrap();
     meter.wait_for_audio().unwrap();
-    let take = recording.finish().unwrap();
+    use base64::Engine;
+    let audio = recording.finish_stream().unwrap().audio;
+    let data = base64::engine::general_purpose::STANDARD
+        .decode(audio)
+        .unwrap();
+    let mono = data
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|pair| i16::from_le_bytes(*pair) as f32 / 32767.)
+        .collect();
+    let take = Clip::from_input(mono, RATE, false).unwrap();
     assert!(!take.interrupted);
     assert!(take.duration_ms() <= 500);
     let expected = if std::env::var_os("LISANI_TEST_WAV").is_some() {

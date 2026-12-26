@@ -31,7 +31,6 @@ pub struct Delivery {
     speech_ms: usize,
     span_ms: usize,
     gaps: Vec<Span>,
-    pitch_hz: Option<[u16; 2]>,
     pitch_change: Option<pitch::Change>,
     ending: Option<Ending>,
 }
@@ -82,7 +81,6 @@ pub fn measure(clip: &Clip) -> Result<Delivery, &'static str> {
         speech_ms: 0,
         span_ms: 0,
         gaps: vec![],
-        pitch_hz: None,
         pitch_change: None,
         ending: None,
     };
@@ -94,7 +92,6 @@ pub fn measure(clip: &Clip) -> Result<Delivery, &'static str> {
     let mut clipped = 0usize;
     let mut loudest = 0.0_f32;
     let mut levels = Vec::new();
-    let mut pitches = Vec::new();
     for samples in clip.samples.as_chunks::<FRAME>().0 {
         if clip.cancelled.load(Ordering::Acquire) {
             return Err("Take discarded.");
@@ -107,15 +104,7 @@ pub fn measure(clip: &Clip) -> Result<Delivery, &'static str> {
         clipped += peaks;
         loudest = loudest.max(rms);
         if voiced {
-            let i = speech.len();
-            levels.push((i, rms));
-            if !clip.input_changed
-                && i % 5 == 0
-                && let Some(window) = clip.samples.get(i * FRAME..(i + 2) * FRAME)
-                && let Some((hz, _)) = pitch::estimate(window)
-            {
-                pitches.push(hz.round() as u16);
-            }
+            levels.push((speech.len(), rms));
         }
         speech.push(voiced);
     }
@@ -127,10 +116,6 @@ pub fn measure(clip: &Clip) -> Result<Delivery, &'static str> {
     let (Some(&(first, _)), Some(&(last, _))) = (levels.first(), levels.last()) else {
         return Ok(skip(Signal::NoSpeech));
     };
-    let pitch_hz = (pitches.len() >= 12).then(|| {
-        pitches.sort_unstable();
-        [pitches[pitches.len() / 10], pitches[pitches.len() * 9 / 10]]
-    });
     let (pitch_change, ending) = if clip.input_changed {
         (None, None)
     } else {
@@ -144,7 +129,6 @@ pub fn measure(clip: &Clip) -> Result<Delivery, &'static str> {
         speech_ms,
         span_ms: (last + 1 - first) * FRAME_MS,
         gaps: gaps(&speech),
-        pitch_hz,
         pitch_change,
         ending,
     })

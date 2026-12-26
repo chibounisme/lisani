@@ -5,7 +5,7 @@ import { explain as errorText } from "../desktop";
 import { useI18n } from "../i18n/useI18n";
 import { Button } from "../ui/Button";
 
-type Page = "openai" | "openaiUsage";
+type Page = "openai" | "openaiUsage" | "openaiPricing";
 
 export function ProviderLink({ page, children }: { page: Page; children: string }) {
   const { explain } = useI18n();

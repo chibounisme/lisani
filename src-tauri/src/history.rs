@@ -1,19 +1,23 @@
+#[cfg(test)]
 mod answers;
+pub mod archive;
 mod moments;
 mod phrases;
 mod records;
+#[cfg(test)]
 mod save;
 mod schema;
 #[cfg(test)]
 mod tests;
 pub mod usage;
-use crate::{
-    audio::Clip,
-    studio,
-    wav::{as_wav, from_wav},
-};
-use records::{Details, Entry, Review, Save, Stored, Summary};
+#[cfg(test)]
+use crate::{audio::Clip, wav::as_wav};
+use crate::{studio, wav::from_wav};
+#[cfg(test)]
+use records::Save;
+use records::{Details, Entry, Review, Stored, Summary};
 use rusqlite::{Connection, Row};
+#[cfg(test)]
 use std::sync::atomic::Ordering;
 use tauri::Manager;
 
@@ -43,7 +47,10 @@ impl History {
             .0
             .prepare(
                 "SELECT id,created_ms,summary,wav IS NOT NULL,
-            transcript IS NOT NULL OR reflection IS NOT NULL,content FROM sessions
+            transcript IS NOT NULL OR reflection IS NOT NULL OR EXISTS(
+                SELECT 1 FROM sessions sibling
+                WHERE sibling.owner_id=sessions.id AND sibling.transcript IS NOT NULL
+            ),content FROM sessions
             LEFT JOIN session_reviews ON session_id=id WHERE owner_id IS NULL ORDER BY id DESC",
             )
             .map_err(|_| STORAGE)?;
@@ -87,16 +94,65 @@ impl History {
             .map_err(|_| CORRUPT)
     }
 
-    fn remove(&mut self, id: Option<i64>) -> Result<(), &'static str> {
-        match id {
-            Some(id) => self.0.execute(
+    // Never return attachments as independent runs. Load only the requested WAV and JPEGs.
+    pub(super) fn recording(
+        &self,
+        id: i64,
+        requested: Option<u32>,
+    ) -> Result<(i64, Option<u32>, Vec<u32>), &'static str> {
+        let selected: Option<u32> = self
+            .0
+            .query_row(
+                "SELECT answer_number FROM sessions WHERE id=?1 AND owner_id IS NULL",
+                [id],
+                |r| r.get(0),
+            )
+            .map_err(|_| CORRUPT)?;
+        let Some(selected_number) = selected else {
+            return if requested.is_some() {
+                Err(CORRUPT)
+            } else {
+                Ok((id, None, vec![]))
+            };
+        };
+        let mut target = if requested.is_none() || requested == selected {
+            Some(id)
+        } else {
+            None
+        };
+        let mut numbers = vec![selected_number];
+        let mut query = self
+            .0
+            .prepare("SELECT id,answer_number FROM sessions WHERE owner_id=?1 LIMIT 5")
+            .map_err(|_| CORRUPT)?;
+        let mut rows = query.query([id]).map_err(|_| CORRUPT)?;
+        while let Some(row) = rows.next().map_err(|_| CORRUPT)? {
+            let number: u32 = row.get(1).map_err(|_| CORRUPT)?;
+            if requested == Some(number) {
+                target = Some(row.get(0).map_err(|_| CORRUPT)?);
+            }
+            numbers.push(number);
+        }
+        numbers.sort_unstable();
+        Ok((target.ok_or(CORRUPT)?, selected, numbers))
+    }
+
+    fn delete(&self, id: i64) -> Result<(), &'static str> {
+        self.0
+            .execute(
                 "DELETE FROM sessions WHERE id=?1 AND owner_id IS NULL",
                 [id],
-            ),
-            None => self.0.execute("DELETE FROM sessions", []),
-        }
-        .map_err(|_| STORAGE)?;
+            )
+            .map_err(|_| STORAGE)?;
         Ok(())
+    }
+
+    #[cfg(test)]
+    fn remove(&mut self, id: Option<i64>) -> Result<(), &'static str> {
+        match id {
+            Some(id) => self.delete(id),
+            None => self.clear_calls(true),
+        }
     }
 }
 
@@ -115,26 +171,6 @@ async fn with_history<T: Send + 'static>(
 }
 
 #[tauri::command]
-pub async fn save_session(app: tauri::AppHandle, request: Save) -> Result<i64, &'static str> {
-    let mut request = request;
-    let (clip, session) = {
-        let shared = app.state::<studio::SharedStudio>();
-        let studio = studio::lock(&shared)?;
-        if !studio.in_practice {
-            return Err(INVALID);
-        }
-        if let Some(batch) = &mut request.batch {
-            batch.resolve(&studio)?;
-        }
-        (
-            request.audio_id.map(|id| studio.clip(id)).transpose()?,
-            studio.session.clone(),
-        )
-    };
-    with_history(app, move |db| db.save(request, clip.as_deref(), &session)).await
-}
-
-#[tauri::command]
 pub async fn history(app: tauri::AppHandle) -> Result<Vec<Entry>, &'static str> {
     with_history(app, |db| db.list()).await
 }
@@ -150,26 +186,42 @@ pub async fn session_details(
         .session
         .clone();
     with_history(app, move |db| {
-        let (recording, selected_number, answer_numbers) = db.recording(id, answer_number)?;
-        let entry = db.get(recording)?;
+        db.details(
+            id,
+            answer_number,
+            &session,
+            &handle.state::<studio::SharedStudio>(),
+        )
+    })
+    .await
+}
+
+impl History {
+    fn details(
+        &self,
+        id: i64,
+        answer_number: Option<u32>,
+        session: &studio::Session,
+        shared: &studio::SharedStudio,
+    ) -> Result<Details, &'static str> {
+        let (recording, selected_number, answer_numbers) = self.recording(id, answer_number)?;
+        let entry = self.get(recording)?;
         session.check()?;
-        let take = entry
-            .wav
-            .map(|bytes| {
-                let mut clip = from_wav(&bytes)?;
-                clip.interrupted = entry.interrupted;
-                let shared = handle.state::<studio::SharedStudio>();
-                let mut studio = studio::lock(&shared)?;
-                session.check()?;
-                studio.insert(clip)
-            })
-            .transpose()?;
+        // A damaged WAV must not hide the other answers or the speaker's notes.
+        let take = if let Some(mut clip) = entry.wav.as_deref().and_then(|wav| from_wav(wav).ok()) {
+            clip.interrupted = entry.interrupted;
+            let mut studio = studio::lock(shared)?;
+            session.check()?;
+            Some(studio.insert(clip)?)
+        } else {
+            None
+        };
         let phrases = phrases::restore(
             entry.spans.as_deref(),
             entry.transcript.as_deref(),
             take.as_ref(),
         );
-        let (moments, frames) = db.checkpoints(recording, take.as_ref(), phrases.as_deref());
+        let (moments, frames) = self.checkpoints(recording, take.as_ref(), phrases.as_deref());
         session.check()?;
         Ok(Details {
             selected_number,
@@ -177,25 +229,17 @@ pub async fn session_details(
             phrases,
             moments,
             frames,
+            audio_unavailable: entry.wav.is_some() && take.is_none(),
+            mark_ms: take.as_ref().and(entry.mark_ms),
             take,
             review: entry.review,
             transcript: entry.transcript,
             reflection: entry.reflection,
-            mark_ms: entry.mark_ms,
         })
-    })
-    .await
+    }
 }
 
 #[tauri::command]
 pub async fn delete_session(app: tauri::AppHandle, id: i64) -> Result<(), &'static str> {
-    with_history(app, move |db| db.remove(Some(id))).await
-}
-
-#[tauri::command]
-pub async fn delete_history(app: tauri::AppHandle, confirmed: bool) -> Result<(), &'static str> {
-    if !confirmed {
-        return Err("Confirm before clearing history.");
-    }
-    with_history(app, |db| db.remove(None)).await
+    with_history(app, move |db| db.delete(id)).await
 }

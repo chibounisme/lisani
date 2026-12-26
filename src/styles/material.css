@@ -39,7 +39,7 @@ body {
   }
   .secondary:not(:focus-visible),
   .primary:not(:focus-visible),
-  .tabs button[aria-pressed="true"]:not(:focus-visible) {
+  .segments button[aria-pressed="true"]:not(:focus-visible) {
     outline: 1px solid var(--color-muted);
   }
 }

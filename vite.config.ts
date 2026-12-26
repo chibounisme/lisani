@@ -5,7 +5,12 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  build: { target: browserslist().map((browser) => browser.replace(" ", "")) },
+  build: {
+    target: browserslist().map((browser) => browser.replace(" ", "")),
+    rolldownOptions: {
+      output: { codeSplitting: { groups: [{ name: "vendor", test: /node_modules/ }] } },
+    },
+  },
   server: {
     host: "127.0.0.1",
     port: 1420,

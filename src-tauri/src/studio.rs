@@ -1,7 +1,7 @@
 pub mod check;
 pub mod input;
 pub mod playback;
-pub mod switch;
+pub mod takes;
 #[cfg(test)]
 mod tests;
 mod watchdog;
@@ -52,12 +52,13 @@ pub struct Studio {
     next_id: u32,
     pub(crate) next_conversation: u32,
     pub(crate) conversation: Option<Box<crate::conversation::Session>>,
-    recording_id: u32,
+    pub(crate) recording_id: u32,
+    private_take: Option<u32>,
     pub session: Session,
     pending: Option<Pending>,
     watchdog: Option<watchdog::Watchdog>,
     recording: Option<Recording>,
-    candidate: Option<Recording>,
+    pub(crate) camera: Option<crate::camera::Capture>,
     input_check: Option<Arc<str>>,
     clips: HashMap<u32, Arc<Clip>>,
     playback: Option<Playback>,
@@ -78,6 +79,14 @@ impl Studio {
         self.pending.is_none() && self.recording.is_some() && self.watchdog.is_some()
     }
 
+    pub(crate) fn continuous(&self) -> bool {
+        self.streaming() && self.recording.as_ref().is_some_and(Recording::continuous)
+    }
+
+    pub fn camera_clock(&self) -> Option<(u64, usize)> {
+        self.recording.as_ref()?.clock()
+    }
+
     pub fn idle(&self) -> bool {
         !self.in_practice
             && self.conversation.is_none()
@@ -95,8 +104,7 @@ impl Studio {
         if self.installing {
             return Err(INSTALLING);
         }
-        // A conversation may have one unsent draft alongside six retained answers.
-        if self.clips.len() >= 6 + usize::from(self.conversation.is_some()) {
+        if self.clips.len() >= 6 {
             return Err("Finish this practice before starting another take.");
         }
         self.next_id = self
@@ -128,14 +136,12 @@ impl Studio {
         if self.capturing() {
             return Err(BUSY);
         }
-        if let Some(conversation) = self.conversation.as_mut() {
-            if !conversation.can_record() {
-                return Err("Wait for the partner to finish or stop the conversation.");
-            }
-            // Unmuting can overlap the check of the last completed live answer.
-            if conversation.live_id.is_none() {
-                conversation.recording = None;
-            }
+        if self
+            .conversation
+            .as_ref()
+            .is_some_and(|call| !call.can_record())
+        {
+            return Err("Wait for the call to connect.");
         }
         self.recording_id = self
             .recording_id
@@ -153,9 +159,19 @@ impl Studio {
         self.session.check()
     }
 
+    pub(crate) fn stop_camera(&mut self) {
+        if let Some(session) = self.conversation.as_mut() {
+            session.stop_video();
+        }
+        if let Some(camera) = self.camera.take() {
+            camera.stop();
+        }
+    }
+
     fn end_capture(&mut self) -> Option<Recording> {
+        self.stop_camera();
+        self.private_take = None;
         self.watchdog = None;
-        self.candidate = None;
         let mut recording = self.recording.take()?;
         recording.stop_input();
         Some(recording)
@@ -187,11 +203,6 @@ pub fn lock(state: &SharedStudio) -> Result<MutexGuard<'_, Studio>, &'static str
 #[tauri::command]
 pub fn discard_clip(state: State<'_, SharedStudio>, id: u32) -> Result<(), &'static str> {
     let mut studio = lock(&state)?;
-    if let Some(session) = studio.conversation.as_mut()
-        && session.recording == Some(id)
-    {
-        session.recording = None;
-    }
     if studio.playback.as_ref().is_some_and(|p| p.clip_id == id) {
         studio.playback = None;
     }

@@ -1,0 +1,69 @@
+import { readFileSync } from "node:fs";
+import type { Page } from "@playwright/test";
+import type { Options } from "../support/desktop";
+
+export async function installLive(page: Page, settings: Options) {
+  if (!settings.realPeer) {
+    await page.addInitScript({
+      content: `${readFileSync("tests/native/live.mjs", "utf8")}\ninstallLiveFixture();`,
+    });
+  }
+  await page.addInitScript(
+    ({ options, jpeg }) => {
+      const storage = sessionStorage;
+      let camera = false;
+      let session = 0;
+      let origin = 0;
+      let last = -80;
+      let video = false;
+      const original = window.conversation;
+      const speak = window.simulateLive;
+      window.simulateLive = async (phase) => {
+        const response = await speak(phase);
+        if (options.missingTranscript) return { output: response.output };
+        return response;
+      };
+      window.conversation = (cmd, args) => {
+        if (cmd === "live_offer") {
+          camera = false;
+          session = args.id ?? 0;
+          video = !!args.camera;
+        }
+        if (cmd === "stop_live_input")
+          storage.setItem("micStops", String(Number(storage.getItem("micStops")) + 1));
+        if (cmd === "start_recording") {
+          origin = performance.now();
+          camera = false;
+          storage.setItem("liveDevice", Reflect.get(args, "deviceId") ?? "default");
+        }
+        if (
+          ["stop_live_input", "cancel_recording", "clear_session", "end_conversation"].includes(cmd)
+        ) {
+          camera = false;
+          storage.setItem("recordCamera", "false");
+        }
+        if (cmd === "camera_access" || cmd === "camera_frame") {
+          const current =
+            args.id === session && args.recordingId === Number(storage.getItem("micStarts"));
+          if (cmd === "camera_access") {
+            if (!current || !video) return Promise.resolve(false);
+            camera = !!args.confirmed && storage.getItem("cameraAccess") === "yes";
+            last = -80;
+            storage.setItem("recordCamera", String(camera));
+            return Promise.resolve(camera);
+          }
+          if (!current || !camera || storage.getItem("cameraAccess") === "lost") {
+            return Promise.reject("Camera unavailable.");
+          }
+          const atMs = Math.max(0, Math.floor(performance.now() - origin));
+          if (atMs - last < 80 || storage.getItem("freezeCamera")) return Promise.resolve(null);
+          last = atMs;
+          const frames = JSON.parse(storage.getItem("liveFrames") ?? "[]");
+          return Promise.resolve({ atMs, jpeg: frames[0]?.jpeg ?? jpeg });
+        }
+        return original(cmd, args);
+      };
+    },
+    { options: settings, jpeg: readFileSync("src-tauri/src/camera/gray.jpg", "base64") },
+  );
+}

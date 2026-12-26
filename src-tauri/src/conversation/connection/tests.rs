@@ -26,8 +26,8 @@ fn offers_require_one_audio_track_and_only_requested_video() {
 fn one_native_key_and_only_client_delegation() {
     let config = Config {
         voice: "marin".into(),
+        greeting: "Greet the caller.".into(),
         instructions: "Open when asked.".into(),
-        live: true,
         revision: 2,
     };
     let request = offer(&client().unwrap(), "fictional", &config, AUDIO).unwrap();
@@ -44,6 +44,9 @@ fn one_native_key_and_only_client_delegation() {
             "transport":{"type":"webrtc","sdp":AUDIO},
             "session":{"model":"gpt-live-1.2","store":false,
                 "delegation":{"type":"client"},"audio":{"output":{"voice":"marin"}},
+                "speech_eagerness":"low",
+                "input":[{"type":"message","role":"developer",
+                          "content":[{"type":"input_text","text":"Greet the caller."}]}],
                 "instructions":"Open when asked."}
         })
     );

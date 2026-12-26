@@ -1,5 +1,17 @@
 use super::*;
-use serde_json::json;
+use serde_json::{Value, json};
+
+fn check(data: Value, language: &str, answers: u32, text: &str) -> Result<(), &'static str> {
+    if !(1..=100).contains(&answers) {
+        return Err(COVERAGE);
+    }
+    let assessment = Assessment::deserialize(&data).map_err(|_| INVALID)?;
+    // Serde also accepts positional arrays. Require named fields for every judgment.
+    if serde_json::to_value(&assessment).map_err(|_| INVALID)? != data {
+        return Err(INVALID);
+    }
+    assessment.validate(language, answers, text).map(|_| ())
+}
 
 fn sample() -> Value {
     json!({

@@ -53,7 +53,7 @@ export function setupFor(p: Partner, appLanguage: Language, revision?: number) {
     live: true,
     voice: openAI.voice,
     revision,
-    // The opening and private review use the UI language. Live replies follow the speaker.
+    // Live replies follow the speaker after the opening.
     language: appLanguage === "ar" ? "Arabic" : "English",
     difficulty: "everyday",
     speed: 1,

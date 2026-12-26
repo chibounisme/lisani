@@ -1,25 +1,27 @@
-import { Activity, useLayoutEffect, useRef, useState } from "react";
+import { Activity, useRef, useState } from "react";
 import { Breath } from "../breath/Breath";
 import { useGuide } from "../breath/useGuide";
-import { Conversation } from "../conversation/Conversation";
-import type { Scenario } from "../conversation/scenarios";
-import { useConversation } from "../conversation/useConversation";
-import { audio, explain } from "../desktop";
+import { openConversation, type Scenario } from "../conversation/scenarios";
 import { LanguageProvider } from "../i18n/LanguageProvider";
+import { Library } from "../library/Library";
 import { Onboarding } from "../onboarding/Onboarding";
 import { ProviderAccess } from "../openai/Access";
-import { Progress } from "../progress/Progress";
+import type { Launch } from "../records/call";
+import { Review } from "../replay/Review";
+import { Room } from "../room/Room";
 import { Settings } from "../settings/Settings";
 import { changeView } from "../ui/changeView";
-import { NoticeProvider, Notices, useNotice } from "../ui/Notices";
+import { NoticeProvider, Notices } from "../ui/Notices";
 import { useOnline } from "../ui/useOnline";
 import { WindowDrag } from "../ui/WindowDrag";
 import { Usage } from "../usage/Usage";
 import { useUsageWarning } from "../usage/useUsageWarning";
 import { Help, useHelp } from "./Help";
+import { SaveBeforeQuit } from "./SaveBeforeQuit";
 import { type Page, Sidebar } from "./Sidebar";
 import { focusScenario, Offline, Today } from "./Today";
 import { QuitRequest, useMenu } from "./useMenu";
+import { useRoute } from "./useRoute";
 import { useSettings } from "./useSettings";
 import { Waves } from "./Waves";
 
@@ -46,42 +48,30 @@ function MainWindow({ complete: initial }: { complete: boolean }) {
 type Props = ReturnType<typeof useSettings> & { complete: boolean; finish: () => void };
 
 function Desktop({ settings, update, complete, finish }: Props) {
-  const notify = useNotice();
-  const [page, setPage] = useState<Page>("today");
-  const [selection, selectScenario] = useState<Scenario>();
+  const route = useRoute();
+  const { page, entry, call, starting } = route;
+  const [selection, selectScenario] = useState<Scenario>(openConversation);
   useUsageWarning();
   const content = useRef<HTMLElement>(null);
   const [collapsed, collapse] = useState(false);
   const [installing, setInstalling] = useState(false);
   const { help, openHelp, goBack, closeHelp } = useHelp(content);
-  const [calling, setCalling] = useState(false);
+  const [busy, lock] = useState(false);
   const breathing = useGuide();
-  const session = calling || !!breathing.guide;
+  const session = !!call || !!breathing.guide || busy;
+  const [closing, closeAfterSave] = useState(false);
   const [quitRequested, requestQuit] = useState(false);
-  const returnToScenario = useRef(false);
-  useLayoutEffect(() => {
-    if (!session && returnToScenario.current) {
-      returnToScenario.current = false;
-      focusScenario();
-    }
-  }, [session]);
-  const conversation = useConversation(() => {
-    returnToScenario.current = true;
-    setCalling(false);
-  });
-  const starting = useRef(false);
   const online = useOnline();
   function navigate(to: Page, after?: () => void) {
-    if (to === "progress") notify({ id: "history", message: "" });
     if (!complete || session || starting.current || installing) return;
-    if (!help && page === to && !document.activeViewTransition) {
+    if (!help && !entry && page === to && !document.activeViewTransition) {
       after?.();
       return;
     }
     changeView(() => {
       closeHelp();
       if (to !== "breath") breathing.stop();
-      setPage(to);
+      route.replace(to);
     }, after);
   }
   function rehearse() {
@@ -100,31 +90,26 @@ function Desktop({ settings, update, complete, finish }: Props) {
   function returnFromBreak() {
     changeView(() => {
       breathing.stop();
-      setPage("today");
+      route.replace("today");
     }, focusBreathing);
   }
-  async function startCall() {
-    if (!selection || starting.current || !online) return;
-    starting.current = true;
+  function startCall(launch?: Launch) {
     requestQuit(false);
-    try {
-      await audio.begin();
-      notify({ id: "start", message: "" });
-      await changeView(() => setCalling(true));
-    } catch (e) {
-      notify({ id: "start", error: true, message: explain(e) });
-    } finally {
-      starting.current = false;
-    }
+    void route.start(launch ?? { title: selection[settings.appLanguage], scene: selection.scene });
   }
   useMenu((action) => {
-    // Native practice can start before the view transition mounts PracticeSession.
-    if (action === "quit" && (starting.current || session)) requestQuit(true);
+    if (closing) return;
+    if (action === "quit" || action === "save-before-quit") {
+      if (starting.current || session) requestQuit(true);
+      else if (action === "save-before-quit" && !installing) closeAfterSave(true);
+      return;
+    }
     if (!complete || session || starting.current || installing) return;
     switch (action) {
       case "settings":
       case "today":
       case "breath":
+      case "stats":
       case "progress":
       case "usage":
         navigate(action);
@@ -143,75 +128,95 @@ function Desktop({ settings, update, complete, finish }: Props) {
   });
   if (!complete)
     return <Onboarding settings={settings} update={update} finish={() => changeView(finish)} />;
-  const reviewing = conversation.phase.kind === "review";
-  const sidebar = (
-    <Sidebar
-      page={help ? "help" : page}
-      navigate={navigate}
-      disabled={installing || reviewing}
-      inert={!!breathing.guide}
-      help={() => openHelp("shortcuts")}
-      collapsed={collapsed}
-      toggle={toggleSidebar}
-    />
-  );
-  if (calling && selection)
-    return (
-      <div className={reviewing ? "shell reviewing" : undefined}>
-        {reviewing && sidebar}
-        <QuitRequest value={quitRequested ? () => requestQuit(false) : null}>
-          <Conversation
-            scene={selection.scene}
-            title={selection[settings.appLanguage]}
-            conversation={conversation}
-            settings={settings}
-            update={update}
-          />
-        </QuitRequest>
-      </div>
-    );
-  const sky = !help && page === "today";
+  const sky = !help && !entry && page === "today";
+  const quit = quitRequested ? () => requestQuit(false) : null;
   return (
-    <div className="shell" data-sky={sky || undefined}>
-      {sky && <Waves still={false} />}
-      <WindowDrag />
-      {sidebar}
-      <main
-        className={breathing.guide ? "content breath" : "content"}
-        ref={content}
-        tabIndex={-1}
-        key={page}
-        data-page={help ?? page}
-      >
-        {help && (
-          <Help
-            onSelect={openHelp}
-            topic={help}
-            page={page}
-            installing={installing}
-            onInstall={setInstalling}
-            goBack={goBack}
+    <QuitRequest value={quit}>
+      {call && <Room settings={settings} update={update} launch={call} leave={route.leave} />}
+      <Activity mode={call ? "hidden" : "visible"}>
+        <div className="shell" inert={closing} data-sky={sky || undefined}>
+          {sky && <Waves still={false} />}
+          <WindowDrag />
+          <Sidebar
+            page={help ? "help" : page}
+            navigate={navigate}
+            disabled={installing || busy}
+            inert={!!breathing.guide}
+            help={() => openHelp("shortcuts")}
+            collapsed={collapsed}
+            toggle={toggleSidebar}
           />
-        )}
-        <Activity mode={help ? "hidden" : "visible"}>
-          {page === "breath" ? (
-            <Breath {...breathing} back={returnFromBreak} />
-          ) : (
-            <div className="page">
-              {!online && page === "today" && (
-                <Offline progress={() => navigate("progress")} breathe={() => navigate("breath")} />
+          <main
+            className={breathing.guide ? "content breath" : "content"}
+            ref={content}
+            tabIndex={-1}
+            data-page={help ?? (entry ? "review" : page)}
+          >
+            {help && (
+              <Help
+                onSelect={openHelp}
+                topic={help}
+                page={entry ? "review" : page}
+                installing={installing}
+                onInstall={setInstalling}
+                goBack={goBack}
+              />
+            )}
+            <Activity mode={help ? "hidden" : "visible"}>
+              {(["progress", "stats"] as const).map(
+                (mode) =>
+                  route.used.has(mode) && (
+                    <Activity key={mode} mode={page === mode && !entry ? "visible" : "hidden"}>
+                      <Library mode={mode} open={route.open} navigate={navigate} online={online} />
+                    </Activity>
+                  ),
               )}
-              {online && page === "today" && (
-                <Today selected={selection} change={selectScenario} start={startCall} />
+              {entry ? (
+                <Review
+                  key={entry.id}
+                  {...entry}
+                  source={route.source}
+                  settings={settings}
+                  open={route.open}
+                  back={route.back}
+                  navigate={navigate}
+                  lock={lock}
+                  retry={(launch) => {
+                    requestQuit(false);
+                    void route.start(launch);
+                  }}
+                />
+              ) : page === "breath" ? (
+                <Breath {...breathing} back={returnFromBreak} />
+              ) : (
+                page !== "progress" &&
+                page !== "stats" && (
+                  <div className="page" key={page}>
+                    {!online && page === "today" && (
+                      <Offline
+                        progress={() => navigate("progress")}
+                        breathe={() => navigate("breath")}
+                      />
+                    )}
+                    {online && page === "today" && (
+                      <Today
+                        selected={selection}
+                        change={selectScenario}
+                        start={startCall}
+                        inform={settings.informed ? undefined : settings.reviewer}
+                      />
+                    )}
+                    {page === "usage" && <Usage />}
+                    {page === "settings" && <Settings settings={settings} update={update} />}
+                  </div>
+                )
               )}
-              {page === "progress" && <Progress rehearse={online ? rehearse : undefined} />}
-              {page === "usage" && <Usage />}
-              {page === "settings" && <Settings settings={settings} update={update} />}
-            </div>
-          )}
-        </Activity>
-      </main>
-      {!installing && !session && <Notices viewProgress={() => navigate("progress")} />}
-    </div>
+            </Activity>
+          </main>
+          {!installing && !session && <Notices />}
+        </div>
+      </Activity>
+      {closing && <SaveBeforeQuit stay={() => closeAfterSave(false)} />}
+    </QuitRequest>
   );
 }

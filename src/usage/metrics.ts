@@ -5,13 +5,15 @@ import type { Totals } from "./totals";
 
 // Older usage can outlive a model in the partner picker.
 export function modelName(id: string) {
+  if (id === "gpt-6.3-astra") return "GPT-6.3 Astra";
   return Object.entries(names).find(([model]) => model === id)?.[1] ?? id;
 }
 
 const legacy = ["cost", "sessions", "replies", "tokens"] as const;
 const live = ["cost", "sessions", "activeMs", "videoMs"] as const;
+const reviews = ["cost", "sessions", "requests", "tokens"] as const;
 export function metrics(stats: Totals) {
-  return stats.live ? live : legacy;
+  return stats.live ? live : stats.reviews ? reviews : legacy;
 }
 export type Metric = ReturnType<typeof metrics>[number];
 
@@ -25,12 +27,21 @@ export function useMetrics() {
     if (metric === "activeMs" || metric === "videoMs") return format.duration(value);
     const partial =
       (metric === "cost" && stats.priced < stats.records) ||
-      (metric === "tokens" && stats.counted < stats.replies);
+      (metric === "tokens" && stats.counted < stats.requests);
     const text = metric === "cost" ? format.dollars(value) : format.number(value);
     return partial ? copy.partial(text) : text;
   }
 
-  function coverage({ priced, counted, replies, records, live }: Totals) {
+  function coverage({ priced, counted, replies, records, live, reviews, requests }: Totals) {
+    if (reviews) {
+      return [
+        copy.reviewCosts,
+        priced < records && copy.unknownCharges,
+        counted < requests && copy.unknownTokens,
+      ]
+        .filter(Boolean)
+        .join(" ");
+    }
     if (live) {
       return [live < records && copy.mixed, priced < records && copy.missingCost]
         .filter(Boolean)

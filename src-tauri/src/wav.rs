@@ -1,8 +1,10 @@
 use crate::audio::{Clip, RATE};
+#[cfg(any(test, feature = "smoke"))]
 use std::io::Cursor;
 
 const INVALID: &str = "Couldn’t read or write this recording.";
 
+#[cfg(any(test, feature = "smoke"))]
 pub fn as_wav(samples: &[f32]) -> Result<Vec<u8>, &'static str> {
     let mut data = Cursor::new(Vec::with_capacity(samples.len() * 2 + 44));
     let mut writer = hound::WavWriter::new(

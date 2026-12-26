@@ -1,5 +1,4 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { EventData } from "./timeline";
 
 export function createConnection() {
   // Fail before allocating a peer or sending an offer on webviews without live audio.
@@ -15,9 +14,16 @@ export function createConnection() {
   return new RTCPeerConnection();
 }
 
+type NativeOffer = { sdp: string; video: boolean; usageId?: number };
+
 // Some WebKit versions gather candidates without ever signalling completion.
 // Send the best available local description once, as Live doesn't use trickle ICE.
-async function offer(rtc: RTCPeerConnection, id: number, camera: boolean, signal: AbortSignal) {
+export async function offer(
+  rtc: RTCPeerConnection,
+  id: number,
+  camera: boolean,
+  signal: AbortSignal,
+) {
   await rtc.setLocalDescription(await rtc.createOffer());
   signal.throwIfAborted();
   if (rtc.iceGatheringState !== "complete") {
@@ -36,32 +42,11 @@ async function offer(rtc: RTCPeerConnection, id: number, camera: boolean, signal
     });
   }
   signal.throwIfAborted();
-  const sdp = await invoke<string>("live_offer", { id, sdp: rtc.localDescription?.sdp, camera });
-  signal.throwIfAborted();
-  return sdp;
-}
-
-export async function connect(
-  rtc: RTCPeerConnection,
-  id: number,
-  camera: boolean,
-  signal: AbortSignal,
-  install: (callback: (event: EventData) => void) => void,
-) {
-  const sdp = await offer(rtc, id, camera, signal);
-  const ready = new Promise<number>((resolve, reject) => {
-    install((event) => {
-      if (event.type !== "session.started") return;
-      if (
-        event.session?.model &&
-        !/^gpt-live-1\.2(?:-\d{4}-\d{2}-\d{2})?$/.test(event.session.model)
-      ) {
-        reject("OpenAI could not reply.");
-        return;
-      }
-      resolve(performance.now());
-    });
+  const result = await invoke<NativeOffer | string>("live_offer", {
+    id,
+    sdp: rtc.localDescription?.sdp,
+    camera,
   });
-  const [start] = await Promise.all([ready, rtc.setRemoteDescription({ type: "answer", sdp })]);
-  return start;
+  signal.throwIfAborted();
+  return typeof result === "string" ? { sdp: result, video: camera } : result;
 }

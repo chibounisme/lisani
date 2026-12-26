@@ -2,12 +2,9 @@
 mod tests;
 mod wording;
 
-use super::{Session, SharedStudio, studio};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
-pub(super) use wording::opening;
 
-pub(super) const COVERAGE: &str = "The partner couldn’t confirm the complete conversation.";
+const COVERAGE: &str = "The partner couldn’t confirm the complete conversation.";
 const INVALID: &str = "Your partner didn’t return a usable assessment.";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -80,31 +77,4 @@ impl Assessment {
         wording::action(action, language)?;
         Ok(items.map(|item| item.rating))
     }
-}
-
-fn check(data: Value, language: &str, answers: u32, text: &str) -> Result<(), &'static str> {
-    if !(1..=100).contains(&answers) {
-        return Err(COVERAGE);
-    }
-    let assessment = Assessment::deserialize(&data).map_err(|_| INVALID)?;
-    // Serde also accepts positional arrays. Require named fields for every judgment.
-    if serde_json::to_value(&assessment).map_err(|_| INVALID)? != data {
-        return Err(INVALID);
-    }
-    assessment.validate(language, answers, text).map(|_| ())
-}
-
-#[tauri::command]
-pub fn validate_review(
-    state: tauri::State<'_, SharedStudio>,
-    id: u32,
-    text: String,
-    assessment: Value,
-) -> Result<(), &'static str> {
-    let mut studio = studio::lock(&state)?;
-    let session = Session::current(&mut studio, id)?;
-    if session.recording.is_some() || !matches!(session.phase, super::Phase::Active { .. }) {
-        return Err(COVERAGE);
-    }
-    check(assessment, &session.language, session.answers, &text)
 }

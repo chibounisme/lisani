@@ -1,5 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod analysis;
 mod audio;
 mod camera;
 mod capture;
@@ -12,6 +13,7 @@ mod material;
 mod menu;
 mod onboarding;
 mod openai;
+mod reviewer;
 #[cfg(feature = "smoke")]
 mod smoke;
 mod studio;
@@ -25,6 +27,8 @@ fn reset_practice(app: &tauri::AppHandle) {
     if let Ok(mut studio) = app.state::<studio::SharedStudio>().lock() {
         studio.clear();
     }
+    menu::protect_changes(app.clone(), false);
+    reviewer::reset(app);
     openai::clear(app);
 }
 
@@ -33,19 +37,20 @@ fn main() {
         .menu(|app| menu::build(app, language::Language::En))
         .on_menu_event(menu::handle)
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(menu::Unsaved::default())
+        .manage(reviewer::Reviews::default())
         .manage(updates::Pending::default())
         .manage(language::Current::default())
         .manage(studio::SharedStudio::default())
         .manage(openai::ProviderKeys::default())
         .invoke_handler(tauri::generate_handler![
+            menu::protect_changes,
             language::set_app_language,
             onboarding::onboarding_complete,
             onboarding::finish_onboarding,
             studio::input::microphones,
             studio::input::start_recording,
-            studio::switch::switch_microphone,
             studio::input::meter,
-            studio::input::finish_recording,
             studio::input::cancel_recording,
             studio::playback::play_clip,
             studio::playback::position,
@@ -54,11 +59,25 @@ fn main() {
             studio::clear_session,
             studio::begin_session,
             delivery::delivery,
-            history::save_session,
+            history::archive::archive_create,
+            history::archive::archive_update,
+            history::archive::archive_list,
+            history::archive::archive_open,
+            history::archive::archive_append,
+            history::archive::archive_media,
+            history::archive::archive_remove,
+            history::archive::archive_trim,
+            history::archive::archive_clear,
+            camera::camera_frame,
+            studio::takes::start_take,
+            studio::takes::finish_take,
+            studio::input::stop_live_input,
+            reviewer::review_call,
+            reviewer::cancel_review,
+            analysis::measure_span,
             history::history,
             history::session_details,
             history::delete_session,
-            history::delete_history,
             history::usage::list_usage,
             history::usage::clear_usage,
             updates::update_info,
@@ -75,9 +94,7 @@ fn main() {
             openai::remove_provider_key,
             conversation::begin_conversation,
             conversation::live_offer,
-            conversation::feedback::validate_review,
             camera::camera_access,
-            camera::live_media,
             conversation::end_conversation,
             conversation::pages::open_provider_page,
         ])

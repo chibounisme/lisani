@@ -12,19 +12,18 @@
 @import "./styles/onboarding.css" layer(components);
 @import "./styles/waves.css" layer(components);
 @import "./styles/transition.css" layer(components);
-@import "./styles/practice.css" layer(components);
-@import "./styles/player.css" layer(components);
-@import "./styles/review.css" layer(components);
 @import "./styles/settings.css" layer(components);
-@import "./styles/progress.css" layer(components);
 @import "./styles/usage.css" layer(components);
 @import "./styles/provider.css" layer(components);
-@import "./styles/live.css" layer(components);
-@import "./styles/signal-bars.css" layer(components);
-@import "./styles/conversation.css" layer(components);
+@import "./styles/microphone.css" layer(components);
 @import "./styles/about.css" layer(components);
 @import "./styles/notices.css" layer(components);
 @import "./styles/breath.css" layer(components);
+@import "./room/room.css" layer(components);
+@import "./room/controls.css" layer(components);
+@import "./room/signal.css" layer(components);
+@import "./library/library.css" layer(components);
+@import "./replay/replay.css" layer(components);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 
 @source "../index.html";

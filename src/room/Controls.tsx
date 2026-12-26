@@ -1,0 +1,86 @@
+import { Mic, MicOff, PhoneOff, Video, VideoOff, X } from "lucide-react";
+import { callMessages } from "../i18n/conversation";
+import { practice } from "../i18n/practice";
+import { recording } from "../i18n/Recording";
+import { useI18n } from "../i18n/useI18n";
+import { mac, recordKeys } from "../platform";
+import { Button } from "../ui/Button";
+import { IconButton } from "../ui/IconButton";
+import { MicrophonePicker } from "../ui/MicrophonePicker";
+import { useOnline } from "../ui/useOnline";
+import { Signal } from "./Signal";
+import type { State } from "./useRoom";
+
+export function Controls({ room }: { room: State }) {
+  const { language } = useI18n();
+  const copy = callMessages[language];
+  const sound = recording[language];
+  const text = practice[language];
+  const { devices, device, select, settings, update, speaking, toggleCamera, current, end } = room;
+  const online = useOnline();
+  const { camera, muted, pause, resume, switching, meter, error, cue } = devices;
+  const available = current.current?.session.cameraAvailable;
+  const micLabel = muted ? sound.unmute : sound.mute;
+  const shortcut = language === "ar" ? `\u2066${recordKeys}\u2069` : recordKeys;
+  const cameraLabel = camera ? copy.cameraOff : copy.cameraOn;
+  return (
+    <div className="turn">
+      <div className="signal-row">
+        <Signal meter={muted ? undefined : meter} speaking={speaking} />
+        <div className="call-hint">
+          {error ? (
+            <p role="alert">{error}</p>
+          ) : muted ? (
+            <p role="status">{online ? sound.muted : copy.reconnectReply}</p>
+          ) : cue && settings.liveCue ? (
+            <>
+              <p role="status">{text[cue]}</p>
+              <IconButton label={text.hideHint} onClick={() => update({ liveCue: false })}>
+                <X />
+              </IconButton>
+            </>
+          ) : null}
+        </div>
+      </div>
+      <MicrophonePicker
+        device={device}
+        compact
+        label={sound.microphone}
+        prepare={pause}
+        busy={switching}
+        select={(id) => {
+          select(id);
+          void devices.switchMic(id);
+        }}
+      />
+      <fieldset className="call-controls" aria-label={text.controls} dir="ltr">
+        <Button
+          className="camera-button"
+          aria-pressed={camera}
+          title={available ? cameraLabel : copy.cameraUnavailable}
+          disabled={!camera && (!available || muted || switching || devices.opening)}
+          onClick={toggleCamera}
+        >
+          {camera ? <VideoOff /> : <Video />}
+          <bdi>{cameraLabel}</bdi>
+        </Button>
+        <Button
+          className="record-button"
+          variant={muted ? "primary" : "secondary"}
+          title={`${micLabel} · ${shortcut}`}
+          aria-pressed={muted}
+          aria-keyshortcuts={mac ? "Meta+Enter" : "Control+Enter"}
+          onClick={muted ? resume : pause}
+          disabled={muted && (!online || switching)}
+        >
+          {muted ? <Mic /> : <MicOff />}
+          <bdi>{micLabel}</bdi>
+        </Button>
+        <Button variant="danger" onClick={end}>
+          <PhoneOff />
+          <bdi>{copy.endCall}</bdi>
+        </Button>
+      </fieldset>
+    </div>
+  );
+}

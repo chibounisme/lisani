@@ -1,0 +1,99 @@
+@import "./timeline/search.css";
+@import "./timeline/timeline.css";
+@import "./playback/player.css";
+@import "./detail/moment.css";
+
+.replay {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+  padding-inline: var(--spacing-gutter);
+  container-type: inline-size;
+}
+.review-tools,
+.review-access {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.review-tools {
+  padding-block: 8px 15px;
+  min-height: 58px;
+}
+.shell:has(> .sidebar-toggle) .review-tools {
+  padding-inline-start: 46px;
+}
+html[data-mac] .shell:has(> .sidebar-toggle) .review-tools {
+  padding-inline-start: 0;
+  padding-block-start: 14px;
+}
+.review-tools > .quiet {
+  margin-inline-start: -8px;
+  color: var(--color-accent);
+}
+.review-access {
+  margin-inline-start: auto;
+}
+.review-tools :is(.link, .quiet) {
+  font-size: var(--text-caption);
+}
+.replay-scroll {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  scroll-padding-block: 14px;
+  padding: 3px 5px 24px;
+  margin-inline: -5px;
+}
+.call-info {
+  display: grid;
+  align-items: start;
+  gap: 14px;
+}
+.call-info p,
+.call-info button {
+  font-size: var(--text-caption);
+}
+.call-info summary {
+  cursor: pointer;
+  font-size: var(--text-control);
+  padding-block: 6px;
+}
+.call-info .verdict p,
+.call-info .request-options p {
+  margin-block-start: 6px;
+}
+.call-info .request-options {
+  display: grid;
+  gap: 6px;
+}
+.call-info .outcome {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px 12px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  color: var(--color-muted);
+  font-size: var(--text-caption);
+}
+.call-info .outcome h3 {
+  color: var(--color-ink);
+}
+.call-info .verdict + .verdict,
+.call-info .review-coverage + .review-coverage,
+.call-info > .request-options {
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--color-line);
+}
+.call-info .evidence-ranges {
+  margin-block: 8px;
+  color: var(--color-muted);
+  font-size: var(--text-caption);
+}
+.call-info .delete-link {
+  color: var(--color-danger);
+}

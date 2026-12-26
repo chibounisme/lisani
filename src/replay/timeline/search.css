@@ -1,0 +1,47 @@
+.find-moment {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 10px;
+}
+.find-moment :is(input, select) {
+  width: 100%;
+  min-width: 0;
+}
+.find-moment ol {
+  max-block-size: 39dvh;
+  overflow: auto;
+  margin-inline: -5px;
+  padding-inline: 5px;
+}
+.find-moment li + li {
+  border-block-start: 1px solid var(--color-line);
+}
+.find-moment li button {
+  width: 100%;
+  text-align: start;
+  display: grid;
+  justify-items: start;
+  font-size: var(--text-control);
+  gap: 4px;
+  padding: 10px 5px;
+  scroll-margin: 4px;
+}
+.find-moment li button span {
+  color: var(--color-muted);
+  font-size: var(--text-caption);
+}
+.find-moment time {
+  margin-inline-end: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.find-moment li button:hover {
+  background: var(--color-hover);
+}
+.find-moment bdi {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}

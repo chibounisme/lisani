@@ -1,6 +1,6 @@
 use super::{Language, Summary};
 use crate::conversation::{Assessment, Scene};
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 #[derive(Deserialize, Serialize)]
@@ -21,7 +21,10 @@ pub(in crate::history) struct Review {
     feedback: Option<Feedback>,
 }
 
-pub(super) fn optional<'de, D: Deserializer<'de>>(input: D) -> Result<Option<Review>, D::Error> {
+#[cfg(test)]
+pub(super) fn optional<'de, D: serde::Deserializer<'de>>(
+    input: D,
+) -> Result<Option<Review>, D::Error> {
     Review::parse(Value::deserialize(input)?)
         .map(Some)
         .map_err(serde::de::Error::custom)

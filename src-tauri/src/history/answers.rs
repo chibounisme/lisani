@@ -1,5 +1,5 @@
 use super::{
-    CORRUPT, History, INVALID, STORAGE, Save, as_wav,
+    INVALID, STORAGE, Save, as_wav,
     moments::{self, Moment},
     phrases::Segment,
 };
@@ -93,10 +93,7 @@ impl Batch {
                 || other
                     .mark_ms
                     .is_some_and(|m| m as usize >= clip.duration_ms())
-                || other
-                    .transcript
-                    .as_ref()
-                    .is_some_and(|t| request.transcript.is_none() || t.len() > 64_000)
+                || other.transcript.as_ref().is_some_and(|t| t.len() > 64_000)
             {
                 return Err(INVALID);
             }
@@ -120,7 +117,7 @@ impl Batch {
                 other.transcript.as_deref(),
                 &other.phrases,
                 &other.moments,
-                request.keep_camera,
+                request.keep_camera && !clip.frames.is_empty(),
             )?;
         }
         if duration > totals.recording_ms as usize
@@ -129,50 +126,5 @@ impl Batch {
             return Err(INVALID);
         }
         Ok(())
-    }
-}
-
-impl History {
-    // Never return attachments as independent runs. Load only the requested WAV and JPEGs.
-    pub(super) fn recording(
-        &self,
-        id: i64,
-        requested: Option<u32>,
-    ) -> Result<(i64, Option<u32>, Vec<u32>), &'static str> {
-        let selected: Option<u32> = self
-            .0
-            .query_row(
-                "SELECT answer_number FROM sessions WHERE id=?1 AND owner_id IS NULL",
-                [id],
-                |r| r.get(0),
-            )
-            .map_err(|_| CORRUPT)?;
-        let Some(selected_number) = selected else {
-            return if requested.is_some() {
-                Err(CORRUPT)
-            } else {
-                Ok((id, None, vec![]))
-            };
-        };
-        let mut target = if requested.is_none() || requested == selected {
-            Some(id)
-        } else {
-            None
-        };
-        let mut numbers = vec![selected_number];
-        let mut query = self
-            .0
-            .prepare("SELECT id,answer_number FROM sessions WHERE owner_id=?1 LIMIT 5")
-            .map_err(|_| CORRUPT)?;
-        let mut rows = query.query([id]).map_err(|_| CORRUPT)?;
-        while let Some(row) = rows.next().map_err(|_| CORRUPT)? {
-            let number: u32 = row.get(1).map_err(|_| CORRUPT)?;
-            if requested == Some(number) {
-                target = Some(row.get(0).map_err(|_| CORRUPT)?);
-            }
-            numbers.push(number);
-        }
-        numbers.sort_unstable();
-        Ok((target.ok_or(CORRUPT)?, selected, numbers))
     }
 }

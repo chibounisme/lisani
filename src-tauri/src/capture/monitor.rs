@@ -1,3 +1,5 @@
+mod flush;
+
 use super::{BANDS, Meter, spectrum::Spectrum};
 use crate::audio::{
     CLIP_LEVEL, Detector, FRAME, FRAME_MS, Frame, RATE, VOICE_WINDOW, clipping, detected_speech_ms,
@@ -15,13 +17,15 @@ const LIVE_FRAMES: usize = 500 / FRAME_MS;
 pub struct Status {
     pub(super) recording_id: u32,
     pub(super) analyzed_ms: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) captured_ms: Option<u64>,
     pub(super) level: f32,
     pub(super) levels: [f32; BANDS],
     pub(super) speech: bool,
     pub(super) clipping: bool,
     pub(super) interrupted: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) live: Option<crate::camera::Media>,
+    pub(crate) live: Option<crate::capture::Pcm>,
 }
 
 pub(super) struct Monitor {
@@ -86,6 +90,11 @@ impl Monitor {
             // Measure the microphone before resampling can hide clipped peaks.
             let offset = |index: usize| index * self.rate / (1000 / FRAME_MS) - self.released;
             let mut recent = meter.recent.lock().map_err(|_| UNAVAILABLE)?;
+            if recent.count == 0
+                && let Some(filter) = &self.resampler
+            {
+                recent.trim = filter.output_delay() / (RATE / 1000) * (RATE / 1000);
+            }
             let range = offset(recent.count)..offset(recent.count + 1);
             recent.push(frame, input.get(range).ok_or(UNAVAILABLE)?);
             recent.levels = levels;
@@ -107,6 +116,7 @@ impl Monitor {
 #[derive(Default)]
 pub(super) struct Recent {
     live: Option<Vec<[f32; FRAME]>>,
+    trim: usize,
     frames: VecDeque<Frame>,
     levels: [f32; BANDS],
     clipped: u16,
@@ -148,6 +158,7 @@ impl Recent {
             live: None,
             recording_id,
             analyzed_ms: usable.then_some(self.count * FRAME_MS),
+            captured_ms: None,
             level,
             levels: self.levels,
             interrupted,

@@ -5,7 +5,8 @@ const format = formats.en;
 const pages = {
   today: "Practice",
   breath: "Breathing",
-  progress: "Progress",
+  progress: "History",
+  stats: "Stats",
   usage: "Usage",
   settings: "Settings",
 };
@@ -22,9 +23,7 @@ const rehearsal = {
 
 const actions = {
   cancel: "Cancel",
-  continue: "Continue",
   end: "Discard",
-  finish: "Finish",
 };
 
 const turnModes = {
@@ -35,7 +34,7 @@ const turnModes = {
 
 const sharing = {
   voice: (name: string) =>
-    `Calls share your scenario with ${name} and stream audio while you’re unmuted. Camera sharing is optional. API charges may apply.`,
+    `Your voice goes to ${name}. Calls and automatic reviews are billed separately. Lisani saves both voices and the transcript on this device until you delete them.`,
 };
 
 const keyMessages = {
@@ -47,7 +46,6 @@ const keyMessages = {
   manage: "Manage",
   retry: "Try again",
   replace: "Replace key",
-  remove: "Remove key",
   confirm: "Remove key",
   label: (name: string) => `${name} API key`,
   replaceLabel: (name: string) => `Replace ${name} key`,
@@ -59,11 +57,6 @@ const keyMessages = {
   removed: (name: string) => `Saved ${name} key removed.`,
   failed: (name: string) => `Couldn’t update your ${name} key.`,
 };
-
-function breathPace(count: number) {
-  const seconds = format.count(count);
-  return `${seconds}s in · ${seconds}s out`;
-}
 
 const timing = {
   title: "Speech analysis",
@@ -86,7 +79,6 @@ const timing = {
   personal: " · Practice topics may differ.",
   explanation: `Speech is estimated. Gaps last at least ${format.decimal(0.4)} seconds between speech. Rates include quiet time.`,
   paceHint: "Pace uses the English transcript.",
-  loadError: "Couldn’t load saved answers for comparison.",
 };
 
 export type Language = "en" | "ar";
@@ -101,17 +93,18 @@ const en = {
   rehearsal,
   actions,
   turnModes,
+  ease: { easy: "Comfortable", mixed: "It varied", hard: "Difficult" },
   sharing,
   keyMessages,
   timing,
-  breathPace,
 };
 const arabic = formats.ar;
 const ar: typeof en = {
   pages: {
     today: "التدريب",
     breath: "التنفّس",
-    progress: "التقدّم",
+    progress: "السجل",
+    stats: "الإحصاءات",
     usage: "الاستخدام",
     settings: "الإعدادات",
   },
@@ -123,11 +116,12 @@ const ar: typeof en = {
     question: "على ماذا تودّ أن تتدرّب؟",
     start: "ابدأ",
   },
-  actions: { cancel: "إلغاء", continue: "متابعة", end: "حذف", finish: "إنهاء" },
+  actions: { cancel: "إلغاء", end: "حذف" },
   turnModes: { manual: "اضغط للتسجيل", natural: "دون استخدام اليدين", hold: "اضغط مطوّلًا للتحدث" },
+  ease: { easy: "مريح", mixed: "اختلف حسب اللحظة", hard: "صعب" },
   sharing: {
     voice: (name) =>
-      `عند بدء المكالمة، تتلقى ${name} الموقف ويُبثّ صوتك ما دام الميكروفون مفتوحًا. مشاركة الكاميرا اختيارية وقد تُطبّق رسوم.`,
+      `تتلقّى ${name} صوتك أثناء المكالمة وتحتسب تكلفة المكالمة والمراجعة التلقائية كلًّا على حدة. يحفظ لساني صوتيكما ونصّ المكالمة على جهازك حتى تحذفها.`,
   },
   keyMessages: {
     title: "المفاتيح المحفوظة",
@@ -138,7 +132,6 @@ const ar: typeof en = {
     manage: "إدارة",
     retry: "حاول مجددًا",
     replace: "استبدال المفتاح",
-    remove: "إزالة المفتاح",
     confirm: "إزالة المفتاح",
     label: (name) => `مفتاح ${name} API`,
     replaceLabel: (name) => `استبدال مفتاح ${name}`,
@@ -149,10 +142,6 @@ const ar: typeof en = {
     replaced: (name) => `تم استبدال مفتاح ${name}.`,
     removed: (name) => `تمت إزالة مفتاح ${name} المحفوظ.`,
     failed: (name) => `تعذّر تحديث مفتاح ${name}.`,
-  },
-  breathPace(count) {
-    const n = arabic.count(count);
-    return `شهيق ${n} ث · زفير ${n} ث`;
   },
   timing: {
     title: "توقيت الإجابة",
@@ -175,7 +164,6 @@ const ar: typeof en = {
     personal: " · قد تختلف مواضيع تدريباتك.",
     explanation: `مدة الكلام تقديرية. يُحسب التوقف إذا دام ${arabic.decimal(0.4)} ثانية على الأقل بين مقطعين من الكلام. تشمل المعدلات فترات الصمت.`,
     paceHint: "تُحسب السرعة من النص الإنجليزي.",
-    loadError: "تعذّر تحميل الإجابات المحفوظة للمقارنة.",
   },
 };
 export const messages = { en, ar };

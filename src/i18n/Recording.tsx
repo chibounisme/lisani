@@ -11,7 +11,6 @@ const en = {
   off: "Your microphone stays off during setup.",
   mute: "Mute",
   unmute: "Unmute",
-  liveLimit: "Microphone muted after two minutes. Unmute to continue.",
   checkingAccess: "Checking microphone access…",
   allowed: "Microphone access allowed",
   whenSpeaking: "Lisani can only check access when you start speaking.",
@@ -22,16 +21,9 @@ const en = {
   check: "Check microphone",
   done: "Done",
   tryAgain: "Try again",
-  listening: "Listening",
-  muted: "Microphone off",
+  muted: "Mic off. The call ends after 3 minutes on mute.",
   opening: "Connecting…",
-  interrupted: "Recording interrupted. Check your microphone and unmute to continue.",
   level: "Microphone level",
-  loud: "Input too loud. Move back a little.",
-  pause: "Pause playback",
-  play: "Play answer",
-  position: "Playback position",
-  mark: "Mark this moment",
 };
 
 const ar: typeof en = {
@@ -47,7 +39,6 @@ const ar: typeof en = {
   off: "يبقى الميكروفون مغلقًا أثناء الإعداد.",
   mute: "كتم الصوت",
   unmute: "إلغاء الكتم",
-  liveLimit: "كُتم الميكروفون بعد دقيقتين. ألغِ الكتم للمتابعة.",
   checkingAccess: "جارٍ التحقق من إذن استخدام الميكروفون…",
   allowed: "استخدام الميكروفون مسموح",
   whenSpeaking: "لا يمكن للساني التحقق من الإذن إلا عند بدء التحدث.",
@@ -58,16 +49,9 @@ const ar: typeof en = {
   check: "اختبار الميكروفون",
   done: "تم",
   tryAgain: "حاول مجددًا",
-  listening: "جارٍ الاستماع",
-  muted: "الميكروفون متوقف",
+  muted: "الميكروفون مغلق. تنتهي المكالمة بعد 3 دقائق من كتم الصوت.",
   opening: "جارٍ الاتصال…",
-  interrupted: "انقطع التسجيل. تحقّق من الميكروفون وألغِ الكتم للمتابعة.",
   level: "مستوى صوت الميكروفون",
-  loud: "الصوت مرتفع جدًا. ابتعد قليلًا عن الميكروفون.",
-  pause: "إيقاف التشغيل مؤقتًا",
-  play: "تشغيل الإجابة",
-  position: "موضع التشغيل",
-  mark: "وضع علامة عند هذه اللحظة",
 };
 
 export const recording = { en, ar };

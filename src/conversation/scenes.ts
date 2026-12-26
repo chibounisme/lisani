@@ -1,8 +1,8 @@
 import { containsKey, type Scene } from "./api";
 import patterns from "./listener.json" with { type: "json" };
 
-export const situationLimit = 600;
-export const listenerLimit = 120;
+const situationLimit = 600;
+const listenerLimit = 120;
 const group = new RegExp(patterns.group.join("|"), "u");
 const list = new RegExp(patterns.list.join("|"), "u");
 const role = new RegExp(patterns.role.join("|"), "u");

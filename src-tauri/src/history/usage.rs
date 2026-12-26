@@ -1,107 +1,17 @@
 use super::{History, STORAGE, with_history};
 use crate::{conversation::MODEL, studio};
 use rusqlite::params;
-use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
+mod entry;
+mod review;
+pub use entry::{Entry, Kind, Metering, Metrics, Tokens};
+pub(crate) use review::begin_review;
 #[cfg(test)]
 mod tests;
 
 const INVALID: &str = "Can’t read the local usage records.";
 const BUSY: &str = "Finish the conversation before clearing usage.";
-
-#[derive(Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Kind {
-    Live,
-    Opening,
-    Answer,
-    Feedback,
-    Test,
-}
-
-// Old token-based records remain readable but are never created by a Live session.
-#[derive(Clone, Copy, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct Tokens {
-    pub input: u32,
-    pub output: u32,
-    pub cached: u32,
-    pub audio_input: u32,
-    pub audio_output: u32,
-}
-
-#[derive(Deserialize, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct Metrics {
-    pub model: String,
-    pub kind: Kind,
-    pub duration_ms: usize,
-    pub cost_usd: Option<f64>,
-    pub tokens: Option<Tokens>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub active_ms: Option<u32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub video_ms: Option<u32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub answers: Option<u32>,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Entry {
-    id: i64,
-    session_id: i64,
-    created_ms: i64,
-    #[serde(flatten)]
-    metrics: Metrics,
-}
-
-impl Metrics {
-    fn valid_duration(&self) -> bool {
-        match (self.active_ms, self.video_ms, self.answers) {
-            (Some(active), Some(video), Some(answers)) if self.model == MODEL => {
-                self.tokens.is_none()
-                    && self.cost_usd.is_some()
-                    && video <= active
-                    && self.duration_ms <= active as usize
-                    && self.duration_ms as u64 <= u64::from(answers) * 120_000
-                    && (matches!(self.kind, Kind::Live)
-                        || matches!(self.kind, Kind::Test)
-                            && answers == 0
-                            && self.duration_ms == 0
-                            && video == 0)
-            }
-            (None, None, None) if self.model != MODEL => {
-                !matches!(self.kind, Kind::Live)
-                    && self.duration_ms <= 120_000
-                    && (matches!(self.kind, Kind::Answer) || self.duration_ms == 0)
-            }
-            _ => false,
-        }
-    }
-}
-
-impl Entry {
-    fn validate(&self) -> Result<(), &'static str> {
-        let metrics = &self.metrics;
-        // IDs must round-trip through JS numbers. SQLite dates end at 9999-12-31.
-        if !(1..1_i64 << 53).contains(&self.id)
-            || !(1..=self.id).contains(&self.session_id)
-            || !(0..253_402_300_800_000).contains(&self.created_ms)
-            || metrics.cost_usd.is_some_and(f64::is_sign_negative)
-            || !metrics.valid_duration()
-            || metrics.tokens.is_some_and(|tokens| {
-                tokens.cached > tokens.input
-                    || tokens.audio_input > tokens.input
-                    || tokens.audio_output > tokens.output
-            })
-        {
-            return Err(INVALID);
-        }
-        Ok(())
-    }
-}
 
 impl History {
     fn usage_table(&self) -> Result<(), &'static str> {

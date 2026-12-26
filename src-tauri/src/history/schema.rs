@@ -1,6 +1,54 @@
 use super::{History, STORAGE};
-use rusqlite::Connection;
+use rusqlite::{Connection, OpenFlags};
 use std::{fs::DirBuilder, path::Path};
+
+const ARCHIVE: &str = "
+    CREATE TABLE IF NOT EXISTS archive_calls(
+        id TEXT PRIMARY KEY,
+        created_ms INTEGER NOT NULL,
+        parent_id TEXT REFERENCES archive_calls(id) ON DELETE CASCADE,
+        meta TEXT NOT NULL,
+        summary TEXT NOT NULL
+    ) STRICT;
+    CREATE INDEX IF NOT EXISTS archive_parent ON archive_calls(parent_id);
+    CREATE INDEX IF NOT EXISTS archive_date ON archive_calls(created_ms DESC);
+    CREATE TABLE IF NOT EXISTS archive_chunks(
+        call_id TEXT NOT NULL REFERENCES archive_calls(id) ON DELETE CASCADE,
+        track TEXT NOT NULL,
+        at_ms INTEGER NOT NULL,
+        duration_ms INTEGER NOT NULL,
+        data BLOB NOT NULL,
+        PRIMARY KEY(call_id,track,at_ms)
+    ) STRICT;
+    CREATE INDEX IF NOT EXISTS archive_time ON archive_chunks(call_id,at_ms,track,duration_ms,length(data));
+    CREATE INDEX IF NOT EXISTS archive_end ON archive_chunks(call_id,at_ms + max(duration_ms,1))
+        WHERE track IN ('you','partner','camera');
+    CREATE TABLE IF NOT EXISTS archive_trimmed(
+        call_id TEXT NOT NULL REFERENCES archive_calls(id) ON DELETE CASCADE,
+        track TEXT NOT NULL,
+        PRIMARY KEY(call_id,track)
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS archive_deleted(id TEXT PRIMARY KEY) STRICT;
+    CREATE TRIGGER IF NOT EXISTS archive_forget AFTER DELETE ON archive_calls
+    BEGIN
+        INSERT INTO archive_deleted(id) VALUES(old.id);
+    END;
+    PRAGMA user_version=4;";
+
+#[cfg(unix)]
+fn private(path: &Path, folder: bool) -> Result<(), &'static str> {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    let entry = path.symlink_metadata().map_err(|_| STORAGE)?;
+    if (folder && !entry.is_dir()) || (!folder && (!entry.is_file() || entry.nlink() != 1)) {
+        return Err(STORAGE);
+    }
+    let mut permissions = entry.permissions();
+    if permissions.mode() & 0o077 != 0 {
+        permissions.set_mode(permissions.mode() & !0o077);
+        std::fs::set_permissions(path, permissions).map_err(|_| STORAGE)?;
+    }
+    Ok(())
+}
 
 impl History {
     pub(super) fn open(directory: &Path) -> Result<Self, &'static str> {
@@ -11,7 +59,19 @@ impl History {
             .recursive(true)
             .create(directory)
             .map_err(|_| STORAGE)?;
-        let db = Connection::open(directory.join("history.sqlite3")).map_err(|_| STORAGE)?;
+        #[cfg(unix)]
+        private(directory, true)?;
+        let file = directory
+            .canonicalize()
+            .map_err(|_| STORAGE)?
+            .join("history.sqlite3");
+        let db = Connection::open_with_flags(
+            &file,
+            OpenFlags::default() | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+        )
+        .map_err(|_| STORAGE)?;
+        #[cfg(unix)]
+        private(&file, false)?;
         db.execute_batch(
             "PRAGMA secure_delete=ON; PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;",
         )
@@ -20,12 +80,13 @@ impl History {
             db.query_row("PRAGMA user_version", [], |row| row.get::<_, i32>(0))
                 .map_err(|_| STORAGE)
         };
-        if version()? == 3 {
+        if version()? == 4 {
             return Ok(Self(db));
         }
         // Two commands may open the same store during an upgrade. Recheck under the writer lock.
         db.execute_batch("BEGIN IMMEDIATE").map_err(|_| STORAGE)?;
-        match version()? {
+        let previous = version()?;
+        match previous {
             0..=2 => db
                 .execute_batch(
                     "CREATE TABLE IF NOT EXISTS sessions(
@@ -54,12 +115,14 @@ impl History {
                     session_id INTEGER REFERENCES sessions(id) ON DELETE CASCADE,
                     at_ms INTEGER NOT NULL, jpeg BLOB NOT NULL,
                     PRIMARY KEY(session_id,at_ms)
-                ) STRICT;
-                PRAGMA user_version=3;",
+                ) STRICT;",
                 )
                 .map_err(|_| STORAGE)?,
-            3 => {}
+            3 | 4 => {}
             _ => return Err("This history needs a newer version of Lisani."),
+        }
+        if previous < 4 {
+            db.execute_batch(ARCHIVE).map_err(|_| STORAGE)?;
         }
         db.execute_batch("COMMIT").map_err(|_| STORAGE)?;
         Ok(Self(db))

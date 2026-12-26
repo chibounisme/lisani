@@ -1,5 +1,8 @@
-use crate::audio::{Clip, Take};
+#[cfg(test)]
+use crate::audio::Clip;
+use crate::audio::Take;
 use serde::{Deserialize, Serialize};
+#[cfg(test)]
 use std::sync::atomic::Ordering;
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -25,6 +28,7 @@ fn aligned(phrases: &[Segment], duration_ms: usize) -> bool {
             .all(|pair| pair[0].end_ms <= pair[1].start_ms)
 }
 
+#[cfg(test)]
 pub(super) fn encode(
     clip: Option<&Clip>,
     text: Option<&str>,

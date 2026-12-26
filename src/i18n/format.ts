@@ -36,7 +36,13 @@ export function regionalFormats(region?: string) {
     return `${count(Math.floor(total / 60))}:${seconds(total % 60)}`;
   }
 
-  return { count, number, decimal, percent, stamp, day, month, dollars, duration };
+  function precise(ms: number) {
+    const fraction = String(ms % 1000)
+      .padStart(3, "0")
+      .replace(/0{1,2}$/, "");
+    return `${duration(ms)}.${fraction}`;
+  }
+  return { count, number, decimal, percent, stamp, day, month, dollars, duration, precise };
 }
 
 // Preserve regional conventions within English without falling through to a third UI language.

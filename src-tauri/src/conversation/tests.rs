@@ -4,12 +4,8 @@ impl Session {
     pub(crate) fn test_active(camera: bool) -> Box<Self> {
         Box::new(Self {
             id: 1,
-            recording: None,
-            answers: 0,
             camera: Some(if camera { Choice::On } else { Choice::Off }),
             video_submitted: false,
-            live_id: None,
-            language: "English".into(),
             phase: Phase::Active {
                 started: Instant::now(),
                 usage_id: None,
@@ -22,27 +18,13 @@ fn config() -> Config {
     Config {
         voice: "marin".into(),
         revision: 1,
+        greeting: "Greet the caller.".into(),
         instructions: "Ask one question.".into(),
-        live: false,
     }
 }
 
 fn begin(studio: &mut Studio) -> Result<u32, &'static str> {
-    Session::begin(studio, config(), "English".into())
-}
-
-#[test]
-fn live_input_does_not_carry_into_the_next_call() {
-    let mut studio = Studio::default();
-    studio.in_practice = true;
-    for live in [true, false, true] {
-        let config = Config { live, ..config() };
-        let id = Session::begin(&mut studio, config, "English".into()).unwrap();
-        let session = Session::current(&mut studio, id).unwrap();
-        assert_eq!(session.live_id, live.then_some(id));
-        assert!(!session.can_record());
-        Session::end(&mut studio, id).unwrap();
-    }
+    Session::begin(studio, config())
 }
 
 #[test]
@@ -53,7 +35,7 @@ fn a_session_needs_practice_and_only_one_offer_can_start() {
     let id = begin(&mut studio).unwrap();
     assert!(begin(&mut studio).is_err());
     let session = Session::current(&mut studio, id).unwrap();
-    assert!(!session.can_record() && !session.camera());
+    assert!(!session.can_record() && session.camera.is_none());
     let (_, mut done) = session.connect().unwrap();
     assert!(session.busy());
     assert!(session.connect().is_err());
@@ -102,85 +84,18 @@ fn a_negotiated_video_track_requires_consent_per_call_and_preserves_submitted_us
         assert!(Session::camera_choice(&mut studio, id).is_none());
         let session = Session::current(&mut studio, id).unwrap();
         session.activate(Instant::now(), None, video);
-        assert!(!session.camera());
+        assert!(!matches!(session.camera, Some(Choice::On)));
         assert!(session.can_record());
-        session.recording = Some(1);
-        session.consume(1).unwrap();
-        assert!(!session.video_submitted);
         assert_eq!(Session::camera_choice(&mut studio, id).is_some(), video);
         if video {
             *Session::camera_choice(&mut studio, id).unwrap() = Choice::On;
             let session = Session::current(&mut studio, id).unwrap();
-            assert!(!session.video_submitted);
-            session.recording = Some(2);
-            session.consume(2).unwrap();
-            *Session::camera_choice(&mut studio, id).unwrap() = Choice::Off;
+            session.video_submitted = true;
+            session.stop_video();
         }
         let ended = Session::end(&mut studio, id).unwrap().unwrap();
-        assert!(!ended.camera());
+        assert!(!matches!(ended.camera, Some(Choice::On)));
         assert_eq!(ended.video_submitted, video);
         assert!(Session::camera_choice(&mut studio, id).is_none());
     }
-}
-
-#[test]
-fn only_issued_media_count_toward_review_even_after_playback_eviction() {
-    for (turns, issued) in [(2, 1), (2, 2), (7, 7)] {
-        let mut session = Session::test_active(true);
-        for id in 1..=turns {
-            assert!(session.consume(id).is_err());
-            if id > issued {
-                continue;
-            }
-            session.recording = Some(id);
-            assert!(session.consume(id + 1).is_err());
-            session.consume(id).unwrap();
-            assert!(session.consume(id).is_err());
-        }
-        assert_eq!(session.answers, issued);
-    }
-}
-
-#[test]
-fn a_discarded_draft_does_not_block_review_of_an_earlier_answer() {
-    use tauri::{
-        Manager,
-        test::{mock_builder, mock_context, noop_assets},
-    };
-    let app = mock_builder()
-        .manage(SharedStudio::default())
-        .build(mock_context(noop_assets()))
-        .unwrap();
-    let shared = app.state::<SharedStudio>();
-    let mut session = Session::test_active(false);
-    session.recording = Some(1);
-    session.consume(1).unwrap();
-    session.recording = Some(2);
-    studio::lock(&shared).unwrap().conversation = Some(session);
-    studio::discard_clip(shared.clone(), 1).unwrap();
-    assert_eq!(
-        studio::lock(&shared)
-            .unwrap()
-            .conversation
-            .as_ref()
-            .unwrap()
-            .recording,
-        Some(2)
-    );
-    studio::discard_clip(shared.clone(), 2).unwrap();
-    let state = studio::lock(&shared).unwrap();
-    let active = state.conversation.as_ref().unwrap();
-    assert_eq!(active.answers, 1);
-    assert_eq!(active.recording, None);
-}
-
-#[test]
-fn a_review_limit_does_not_cut_off_practice() {
-    let mut session = Session::test_active(false);
-    for id in 1..=101 {
-        assert!(session.can_record());
-        session.recording = Some(id);
-        session.consume(id).unwrap();
-    }
-    assert_eq!(session.answers, 101);
 }

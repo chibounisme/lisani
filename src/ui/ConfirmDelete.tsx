@@ -3,7 +3,7 @@ import { useI18n } from "../i18n/useI18n";
 import { Button } from "./Button";
 import { Dialog } from "./Dialog";
 
-export type DeleteActions = {
+type DeleteActions = {
   busy: boolean;
   error?: string;
   cancel: () => void;

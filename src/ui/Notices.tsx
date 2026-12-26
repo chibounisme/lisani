@@ -20,28 +20,17 @@ type Notice = {
   id?: string;
   message: string | ((language: Language) => string);
   error?: boolean;
-  action?: "progress" | { retrySave: () => void };
+  action?: { retrySave: () => void };
 };
-type Change = Notice | { dismiss: Notice } | { inline: string; active: boolean };
-type State = { items: Notice[]; inline: string[] };
+type Change = Notice | { dismiss: Notice };
 
-function update(state: State, change: Change): State {
-  const { items, inline } = state;
-  if ("inline" in change) {
-    const next = [...inline];
-    if (change.active) next.push(change.inline);
-    else if (next.includes(change.inline)) next.splice(next.indexOf(change.inline), 1);
-    return { inline: next, items: items.filter((item) => item.id !== change.inline) };
-  }
-  if ("dismiss" in change)
-    return { inline, items: items.filter((item) => item !== change.dismiss) };
-  if (change.id && inline.includes(change.id)) return state;
+function update(items: Notice[], change: Change): Notice[] {
+  if ("dismiss" in change) return items.filter((item) => item !== change.dismiss);
   const remaining = items.filter((item) =>
     change.id ? item.id !== change.id : item.message !== change.message,
   );
-  if (!change.message)
-    return remaining.length === items.length ? state : { inline, items: remaining };
-  return { inline, items: change.error ? [change, ...remaining] : [...remaining, change] };
+  if (!change.message) return remaining.length === items.length ? items : remaining;
+  return change.error ? [change, ...remaining] : [...remaining, change];
 }
 
 const changes = createContext<Dispatch<Change> | null>(null);
@@ -49,7 +38,7 @@ const pauses = createContext<Dispatch<number> | null>(null);
 const visible = createContext<Notice | undefined>(undefined);
 
 export function NoticeProvider({ children }: { children: ReactNode }) {
-  const [{ items }, dispatch] = useReducer(update, { items: [], inline: [] });
+  const [items, dispatch] = useReducer(update, []);
   const [depth, pause] = useReducer((count: number, by: number) => count + by, 0);
   return (
     <changes.Provider value={dispatch}>
@@ -70,21 +59,13 @@ export function useNotice(): Dispatch<Notice> {
   return useChanges();
 }
 
-export function useInlineNotice(id: string) {
-  const dispatch = useChanges();
-  useLayoutEffect(() => {
-    dispatch({ inline: id, active: true });
-    return () => dispatch({ inline: id, active: false });
-  }, [id, dispatch]);
-}
-
-export function usePauseNotices(active = true) {
+export function usePauseNotices() {
   const pause = use(pauses);
   useLayoutEffect(() => {
-    if (!active || !pause) return;
+    if (!pause) return;
     pause(1);
     return () => pause(-1);
-  }, [active, pause]);
+  }, [pause]);
 }
 
 function subscribe(changed: () => void) {
@@ -102,9 +83,7 @@ function foreground() {
   return !document.hidden && document.hasFocus();
 }
 
-type Props = { viewProgress?: () => void };
-
-export function Notices({ viewProgress }: Props) {
+export function Notices() {
   const { language, explain } = useI18n();
   const copy = shell[language];
   const dispatch = useChanges();
@@ -118,10 +97,7 @@ export function Notices({ viewProgress }: Props) {
     return () => window.clearTimeout(timer);
   }, [current, dispatch, hovered, focused]);
 
-  const action =
-    current?.action === "progress"
-      ? viewProgress && { label: copy.view, run: viewProgress }
-      : current?.action && { label: copy.retrySave, run: current.action.retrySave };
+  const retry = current?.action?.retrySave;
   return (
     <fieldset
       aria-label={current ? copy.notification : undefined}
@@ -138,15 +114,15 @@ export function Notices({ viewProgress }: Props) {
             ? current.message(language)
             : explain(current.message))}
       </span>
-      {current && action && (
+      {current && retry && (
         <Button
           variant="link"
           onClick={() => {
             dispatch({ dismiss: current });
-            action.run();
+            retry();
           }}
         >
-          {action.label}
+          {copy.retrySave}
         </Button>
       )}
       {current && (

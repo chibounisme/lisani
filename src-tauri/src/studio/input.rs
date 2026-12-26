@@ -1,87 +1,33 @@
 use super::{BUSY, Pending, SharedStudio, lock};
-use crate::{
-    audio::Take,
-    capture::{self, Recording},
-};
+use crate::capture::{self, Recording};
 use tauri::{Manager, State};
 
 mod live;
+pub use live::*;
 
-#[tauri::command]
-pub fn microphone_access() -> &'static str {
-    #[cfg(target_os = "macos")]
-    {
-        capture::permission::access()
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        "unknown"
-    }
-}
-
-#[tauri::command]
-pub async fn request_microphone_access() -> Result<&'static str, &'static str> {
-    #[cfg(target_os = "macos")]
-    {
-        tauri::async_runtime::spawn_blocking(capture::permission::request)
-            .await
-            .map_err(|_| "Couldn’t request microphone access.")?
-    }
-    #[cfg(not(target_os = "macos"))]
-    Ok(microphone_access())
-}
-
-#[tauri::command]
-pub async fn open_microphone_settings() -> Result<(), &'static str> {
-    #[cfg(any(target_os = "macos", windows))]
-    {
-        if cfg!(feature = "smoke") {
-            return Ok(());
-        }
-        #[cfg(target_os = "macos")]
-        let page = "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Microphone";
-        #[cfg(windows)]
-        let page = "ms-settings:privacy-microphone";
-        tauri::async_runtime::spawn_blocking(move || open::that(page))
-            .await
-            .ok()
-            .and_then(Result::ok)
-            .ok_or("Couldn’t open your microphone settings.")
-    }
-    #[cfg(not(any(target_os = "macos", windows)))]
-    Err("Check your microphone in your sound settings.")
-}
-
-#[tauri::command]
-pub async fn microphones() -> Result<Vec<capture::Input>, &'static str> {
-    capture::inputs()
-}
+mod access;
+pub use access::*;
 
 #[tauri::command]
 pub async fn start_recording<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
     state: State<'_, SharedStudio>,
     device_id: Option<String>,
-    camera: Option<bool>,
-    live_id: Option<u32>,
+    live_id: u32,
 ) -> Result<String, &'static str> {
-    let camera = camera.unwrap_or(false);
     let id = {
         let mut studio = lock(&state)?;
         let partner = studio
             .conversation
             .as_ref()
             .ok_or("Start an AI conversation before recording.")?;
-        if camera != partner.camera() {
-            return Err("Check the camera button and try again.");
-        }
-        if live_id != partner.live_id {
+        if live_id != partner.id {
             return Err("This conversation has ended.");
         }
         studio.prepare_capture()?;
         studio.recording_id
     };
-    capture_input(app, state, device_id, id, camera, live_id.is_some()).await
+    capture_input(app, state, device_id, id, true).await
 }
 
 pub(super) async fn capture_input<R: tauri::Runtime>(
@@ -89,7 +35,6 @@ pub(super) async fn capture_input<R: tauri::Runtime>(
     state: State<'_, SharedStudio>,
     device_id: Option<String>,
     id: u32,
-    camera: bool,
     live: bool,
 ) -> Result<String, &'static str> {
     let handle = app.clone();
@@ -105,7 +50,6 @@ pub(super) async fn capture_input<R: tauri::Runtime>(
         activate(
             &mut studio,
             prepared.unwrap_or(Err("Could not start recording.")),
-            camera,
         )?
     };
     let ready = tauri::async_runtime::spawn_blocking(move || meter.wait_for_audio()).await;
@@ -115,8 +59,8 @@ pub(super) async fn capture_input<R: tauri::Runtime>(
     let result = ready.unwrap_or(Err("Could not start recording."));
     if result.is_err() {
         studio.end_capture();
-    } else if live {
-        super::watchdog::start(&mut studio, app);
+    } else {
+        super::watchdog::start(&mut studio, app, live);
     }
     result.map(|_| name)
 }
@@ -125,13 +69,9 @@ pub(super) async fn capture_input<R: tauri::Runtime>(
 fn activate(
     studio: &mut super::Studio,
     prepared: Result<Recording, &'static str>,
-    camera: bool,
 ) -> Result<(std::sync::Arc<capture::Meter>, String), &'static str> {
     studio.pending = None;
-    let mut recording = prepared?;
-    if camera {
-        recording.enable_camera()?;
-    }
+    let recording = prepared?;
     let meter = recording.start()?;
     let name = recording.device_name.clone();
     studio.recording = Some(recording);
@@ -153,6 +93,9 @@ pub fn meter(
     if live_id.is_some() || recording_id.is_some() || confirmed.is_some() {
         return Err("This recording has ended.");
     }
+    if studio.conversation.is_none() && studio.watchdog.is_some() {
+        super::takes::renew(&mut studio)?;
+    }
     studio
         .recording
         .as_ref()
@@ -164,7 +107,9 @@ pub fn meter(
 #[tauri::command]
 pub async fn cancel_recording(state: State<'_, SharedStudio>) -> Result<(), &'static str> {
     let mut studio = lock(&state)?;
-    if studio.pending == Some(Pending::Opening) && studio.conversation.is_some() {
+    if studio.pending == Some(Pending::Opening)
+        && (studio.conversation.is_some() || studio.private_take == Some(studio.recording_id))
+    {
         studio.pending = None;
         studio.end_capture();
         return Ok(());
@@ -174,34 +119,6 @@ pub async fn cancel_recording(state: State<'_, SharedStudio>) -> Result<(), &'st
     }
     studio.end_capture().ok_or("There’s no active recording.")?;
     Ok(())
-}
-
-#[tauri::command]
-pub async fn finish_recording(
-    state: State<'_, SharedStudio>,
-    live: Option<live::Boundary>,
-) -> Result<Take, &'static str> {
-    let (recording, session) = {
-        let mut studio = lock(&state)?;
-        if studio.pending.is_some() {
-            return Err(BUSY);
-        }
-        if let Some(boundary) = live {
-            return live::finish(&mut studio, boundary);
-        }
-        let recording = studio.end_capture().ok_or("There’s no active recording.")?;
-        studio.pending = Some(Pending::Finishing);
-        (recording, studio.session.clone())
-    };
-    let finished = tauri::async_runtime::spawn_blocking(move || recording.finish()).await;
-    let mut studio = lock(&state)?;
-    session.check()?;
-    studio.pending = None;
-    let take = studio.insert(finished.map_err(|_| "Can’t finish recording.")??)?;
-    if let Some(conversation) = studio.conversation.as_mut() {
-        conversation.recording = Some(take.id);
-    }
-    Ok(take)
 }
 
 #[cfg(all(target_os = "macos", feature = "smoke"))]

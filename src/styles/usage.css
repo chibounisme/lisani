@@ -12,6 +12,7 @@
   @apply mb-6;
 }
 .usage-header .page-header {
+  align-self: flex-start;
   margin-block-end: 0;
   width: auto;
 }

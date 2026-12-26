@@ -1,10 +1,16 @@
-use super::{History, INVALID, STORAGE, phrases::Segment};
+use super::{History, phrases::Segment};
+#[cfg(test)]
+use super::{INVALID, STORAGE};
+#[cfg(test)]
+use crate::audio::Clip;
 use crate::{
-    audio::{Clip, Take},
+    audio::Take,
     camera::{self, Frame},
 };
+#[cfg(test)]
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
+#[cfg(test)]
 use std::sync::atomic::Ordering;
 
 const MAX_MOMENTS: usize = 12;
@@ -88,7 +94,7 @@ impl Moment {
     }
 }
 
-// Save only frames belonging to the selected native recording. IPC never supplies JPEGs.
+#[cfg(test)]
 pub(super) fn store(
     db: &Connection,
     id: i64,

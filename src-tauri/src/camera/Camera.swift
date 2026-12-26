@@ -19,19 +19,15 @@ private final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
     let queue = DispatchQueue(label: "app.lisani.camera", autoreleaseFrequency: .workItem)
     let context = CIContext(options: [.cacheIntermediates: false])
     let space = CGColorSpace(name: CGColorSpace.sRGB)!
-    let count: Int
     let size: Int
-    var remaining: Int
-    var images = [(UInt64, Data)]()
+    var previous: UInt64?
     private let latestLock = NSLock()
     private var latest: (UInt64, Data)?
     var clock: CMClock?
     var failed = false
 
-    init(count: Int, size: Int, total: Int) {
-        self.count = count
-        self.size = min(size, total / count)
-        self.remaining = total
+    init(size: Int) {
+        self.size = size
     }
 
     func open() -> Bool {
@@ -70,19 +66,16 @@ private final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
         let host = CMSyncConvertTime(timestamp, from: clock, to: CMClockGetHostTimeClock())
         let millis = CMTimeConvertScale(host, timescale: 1000, method: .roundTowardZero)
         guard millis.isNumeric, let at = UInt64(exactly: millis.value),
-              images.last.map({ at >= $0.0 + 200 }) ?? true else { return }
-        // A live call can span several answers without reopening the camera.
-        if images.count == count { remaining += images.removeFirst().1.count }
+              previous.map({ at >= $0 + 80 }) ?? true else { return }
         let source = CIImage(cvPixelBuffer: buffer)
         let quality = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
-        // Lower detail on noisy frames so they cannot exhaust the rest of the take's budget.
-        for edge: CGFloat in [320, 240, 160] {
+        let sizes: [CGFloat] = [640, 480, 320]
+        for edge in sizes {
             let scale = min(1, edge / max(source.extent.width, source.extent.height))
             let image = source.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-            if let jpeg = context.jpegRepresentation(of: image, colorSpace: space, options: [quality: 0.55]),
-               jpeg.count <= size, jpeg.count <= remaining {
-                remaining -= jpeg.count
-                images.append((at, jpeg))
+            if let jpeg = context.jpegRepresentation(of: image, colorSpace: space, options: [quality: 0.76]),
+               jpeg.count <= size {
+                previous = at
                 latestLock.lock()
                 latest = (at, jpeg)
                 latestLock.unlock()
@@ -116,9 +109,9 @@ private final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
 }
 
 @_cdecl("lisani_camera_open")
-public func openCamera(_ count: Int, _ size: Int, _ total: Int) -> UnsafeMutableRawPointer? {
+public func openCamera(_ size: Int) -> UnsafeMutableRawPointer? {
     autoreleasepool {
-        let camera = Camera(count: count, size: size, total: total)
+        let camera = Camera(size: size)
         guard camera.open() else { return nil }
         return Unmanaged.passRetained(camera).toOpaque()
     }
@@ -145,14 +138,8 @@ public func latestCamera(_ raw: UnsafeMutableRawPointer, _ start: UInt64,
 }
 
 @_cdecl("lisani_camera_close")
-public func closeCamera(_ raw: UnsafeMutableRawPointer, _ start: UInt64,
-                        _ context: UnsafeMutableRawPointer?, _ append: Append?) {
+public func closeCamera(_ raw: UnsafeMutableRawPointer) {
     autoreleasepool {
-        let camera = Unmanaged<Camera>.fromOpaque(raw).takeRetainedValue()
-        camera.close()
-        guard let context, let append, !camera.failed, start > 0 else { return }
-        for image in camera.images {
-            export(image, start, context, append)
-        }
+        Unmanaged<Camera>.fromOpaque(raw).takeRetainedValue().close()
     }
 }

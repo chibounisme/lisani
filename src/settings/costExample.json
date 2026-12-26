@@ -1,0 +1,9 @@
+{
+  "minutes": 10,
+  "textInput": 5000,
+  "textOutput": 1000,
+  "voice": 0.5,
+  "video": 0.7,
+  "astra": 0.176,
+  "luna": 0.001
+}

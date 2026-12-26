@@ -1,12 +1,12 @@
 .settings {
-  @apply grid min-w-0 gap-6;
+  @apply grid min-w-0 gap-4;
   grid-template-columns: minmax(0, 1fr);
 }
 .settings-group {
   @apply min-w-0 px-4;
 }
 .setting {
-  @apply flex min-h-row items-center justify-between gap-3 py-2 text-body;
+  @apply flex min-h-row items-center justify-between gap-3 py-1.5 text-body;
 }
 .setting strong {
   font-weight: var(--font-weight-medium);
@@ -21,6 +21,13 @@
 .setting select {
   font-size: var(--text-control);
 }
+.setting.microphone-setting > select {
+  width: min(60%, 21rem);
+}
+.setting:has(.sub) > select {
+  align-self: flex-start;
+}
+.cost-example p,
 .setting > p:not([role="alert"]),
 .setting .sub {
   color: var(--color-muted);
@@ -39,12 +46,24 @@ label.setting:has(input[role="switch"]:enabled) {
 .settings-group > :is(.hint, [role="alert"]) {
   padding-block: 8px;
 }
-.permission {
-  margin-block: 8px;
-  display: grid;
-  gap: 8px;
-  justify-items: start;
+.cost-example {
   font-size: var(--text-control);
+  padding-block: 4px;
+}
+.cost-example summary {
+  color: var(--color-accent);
+  padding-block: 8px;
+  cursor: pointer;
+}
+.cost-example dl {
+  display: grid;
+  gap: 6px 16px;
+  grid-template-columns: 1fr auto;
+  margin-block: 10px;
+}
+.cost-example dd {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
 }
 progress {
   width: 100%;

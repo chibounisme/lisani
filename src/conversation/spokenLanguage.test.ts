@@ -1,41 +1,56 @@
 import { expect, it } from "vitest";
-import { parseReview } from "../live/analysis";
-import { languageName, spokenLanguage } from "./spokenLanguage";
+import { languageName, spokenLanguage, spokenTag } from "./spokenLanguage";
 
-function review(field: string) {
-  return parseReview(
-    `Review one. ${field} Clarity yes answer one. The day was clear. Relevance yes answer one. The question was answered. Goal insufficient answer zero. No outcome was specified. Next. Try suggesting a time. End review.`,
-    1,
-  );
-}
-
-it("uses the speaker's language independently of the language of the feedback", () => {
+it("preserves previous language labels and recognizes Tunisian Arabic", () => {
   for (const language of ["English", "Arabic", "French", "Spanish", "Mixed"]) {
-    expect(review(`Language ${language}.`)).toMatchObject({
-      language,
-      text: "Try suggesting a time.",
-      observations: [],
-    });
+    expect(spokenLanguage(language)).toBe(language);
   }
-  expect(review("Language: French,")?.language).toBe("French");
-  expect(review("Language Tunisian Arabic.")?.language).toBe("Arabic");
+  for (const key of ["aeb", "Tunisian Arabic", "ar-TN"])
+    expect(spokenLanguage(key)).toBe("Tunisian Arabic");
+  expect(languageName("Tunisian Arabic", "ar")).toBe("العربية التونسية");
   expect(languageName("Mixed", "ar")).toBe("لغات متعددة");
   expect(languageName("French", "ar")).toBe("الفرنسية");
 });
 
-it("records recognized languages beyond the old picker with localized display names", () => {
+it("recognizes additional languages with localized display names", () => {
   const detected = spokenLanguage("Italian");
   expect(detected).toBe("it");
   expect(languageName(detected, "en")).toBe("Italian");
   expect(languageName(detected, "ar")).toBe("الإيطالية");
-  expect(review("Language Japanese.")?.language).toBe("ja");
+  expect(spokenLanguage("Japanese")).toBe("ja");
 });
 
-it("keeps usable feedback without guessing a language or retaining unrecognized text", () => {
-  for (const field of ["", "Language Unknown.", "Language private input."]) {
-    const result = review(field);
-    expect(result?.language).toBe("Unknown");
-    expect(result?.assessment.clarity.evidence).toEqual([1]);
-    expect(JSON.stringify(result)).not.toContain("private input");
+it("only accepts a saved combination by its local key and never guesses the language of a line", () => {
+  for (const [key, en, ar] of [
+    ["aeb+fr", "Tunisian Arabic and French", "العربية التونسية والفرنسية"],
+    ["aeb+en", "Tunisian Arabic and English", "العربية التونسية والإنجليزية"],
+    ["fr+en", "French and English", "الفرنسية والإنجليزية"],
+    ["aeb+fr+en", "Tunisian Arabic, French and English", "العربية التونسية والفرنسية والإنجليزية"],
+  ] as const) {
+    const saved = spokenLanguage(key);
+    expect(languageName(saved, "en")).toBe(en);
+    expect(languageName(saved, "ar")).toBe(ar);
+    expect(spokenLanguage(en)).toBe("Unknown");
+    expect(spokenTag(key, "وقتاش؟")).toBeUndefined();
+    expect(spokenTag(key, "Bonjour")).toBeUndefined();
   }
+  expect(spokenLanguage("aeb+unknown")).toBe("Unknown");
+});
+
+it("rejects unrecognized language labels without retaining their contents", () => {
+  for (const field of ["", "Unknown", "private input"])
+    expect(spokenLanguage(field)).toBe("Unknown");
+});
+
+it("gives known speech a language tag without guessing for mixed or missing words", () => {
+  expect(spokenTag("Tunisian Arabic", "وقتاش يواتيك؟")).toBe("ar-TN");
+  expect(spokenTag("Arabic", "صباح الخير")).toBe("ar");
+  expect(spokenTag("French", "Bonjour")).toBe("fr");
+  expect(spokenTag("English", "Hello")).toBe("en");
+  expect(spokenTag("Italian", "Ciao")).toBe("it");
+  expect(spokenTag("English", "")).toBeUndefined();
+  expect(spokenTag("French", "صباح الخير")).toBeUndefined();
+  expect(spokenTag("Tunisian Arabic", "نحب موعد jeudi")).toBeUndefined();
+  for (const label of ["Unknown", "Mixed", "unrecognized", ""])
+    expect(spokenTag(label, "Hello")).toBeUndefined();
 });

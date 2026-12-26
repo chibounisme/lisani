@@ -2,13 +2,13 @@ mod conversation;
 mod review;
 
 use super::{INVALID, moments::Moment, phrases::Segment};
-use crate::{
-    audio::{Clip, Take},
-    camera::Frame,
-};
+#[cfg(test)]
+use crate::audio::Clip;
+use crate::{audio::Take, camera::Frame};
 use conversation::Conversation;
 pub(super) use review::Review;
 use serde::{Deserialize, Deserializer, Serialize};
+#[cfg(test)]
 use std::sync::atomic::Ordering;
 
 #[derive(Serialize, Deserialize, PartialEq)]
@@ -82,6 +82,7 @@ impl Summary {
     }
 }
 
+#[cfg(test)]
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Save {
@@ -101,6 +102,7 @@ pub struct Save {
     pub(super) mark_ms: Option<u32>,
 }
 
+#[cfg(test)]
 impl Save {
     pub(super) fn validate(&self, clip: Option<&Clip>) -> Result<(), &'static str> {
         let s = &self.summary;
@@ -191,6 +193,7 @@ pub struct Details {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) review: Option<Review>,
     pub(super) take: Option<Take>,
+    pub(super) audio_unavailable: bool,
     pub(super) transcript: Option<String>,
     pub(super) reflection: Option<String>,
     pub(super) mark_ms: Option<u32>,
