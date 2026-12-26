@@ -21,12 +21,26 @@ use tauri::{
 
 type Desktop = (Builder<Wry>, Context<Wry>);
 
-pub(crate) fn sample() -> Result<Clip, &'static str> {
+// Synthetic input arrives in one burst. Leave room in the 500 ms live queue.
+const LIVE_MS: usize = 480;
+const LIVE_SAMPLES: usize = RATE * LIVE_MS / 1000;
+
+pub(crate) fn sample(live: bool) -> Result<Clip, &'static str> {
     match std::env::var_os("LISANI_TEST_WAV") {
         Some(file) => {
             let mut clip =
                 wav::from_wav(&fs::read(file).map_err(|_| "Could not load speech fixture.")?)?;
-            // Synthetic capture feeds the whole file at once. The meter sees only the last frame.
+            if live {
+                // A fixed prefix may be silent. Find a voiced excerpt using the real delivery check.
+                for audio in clip.samples.as_chunks::<LIVE_SAMPLES>().0 {
+                    let part = Clip::from_input(audio.to_vec(), RATE, false)?;
+                    if crate::delivery::measure(&part)?.signal == crate::delivery::Signal::Usable {
+                        return Ok(part);
+                    }
+                }
+                return Err("No usable speech excerpt for the live fixture.");
+            }
+            // The meter sees only the last frame.
             let (frames, _) = clip.samples.as_chunks::<FRAME>();
             let last = frames
                 .iter()
@@ -35,7 +49,10 @@ pub(crate) fn sample() -> Result<Clip, &'static str> {
             clip.samples.truncate((last + 1) * FRAME);
             Ok(clip)
         }
-        None => Clip::from_input(vec![0.; RATE], RATE, false),
+        None => {
+            let length = if live { LIVE_SAMPLES } else { RATE };
+            Clip::from_input(vec![0.; length], RATE, false)
+        }
     }
 }
 
@@ -60,7 +77,7 @@ pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
         )
         .setup(move |app| {
             let with_speech = std::env::var_os("LISANI_TEST_WAV").is_some();
-            let clip = sample()?;
+            let clip = sample(false)?;
             let duration = clip.duration_ms();
             let window = app
                 .get_webview_window("main")
@@ -204,7 +221,7 @@ fn run(window: &WebviewWindow, duration: usize, with_speech: bool) -> Result<(),
             "ready" => {
                 window
                     .eval(format!(
-                        "window.sampleDuration = {duration}; window.testSpeech = {with_speech};\n{}\ninstallLiveFixture();\n{}\n{}\n{}\n{}",
+                        "window.sampleDuration = {duration}; window.liveDuration = {LIVE_MS}; window.testSpeech = {with_speech};\n{}\ninstallLiveFixture();\n{}\n{}\n{}\n{}",
                         include_str!("../../tests/native-live.mjs"),
                         include_str!("../../tests/native-onboarding.mjs"),
                         include_str!("../../tests/native-partner.mjs"),

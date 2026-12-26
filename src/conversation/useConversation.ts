@@ -4,11 +4,11 @@ import { callMessages } from "../i18n/conversation";
 import { review } from "../i18n/review";
 import { useI18n } from "../i18n/useI18n";
 import { checkpoints, reviewed } from "../live/checkpoints";
+import { useProviderAccess } from "../openai/Access";
 import { type Answer, recordedAnswer, useAnswers } from "../practice/useAnswers";
 import { changeView } from "../ui/changeView";
 import { ConversationClient, type Scene, type Setup, type Turn } from "./api";
 import { appendTurn, assess, type Feedback } from "./benchmark";
-import type { Partner } from "./partners";
 
 type Prompt = {
   kind: "ready";
@@ -16,12 +16,12 @@ type Prompt = {
   followUp: boolean;
   error?: string;
 };
-type Submission = { prompt: Prompt; answer: Answer; mode: Partner["mode"] };
+type Submission = { prompt: Prompt; answer: Answer };
 type Phase =
   | { kind: "setup" }
-  | { kind: "partner"; line: string; speaking: boolean; input?: boolean }
+  | { kind: "partner"; line: string; speaking: boolean }
   | Prompt
-  | { kind: "checking"; prompt: Prompt; take: Take }
+  | { kind: "checking"; prompt: Prompt }
   | { kind: "failed"; error: string; unsent?: boolean }
   | { kind: "closing" }
   | { kind: "feedback" }
@@ -30,6 +30,7 @@ type Phase =
 export function useConversation(onExit: (started: boolean) => void) {
   const { language, explain } = useI18n();
   const copy = callMessages[language];
+  const { handleRejection } = useProviderAccess();
   const { quality } = review[language];
   const [phase, show] = useState<Phase>({ kind: "setup" });
   const [session, select] = useState<{ client: ConversationClient; scene: Scene }>();
@@ -102,7 +103,7 @@ export function useConversation(onExit: (started: boolean) => void) {
   async function ask(client: ConversationClient, response?: Submission) {
     if (current.current !== client || pending.current) return;
     const turn: Turn = response
-      ? { kind: "audio", id: response.answer.take.id, live: client.setup.live }
+      ? { kind: "audio", id: response.answer.take.id }
       : { kind: "opening" };
     draft.current = null;
     pending.current = true;
@@ -119,7 +120,7 @@ export function useConversation(onExit: (started: boolean) => void) {
             model,
             difficulty,
             language,
-            mode: response.mode,
+            mode: "natural",
           }),
         );
         if (oldest) await audio.discard(oldest.id);
@@ -128,8 +129,7 @@ export function useConversation(onExit: (started: boolean) => void) {
       if (navigator.onLine === false) {
         show({
           kind: "failed",
-          error: client.setup.live ? copy.reconnectReply : copy.offline,
-          unsent: !client.setup.live,
+          error: copy.reconnectReply,
         });
         return;
       }
@@ -140,7 +140,7 @@ export function useConversation(onExit: (started: boolean) => void) {
             ? previous
             : event.kind === "audio"
               ? { ...previous, speaking: true }
-              : { ...previous, line: event.text, input: event.kind === "input" },
+              : { ...previous, line: event.text },
         );
       });
       if (current.current !== client || !reply) return;
@@ -168,7 +168,9 @@ export function useConversation(onExit: (started: boolean) => void) {
         followUp: turn.kind !== "opening",
       });
     } catch (error) {
-      if (current.current === client) show({ kind: "failed", error: explain(error) });
+      if (current.current !== client) return;
+      if (!response && handleRejection(error, client.setup.revision)) return void end("setup");
+      show({ kind: "failed", error: explain(error) });
     } finally {
       if (current.current === client) pending.current = false;
     }
@@ -190,7 +192,7 @@ export function useConversation(onExit: (started: boolean) => void) {
     if (draft.current !== take) return;
     const client = current.current;
     draft.current = null;
-    if (client?.setup.live) client.stopListening();
+    client?.stopListening();
     try {
       await audio.discard(take.id);
       if (current.current === client) show({ ...prompt, error });
@@ -199,18 +201,14 @@ export function useConversation(onExit: (started: boolean) => void) {
     }
   }
 
-  async function discard() {
-    if (phase.kind === "checking") await release(phase.prompt, phase.take);
-  }
-
-  async function recorded(take: Take, mode: Partner["mode"]) {
+  async function recorded(take: Take) {
     const client = current.current;
     if (!client || phase.kind !== "ready") return;
-    const failure = client.setup.live ? copy.liveIssue : copy.unsent;
+    const failure = copy.liveIssue;
     const prompt = { ...phase, error: undefined };
     draft.current = take;
     const active = () => current.current === client && draft.current === take;
-    show({ kind: "checking", prompt, take });
+    show({ kind: "checking", prompt });
     try {
       const delivery = await audio.delivery(take.id);
       if (!active()) return;
@@ -219,7 +217,7 @@ export function useConversation(onExit: (started: boolean) => void) {
         return release(prompt, take, failure(error));
       }
       const answer = recordedAnswer(take, delivery);
-      return ask(client, { answer, prompt, mode });
+      return ask(client, { answer, prompt });
     } catch (error) {
       if (active()) await release(prompt, take, failure(explain(error)));
     }
@@ -238,7 +236,6 @@ export function useConversation(onExit: (started: boolean) => void) {
     patchAnswer,
     start,
     recorded,
-    discard,
     end,
     close,
   };

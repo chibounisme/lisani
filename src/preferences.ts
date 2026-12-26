@@ -6,18 +6,14 @@ export type Preferences = {
   appLanguage: Language;
   theme: "system" | "light" | "dark";
   device: string | null;
-  captions: boolean;
   partner: Partner;
-  history: boolean;
 };
 
 export const defaults: Preferences = {
   appLanguage: "en",
   theme: "system",
   device: null,
-  captions: true,
   partner: readPartner(null),
-  history: true,
 };
 
 const key = "lisani.preferences.v1";
@@ -26,17 +22,13 @@ export function preferences(): Preferences {
   try {
     const settings = JSON.parse(localStorage.getItem(key) ?? "{}");
     const value = { ...defaults };
-    for (const name of ["captions", "history"] as const) {
-      if (typeof settings[name] === "boolean") value[name] = settings[name];
-    }
-    if (settings.english === false) value.captions = false;
     value.appLanguage = appLanguage(settings.appLanguage);
     value.partner = readPartner(settings.partner);
     if (settings.theme === "light" || settings.theme === "dark") value.theme = settings.theme;
     if (typeof settings.device === "string") value.device = settings.device;
     return value;
   } catch {
-    return { ...defaults, history: false };
+    return { ...defaults };
   }
 }
 

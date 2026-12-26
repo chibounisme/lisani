@@ -41,10 +41,8 @@ export const audio = {
   openMicrophoneSettings: () => invoke<void>("open_microphone_settings"),
   begin: () => invoke<void>("begin_session"),
   inputs: () => invoke<Microphone[]>("microphones"),
-  start: (deviceId: string | null, camera = false, liveId?: number) =>
+  start: (deviceId: string | null, camera: boolean, liveId: number) =>
     invoke<string>("start_recording", { deviceId, camera, liveId }),
-  switchInput: (recordingId: number, deviceId: string | null) =>
-    invoke<string>("switch_microphone", { recordingId, deviceId }),
   meter: () => invoke<Meter>("meter"),
   finish: () => invoke<Take>("finish_recording"),
   cancel: () => invoke<void>("cancel_recording"),

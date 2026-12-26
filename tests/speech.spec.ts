@@ -59,7 +59,7 @@ test("audio replies run without requesting a camera or local recognizer", async 
   await begin(page);
   await expect(camera(page)).toBeVisible();
   await reply(page);
-  expect(await stored(page, "announcedCamera")).toBe("false");
+  await expect(page.getByRole("meter")).toBeVisible();
   expect(await stored(page, "requestedCamera")).toBeNull();
   expect(await stored(page, "recordCamera")).toBe("false");
   expect(await stored(page, "localRecognizer")).toBeNull();
@@ -69,35 +69,42 @@ test("denied camera access still allows voice replies in the same call", async (
   await ready(page, {}, { mac: true });
   await observeCapture(page, "deny");
   await begin(page);
+  await expect(page.getByRole("meter")).toBeVisible();
   await requestCamera(page);
   await expect(page.getByRole("alert")).toContainText("Camera unavailable");
   await expect(camera(page)).toBeEnabled();
   expect(await stored(page, "requestedCamera")).toBe("true");
-  expect(await stored(page, "micStarts")).toBeNull();
+  await expect(page.getByRole("meter")).toBeVisible();
+  expect(await stored(page, "micStarts")).toBe("2");
+  expect(await stored(page, "finished")).toBeNull();
   await reply(page);
   expect(await stored(page, "conversationStarts")).toBe("1");
   expect(await stored(page, "recordCamera")).toBe("false");
 });
 
-test("a camera take waits for consent and stops on Escape without sending", async ({ page }) => {
+test("camera capture waits for consent and Escape mutes without finishing the answer", async ({
+  page,
+}) => {
   await ready(page, {}, { mac: true });
   await observeCapture(page, "pending");
   await begin(page);
+  await expect(page.getByRole("meter")).toBeVisible();
   await requestCamera(page);
   await expect(camera(page)).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Record" })).toBeDisabled();
-  await page.keyboard.press("Meta+Enter");
-  expect(await stored(page, "recordCamera")).toBeNull();
+  await expect(page.getByRole("meter")).toHaveCount(0);
+  expect(await stored(page, "recordCamera")).toBe("false");
+  expect(await stored(page, "micStarts")).toBe("1");
   await page.evaluate(() => window.dispatchEvent(new Event("grant-camera")));
   await expect(camera(page, true)).toBeVisible();
-  expect(await stored(page, "recordCamera")).toBeNull();
-  await press(page, "Record");
-  await expect(page.getByText("Camera recording", { exact: true })).toBeVisible();
+  await expect(page.getByRole("meter")).toBeVisible();
   expect(await stored(page, "recordCamera")).toBe("true");
-  await expect(page.getByRole("combobox", { name: "Microphone" })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Send" })).toBeEnabled();
+  expect(await stored(page, "micStarts")).toBe("2");
+  await expect(page.getByRole("combobox", { name: "Microphone" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Mute", exact: true })).toBeEnabled();
   await page.keyboard.press("Escape");
-  await expect(page.getByText("Camera recording", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("meter")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Unmute" })).toBeEnabled();
+  expect(await stored(page, "finished")).toBeNull();
   expect(await stored(page, "canceled")).toBe("yes");
   expect(await stored(page, "conversationReplies")).toBe("1");
   await hangUp(page);
@@ -110,6 +117,7 @@ test("permission from a closed call cannot turn on a new call’s camera", async
   await ready(page, {}, { mac: true });
   await observeCapture(page, "pending");
   await begin(page);
+  await expect(page.getByRole("meter")).toBeVisible();
   await requestCamera(page);
   await expect(camera(page)).toBeDisabled();
   await hangUp(page);
@@ -125,7 +133,8 @@ test("hosts without camera support keep voice controls", async ({ page }) => {
   await ready(page, {}, { mac: false });
   await begin(page);
   await expect(camera(page)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Record" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Mute", exact: true })).toBeEnabled();
+  await expect(page.getByRole("meter")).toBeVisible();
 });
 
 test("a camera-enabled reply sends once with the selected microphone", async ({ page }) => {
@@ -136,20 +145,20 @@ test("a camera-enabled reply sends once with the selected microphone", async ({ 
     sessionStorage.setItem("liveFrames", JSON.stringify([{ atMs: 0, jpeg }]));
   }, jpeg);
   await begin(page);
-  await enableCamera(page);
   await page.getByRole("combobox", { name: "Microphone" }).selectOption("usb");
-  await press(page, "Record");
+  await enableCamera(page);
+  await press(page, "Unmute");
+  await expect(page.getByRole("meter")).toBeVisible();
   await expect(page.locator(".input-source bdi")).toHaveText("USB microphone");
-  await expect(page.getByText("Camera recording", { exact: true })).toBeVisible();
-  await press(page, "Send");
-  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
   expect(await stored(page, "recordCamera")).toBe("true");
+  await reply(page);
   expect(await stored(page, "conversationReplies")).toBe("2");
-  expect(await stored(page, "announcedCamera")).toBe("true");
   await camera(page, true).click();
   await expect(camera(page)).toBeEnabled();
+  await expect(page.getByRole("meter")).toBeVisible();
+  expect(await stored(page, "requestedCamera")).toBe("false");
   await reply(page);
-  await expect.poll(() => stored(page, "announcedCamera")).toBe("false");
+  expect(await stored(page, "conversationReplies")).toBe("3");
   expect(await stored(page, "conversationStarts")).toBe("1");
   expect(await stored(page, "recordCamera")).toBe("false");
 });
@@ -158,6 +167,8 @@ test("turning off the camera before the first take revokes consent", async ({ pa
   await ready(page, {}, { mac: true });
   await observeCapture(page, "grant");
   await begin(page);
+  await expect(page.getByRole("meter")).toBeVisible();
+  await press(page, "Mute");
   await enableCamera(page);
   await camera(page, true).click();
   await expect(camera(page)).toBeEnabled();
@@ -170,12 +181,14 @@ test("a failed camera start never silently sends an audio-only reply", async ({ 
   await ready(page, {}, { mac: true });
   await observeCapture(page, "grant");
   await begin(page);
-  await enableCamera(page);
+  await expect(page.getByRole("meter")).toBeVisible();
   await page.evaluate(() => sessionStorage.setItem("cameraFailed", "yes"));
-  await press(page, "Record");
+  await enableCamera(page);
   await expect(page.getByRole("alert")).toContainText("Camera unavailable");
-  await expect(page.getByRole("button", { name: "Record" })).toBeEnabled();
-  expect(await stored(page, "micStarts")).toBeNull();
+  await expect(page.getByRole("button", { name: "Unmute" })).toBeEnabled();
+  await expect(page.getByRole("meter")).toHaveCount(0);
+  expect(await stored(page, "recordCamera")).toBe("true");
+  expect(await stored(page, "micStarts")).toBe("1");
   expect(await stored(page, "conversationReplies")).toBe("1");
 });
 
@@ -193,13 +206,14 @@ test("a camera error in an Arabic rehearsal gives a localized recovery step", as
   await openArabicRehearsal(page);
   await observeCapture(page, "grant");
   await press(page, "ابدأ");
+  await expect(page.getByRole("meter")).toBeVisible();
   await press(page, "تشغيل الكاميرا");
   await page.getByRole("dialog").getByRole("button", { name: "تشغيل الكاميرا" }).click();
   await expect(page.getByRole("button", { name: "إيقاف الكاميرا" })).toBeInViewport({ ratio: 1 });
-  await press(page, "تسجيل");
   await expect(page.getByRole("alert")).toContainText("تحقّق من إذن استخدامها");
-  await expect(page.getByRole("button", { name: "تسجيل" })).toBeInViewport({ ratio: 1 });
-  expect(await stored(page, "micStarts")).toBeNull();
+  await expect(page.getByRole("button", { name: "إلغاء الكتم" })).toBeInViewport({ ratio: 1 });
+  expect(await stored(page, "micStarts")).toBe("1");
+  await expect(page.getByRole("meter")).toHaveCount(0);
 });
 
 test("a former transcript-only preference cannot silently start sharing audio", async ({
@@ -219,8 +233,8 @@ test("a former transcript-only preference cannot silently start sharing audio", 
   await expect(page.getByRole("dialog", { name: "Connect to OpenAI" })).toBeVisible();
   expect(await stored(page, "micStarts")).toBeNull();
   expect(await stored(page, "sceneShared")).toBeNull();
-  await press(page, "Open settings");
-  await expect(page.getByRole("switch", { name: "Use OpenAI" })).not.toBeChecked();
+  await expect(page.getByRole("button", { name: "Connect", exact: true })).toBeEnabled();
+  expect(await stored(page, "provider_status")).toBeNull();
   await expect(page.getByLabel("Conversation model")).toHaveCount(0);
   await expect(page.getByText("Allow English speech recognition")).toHaveCount(0);
 });

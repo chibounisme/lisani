@@ -1,0 +1,25 @@
+.provider-connection {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.provider-connection .setting {
+  flex-wrap: wrap;
+}
+.provider-connection > .link {
+  justify-self: start;
+}
+.provider-connection .link {
+  padding-inline: 0;
+}
+.provider-details .setting {
+  min-height: var(--spacing-control);
+  padding-block: 4px;
+  font-size: var(--text-control);
+}
+.provider-details .setting + .setting {
+  border-block-start: 1px solid var(--color-line);
+}
+.link.remove-key {
+  color: var(--color-danger);
+}

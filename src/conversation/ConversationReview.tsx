@@ -21,8 +21,6 @@ export type ReviewStep = "review" | "edit" | "finish";
 type Props = {
   conversation: Pick<ReturnType<typeof useConversation>, "answers" | "patchAnswer" | "close">;
   feedback?: Feedback;
-  captions: boolean;
-  summaryByDefault: boolean;
   session: RefObject<HTMLDivElement | null>;
   step: ReviewStep;
   setStep: (step: ReviewStep) => void;
@@ -33,8 +31,6 @@ type Props = {
 export function ConversationReview({
   conversation,
   feedback,
-  captions,
-  summaryByDefault,
   session,
   step,
   setStep,
@@ -116,9 +112,7 @@ export function ConversationReview({
   return (
     <>
       <main className="page" hidden={finish}>
-        {(!finish || reviewScroll !== undefined) && (
-          <PageHeader step title={copy.title} subtitle={scene && scenarioTitle(scene, language)} />
-        )}
+        <PageHeader step title={copy.title} subtitle={scene && scenarioTitle(scene, language)} />
         <div className="review">
           <ReviewSections section={section} select={setSection} editing={editing} />
           {section !== "feedback" && (
@@ -167,7 +161,6 @@ export function ConversationReview({
               answer={answer}
               exercise={exercise}
               language={response.language}
-              captions={captions}
               editing={step === "edit"}
               edit={(active) => setStep(active ? "edit" : "review")}
               change={(patch) => patchAnswer(answer.take.id, patch)}
@@ -214,7 +207,6 @@ export function ConversationReview({
           exercise={exercise}
           turns={turns}
           initial={index}
-          summaryByDefault={summaryByDefault}
           goBack={() => changeView(() => setStep("review"))}
           close={close}
         />

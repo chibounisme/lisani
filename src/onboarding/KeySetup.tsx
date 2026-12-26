@@ -4,7 +4,7 @@ import { ProviderLink } from "../conversation/ProviderLink";
 import { messages } from "../i18n/messages";
 import { onboarding } from "../i18n/Onboarding";
 import { useI18n } from "../i18n/useI18n";
-import { useOpenAIKey } from "../openai/Access";
+import { useProviderAccess } from "../openai/Access";
 import { Button } from "../ui/Button";
 import { useNotice } from "../ui/Notices";
 
@@ -12,7 +12,7 @@ type Props = { next: () => void };
 
 export function KeySetup({ next }: Props) {
   const { language, sharing, keyMessages, explain } = useI18n();
-  const { status, busy, error, change } = useOpenAIKey();
+  const { provider, status, busy, error, change } = useProviderAccess();
   const notify = useNotice();
   const form = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -59,8 +59,8 @@ export function KeySetup({ next }: Props) {
               ref={input}
               className="intro-field"
               type="password"
-              aria-label={keyMessages.label}
-              placeholder={keyMessages.label}
+              aria-label={keyMessages.label(provider.name)}
+              placeholder={keyMessages.label(provider.name)}
               autoComplete="off"
               spellCheck={false}
               autoCapitalize="none"
@@ -72,7 +72,7 @@ export function KeySetup({ next }: Props) {
           ) : (
             <div className="bar">
               <span className="flex items-center gap-2">
-                <Check /> {onboarding[language].existing}
+                <Check /> {onboarding[language].existing(provider.name)}
               </span>
               <Button
                 type="button"
@@ -84,10 +84,10 @@ export function KeySetup({ next }: Props) {
               </Button>
             </div>
           )}
-          <p className="hint">{sharing.voice}</p>
+          <p className="hint">{sharing.voice(provider.name)}</p>
           {error && <p role="alert">{explain(error)}</p>}
           <div className="bar">
-            <ProviderLink page="openai">{keyMessages.get}</ProviderLink>
+            <ProviderLink page={provider.keysPage}>{keyMessages.get}</ProviderLink>
             <Button
               type="submit"
               variant="primary"

@@ -43,11 +43,7 @@ impl Recording {
             device_id.as_deref(),
             None | Some("lisani-fixture" | "lisani-second" | "lisani-missing")
         ) {
-            let mut sample = crate::smoke::sample()?;
-            // Synthetic input arrives in one burst. Keep a live burst within one poll.
-            if live {
-                sample.samples.truncate(RATE / 5);
-            }
+            let sample = crate::smoke::sample(live)?;
             let mut test = Self::fixture(&sample.samples, live)?;
             match device_id.as_deref() {
                 None | Some("lisani-fixture") => (),

@@ -7,7 +7,6 @@ export function Shortcuts() {
   const copy = shell[language];
   const shortcuts = [
     [copy.record, recordKeys],
-    [copy.discard, "Esc"],
     [navigation.newRehearsal, mac ? "⌘ N" : "Ctrl N"],
     [copy.destinations, mac ? "⌘ 1, 3, 4" : "Ctrl 1, 3, 4"],
     [copy.sidebar, mac ? "⌃ ⌘ S" : "Ctrl Shift S"],

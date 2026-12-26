@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { begin, ready } from "./conversation";
+import { begin, ready, reply, signalReply } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { command, stored } from "./features";
 
@@ -54,25 +54,25 @@ test("reconnecting preserves the selected scenario and never submits it automati
   expect(await stored(page, "micStarts")).toBeNull();
   expect(await stored(page, "sceneShared")).toBeNull();
   await begin(page);
+  await expect(page.getByRole("meter")).toBeVisible();
   await context.setOffline(true);
   await expect(page.getByText("Reconnect to reply.")).toBeVisible();
   await page.keyboard.press("ControlOrMeta+Enter");
-  expect(await stored(page, "micStarts")).toBeNull();
+  await expect(page.getByRole("meter")).toHaveCount(0);
+  expect(await stored(page, "micStarts")).toBe("1");
   await context.setOffline(false);
-  await press(page, "Record");
-  const send = page.getByRole("button", { name: "Send" });
-  await expect(send).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Unmute" })).toBeEnabled();
   expect(await stored(page, "conversationReplies")).toBe("1");
-  await send.click();
-  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
-  expect(await stored(page, "conversationTurn")).toBe(JSON.stringify({ kind: "audio", id: 1 }));
+  await reply(page);
+  expect(await stored(page, "conversationReplies")).toBe("2");
+  expect(await stored(page, "conversationStarts")).toBe("1");
 });
 
 test("a live microphone goes quiet on disconnect and stays muted after reconnect", async ({
   page,
   context,
 }) => {
-  await ready(page, { mode: "natural" });
+  await ready(page);
   await begin(page);
   await expect(page.getByRole("meter")).toBeVisible();
   await context.setOffline(true);
@@ -85,21 +85,35 @@ test("a live microphone goes quiet on disconnect and stays muted after reconnect
   expect(await stored(page, "conversationReplies")).toBe("1");
 });
 
-test("a disconnect during the reply leaves the take available to review without sending", async ({
+test("a disconnect during analysis preserves the streamed answer and warns about possible delivery", async ({
   page,
   context,
 }) => {
   await ready(page);
   await begin(page);
-  await press(page, "Record");
-  await expect(page.getByRole("meter")).toBeVisible();
+  await page.evaluate(() => {
+    const bridge = Reflect.get(window, "__TAURI_INTERNALS__");
+    const invoke = bridge.invoke.bind(bridge);
+    bridge.invoke = async (command: string, args: unknown) => {
+      if (command === "delivery") {
+        sessionStorage.setItem("checkingDelivery", "yes");
+        await new Promise((resolve) =>
+          window.addEventListener("finish-analysis", resolve, { once: true }),
+        );
+      }
+      return invoke(command, args);
+    };
+  });
+  await signalReply(page);
+  await expect.poll(() => stored(page, "checkingDelivery")).toBe("yes");
   await context.setOffline(true);
-  await press(page, "Send");
-  await expect(page.getByRole("alert")).toContainText("Nothing sent");
-  await expect(page.getByText(/may have reached/)).toHaveCount(0);
+  await page.evaluate(() => window.dispatchEvent(new Event("finish-analysis")));
+  await expect(page.getByRole("alert")).toContainText("Reconnect to reply.");
+  await expect(page.getByText(/may have reached/)).toBeVisible();
   await context.setOffline(false);
 
+  const replies = await stored(page, "conversationReplies");
   await press(page, "Review answers");
   await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
-  expect(await stored(page, "conversationReplies")).toBe("1");
+  expect(await stored(page, "conversationReplies")).toBe(replies);
 });

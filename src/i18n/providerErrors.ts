@@ -1,3 +1,5 @@
+export const rejectedKey = "OpenAI rejected the key. Check your key in Settings.";
+
 export const providerErrors = {
   "Couldn’t update your OpenAI key.": "تعذّر تحديث مفتاح OpenAI.",
   "A key is already saved. Open Saved keys to replace it.":
@@ -59,8 +61,7 @@ export const providerErrors = {
   "OpenAI could not reply.": "تعذّر على OpenAI الرد.",
   "OpenAI rejected the API key. Check the key and project.":
     "رفضت OpenAI مفتاح API. تحقّق من المفتاح والمشروع.",
-  "OpenAI rejected the key. Check your key in Settings.":
-    "رفضت OpenAI المفتاح. تحقّق من مفتاحك في الإعدادات.",
+  [rejectedKey]: "رفضت OpenAI المفتاح. تحقّق من مفتاحك في الإعدادات.",
   "OpenAI sent an unreadable reply.": "أرسلت OpenAI ردًا غير مقروء.",
   "OpenAI’s content filter stopped the reply.": "أوقف فلتر المحتوى في OpenAI الرد.",
   "Record a short answer without any API keys.": "سجّل إجابة قصيرة لا تتضمن أي مفاتيح API.",

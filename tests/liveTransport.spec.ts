@@ -20,8 +20,10 @@ test("the simulated partner can exchange a turn without host media APIs", async 
     readFileSync("src-tauri/src/camera/gray.jpg", "base64"),
   );
   await begin(page);
+  await expect(page.getByRole("meter")).toBeVisible();
   await press(page, "Turn on camera");
   await page.getByRole("dialog").getByRole("button", { name: "Turn on camera" }).click();
+  await expect(page.getByRole("button", { name: "Turn off camera" })).toBeVisible();
   await reply(page);
   await hangUp(page);
   await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();
@@ -63,10 +65,12 @@ test("an unavailable H.264 encoder leaves the call audio-only", async ({ page })
   await begin(page);
   await expect(page.getByRole("button", { name: "Turn on camera" })).toHaveCount(0);
   await reply(page);
-  expect(await stored(page, "announcedCamera")).toBe("false");
+  await expect(page.getByRole("button", { name: "Turn on camera" })).toHaveCount(0);
+  expect(await stored(page, "cameraAccess")).toBeNull();
+  expect(await stored(page, "finished")).toBe("true");
 });
 
-// Both peers are local. Use a generated tone and colored cards in place of device input.
+// Both peers are local. The live input uses a generated tone and a gray test frame.
 test("Live negotiates audio, data and video with a local WebRTC peer", async ({
   browserName,
   page,
@@ -96,6 +100,33 @@ test("Live negotiates audio, data and video with a local WebRTC peer", async ({
     );
   });
   await page.evaluate(installLocalPeer, video);
+  await page.evaluate(
+    (jpeg) => {
+      const invoke = window.features.invoke;
+      const audio = btoa(
+        Array.from({ length: 400 }, (_, i) => {
+          const sample = Math.round(Math.sin((i * Math.PI) / 20) * 10000);
+          return String.fromCharCode(sample & 255, (sample >> 8) & 255);
+        }).join(""),
+      );
+      let next = 0;
+      window.features.invoke = async (command, args) => {
+        const result = await invoke(command, args);
+        if (command !== "meter" || !result || typeof result !== "object" || !("live" in result))
+          return result;
+        const frames = [];
+        if (
+          document.querySelector(".camera-button[aria-pressed=true]") &&
+          performance.now() >= next
+        ) {
+          frames.push({ atMs: 0, jpeg });
+          next = performance.now() + 200;
+        }
+        return { ...result, live: { audio, frames } };
+      };
+    },
+    readFileSync("src-tauri/src/camera/gray.jpg", "base64"),
+  );
   await press(page, "Start");
   await expect
     .poll(() => page.evaluate(() => sessionStorage.getItem("negotiated")), { timeout: 10000 })
@@ -113,29 +144,30 @@ test("Live negotiates audio, data and video with a local WebRTC peer", async ({
   await expect(page.getByRole("heading", { name: /Tuesday/ })).toBeVisible({ timeout: 6000 });
   expect(Number(await stored(page, "openingEnergy"))).toBeLessThan(1e-6);
   expect(await stored(page, "earlyVideo")).toBeNull();
-  expect(await stored(page, "micStarts")).toBeNull();
+  await expect(page.getByRole("meter")).toBeVisible();
+  expect(await stored(page, "micStarts")).toBe("1");
+  await page.evaluate(() => window.dispatchEvent(new Event("observe-live")));
+  await expect.poll(() => stored(page, "live-signal")).toBe("tone");
+  expect(await stored(page, "live-video")).toBeNull();
   if (video) {
     await press(page, "Turn on camera");
     await page.getByRole("dialog").getByRole("button", { name: "Turn on camera" }).click();
     await expect(page.getByRole("button", { name: "Turn off camera" })).toBeVisible();
+    await expect.poll(() => stored(page, "live-video")).toBe("received");
   } else await expect(page.getByRole("button", { name: "Turn on camera" })).toHaveCount(0);
-  await press(page, "Record");
-  await press(page, "Send");
+  await expect(page.getByRole("meter")).toBeVisible();
+  expect(await stored(page, "finished")).toBeNull();
+  await page.evaluate(() => window.dispatchEvent(new Event("reply-live")));
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible({ timeout: 10000 });
-  for (const kind of video ? ["audio", "video"] : ["audio"]) {
-    await expect
-      .poll(() => page.evaluate((k) => sessionStorage.getItem(`received-${k}`), kind))
-      .toBe("yes");
-  }
-  expect(await stored(page, "heardTone")).toBe("yes");
+  expect(await stored(page, "clip-cue")).toBeNull();
+  expect(await stored(page, "finished")).toBe("true");
   await hangUp(page);
+  await expect(page.getByRole("heading", { name: "Review", exact: true })).toBeVisible();
   await press(page, "Answers");
-  const marker = page.getByRole("button", { name: /Possible block with visible movement/ });
-  if (!video) {
-    await expect(page.getByRole("heading", { name: "Review", exact: true })).toBeVisible();
-    await expect(marker).toHaveCount(0);
-    return;
-  }
-  await marker.click();
+  // The test frame predates the pause, so the review should omit the visual claim.
+  await expect(
+    page.getByRole("button", { name: /Possible block with visible movement/ }),
+  ).toHaveCount(0);
+  await press(page, "Play answer");
   await expect(page.getByRole("button", { name: "Pause playback" })).toBeVisible();
 });

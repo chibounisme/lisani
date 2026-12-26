@@ -1,45 +1,30 @@
-import { type ReactNode, useId } from "react";
 import { partnerMessages } from "../i18n/Partner";
 import { useI18n } from "../i18n/useI18n";
-import { recordKeys } from "../platform";
-import { SettingSwitch } from "../ui/SettingSwitch";
-import { modes } from "../ui/turn";
-import { languages, levels, speeds, voices } from "./partners";
+import { languages } from "./partners";
 import { TestVoice } from "./TestVoice";
 import type { PartnerSetup } from "./usePartnerSetup";
 
-export function Choice<T extends string | number>({
+function Choice<T extends string>({
   label,
-  detail,
   options,
   current,
   change,
-  name = String,
+  name,
 }: {
   label: string;
-  detail?: ReactNode;
   options: readonly T[];
   current: T;
   change: (option: T) => void;
-  name?: (option: T) => string;
+  name: (option: T) => string;
 }) {
-  const hint = useId();
   return (
     <label className="setting">
-      <span>
-        {label}
-        {detail && (
-          <span className="sub" id={hint}>
-            {detail}
-          </span>
-        )}
-      </span>
+      {label}
       <select
         aria-label={label}
-        aria-describedby={detail ? hint : undefined}
         value={current}
         onChange={(event) => {
-          const value = options.find((item) => String(item) === event.target.value);
+          const value = options.find((item) => item === event.target.value);
           if (value !== undefined) change(value);
         }}
       >
@@ -60,7 +45,7 @@ function title(s: string) {
 type Props = { partner: PartnerSetup; canTest?: boolean };
 
 export function PartnerOptions({ partner, canTest = true }: Props) {
-  const { language, languageName, difficultyName, turnModes } = useI18n();
+  const { language, languageName } = useI18n();
   const copy = partnerMessages[language];
   const { selection, setPartner: set, setup } = partner;
   const testVoice = partner.ready && canTest;
@@ -77,43 +62,19 @@ export function PartnerOptions({ partner, canTest = true }: Props) {
         />
         <Choice
           label={copy.voice}
-          options={voices}
+          options={partner.provider.voices}
           current={p.openaiVoice}
           change={(openaiVoice) => set({ openaiVoice })}
           name={title}
         />
-
-        <Choice
-          label={copy.speed}
-          options={speeds}
-          current={p.speed}
-          change={(speed) => set({ speed })}
-          name={(speed) => (speed === 1 ? copy.normal : speed < 1 ? copy.slower : copy.faster)}
-        />
-        <Choice
-          label={copy.difficulty}
-          options={levels}
-          current={p.difficulty}
-          change={(difficulty) => set({ difficulty })}
-          name={difficultyName}
-        />
-        <Choice
-          label={copy.turns}
-          detail={p.mode === "hold" ? copy.hold(recordKeys) : undefined}
-          options={modes}
-          current={p.mode}
-          change={(mode) => set({ mode })}
-          name={(mode) => turnModes[mode]}
-        />
-        <SettingSwitch
-          label={copy.review}
-          checked={p.review}
-          onChange={(review) => set({ review })}
-        />
       </div>
       {setup && testVoice && (
         <div className="actions justify-end">
-          <TestVoice key={JSON.stringify(setup)} setup={setup} />
+          <TestVoice
+            key={JSON.stringify(setup)}
+            setup={setup}
+            onRejected={partner.access.handleRejection}
+          />
         </div>
       )}
     </>

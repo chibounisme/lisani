@@ -1,6 +1,5 @@
 import type { Progress, Turn } from "../conversation/api";
-import type { Frame } from "../practice/moments";
-import { acknowledge, Dialogue } from "./dialogue";
+import { Dialogue } from "./dialogue";
 import { ClipStream } from "./media";
 import { connect, createConnection } from "./offer";
 import { drainSpeech } from "./playback";
@@ -108,21 +107,6 @@ export class LivePeer {
     );
   }
 
-  // The data channel and RTP have independent delivery schedules. Wait for the
-  // numbered cue before starting the clip, then rebase our estimate on the server clock.
-  private async prepareAnswer(video: boolean) {
-    this.started = await acknowledge(
-      `cue_${this.cue + 1}`,
-      this.lifetime.signal,
-      (callback) => (this.message = callback),
-      () =>
-        this.send(
-          `Begin answer ${this.answers + 1}. ${video ? "Camera frames present." : "No camera."} Listen silently until Finish answer.`,
-        ),
-      () => this.close(failed),
-    );
-  }
-
   listen(video: boolean, partner: () => void) {
     this.lifetime.signal.throwIfAborted();
     this.stopListening();
@@ -182,7 +166,7 @@ export class LivePeer {
 
   private async exchange(turn: Turn, receive?: (event: Progress) => void) {
     if (turn.kind === "opening") await this.connect();
-    if (turn.kind === "audio" && turn.live) {
+    if (turn.kind === "audio") {
       if (!this.dialogue) throw failed;
       try {
         const reply = await this.dialogue.result(turn.id, this.rtc, this.lifetime.signal, receive);
@@ -199,33 +183,9 @@ export class LivePeer {
     const now = () => Math.round(performance.now() - this.started);
     const review = turn.kind === "feedback";
     const timeline = new Timeline();
-    let frames: Frame[] = [];
-    const listen = () => {
-      this.message = (event) =>
-        timeline.receive(event, now(), review, !!this.speaker.srcObject, receive);
-    };
+    this.message = (event) =>
+      timeline.receive(event, now(), review, !!this.speaker.srcObject, receive);
     try {
-      if (turn.kind === "audio") {
-        let duration = 0;
-        frames = await this.stream.send(
-          turn.id,
-          this.camera,
-          async (video) => {
-            await this.prepareAnswer(video);
-            signal.throwIfAborted();
-            listen();
-          },
-          (ms) => {
-            duration = ms;
-            timeline.startClip(now(), ms);
-            this.recordedMs += ms;
-            this.answers++;
-          },
-          signal,
-        );
-        if (frames.length) this.videoMs += Math.min(duration, (frames.at(-1)?.atMs ?? 0) + 200);
-      } else listen();
-      signal.throwIfAborted();
       timeline.waitForReply(now());
       this.speaker.muted = review;
       if (review)
@@ -234,14 +194,13 @@ export class LivePeer {
             this.answers +
             ". Speak the complete private review now in the required field order. Finish with End review.",
         );
-      else if (turn.kind === "opening")
+      else
         this.send(
           this.preview ? "Preview. Say the greeting now." : "Open. Ask your first question now.",
         );
-      else this.send(`Finish answer ${this.answers}. Camera off. Respond in role now.`);
       await timeline.done;
       if (!review) await drainSpeech(this.rtc, signal);
-      return { text: timeline.output.trim(), segments: timeline.segments(), frames };
+      return { text: timeline.output.trim() };
     } finally {
       timeline.stop();
     }

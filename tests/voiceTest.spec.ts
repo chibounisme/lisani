@@ -3,14 +3,11 @@ import { ready } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
 
-async function confirmLivePreview(page: Page) {
-  await openDesktop(page);
-  await press(page, "Settings");
+async function connectForPreview(page: Page) {
   await press(page, "AI settings");
-  await page.getByRole("switch", { name: "Use OpenAI" }).check();
-  await press(page, "Add key");
+  await press(page, "Connect");
+  await expect(page.getByRole("button", { name: "Disconnect" })).toBeEnabled();
   await press(page, "Conversation");
-  await press(page, "Test voice");
 }
 
 test("returning to Practice stops the sample without sending the draft", async ({ page }) => {
@@ -18,10 +15,7 @@ test("returning to Practice stops the sample without sending the draft", async (
   const draft = page.getByRole("radio", { name: "Reschedule an appointment" });
   await draft.check();
   await press(page, "Settings");
-  await press(page, "AI settings");
-  await page.getByRole("switch", { name: "Use OpenAI" }).check();
-  await press(page, "Add key");
-  await press(page, "Conversation");
+  await connectForPreview(page);
   await press(page, "Test voice");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Test voice" })).toBeFocused();
@@ -45,9 +39,7 @@ test("stopping the sample allows a voice change, and a late reply cannot replace
 }) => {
   await ready(page, { provider: "off" });
   await press(page, "Settings");
-  await press(page, "AI settings");
-  await page.getByRole("switch", { name: "Use OpenAI" }).check();
-  await press(page, "Conversation");
+  await connectForPreview(page);
   await page.evaluate(() => sessionStorage.setItem("conversationDelay", "reply"));
   await press(page, "Test voice");
   await press(page, "Play sample");
@@ -69,7 +61,10 @@ test("stopping the sample allows a voice change, and a late reply cannot replace
 });
 
 test("returning from shortcuts never resumes a cancelled voice test", async ({ page }) => {
-  await confirmLivePreview(page);
+  await openDesktop(page);
+  await press(page, "Settings");
+  await connectForPreview(page);
+  await press(page, "Test voice");
   await command(page, "shortcuts");
   await expect(page.getByRole("heading", { name: "Help" })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -88,10 +83,7 @@ test("a spoken sample must include audio to report success", async ({ page }) =>
   await page.evaluate(() => {
     document.documentElement.dir = "rtl";
   });
-  await press(page, "AI settings");
-  await page.getByRole("switch", { name: "Use OpenAI" }).check();
-  await press(page, "Add key");
-  await press(page, "Conversation");
+  await connectForPreview(page);
   await page.evaluate(() => sessionStorage.setItem("conversationSilent", "yes"));
   await press(page, "Test voice");
   await press(page, "Play sample");

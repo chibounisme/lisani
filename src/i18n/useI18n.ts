@@ -1,4 +1,5 @@
 import { createContext, use } from "react";
+import type { Benchmark } from "../conversation/benchmark";
 import type { Partner } from "../conversation/partners";
 import { explain } from "../desktop";
 import { arabicError } from "./errors";
@@ -13,7 +14,7 @@ const languages: Record<Partner["language"], string> = {
   French: "الفرنسية",
   Spanish: "الإسبانية",
 };
-const levels: Record<Partner["difficulty"], string> = {
+const levels: Record<Benchmark["difficulty"], string> = {
   gentle: "سهل",
   everyday: "اعتيادي",
   challenging: "صعب",
@@ -29,7 +30,7 @@ function locale(language: Language) {
     fieldDirection: (text?: string) => (text?.trim() ? "auto" : ar ? "rtl" : "ltr"),
     explain: ar ? arabicError : explain,
     languageName: (value: Partner["language"]) => (ar ? languages[value] : value),
-    difficultyName: (value: Partner["difficulty"]) =>
+    difficultyName: (value: Benchmark["difficulty"]) =>
       ar ? levels[value] : value.charAt(0).toUpperCase() + value.slice(1),
   };
 }

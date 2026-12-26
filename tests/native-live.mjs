@@ -78,9 +78,6 @@ window.installLiveFixture = () => {
   function defaults(content) {
     if (content.startsWith("Preview")) return { output: "Hello!" };
     if (content.startsWith("Open")) return { output: "Does Tuesday work for you?" };
-    if (content.startsWith("Finish answer")) {
-      return { input: "Could we meet on Thursday?", output: "How about Thursday?" };
-    }
     if (content.startsWith("Review")) {
       return {
         output:
@@ -93,19 +90,24 @@ window.installLiveFixture = () => {
   class Channel extends EventTarget {
     readyState = "connecting";
     start = 0;
-    answer = 0;
 
     partner = () => {
       const now = Math.round(performance.now() - this.start);
-      this.emit({
-        type: "session.input_transcript.delta",
-        delta: "Could we meet on Thursday?",
-        start_ms: now - 10,
-        end_ms: now + 1,
-      });
+      const { input, output } = window.liveTranscript?.() ?? {
+        input: "Could we meet on Thursday?",
+        output: "What time on Thursday works for you?",
+      };
+      if (input) {
+        this.emit({
+          type: "session.input_transcript.delta",
+          delta: input,
+          start_ms: 0,
+          end_ms: now + 1,
+        });
+      }
       this.emit({
         type: "session.output_transcript.delta",
-        delta: "What time on Thursday works for you?",
+        delta: output,
         start_ms: now + 1,
         end_ms: now + 100,
       });
@@ -132,22 +134,13 @@ window.installLiveFixture = () => {
     }
 
     async send(data) {
-      const { type, content, event_id } = JSON.parse(data);
+      const { type, content } = JSON.parse(data);
       if (type === "session.close") {
         this.emit({ type: "session.closed" });
         return;
       }
       if (type !== "session.instructions.append") return;
       const end = Math.round(performance.now() - this.start);
-      if (content.startsWith("Begin answer")) {
-        this.answer = end;
-        this.emit({
-          type: "session.instructions.appended",
-          client_event_id: event_id,
-          start_ms: end - 1,
-          end_ms: end,
-        });
-      }
       let response;
       try {
         response = (await window.simulateLive?.(content)) ?? defaults(content);
@@ -155,13 +148,12 @@ window.installLiveFixture = () => {
         this.emit({ type: "error" });
         return;
       }
-      for (const kind of ["input", "output"]) {
-        if (!response[kind]) continue;
+      if (response.output) {
         this.emit({
-          type: `session.${kind}_transcript.delta`,
-          delta: response[kind],
-          start_ms: kind === "input" ? this.answer : end,
-          end_ms: kind === "input" ? end : end + 100,
+          type: "session.output_transcript.delta",
+          delta: response.output,
+          start_ms: end,
+          end_ms: end + 100,
         });
       }
     }
@@ -190,7 +182,13 @@ window.installLiveFixture = () => {
       if (track?.kind === "audio") this.track = track;
       return {
         track,
+        encoded: 0,
+        async getStats() {
+          return [{ type: "outbound-rtp", framesEncoded: this.encoded }];
+        },
         async replaceTrack(next) {
+          // The simulated camera delivers one frame per live take.
+          if (!next && this.track) this.encoded++;
           this.track = next;
         },
       };

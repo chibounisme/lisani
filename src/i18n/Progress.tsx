@@ -26,7 +26,6 @@ const en = {
   unsaved: "This practice won’t appear in Progress. Usage will still be recorded.",
   saved: "Saved to Progress.",
   options: "Save options",
-  save: "Save a summary on this device",
   details: (answers: string, assessment: boolean) =>
     `Your summary includes timing for ${answers}, call settings${assessment ? " and ratings" : ""}. Choose what else to keep.`,
   incomplete: "This answer has no completed exchange.",
@@ -53,7 +52,6 @@ const en = {
   reflection: "Ratings and note",
   skip: "Skip",
   privateNote: "Private note",
-  usage: "Usage statistics stay on this device.",
   review: "Back to review",
   close: "Close practice",
   saveFinish: "Save",
@@ -121,7 +119,6 @@ const ar: typeof en = {
   unsaved: "لن يظهر هذا التدريب في التقدّم. سيظل الاستخدام مسجّلًا.",
   saved: "تم الحفظ في التقدّم.",
   options: "خيارات الحفظ",
-  save: "حفظ ملخّص على هذا الجهاز",
   details: (answers, assessment) =>
     `يشمل الملخّص التوقيت (${answers}) وإعدادات المحاور${assessment ? " وتقييمات الذكاء الاصطناعي" : ""}.`,
   incomplete: "لم يكتمل الحوار حول هذه الإجابة.",
@@ -147,7 +144,6 @@ const ar: typeof en = {
   reflection: "تقييماتك وملاحظتك",
   skip: "تخطّي",
   privateNote: "ملاحظة خاصة",
-  usage: "تبقى إحصاءات الاستخدام على هذا الجهاز.",
   review: "العودة إلى المراجعة",
   close: "إغلاق التدريب",
   saveFinish: "حفظ",

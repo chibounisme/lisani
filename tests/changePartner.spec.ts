@@ -8,6 +8,7 @@ test("changing the voice requires confirmation and keeps the selected scenario",
 }) => {
   await ready(page);
   await begin(page);
+  await expect(page.getByRole("meter")).toBeVisible();
   const scene = await stored(page, "sceneShared");
   await press(page, "Call settings");
   await expect(page.getByRole("textbox")).toHaveCount(0);
@@ -17,9 +18,11 @@ test("changing the voice requires confirmation and keeps the selected scenario",
   await expect(page.getByText(/This change starts a new call/)).toBeVisible();
   expect(await stored(page, "conversationEnds")).toBeNull();
   expect(await stored(page, "conversationStarts")).toBe("1");
-  expect(await stored(page, "micStarts")).toBeNull();
+  await expect(page.getByRole("meter")).toHaveCount(0);
+  expect(await stored(page, "micStarts")).toBe("1");
   await press(page, "Start again");
-  await expect(page.getByRole("button", { name: "Record" })).toBeEnabled();
+  await expect(page.getByRole("meter")).toBeVisible();
+  expect(await stored(page, "micStarts")).toBe("2");
   expect(await stored(page, "conversationEnds")).toBe("1");
   expect(await stored(page, "conversationStarts")).toBe("2");
   expect(await stored(page, "sceneShared")).toBe(scene);
@@ -37,18 +40,23 @@ test("cancel discards unsaved voice settings", async ({ page }) => {
   await expect(voice).toHaveValue("marin");
 });
 
-test("closing settings keeps the current call and microphone state", async ({ page }) => {
+test("closing settings keeps the current call muted", async ({ page }) => {
   await ready(page, {}, { speech: "unavailable" });
   await begin(page);
+  await expect(page.getByRole("meter")).toBeVisible();
   const trigger = page.getByRole("button", { name: "Call settings" });
   await trigger.click();
   const panel = page.getByRole("dialog", { name: "Call settings" });
   await expect(panel).toBeVisible();
+  await expect(
+    panel.getByRole("combobox", { name: /Speaking speed|Difficulty|How to speak/ }),
+  ).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
   await expect(panel).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Record" })).toBeVisible();
-  expect(await stored(page, "micStarts")).toBeNull();
+  await expect(page.getByRole("button", { name: "Unmute" })).toBeEnabled();
+  await expect(page.getByRole("meter")).toHaveCount(0);
+  expect(await stored(page, "micStarts")).toBe("1");
   expect(await stored(page, "conversationEnds")).toBeNull();
   expect(await stored(page, "conversationStarts")).toBe("1");
   await trigger.click();
@@ -57,7 +65,8 @@ test("closing settings keeps the current call and microphone state", async ({ pa
   await press(page, "Back");
   await expect(panel).toBeVisible();
   await panel.getByLabel("Microphone").selectOption("usb");
-  await panel.getByRole("switch", { name: "Show my transcript" }).uncheck();
+  await expect(panel.getByRole("switch", { name: "Show my transcript" })).toHaveCount(0);
+  await expect(panel.getByRole("switch", { name: "Show review after a call" })).toHaveCount(0);
   await press(page, "Done");
   await expect(panel).toHaveCount(0);
   await expect(page.getByRole("combobox", { name: "Microphone" })).toHaveValue("usb");

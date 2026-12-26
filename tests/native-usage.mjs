@@ -8,7 +8,7 @@ window.verifyUsage = async ({ check, denied, invoke, press, waitFor }) => {
   check(row.model === "gpt-live-1.2" && row.kind === "live", "wrong usage model");
   check(row.tokens === null && row.videoMs === 0, "unexpected video or tokens");
   check(row.answers === (window.testSpeech ? 1 : 0), "wrong answer count");
-  const recorded = window.testSpeech ? window.sampleDuration * 2 : 0;
+  const recorded = window.testSpeech ? window.liveDuration : 0;
   check(
     row.activeMs > 0 && row.durationMs === Math.min(recorded, row.activeMs),
     "wrong usage duration",

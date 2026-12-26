@@ -147,7 +147,6 @@ test("Breathing cannot replace an active conversation or interrupt a recording",
   await ready(page);
   await begin(page);
   await command(page, "breath");
-  await press(page, "Record");
   const meter = page.getByRole("meter");
   await expect(meter).toBeVisible();
   await command(page, "breath");

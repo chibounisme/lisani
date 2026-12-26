@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { begin, hangUp, ready, review } from "./conversation";
+import { begin, hangUp, ready, reply, review } from "./conversation";
 import { press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
 
@@ -19,17 +19,18 @@ test("practice controls stay with the task and leave the window edge clear", asy
   await begin(page);
   const end = await checkStep("End call");
   await expect(end).toBeInViewport({ ratio: 1 });
-  const speak = page.getByRole("button", { name: "Record" });
-  const top = (await speak.boundingBox())?.y;
+  await expect(page.getByRole("meter")).toBeVisible();
+  const mute = page.getByRole("button", { name: "Mute", exact: true });
+  const top = (await mute.boundingBox())?.y;
   expect((await end.boundingBox())?.y).toBe(top);
   await expect(end).toHaveText("End call");
-  await speak.click();
-  await expect(page.getByRole("meter")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Call settings" })).toHaveCount(0);
-  const done = page.getByRole("button", { name: "Send" });
-  expect((await done.boundingBox())?.y).toBe(top);
-  await done.click();
-  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
+  await mute.click();
+  await expect(page.getByRole("meter")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Call settings" })).toBeEnabled();
+  const unmute = page.getByRole("button", { name: "Unmute" });
+  expect((await unmute.boundingBox())?.y).toBe(top);
+  await unmute.click();
+  await reply(page);
   await hangUp(page);
   await expect(page.getByRole("heading", { name: "Review", exact: true })).toBeVisible();
   await checkStep("Discard");
@@ -39,7 +40,7 @@ test("practice controls stay with the task and leave the window edge clear", asy
   await expect(page.getByRole("button", { name: "Discard" })).toHaveCount(0);
 });
 
-test("cancelling End call keeps the same unanswered call ready to record", async ({ page }) => {
+test("cancelling End call keeps the same unanswered call muted", async ({ page }) => {
   await ready(page);
   await begin(page);
   const phone = page.getByRole("button", { name: "End call" });
@@ -49,7 +50,7 @@ test("cancelling End call keeps the same unanswered call ready to record", async
   await page.keyboard.press("Enter");
   await expect(phone).toBeFocused();
   expect(await stored(page, "conversationEnds")).toBeNull();
-  await press(page, "Record");
+  await press(page, "Unmute");
   await expect(page.getByRole("meter")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(phone).toBeEnabled();

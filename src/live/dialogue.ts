@@ -81,34 +81,3 @@ export class Dialogue {
     };
   }
 }
-
-export function acknowledge(
-  eventId: string,
-  signal: AbortSignal,
-  install: (callback: (event: EventData) => void) => void,
-  send: () => void,
-  timeout: () => void,
-) {
-  return new Promise<number>((resolve, reject) => {
-    const timer = setTimeout(timeout, 8000);
-    const abort = () => {
-      clearTimeout(timer);
-      reject(signal.reason);
-    };
-    signal.addEventListener("abort", abort, { once: true });
-    install((event) => {
-      if (
-        event.type !== "session.instructions.appended" ||
-        event.client_event_id !== eventId ||
-        typeof event.end_ms !== "number" ||
-        !Number.isFinite(event.end_ms) ||
-        event.end_ms < 0
-      )
-        return;
-      clearTimeout(timer);
-      signal.removeEventListener("abort", abort);
-      resolve(performance.now() - event.end_ms);
-    });
-    send();
-  });
-}

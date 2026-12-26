@@ -102,7 +102,7 @@ test("finishing requires a confirmed key and successful save, then survives a re
   await press(page, "Manage");
   await press(page, "Remove OpenAI key");
   await press(page, "Remove key");
-  await expect(page.getByRole("button", { name: "Add key" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Connect", exact: true })).toBeEnabled();
   await page.reload();
   await expect(today).toBeVisible();
   expect(await stored(page, "micStarts")).toBeNull();
@@ -144,8 +144,8 @@ test("obsolete menu commands are inert, even with legacy local preferences", asy
   expect(await stored(page, "studio")).toBeNull();
   await page.getByRole("radio", { name: "Reschedule an appointment" }).check();
   await press(page, "Start");
-  await press(page, "Open settings");
-  await expect(page.getByRole("switch", { name: "Use OpenAI" })).not.toBeChecked();
+  await expect(page.getByRole("button", { name: "Connect", exact: true })).toBeEnabled();
+  expect(await stored(page, "provider_status")).toBeNull();
   await expect(page.getByLabel("Conversation model")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Record|Switch to|Try offline/ })).toHaveCount(0);
   expect(await stored(page, "micStarts")).toBeNull();
@@ -168,25 +168,25 @@ for (const provider of ["gemini", "openrouter"]) {
     await openDesktop(page);
     await page.getByRole("radio", { name: "Ask your manager for more time" }).check();
     await press(page, "Start");
-    await press(page, "Open settings");
+    const connectProvider = page.getByRole("button", { name: "Connect", exact: true });
+    await expect(connectProvider).toBeEnabled();
     await expect(page.getByRole("textbox")).toHaveCount(0);
-    const enabled = page.getByRole("switch", { name: "Use OpenAI" });
-    await expect(enabled).not.toBeChecked();
+    await expect(page.getByRole("button", { name: "Start", exact: true })).toHaveCount(0);
     expect(await stored(page, "provider_status")).toBeNull();
     expect(await stored(page, "set_provider_key")).toBeNull();
     expect(await stored(page, "remove_provider_key")).toBeNull();
     expect(await stored(page, "begin_conversation")).toBeNull();
-    await enabled.check();
+    await connectProvider.click();
     await expect(page.getByText("GPT-Live 1.2", { exact: true })).toBeVisible();
     await expect.poll(() => stored(page, "openaiRestores")).toBe("1");
     expect(await stored(page, "sceneShared")).toBeNull();
     await expect(page.getByText(/microphone streams live/)).toHaveCount(0);
     await press(page, "Start");
-    await expect(page.getByRole("button", { name: "Record" })).toBeVisible();
+    await expect(page.getByRole("meter")).toBeVisible();
     expect(JSON.parse((await stored(page, "sceneShared")) ?? "null").listener).toBe("My manager");
     expect(JSON.parse((await stored(page, "conversationSetup")) ?? "null")).toEqual({
       model: "gpt-live-1.2",
-      live: false,
+      live: true,
       voice: "marin",
       language: "English",
       difficulty: "everyday",
@@ -194,7 +194,7 @@ for (const provider of ["gemini", "openrouter"]) {
       revision: expect.any(Number),
     });
     expect(await stored(page, "conversationStarts")).toBe("1");
-    expect(await stored(page, "micStarts")).toBeNull();
+    expect(await stored(page, "micStarts")).toBe("1");
   });
 }
 

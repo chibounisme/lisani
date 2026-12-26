@@ -1,15 +1,10 @@
-window.selectManualTurns = async ({ change, check, press }) => {
-  window.lisaniCheck = "turn-taking";
+window.verifyConversationSettings = async ({ check, press }) => {
+  window.lisaniCheck = "conversation settings";
   await press("Conversation");
-  const mode = document.querySelector('select[aria-label="How to speak"]');
+  const fields = document.querySelectorAll("#settings-panel select");
   check(
-    mode?.value === "natural" && mode.selectedOptions[0]?.label === "Hands-free",
-    "expected Hands-free by default",
-  );
-  change(mode, "manual");
-  check(
-    mode.value === "manual" && mode.selectedOptions[0]?.label === "Tap to record",
-    "could not select Tap to record",
+    fields.length === 2 && fields[0].value === "English" && fields[1].value === "marin",
+    "expected only language and voice",
   );
 };
 
@@ -20,7 +15,7 @@ window.verifyLiveInput = async ({ check, denied, invoke, key, scene }) => {
     voice: "marin",
     revision: (await key()).revision,
     speed: 1,
-    difficulty: "gentle",
+    difficulty: "everyday",
     language: "English",
     live: true,
   };
@@ -53,9 +48,12 @@ window.verifyLiveInput = async ({ check, denied, invoke, key, scene }) => {
       const { live } = await invoke("meter", args);
       samples += atob(live.audio).length / 2;
       frames += live.frames.length;
-    } while (!samples && performance.now() < deadline);
-    check(samples > 0 && samples <= 8000 && samples % 320 === 0, "invalid live PCM");
-    check(frames === Number(camera), "unexpected live camera frame");
+    } while (samples < window.liveDuration * 16 && performance.now() < deadline);
+    check(samples === window.liveDuration * 16 && samples % 320 === 0, "invalid live PCM");
+    check(
+      camera ? frames > 0 && frames <= Math.ceil(window.liveDuration / 200) : !frames,
+      "unexpected live camera frame",
+    );
     await invoke("cancel_recording");
     await denied("meter", args);
   }
@@ -115,12 +113,11 @@ window.selectScenario = async ({ button, check, waitFor }) => {
   };
 };
 
-window.verifyPartner = async ({ button, check, denied, key, waitFor }) => {
+window.verifyPartner = async ({ button, check, denied, key, press, waitFor }) => {
   window.lisaniCheck = "isolated partner";
-  const enabled = document.querySelector('dialog[open] input[aria-label="Use OpenAI"]');
-  check(enabled && !enabled.checked, "unexpected partner");
-  enabled.click();
-  await waitFor(() => button("Manage"), "missing key");
+  check(!button("Start"), "unexpected partner");
+  await press("Connect");
+  await waitFor(() => button("Manage") && button("Start")?.disabled === false, "missing key");
   const { revision } = await key();
   for (const provider of ["gemini", "openrouter"]) {
     await denied("provider_status", { provider });
@@ -139,15 +136,24 @@ window.verifyPartner = async ({ button, check, denied, key, waitFor }) => {
     "google/gemini-3.1-flash-lite": "system",
   };
   for (const [model, voice] of Object.entries(retired)) {
-    const setup = { model, voice, revision, speed: 1, difficulty: "gentle", language: "English" };
+    const setup = {
+      model,
+      voice,
+      revision,
+      live: true,
+      speed: 1,
+      difficulty: "everyday",
+      language: "English",
+    };
     await denied("begin_conversation", { setup, confirmed: true, scene: null });
   }
   const setup = {
     model: "gpt-live-1.2",
     voice: "marin",
     revision,
+    live: true,
     speed: 1,
-    difficulty: "gentle",
+    difficulty: "everyday",
     language: "English",
   };
   await denied("begin_conversation", { setup, scene: null, confirmed: false });
@@ -221,6 +227,7 @@ window.verifyReview = async ({ button, press, waitFor, check, invoke, scene }) =
     "wrong assessment",
   );
   check(totals.model === "gpt-live-1.2", "unexpected model in history");
+  check(totals.mode === "natural" && totals.difficulty === "everyday", "wrong call settings");
   check(!saved.moments && !saved.frames && !saved.phrases, "history exposed answer details");
   const detail = await invoke("session_details", { id: saved.id });
   check(detail.phrases?.[0]?.text.includes("Thursday"), "missing GPT-Live phrase");
@@ -233,6 +240,6 @@ window.verifyReview = async ({ button, press, waitFor, check, invoke, scene }) =
       detail.review.feedback?.text.includes("specific time"),
     "saved review lost scene, partner or feedback",
   );
-  check(detail.take.durationMs === window.sampleDuration * 2, "switch did not preserve both parts");
+  check(detail.take.durationMs === window.liveDuration, "muted takes leaked into the saved answer");
   await invoke("discard_clip", { id: detail.take.id });
 };

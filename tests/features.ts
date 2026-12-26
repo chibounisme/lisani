@@ -50,6 +50,7 @@ export function features(config: Options) {
         callbacks.get(id)?.({ event, id, payload: (e as CustomEvent).detail });
     }
   });
+  let frameRecording = 0;
   window.features = {
     transformCallback(callback) {
       callbacks.set(++next, callback);
@@ -120,9 +121,15 @@ export function features(config: Options) {
           const elapsed = Number(sessionStorage.getItem("stalledAt") ?? performance.now());
           const live =
             args?.liveId != null && args.confirmed === true && args.recordingId === recordingId;
+          const sendFrame =
+            live &&
+            frameRecording !== recordingId &&
+            sessionStorage.getItem("recordCamera") === "true";
+          const frames = sendFrame ? JSON.parse(sessionStorage.getItem("liveFrames") ?? "[]") : [];
+          if (sendFrame) frameRecording = recordingId;
           return {
             recordingId,
-            ...(live ? { live: { audio: btoa("\0".repeat(640)), frames: [] } } : {}),
+            ...(live ? { live: { audio: btoa("\0".repeat(640)), frames } } : {}),
             analyzedMs: Math.floor(elapsed / 20) * 20,
             level: silent ? 0 : 0.5,
             levels: Array.from({ length: 25 }, (_, i) =>

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { hangUp, openArabicRehearsal } from "./conversation";
+import { hangUp, openArabicRehearsal, reply, signalReply } from "./conversation";
 import { type Options, openDesktop, press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
 
@@ -10,7 +10,6 @@ async function rehearsal(page: Page, partner: Record<string, unknown> = {}, opti
       "lisani.preferences.v1",
       JSON.stringify({
         appLanguage: "ar",
-        captions: true,
         partner: { provider: "openai", ...partner },
       }),
     );
@@ -50,20 +49,21 @@ for (const height of [580, 691, 782]) {
   }) => {
     if (small) await page.setViewportSize({ width: 760, height });
     else await page.emulateMedia({ colorScheme: "dark", reducedMotion: "no-preference" });
-    await rehearsal(page, { mode: "manual" });
+    await rehearsal(page);
     await page.evaluate(() => {
       sessionStorage.setItem("conversationText", "هل يناسبك يوم الخميس A-42؟ ".repeat(30));
       sessionStorage.setItem("signal", "clip");
       sessionStorage.setItem("deviceName", "ميكروفون الاستوديو USB — ".repeat(20));
     });
     await press(page, "ابدأ");
+    await expect(page.getByRole("meter")).toBeVisible();
     const mic = page.getByRole("combobox", { name: "الميكروفون" });
     await mic.selectOption("usb");
-    const record = page.locator(".record-button");
+    const mute = page.locator(".record-button");
     const prompt = page.locator(".focus h1");
     await expect(prompt).toHaveCSS("direction", "rtl");
     await check(page, "start");
-    const before = await record.boundingBox();
+    const before = await mute.boundingBox();
     expect(before?.height).toBeGreaterThanOrEqual(40);
     const camera = await page.locator(".camera-button").boundingBox();
     if (!before || !camera) throw new Error("Missing call controls");
@@ -74,39 +74,43 @@ for (const height of [580, 691, 782]) {
     const title = await prompt.boundingBox();
     const stable = async (step: string) => {
       await check(page, step);
-      await expect(record).toBeInViewport({ ratio: 1 });
-      expect.soft(await record.boundingBox()).toEqual(before);
+      await expect(mute).toBeInViewport({ ratio: 1 });
+      expect.soft(await mute.boundingBox()).toEqual(before);
       expect.soft(await prompt.boundingBox()).toEqual(title);
     };
-    await press(page, "تسجيل");
-    await expect(page.getByRole("timer", { name: "الوقت المتبقي" })).toHaveText(/[0-9]:[0-9]{2}/);
+    await press(page, "إلغاء الكتم");
     await expect(page.getByRole("meter")).toBeVisible();
     await expect(page.getByText(/الصوت مرتفع/)).toBeInViewport({ ratio: 1 });
-    await stable("captions");
+    await stable("listening");
     await page.evaluate(() => sessionStorage.removeItem("signal"));
     await expect(page.getByText(/الصوت مرتفع/)).toHaveCount(0);
     await page.evaluate(() => sessionStorage.setItem("signal", "silent"));
     await expect(page.getByRole("button", { name: "متابعة التحدث" })).toHaveCount(0);
     await stable("silence");
-    await page.evaluate(() => sessionStorage.setItem("failSwitch", "yes"));
+    await page.evaluate(() => sessionStorage.setItem("micDenied", "yes"));
     await mic.selectOption("internal");
+    await press(page, "إلغاء الكتم");
     await expect(page.getByRole("alert")).toBeVisible();
     await stable("failure");
-    await page.evaluate(() => sessionStorage.setItem("signal", "clip"));
+    await page.evaluate(() => {
+      sessionStorage.removeItem("micDenied");
+      sessionStorage.setItem("signal", "clip");
+    });
+    await press(page, "إلغاء الكتم");
     await expect(page.getByText(/الصوت مرتفع/)).toBeVisible();
     await stable("warning");
     await command(page, "quit");
-    const blocked = page.getByText("أكمل الخطوة الحالية قبل الخروج.");
-    await expect(blocked).toBeInViewport({ ratio: 1 });
-    await stable("busy");
+    const quit = page.getByRole("dialog", { name: "هل تريد الخروج من لساني؟" });
+    await expect(quit).toBeInViewport({ ratio: 1 });
+    await check(page, "quit");
     await page.keyboard.press("Escape");
-    await expect(record).toHaveAccessibleName("تسجيل");
-    await expect(blocked).toHaveCount(0);
+    await expect(quit).toHaveCount(0);
+    await expect(mute).toHaveAccessibleName("إلغاء الكتم");
     await stable("cancelled");
     expect(await stored(page, "conversationReplies")).toBe("1");
-    await press(page, "تسجيل");
+    await press(page, "إلغاء الكتم");
     await page.evaluate(() => sessionStorage.setItem("conversationDelay", "speech"));
-    await press(page, "إرسال");
+    await signalReply(page);
     await expect(page.locator(".spoken-line")).toBeVisible();
     await check(page, "reply");
     expect.soft(await page.locator(".spoken-line").boundingBox()).toEqual(title);
@@ -140,11 +144,15 @@ test("Arabic practice shares only the selected preset after Start", async ({ pag
 });
 test("Arabic partner and microphone setup remain usable with larger type", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
-  await rehearsal(page, { provider: "off", mode: "manual" }, { micAccess: "prompt" });
+  await rehearsal(page, { provider: "off" }, { micAccess: "prompt" });
   await check(page, "preview");
   await press(page, "ابدأ");
-  await press(page, "فتح الإعدادات");
-  await page.getByRole("switch", { name: "استخدام OpenAI" }).check();
+  await expect(page.getByRole("dialog", { name: "الاتصال بـ OpenAI" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "إلغاء" })).toBeFocused();
+  await check(page, "connection");
+  await press(page, "اتصل");
+  await expect(page.getByRole("button", { name: "ابدأ" })).toBeEnabled();
+  expect(await stored(page, "sceneShared")).toBeNull();
   await expect(page.getByText("GPT-Live 1.2", { exact: true })).toBeVisible();
   await check(page, "partner");
   await press(page, "ابدأ");
@@ -153,7 +161,8 @@ test("Arabic partner and microphone setup remain usable with larger type", async
   await page.getByRole("combobox", { name: "الميكروفون" }).selectOption("usb");
   await check(page, "microphone");
   await press(page, "تم");
-  await expect(page.getByRole("button", { name: "تسجيل" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "كتم الصوت", exact: true })).toBeVisible();
+  await expect(page.getByRole("meter")).toBeVisible();
   await check(page, "ready");
   await press(page, "إعدادات المكالمة");
   await check(page, "change");
@@ -162,14 +171,12 @@ test("Arabic partner and microphone setup remain usable with larger type", async
 });
 test("Arabic playback keeps times in order and quitting can be cancelled", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
-  await rehearsal(page, { openai: "gpt-live-1.2", mode: "manual" });
+  await rehearsal(page);
   await page.evaluate(() =>
     sessionStorage.setItem("finalReading", "سأقدّم المشروع A-42 يوم الخميس. ".repeat(30)),
   );
   await press(page, "ابدأ");
-  await press(page, "تسجيل");
-  await press(page, "إرسال");
-  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
+  await reply(page);
   await hangUp(page, "ar");
   await press(page, "الإجابات");
   const seek = page.getByRole("slider", { name: "موضع التشغيل" });

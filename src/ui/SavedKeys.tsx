@@ -1,18 +1,21 @@
-import { ChevronRight, KeyRound } from "lucide-react";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import type { PartnerSetup } from "../conversation/usePartnerSetup";
 import { useI18n } from "../i18n/useI18n";
-import { useOpenAIKey } from "../openai/Access";
 import { Button } from "./Button";
 import { Dialog } from "./Dialog";
 
-export type KeyStep = "list" | "remove" | null;
-export type KeyPanel = { step: KeyStep; show: (step: KeyStep) => void };
+type KeyStep = "list" | "remove" | null;
+type Props = {
+  access: PartnerSetup["access"];
+  manage: boolean;
+  onRemove: () => void;
+};
 
-export function SavedKeys({ partner = false, keys }: { partner?: boolean; keys?: KeyPanel }) {
+export function SavedKeys({ access, manage, onRemove }: Props) {
   const { actions, keyMessages: messages, explain } = useI18n();
-  const { status, error, pending, busy, change } = useOpenAIKey();
-  const [local, setLocal] = useState<KeyStep>(null);
-  const { step, show } = keys ?? { step: local, show: setLocal };
+  const { status, error, pending, busy, change } = access;
+  const { name } = access.provider;
+  const [step, show] = useState<KeyStep>(null);
   const [failure, report] = useState("");
   const cancel = useRef<HTMLButtonElement>(null);
   // Let showModal() pick Cancel even when the destructive control comes first.
@@ -23,7 +26,6 @@ export function SavedKeys({ partner = false, keys }: { partner?: boolean; keys?:
   const remove = useRef<HTMLButtonElement>(null);
   const previous = useRef<KeyStep>(null);
   const editing = pending === "replace" || pending === "remove";
-  const add = partner && status?.state === "missing";
 
   useLayoutEffect(() => {
     if (step === "list" && previous.current === "remove") remove.current?.focus();
@@ -37,46 +39,27 @@ export function SavedKeys({ partner = false, keys }: { partner?: boolean; keys?:
   }
 
   function open() {
-    if (add) return void change("add");
-    if (!partner && status?.state !== "ready" && !(status?.state === "saved" && error))
-      void change("inspect");
+    if (!manage && status?.state !== "ready") void change("inspect");
     go("list");
   }
 
   async function edit(action: "replace" | "remove") {
     report("");
-    if (await change(action, report)) go(null);
+    if (!(await change(action, report))) return;
+    go(null);
+    if (action === "remove") onRemove();
   }
 
   const back = () => go(step === "remove" ? "list" : null);
   const hasKey = status && status.state !== "missing";
   return (
     <>
-      {partner ? (
-        <Button
-          variant={add ? "secondary" : "link"}
-          aria-haspopup="dialog"
-          disabled={busy}
-          onClick={open}
-        >
-          {add ? messages.add : messages.manage}
-        </Button>
-      ) : (
-        <Button
-          variant="plain"
-          className="setting w-full"
-          aria-haspopup="dialog"
-          disabled={editing}
-          onClick={open}
-        >
-          <KeyRound />
-          <span className="flex-1 text-start">{messages.title}</span>
-          <ChevronRight />
-        </Button>
-      )}
+      <Button variant="link" aria-haspopup="dialog" disabled={busy} onClick={open}>
+        {manage ? messages.manage : messages.title}
+      </Button>
       {step && (
         <Dialog
-          title={step === "remove" ? messages.removeTitle : messages.title}
+          title={step === "remove" ? messages.removeTitle(name) : messages.title}
           locked={editing}
           onClose={back}
         >
@@ -88,12 +71,12 @@ export function SavedKeys({ partner = false, keys }: { partner?: boolean; keys?:
             error && <p role="alert">{explain(error)}</p>
           ) : step === "remove" ? (
             <p>
-              {messages.removePartner} {messages.localOnly}
+              {messages.removePartner(name)} {messages.localOnly}
             </p>
           ) : (
             <div className="bar flex-wrap">
               <div>
-                <p>{messages.label}</p>
+                <p>{messages.label(name)}</p>
                 <p className="hint">{messages.saved}</p>
               </div>
               <Button
@@ -103,7 +86,7 @@ export function SavedKeys({ partner = false, keys }: { partner?: boolean; keys?:
                 disabled={busy}
                 onClick={() => go("remove")}
               >
-                {messages.removeLabel}
+                {messages.removeLabel(name)}
               </Button>
             </div>
           )}
@@ -123,7 +106,7 @@ export function SavedKeys({ partner = false, keys }: { partner?: boolean; keys?:
                 disabled={busy}
                 onClick={() => edit("replace")}
               >
-                {messages.replaceLabel}
+                {messages.replaceLabel(name)}
               </Button>
             ) : !status && error ? (
               <Button variant="primary" disabled={busy} onClick={() => change("inspect")}>

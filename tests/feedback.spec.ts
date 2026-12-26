@@ -1,20 +1,20 @@
 import { expect, type Page, test } from "@playwright/test";
-import { begin, hangUp, ready, reply } from "./conversation";
+import { begin, hangUp, ready, reply, signalReply } from "./conversation";
 import { press } from "./desktop";
 import { command, stored } from "./features";
 
-test("ending a call requests feedback once even when automatic review is off", async ({ page }) => {
-  await ready(page, { review: false }, { speech: "unavailable" });
+test("ending a call requests feedback once and opens Review", async ({ page }) => {
+  await ready(page, {}, { speech: "unavailable" });
   await begin(page);
   const end = page.getByRole("button", { name: "End call" });
   await expect(end).toHaveText("End call");
   await reply(page);
   await expect(page.getByRole("button", { name: /feedback/i })).toHaveCount(0);
   await expect(page.getByRole("main")).not.toContainText(/extra paid reply/i);
-  await press(page, "Record");
-  await expect(end).toBeDisabled();
-  await page.keyboard.press("Escape");
+  await expect(page.getByRole("meter")).toBeVisible();
   await expect(end).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Unmute" })).toBeEnabled();
   expect(await stored(page, "conversationReplies")).toBe("2");
   await end.click();
   const prompt = page.getByRole("dialog", { name: "End this call?" });
@@ -25,9 +25,8 @@ test("ending a call requests feedback once even when automatic review is off", a
   expect(await stored(page, "conversationReplies")).toBe("2");
   expect(await stored(page, "conversationEnds")).toBeNull();
   await hangUp(page);
-  await expect(page.getByRole("heading", { name: "Save practice" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Review", exact: true })).toBeVisible();
   expect(await stored(page, "conversationTurn")).toBe(JSON.stringify({ kind: "feedback" }));
-  await press(page, "Back to review");
   await expect(page.getByRole("region", { name: "Partner feedback" })).toContainText(
     "Try offering a specific time.",
   );
@@ -42,10 +41,14 @@ test("ending a call requests feedback once even when automatic review is off", a
   await expect(page.getByRole("button", { name: "Pause playback" })).toBeVisible();
 });
 
-test("Escape asks before ending a call and a second Escape keeps it open", async ({ page }) => {
+test("Escape mutes before asking to end a call and can dismiss the confirmation", async ({
+  page,
+}) => {
   await ready(page);
   await begin(page);
   await reply(page);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Unmute" })).toBeEnabled();
   await page.keyboard.press("Escape");
   const prompt = page.getByRole("dialog", { name: "End this call?" });
   await expect(prompt).toBeVisible();
@@ -67,8 +70,7 @@ test("a reply arriving during confirmation cannot add a paid feedback request", 
   await ready(page);
   await begin(page);
   await page.evaluate(() => sessionStorage.setItem("conversationDelay", "audio"));
-  await press(page, "Record");
-  await press(page, "Send");
+  await signalReply(page);
   await expect.poll(() => stored(page, "conversationReplies")).toBe("2");
   await press(page, "End call");
   const prompt = page.getByRole("dialog");
@@ -81,11 +83,11 @@ test("a reply arriving during confirmation cannot add a paid feedback request", 
   expect(await stored(page, "conversationReplies")).toBe("2");
 });
 
-for (const preference of [true, false]) {
-  test(`closing the window while feedback arrives keeps the quit choice with review ${preference ? "on" : "off"}`, async ({
+for (const choice of ["Cancel", "Quit"]) {
+  test(`closing the window while feedback arrives keeps the ${choice} option available`, async ({
     page,
   }) => {
-    await ready(page, { review: preference });
+    await ready(page);
     await begin(page);
     await reply(page);
     await page.evaluate(() => sessionStorage.setItem("conversationDelay", "feedback"));
@@ -95,16 +97,13 @@ for (const preference of [true, false]) {
     const quit = page.getByRole("dialog", { name: "Quit Lisani?" });
     await expect(quit).toBeVisible();
     await page.evaluate(() => window.dispatchEvent(new Event("conversation-continue")));
-    await expect(page.locator("main h1:visible")).toHaveText(
-      preference ? "Review" : "Save practice",
-    );
+    await expect(page.locator("main h1:visible")).toHaveText("Review");
     await expect(quit).toBeVisible();
-    if (preference) {
-      await press(page, "Cancel");
+    await press(page, choice);
+    if (choice === "Cancel") {
       await expect(page.getByRole("region", { name: "Partner feedback" })).toBeVisible();
       expect(await stored(page, "studio")).toBe("busy");
     } else {
-      await press(page, "Quit");
       await expect.poll(() => stored(page, "studio")).toBe("quit");
     }
     expect(await stored(page, "conversationReplies")).toBe("3");
@@ -124,8 +123,7 @@ for (const reason of ["offline", "interrupted"] as const) {
       await expect(page.getByText("Reconnect to reply.")).toBeVisible();
     } else {
       await page.evaluate(() => sessionStorage.setItem("conversationDelay", "speech"));
-      await press(page, "Record");
-      await press(page, "Send");
+      await signalReply(page);
       await expect(page.getByText("Speaking")).toBeVisible();
     }
     await hangUp(page);
@@ -161,9 +159,7 @@ test("the new partner cannot assess answers from the previous call", async ({ pa
 
 test("the new partner assesses only its own exchange", async ({ page }) => {
   await changePartner(page);
-  await press(page, "Record");
-  await press(page, "Send");
-  await expect(page.getByRole("button", { name: "Record" })).toBeEnabled();
+  await reply(page);
   await hangUp(page);
   await expect(page.getByRole("heading", { name: "Suggestion" })).toBeVisible();
   expect(await stored(page, "conversationStarts")).toBe("2");

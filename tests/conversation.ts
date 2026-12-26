@@ -15,17 +15,14 @@ export async function ready(
   page: Page,
   partner: Record<string, unknown> = {},
   options: Options = {},
-  captions = true,
+  preferences: Record<string, unknown> = {},
 ) {
   const seed = await page.addInitScript(
-    ({ partner, captions }) => {
+    (settings) => {
       sessionStorage.setItem("openaiSaved", "yes");
-      localStorage.setItem(
-        "lisani.preferences.v1",
-        JSON.stringify({ captions, partner: { provider: "openai", mode: "manual", ...partner } }),
-      );
+      localStorage.setItem("lisani.preferences.v1", JSON.stringify(settings));
     },
-    { partner, captions },
+    { ...preferences, partner: { provider: "openai", ...partner } },
   );
   await openDesktop(page, options);
   await seed.dispose();
@@ -38,10 +35,21 @@ export async function begin(page: Page) {
   await expect(page.getByRole("heading", { name: "Does Tuesday work for you?" })).toBeVisible();
 }
 
+export async function signalReply(page: Page) {
+  await expect(page.getByRole("meter")).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("live-model-reply")));
+}
+
 export async function reply(page: Page) {
-  await press(page, "Record");
-  await press(page, "Send");
+  const unmute = page.getByRole("button", { name: /^(Unmute|إلغاء الكتم)$/ });
+  if (await unmute.isVisible()) await unmute.click();
+  await expect(page.getByRole("meter")).toBeVisible();
+  const starts = () => page.evaluate(() => Number(sessionStorage.getItem("micStarts")));
+  const count = await starts();
+  await signalReply(page);
+  await expect.poll(starts).toBeGreaterThan(count);
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
+  await expect(page.getByRole("meter")).toBeVisible();
 }
 
 export async function hangUp(page: Page, language: "en" | "ar" = "en") {

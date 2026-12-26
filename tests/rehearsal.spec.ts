@@ -41,7 +41,7 @@ for (const { en, scene } of scenarios) {
     await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(await stored(page, "conversationStarts")).toBe("1");
     expect(JSON.parse((await stored(page, "sceneShared")) ?? "null")).toEqual(scene);
-    expect(await stored(page, "micStarts")).toBeNull();
+    await expect.poll(() => stored(page, "micStarts")).toBe("1");
     await hangUp(page);
     await expect(option).toBeChecked();
     expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(scene.situation);
@@ -52,24 +52,24 @@ test("connecting before a practice only saves the provider choice on Start", asy
   await openDesktop(page);
   await openRehearsal(page);
   await press(page, "Start");
-  await press(page, "Open settings");
-  const enabled = page.getByRole("switch", { name: "Use OpenAI" });
-  await enabled.check();
-  await press(page, "Add key");
+  await press(page, "Connect");
   await expect(page.getByRole("button", { name: "Start", exact: true })).toBeEnabled();
   await press(page, "Cancel");
+  await expect(page.getByRole("radio", { name: "Ask your manager for more time" })).toBeFocused();
+  expect(await stored(page, "conversationStarts")).toBeNull();
+  expect(await stored(page, "openaiSaved")).toBe("yes");
   await press(page, "Settings");
   await press(page, "AI settings");
-  await expect(enabled).not.toBeChecked();
+  await expect(page.getByRole("button", { name: "Connect", exact: true })).toBeEnabled();
   await openRehearsal(page);
   await press(page, "Start");
-  await press(page, "Open settings");
-  await enabled.check();
+  await press(page, "Connect");
   await begin(page);
+  expect(await stored(page, "set_provider_key")).toBe("1");
   await hangUp(page);
   await press(page, "Settings");
   await press(page, "AI settings");
-  await expect(enabled).toBeChecked();
+  await expect(page.getByRole("button", { name: "Disconnect" })).toBeEnabled();
 });
 
 test("a busy studio keeps the selection and waits for an explicit retry", async ({ page }) => {
@@ -84,7 +84,7 @@ test("a busy studio keeps the selection and waits for an explicit retry", async 
   await page.evaluate(() => sessionStorage.removeItem("refuseBegin"));
   await begin(page);
   expect(await stored(page, "sceneShared")).toContain("Barista");
-  expect(await stored(page, "micStarts")).toBeNull();
+  await expect.poll(() => stored(page, "micStarts")).toBe("1");
 });
 
 test("trying again keeps earlier answers without asking the speaker to re-enter a prompt", async ({
@@ -95,7 +95,7 @@ test("trying again keeps earlier answers without asking the speaker to re-enter 
   await reply(page);
   await hangUp(page);
   await press(page, "Try again");
-  await expect(page.getByRole("button", { name: "Record" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Mute", exact: true })).toBeEnabled();
   expect(await stored(page, "conversationStarts")).toBe("2");
   await reply(page);
   await hangUp(page);

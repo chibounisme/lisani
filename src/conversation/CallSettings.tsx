@@ -3,15 +3,12 @@ import { callMessages } from "../i18n/conversation";
 import { partnerMessages } from "../i18n/Partner";
 import { recording } from "../i18n/Recording";
 import { useI18n } from "../i18n/useI18n";
-import { useOpenAIKey } from "../openai/Access";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { MicrophonePicker } from "../ui/MicrophonePicker";
-import type { KeyStep } from "../ui/SavedKeys";
-import { SettingSwitch } from "../ui/SettingSwitch";
 import type { Setup } from "./api";
 import { PartnerOptions } from "./PartnerOptions";
-import { PartnerPicker } from "./PartnerSettings";
+import { ProviderConnection } from "./PartnerSettings";
 import type { Options } from "./partners";
 import { usePartnerSetup } from "./usePartnerSetup";
 
@@ -26,28 +23,22 @@ export function CallSettings({ settings, setup, device, close, apply }: Props) {
   const { language, actions } = useI18n();
   const copy = callMessages[language];
   const [input, select] = useState(device);
-  const [captions, change] = useState(settings.captions);
   const [provider, configure] = useState(false);
-  const [step, show] = useState<KeyStep>(null);
-  const { pending } = useOpenAIKey();
-  const locked = pending === "add" || pending === "replace";
   const partner = usePartnerSetup(settings);
+  const { locked } = partner.access;
   const next = partner.setup;
-  const restart =
-    !next ||
-    JSON.stringify(setup) !== JSON.stringify(next) ||
-    settings.partner.mode !== partner.selection.partner.mode;
+  const restart = !next || JSON.stringify(setup) !== JSON.stringify(next);
 
   function accept() {
     if (restart && (!partner.ready || !next)) return;
-    apply({ ...partner.selection, captions, device: input }, restart && next ? next : undefined);
+    apply({ ...partner.selection, device: input }, restart && next ? next : undefined);
   }
 
   return (
     <Dialog title={provider ? copy.ai : copy.settings} locked={locked} onClose={close}>
       <div className="settings call-options">
         {provider ? (
-          <PartnerPicker partner={partner} keys={{ step, show }} />
+          <ProviderConnection partner={partner} />
         ) : (
           <>
             <div className="settings-group surface">
@@ -56,7 +47,6 @@ export function CallSettings({ settings, setup, device, close, apply }: Props) {
                 device={input}
                 select={select}
               />
-              <SettingSwitch label={copy.captions} checked={captions} onChange={change} />
             </div>
             <PartnerOptions partner={partner} canTest={false} />
             <Button variant="link" onClick={() => configure(true)}>

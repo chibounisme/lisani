@@ -1,13 +1,21 @@
 import { expect, test } from "vitest";
 import { readPartner, setupFor } from "./partners";
 
-test("missing and invalid choices keep the normal voice and hands-free default", () => {
-  for (const saved of [undefined, { speed: 2, difficulty: "fast", mode: "auto", patience: 0 }]) {
-    expect(readPartner(saved)).toMatchObject({
-      speed: 1,
-      difficulty: "everyday",
-      mode: "natural",
+test("all calls use normal speed, Everyday difficulty and hands-free turns", () => {
+  for (const saved of [
+    undefined,
+    { speed: 0.8, difficulty: "gentle", mode: "hold" },
+    { speed: 1.2, difficulty: "challenging", mode: "manual" },
+    { speed: 2, difficulty: "fast", mode: "auto", patience: 0 },
+  ]) {
+    const partner = readPartner({ provider: "openai", ...saved });
+    expect(partner).toEqual({
+      provider: "openai",
+      openai: "gpt-live-1.2",
+      openaiVoice: "marin",
+      language: "English",
     });
+    expect(setupFor(partner, 3)).toMatchObject({ speed: 1, difficulty: "everyday", live: true });
   }
 });
 
@@ -16,16 +24,12 @@ test("old selections turn off without losing the speaker’s OpenAI or practice 
     openai: "gpt-6-luna",
     openaiVoice: "cedar",
     language: "French",
-    speed: 0.8,
-    difficulty: "challenging",
-    mode: "natural",
-
-    review: false,
   };
   for (const provider of ["gemini", "openrouter"]) {
     const partner = readPartner({
       ...saved,
       provider,
+      review: false,
       geminiVoice: "Kore",
       openrouter: "openai/gpt-6-luna",
     });

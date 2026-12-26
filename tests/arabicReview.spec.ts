@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { checkSizes, checkWidth, useArabic } from "./arabicLayout";
-import { hangUp, openArabicRehearsal, ready } from "./conversation";
+import { hangUp, openArabicRehearsal, ready, reply } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { enlargeText, stored } from "./features";
 
@@ -20,9 +20,7 @@ test("Arabic review preserves an English conversation, saved note and usage when
   expect(JSON.parse((await stored(page, "conversationSetup")) ?? "{}")).toMatchObject({
     language: "English",
   });
-  await press(page, "تسجيل");
-  await press(page, "إرسال");
-  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
+  await reply(page);
   await hangUp(page, "ar");
   await expect(page.getByRole("heading", { name: "المراجعة" })).toBeVisible();
   await expect(page.getByText("Try offering a specific time.")).toHaveCSS("direction", "ltr");

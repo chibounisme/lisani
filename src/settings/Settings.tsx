@@ -6,7 +6,6 @@ import { useI18n } from "../i18n/useI18n";
 import { LanguagePicker } from "../ui/LanguagePicker";
 import { PageHeader } from "../ui/PageHeader";
 import { SegmentedControl } from "../ui/SegmentedControl";
-import { SettingSwitch } from "../ui/SettingSwitch";
 import { Appearance } from "./Appearance";
 import { MicCheck } from "./MicCheck";
 
@@ -30,28 +29,11 @@ export function Settings({ settings, update }: Options) {
         />
         <section id="settings-panel" aria-label={copy[section]}>
           {section === "general" ? (
-            <>
-              <div className="settings-group surface">
-                <LanguagePicker change={(appLanguage) => update({ appLanguage })} />
-                <Appearance theme={settings.theme} change={(theme) => update({ theme })} />
-                <MicCheck settings={settings} update={update} />
-              </div>
-              <div className="grid gap-2">
-                <h2>{pages.today}</h2>
-                <div className="settings-group surface">
-                  <SettingSwitch
-                    label={copy.captions}
-                    checked={settings.captions}
-                    onChange={(captions) => update({ captions })}
-                  />
-                  <SettingSwitch
-                    label={copy.summary}
-                    checked={settings.history}
-                    onChange={(history) => update({ history })}
-                  />
-                </div>
-              </div>
-            </>
+            <div className="settings-group surface">
+              <LanguagePicker change={(appLanguage) => update({ appLanguage })} />
+              <Appearance theme={settings.theme} change={(theme) => update({ theme })} />
+              <MicCheck settings={settings} update={update} />
+            </div>
           ) : (
             <PartnerSettings section={section} settings={settings} update={update} />
           )}

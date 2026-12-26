@@ -15,9 +15,6 @@ const en = {
   microphone: "Microphone",
   denied: "Allow Lisani in System Settings → Privacy & Security → Microphone.",
   restricted: "Microphone access is restricted on this Mac.",
-  captions: "Show my transcript",
-  captionsHelp: "Show your words after sending and in Review.",
-  summary: "Ask to save after practice",
   help: "Help",
   releaseNotes: "Release notes",
   done: "Done",
@@ -46,11 +43,10 @@ const en = {
   updates: "Checks GitHub only when you ask.",
   checking: "Checking…",
   check: "Check for updates",
-  record: "Start or finish recording",
-  discard: "Discard current recording",
+  record: "Mute or unmute the microphone",
   destinations: "Practice, Progress, Usage",
   sidebar: "Toggle sidebar",
-  escape: "Go back, cancel or end practice",
+  escape: "Mute, go back or cancel",
 };
 
 const ar: typeof en = {
@@ -71,9 +67,6 @@ const ar: typeof en = {
   denied:
     "اسمح لتطبيق لساني باستخدام الميكروفون من إعدادات النظام ← الخصوصية والأمان ← الميكروفون.",
   restricted: "الوصول إلى الميكروفون مقيّد على جهاز Mac هذا.",
-  captions: "عرض نص كلامي",
-  captionsHelp: "عرض نص كلامك بعد الإرسال وفي المراجعة.",
-  summary: "سؤالي عن الحفظ بعد التدريب",
   help: "المساعدة",
   releaseNotes: "ملاحظات الإصدار",
   done: "تم",
@@ -102,10 +95,9 @@ const ar: typeof en = {
   updates: "يتحقق لساني من GitHub عند طلبك فقط.",
   checking: "جارٍ التحقق…",
   check: "التحقق من وجود تحديثات",
-  record: "بدء التسجيل أو إنهاؤه",
-  discard: "حذف التسجيل الحالي",
+  record: "كتم الميكروفون أو إلغاء كتمه",
   destinations: "التدريب، التقدّم، الاستخدام",
   sidebar: "إظهار الشريط الجانبي أو إخفاؤه",
-  escape: "العودة أو الإلغاء أو إنهاء التدريب",
+  escape: "كتم الصوت أو العودة أو الإلغاء",
 };
 export const shell = { en, ar };

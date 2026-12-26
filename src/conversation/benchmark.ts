@@ -1,7 +1,7 @@
 import { countWords, gapRate, pace } from "../practice/feedback";
 import type { Answer } from "../practice/useAnswers";
 import type { ConversationClient, Scene, Setup } from "./api";
-import type { Model, Partner } from "./partners";
+import type { Model } from "./partners";
 
 export const dimensions = ["clarity", "relevance", "goal"] as const;
 export type Dimension = (typeof dimensions)[number];
@@ -11,7 +11,12 @@ export type Assessment = { answers: number } & Record<Dimension, Judgment>;
 export type Feedback =
   { text: string; assessment: Assessment } | { error: "tooLong" | "incomplete" | "failed" };
 
-type Conditions = { model: Model } & Pick<Setup, "difficulty"> & Pick<Partner, "mode">;
+// Keep the original conditions when reading practices from older versions.
+type Conditions = {
+  model: Model;
+  difficulty: "gentle" | "everyday" | "challenging";
+  mode: "natural" | "manual" | "hold";
+};
 export type Benchmark = Conditions & {
   version: 1;
   answers: number;

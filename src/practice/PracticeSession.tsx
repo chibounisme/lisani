@@ -60,7 +60,7 @@ export function PracticeSession({ ref, busy, hasAnswers, children, call, endCall
   }
 
   async function discard() {
-    // A quit choice opened during feedback still applies after Finish appears behind it.
+    // A quit choice opened during feedback still applies when Review appears behind it.
     if (closing || (busy && confirm !== "quit")) return;
     setClosing(true);
     report("");

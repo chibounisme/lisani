@@ -19,7 +19,6 @@ type Props = {
   change: (patch: Partial<Answer>) => void;
   exercise: string;
   language: Partner["language"];
-  captions: boolean;
   editing: boolean;
   timing: boolean;
   edit: (active: boolean) => void;
@@ -31,7 +30,6 @@ export function AnswerReview({
   change,
   exercise,
   language,
-  captions,
   editing,
   timing,
   edit,
@@ -39,7 +37,6 @@ export function AnswerReview({
   const { language: displayLanguage, format } = useI18n();
   const copy = review[displayLanguage];
   const { delivery, take, bookmark } = answer;
-  const showTranscript = captions || !!answer.corrected;
   const play = (span: Span) => player.current?.listen(span);
   const playMark = (at: number) => play({ startMs: at, endMs: at + 1200 });
   return (
@@ -67,9 +64,7 @@ export function AnswerReview({
         </p>
       )}
       {answer.message && <p role="status">{answer.message}</p>}
-      {!timing && (showTranscript || editing) && (
-        <Transcript answer={answer} change={change} editing={editing} edit={edit} />
-      )}
+      {!timing && <Transcript answer={answer} change={change} editing={editing} edit={edit} />}
       {!timing && !editing && (
         <MomentReview
           frames={answer.frames}
@@ -89,7 +84,7 @@ export function AnswerReview({
           )}
         </section>
       )}
-      {!editing && !timing && showTranscript && answer.segments.length > 0 && (
+      {!editing && !timing && answer.segments.length > 0 && (
         <div className="chips">
           {answer.segments.map((s, i) => (
             <Button variant="link" key={s.startMs} onClick={() => play(s)} title={s.text}>

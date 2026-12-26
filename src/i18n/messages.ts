@@ -34,8 +34,8 @@ const turnModes = {
 };
 
 const sharing = {
-  voice:
-    "OpenAI receives your scenario and voice. Hands-free mode streams audio while unmuted. Camera sharing is optional. API charges may apply.",
+  voice: (name: string) =>
+    `Calls share your scenario with ${name} and stream audio while you’re unmuted. Camera sharing is optional. API charges may apply.`,
 };
 
 const keyMessages = {
@@ -43,22 +43,21 @@ const keyMessages = {
   empty: "No saved keys",
   checking: "Checking for a key…",
   saved: "Key saved",
-  add: "Add key",
   get: "Get an API key",
   manage: "Manage",
   retry: "Try again",
   replace: "Replace key",
   remove: "Remove key",
   confirm: "Remove key",
-  label: "OpenAI API key",
-  replaceLabel: "Replace OpenAI key",
-  removeLabel: "Remove OpenAI key",
-  removeTitle: "Remove the OpenAI key from Lisani?",
-  removePartner: "You’ll need to add a key again for conversations with OpenAI.",
+  label: (name: string) => `${name} API key`,
+  replaceLabel: (name: string) => `Replace ${name} key`,
+  removeLabel: (name: string) => `Remove ${name} key`,
+  removeTitle: (name: string) => `Remove the ${name} key from Lisani?`,
+  removePartner: (name: string) => `You’ll need to add a key again for conversations with ${name}.`,
   localOnly: "Removing it here won’t affect other apps.",
-  replaced: "OpenAI key replaced.",
-  removed: "Saved OpenAI key removed.",
-  failed: "Couldn’t update your OpenAI key.",
+  replaced: (name: string) => `${name} key replaced.`,
+  removed: (name: string) => `Saved ${name} key removed.`,
+  failed: (name: string) => `Couldn’t update your ${name} key.`,
 };
 
 function breathPace(count: number) {
@@ -127,30 +126,29 @@ const ar: typeof en = {
   actions: { cancel: "إلغاء", continue: "متابعة", end: "حذف", finish: "إنهاء" },
   turnModes: { manual: "اضغط للتسجيل", natural: "دون استخدام اليدين", hold: "اضغط مطوّلًا للتحدث" },
   sharing: {
-    voice:
-      "تتلقى OpenAI الموقف وصوتك. في وضع التحدث دون استخدام اليدين يُبثّ الصوت عند إلغاء الكتم. مشاركة الكاميرا اختيارية وقد تُطبّق رسوم.",
+    voice: (name) =>
+      `عند بدء المكالمة، تتلقى ${name} الموقف ويُبثّ صوتك ما دام الميكروفون مفتوحًا. مشاركة الكاميرا اختيارية وقد تُطبّق رسوم.`,
   },
   keyMessages: {
     title: "المفاتيح المحفوظة",
     empty: "لا توجد مفاتيح محفوظة",
     checking: "جارٍ البحث عن مفتاح…",
     saved: "تم حفظ المفتاح",
-    add: "إضافة مفتاح",
     get: "الحصول على مفتاح API",
     manage: "إدارة",
     retry: "حاول مجددًا",
     replace: "استبدال المفتاح",
     remove: "إزالة المفتاح",
     confirm: "إزالة المفتاح",
-    label: "مفتاح OpenAI API",
-    replaceLabel: "استبدال مفتاح OpenAI",
-    removeLabel: "إزالة مفتاح OpenAI",
-    removeTitle: "هل تريد إزالة مفتاح OpenAI من لساني؟",
-    removePartner: "ستحتاج إلى إضافة مفتاح من جديد لإجراء محادثات مع OpenAI.",
+    label: (name) => `مفتاح ${name} API`,
+    replaceLabel: (name) => `استبدال مفتاح ${name}`,
+    removeLabel: (name) => `إزالة مفتاح ${name}`,
+    removeTitle: (name) => `هل تريد إزالة مفتاح ${name} من لساني؟`,
+    removePartner: (name) => `ستحتاج إلى إضافة مفتاح من جديد لإجراء محادثات مع ${name}.`,
     localOnly: "لن تؤثّر إزالته هنا في التطبيقات الأخرى.",
-    replaced: "تم استبدال مفتاح OpenAI.",
-    removed: "تمت إزالة مفتاح OpenAI المحفوظ.",
-    failed: "تعذّر تحديث مفتاح OpenAI.",
+    replaced: (name) => `تم استبدال مفتاح ${name}.`,
+    removed: (name) => `تمت إزالة مفتاح ${name} المحفوظ.`,
+    failed: (name) => `تعذّر تحديث مفتاح ${name}.`,
   },
   breathPace(count) {
     const n = arabic.count(count);

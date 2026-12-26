@@ -9,7 +9,7 @@ import type { setupFor } from "./partners";
 
 export type Scene = { situation: string; listener: string };
 export type Setup = ReturnType<typeof setupFor>;
-export type Turn = { kind: "opening" | "feedback" } | { kind: "audio"; id: number; live?: boolean };
+export type Turn = { kind: "opening" | "feedback" } | { kind: "audio"; id: number };
 export type Progress = { kind: "audio" } | { kind: "caption" | "input"; text: string };
 export type Reply = {
   assessment?: Assessment;
@@ -43,8 +43,7 @@ export class ConversationClient {
   }
 
   listen(video: boolean, partner: () => void) {
-    if (!this.setup.live || this.busy || this.closing || !this.peer)
-      throw "This conversation has ended.";
+    if (this.busy || this.closing || !this.peer) throw "This conversation has ended.";
     return this.peer.listen(video, partner);
   }
 

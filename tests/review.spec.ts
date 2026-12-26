@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { begin, hangUp, ready, reply, review } from "./conversation";
+import { begin, hangUp, ready, reply, review, signalReply } from "./conversation";
 import { press } from "./desktop";
 import { enlargeText, stored } from "./features";
 
@@ -106,24 +106,20 @@ test("missing Live words keep playback and avoid a second transcription request"
   await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
 });
 
-test("a disconnected device never produces an invented review or partial upload", async ({
-  page,
-}) => {
+test("a disconnected device mutes the microphone and skips review", async ({ page }) => {
   await ready(page, {}, { interrupted: true });
   await begin(page);
-  await press(page, "Record");
   await expect(page.getByRole("alert")).toContainText("Recording interrupted");
-  await expect(page.getByRole("button", { name: "Record" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Unmute" })).toBeEnabled();
   expect(await stored(page, "conversationReplies")).toBe("1");
   await hangUp(page);
   await expect(page.getByRole("heading", { name: "Review", exact: true })).toHaveCount(0);
 });
 
-test("the audio check blocks a clipped answer before it reaches the partner", async ({ page }) => {
+test("the audio check excludes a clipped live answer from review", async ({ page }) => {
   await ready(page, {}, { delayed: "clipping" });
   await begin(page);
-  await press(page, "Record");
-  await press(page, "Send");
+  await signalReply(page);
   await expect(page.getByText("Checking audio…")).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("finish-analysis")));
   await expect(page.getByRole("alert")).toContainText("microphone limit");

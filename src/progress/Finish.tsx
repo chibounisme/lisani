@@ -31,26 +31,16 @@ type Props = {
     pending: boolean;
   }[];
   initial: number;
-  summaryByDefault: boolean;
   goBack: () => void;
   close: () => Promise<void>;
 };
 
-export function Finish({
-  answers,
-  exercise,
-  turns,
-  initial,
-  summaryByDefault,
-  goBack,
-  close,
-}: Props) {
+export function Finish({ answers, exercise, turns, initial, goBack, close }: Props) {
   const { language, explain, actions } = useI18n();
   const copy = progress[language];
   const { signalNotes } = copy;
   const notify = useNotice();
   const [index, select] = useState(initial);
-  const [save, offer] = useState(summaryByDefault);
   const [reflect, showReflection] = useState(false);
   const [discard, ask] = useState(false);
   const [choices, setChoices] = useState<Record<number, Keep>>({});
@@ -132,67 +122,58 @@ export function Finish({
         ) : (
           <>
             <p className="hint">
-              {save
-                ? turn.conversation
-                  ? copy.details(
-                      benchmark[language].answers(turn.conversation.answers),
-                      !!turn.conversation.assessment,
-                    )
-                  : copy.incomplete
-                : copy.usage}
+              {turn.conversation
+                ? copy.details(
+                    benchmark[language].answers(turn.conversation.answers),
+                    !!turn.conversation.assessment,
+                  )
+                : copy.incomplete}
             </p>
             <fieldset
               disabled={busy}
               className="finish-options surface settings-group"
               aria-label={copy.options}
             >
-              {!summaryByDefault && (
-                <SettingSwitch label={copy.save} checked={save} onChange={offer} />
+              {answers.length > 1 && (
+                <label className="setting">
+                  {copy.keepAnswer}
+                  <select value={index} onChange={(e) => select(Number(e.target.value))}>
+                    {answers.map((a, i) => (
+                      <option value={i} key={a.take.id}>
+                        {turns[i]?.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               )}
-              {save && (
-                <>
-                  {answers.length > 1 && (
-                    <label className="setting">
-                      {copy.keepAnswer}
-                      <select value={index} onChange={(e) => select(Number(e.target.value))}>
-                        {answers.map((a, i) => (
-                          <option value={i} key={a.take.id}>
-                            {turns[i]?.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                  <KeepAnswers
-                    answer={answer}
-                    count={others.length + 1}
-                    keep={keep}
-                    include={include}
-                  />
-                  {review && (
-                    <SettingSwitch
-                      label={review.feedback ? copy.keepReview : copy.keepScene}
-                      checked={!!keep.review}
-                      onChange={(review) => include({ ...keep, review })}
-                    />
-                  )}
-                  <div>
-                    <ListRow
-                      title={copy.reflection}
-                      icon={NotebookPen}
-                      detail={
-                        keep.note?.trim() || Object.values(ratings).some(Boolean)
-                          ? copy.added
-                          : copy.optional
-                      }
-                      onSelect={() => showReflection(true)}
-                    />
-                  </div>
-                </>
+              <KeepAnswers
+                answer={answer}
+                count={others.length + 1}
+                keep={keep}
+                include={include}
+              />
+              {review && (
+                <SettingSwitch
+                  label={review.feedback ? copy.keepReview : copy.keepScene}
+                  checked={!!keep.review}
+                  onChange={(review) => include({ ...keep, review })}
+                />
               )}
+              <div>
+                <ListRow
+                  title={copy.reflection}
+                  icon={NotebookPen}
+                  detail={
+                    keep.note?.trim() || Object.values(ratings).some(Boolean)
+                      ? copy.added
+                      : copy.optional
+                  }
+                  onSelect={() => showReflection(true)}
+                />
+              </div>
             </fieldset>
-            {save && pending && <p role="status">{copy.checking}</p>}
-            {save && answer.signal && answer.signal !== "usable" && (
+            {pending && <p role="status">{copy.checking}</p>}
+            {answer.signal && answer.signal !== "usable" && (
               <p role="status">{signalNotes[answer.signal]}</p>
             )}
           </>
@@ -210,15 +191,13 @@ export function Finish({
               </Button>
             </>
           )}
-          {(save || saved) && (
-            <Button
-              variant="primary"
-              disabled={busy || (!saved && pending)}
-              onClick={() => finish(true, answer, turn.language, turn.conversation)}
-            >
-              {saved ? copy.close : copy.saveFinish}
-            </Button>
-          )}
+          <Button
+            variant="primary"
+            disabled={busy || (!saved && pending)}
+            onClick={() => finish(true, answer, turn.language, turn.conversation)}
+          >
+            {saved ? copy.close : copy.saveFinish}
+          </Button>
         </div>
       </div>
       {discard && (

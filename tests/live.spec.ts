@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { begin, hangUp, ready } from "./conversation";
+import { begin, hangUp, ready, reply } from "./conversation";
 import { press } from "./desktop";
 import { stored } from "./features";
 
@@ -7,9 +7,8 @@ test("live bars move vertically in place and settle when the microphone goes qui
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await ready(page, {});
+  await ready(page);
   await begin(page);
-  await press(page, "Record");
   const bars = page.locator(".signal .signal-bars span");
   await expect(bars).toHaveCount(49);
   const position = () =>
@@ -30,7 +29,7 @@ test("live bars move vertically in place and settle when the microphone goes qui
   expect(await position()).toEqual(active.map((bar) => ({ ...bar, height: 3 })));
   await page.evaluate(() => sessionStorage.removeItem("signal"));
   await expect.poll(position).toEqual(active);
-  await press(page, "Send");
+  await press(page, "Mute");
   await expect(bars).toHaveCount(0);
 });
 
@@ -38,9 +37,16 @@ test("the microphone waits through a long pause without calling a local recogniz
   page,
 }) => {
   await page.clock.install();
+  await page.addInitScript(() => {
+    // Keep the simulated audio clock in sync with the long pause.
+    Object.defineProperty(window, "AudioContext", {
+      value: undefined,
+      writable: true,
+      configurable: true,
+    });
+  });
   await ready(page);
   await begin(page);
-  await press(page, "Record");
   const signal = page.getByRole("meter", { name: "Microphone level" });
   await expect(signal).toHaveAttribute("value", "50");
   await expect(signal).toBeInViewport();
@@ -49,7 +55,8 @@ test("the microphone waits through a long pause without calling a local recogniz
   await page.clock.runFor(16_000);
   await expect(signal).toHaveAttribute("value", "0");
   await expect(page.getByRole("log", { name: "Live transcript" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Send" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Mute", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Send" })).toHaveCount(0);
   await page.keyboard.press("Escape");
   expect(await stored(page, "finished")).toBeNull();
   expect(await stored(page, "preview")).toBeNull();
@@ -60,10 +67,9 @@ test("input warnings stay visible without system recognition", async ({ page }) 
   await ready(page);
   await begin(page);
   await page.evaluate(() => sessionStorage.setItem("signal", "clip"));
-  await press(page, "Record");
   await expect(page.getByText(/Input too loud/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Hide live transcript" })).toHaveCount(0);
-  await press(page, "Send");
+  await reply(page);
   await hangUp(page);
   await press(page, "Answers");
   await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
@@ -74,14 +80,15 @@ test("input warnings stay visible without system recognition", async ({ page }) 
 test("immediate cancel skips conversion and validation of a very short recording", async ({
   page,
 }) => {
-  await ready(page, {});
+  await ready(page);
   await begin(page);
+  await expect(page.getByRole("meter")).toBeVisible();
   await page.evaluate(() => sessionStorage.setItem("justOpened", "1"));
-  await press(page, "Record");
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Record" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Unmute" })).toBeEnabled();
+  expect(await stored(page, "finished")).toBeNull();
   await expect(page.getByRole("alert")).toHaveCount(0);
   await page.evaluate(() => sessionStorage.removeItem("justOpened"));
-  await press(page, "Record");
-  await expect(page.getByRole("button", { name: "Send" })).toBeVisible();
+  await press(page, "Unmute");
+  await expect(page.getByRole("meter")).toBeVisible();
 });

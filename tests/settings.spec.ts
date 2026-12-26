@@ -38,6 +38,9 @@ test("General includes the theme alongside the microphone and keeps partner sett
   await expect(keys).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Appearance" })).toHaveCount(0);
   await expect(page.getByRole("switch", { name: "Larger text" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Practice", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("switch", { name: "Show my transcript" })).toHaveCount(0);
+  await expect(page.getByRole("switch", { name: "Ask to save after practice" })).toHaveCount(0);
   await expect(theme.getByRole("button", { name: "System", pressed: true })).toBeVisible();
   await theme.getByRole("button", { name: "Dark" }).press("Enter");
 
@@ -48,6 +51,7 @@ test("General includes the theme alongside the microphone and keeps partner sett
   await press(page, "Conversation");
   await expect(keys).toHaveCount(0);
   await expect(page.getByRole("switch", { name: "Use OpenAI" })).toHaveCount(0);
+  await expect(page.getByRole("switch", { name: "Show review after a call" })).toHaveCount(0);
   await language.selectOption("French");
   await expect(page.getByRole("button", { name: "Test voice" })).toHaveCount(0);
   await page.reload();
@@ -60,11 +64,17 @@ test("General includes the theme alongside the microphone and keeps partner sett
   expect(await page.evaluate(() => sessionStorage.getItem("provider_status"))).toBeNull();
 });
 
-test("old text preferences are ignored without losing the saved theme", async ({ page }) => {
+test("obsolete preferences are dropped without losing the saved theme", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem(
       "lisani.preferences.v1",
-      JSON.stringify({ largeText: true, theme: "dark" }),
+      JSON.stringify({
+        largeText: true,
+        theme: "dark",
+        captions: false,
+        history: false,
+        partner: { review: false, language: "French" },
+      }),
     );
   });
   await openDesktop(page);
@@ -73,8 +83,12 @@ test("old text preferences are ignored without losing the saved theme", async ({
   await expect(page.getByRole("button", { name: "Dark", pressed: true })).toBeVisible();
   await press(page, "Light");
   const saved = await page.evaluate(() => localStorage.getItem("lisani.preferences.v1"));
-  expect(JSON.parse(saved ?? "{}")).toMatchObject({ theme: "light" });
-  expect(saved).not.toContain("largeText");
+  const settings = JSON.parse(saved ?? "{}");
+  expect(settings).toMatchObject({ theme: "light", partner: { language: "French" } });
+  expect(settings).not.toHaveProperty("largeText");
+  expect(settings).not.toHaveProperty("captions");
+  expect(settings).not.toHaveProperty("history");
+  expect(settings.partner).not.toHaveProperty("review");
 });
 
 test("About Lisani shows only the installed version on a local build", async ({ page }) => {
@@ -83,7 +97,6 @@ test("About Lisani shows only the installed version on a local build", async ({ 
   await press(page, "Settings");
   await enlargeText(page);
   await expect(page.getByRole("button", { name: "Privacy" })).toHaveCount(0);
-  await expect(page.getByRole("switch", { name: "Ask to save after practice" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Updates" })).toHaveCount(0);
   await expect(page.locator(".settings").getByText("About Lisani")).toHaveCount(0);
   const about = page.getByRole("button", { name: "Help", exact: true });

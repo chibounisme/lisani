@@ -1,12 +1,29 @@
 import type { Preferences } from "../preferences";
-import { modes, type TurnTaking } from "../ui/turn";
 
 export type Options = {
   settings: Preferences;
   update: (patch: Partial<Preferences>) => void;
 };
 
-export const models = ["gpt-live-1.2"] as const;
+export const openAI = {
+  id: "openai",
+  name: "OpenAI",
+  model: "gpt-live-1.2",
+  voices: [
+    "marin",
+    "gleam",
+    "meridian",
+    "yomna",
+    "nader",
+    "brise",
+    "sillage",
+    "luciernaga",
+    "destello",
+  ],
+  keysPage: "openai",
+  usagePage: "openaiUsage",
+} as const;
+
 // Old labels are only used for saved reviews and usage.
 export type Model = keyof typeof names;
 export const names = {
@@ -16,37 +33,17 @@ export const names = {
   "gpt-6-luna": "GPT-6 Luna",
 };
 
-export const voices = [
-  "marin",
-  "gleam",
-  "meridian",
-  "yomna",
-  "nader",
-  "brise",
-  "sillage",
-  "luciernaga",
-  "destello",
-] as const;
 export const languages = ["English", "Arabic", "French", "Spanish"] as const;
-export const levels = ["gentle", "everyday", "challenging"] as const;
-export const speeds = [0.8, 1, 1.2] as const;
 
-export type Partner = TurnTaking & {
-  provider: "openai" | "off";
-  openai: (typeof models)[number];
-  openaiVoice: (typeof voices)[number];
+export type Partner = {
+  provider: typeof openAI.id | "off";
+  openai: typeof openAI.model;
+  openaiVoice: (typeof openAI.voices)[number];
   language: (typeof languages)[number];
-  speed: (typeof speeds)[number];
-  difficulty: (typeof levels)[number];
-  review: boolean;
 };
 
-function pick<T>(
-  values: readonly [T, ...T[]],
-  value: unknown,
-  fallback: NoInfer<T> = values[0],
-): T {
-  return values.find((option) => option === value) ?? fallback;
+function pick<T>(values: readonly [T, ...T[]], value: unknown): T {
+  return values.find((option) => option === value) ?? values[0];
 }
 
 export function readPartner(data: unknown): Partner {
@@ -55,33 +52,29 @@ export function readPartner(data: unknown): Partner {
     return Object.hasOwn(p, name) ? Reflect.get(p, name) : undefined;
   }
   const saved = field("openai");
-  const model = pick(models, saved);
+  const model = openAI.model;
   const enabled =
-    field("provider") === "openai" &&
+    field("provider") === openAI.id &&
     (saved === undefined ||
       saved === model ||
       saved === "gpt-realtime-2.1-mini" ||
       saved === "gpt-realtime-2.1");
   return {
-    provider: enabled ? "openai" : "off",
+    provider: enabled ? openAI.id : "off",
     openai: model,
-    openaiVoice: pick(voices, field("openaiVoice")),
+    openaiVoice: pick(openAI.voices, field("openaiVoice")),
     language: pick(languages, field("language")),
-    speed: pick(speeds, field("speed"), 1),
-    difficulty: pick(levels, field("difficulty"), "everyday"),
-    mode: pick(modes, field("mode"), "natural"),
-    review: field("review") !== false,
   };
 }
 
 export function setupFor(p: Partner, revision?: number) {
   return {
-    model: models[0],
-    live: p.mode === "natural",
+    model: p.openai,
+    live: true,
     voice: p.openaiVoice,
     revision,
     language: p.language,
-    difficulty: p.difficulty,
-    speed: p.speed,
-  };
+    difficulty: "everyday",
+    speed: 1,
+  } as const;
 }

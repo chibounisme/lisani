@@ -13,8 +13,8 @@ test("the paid voice check requests a greeting without a scene only after confir
 }) => {
   await openDesktop(page);
   await openAISettings(page);
-  await page.getByRole("switch", { name: "Use OpenAI" }).check();
-  await press(page, "Add key");
+  await press(page, "Connect");
+  await expect(page.getByRole("button", { name: "Disconnect" })).toBeEnabled();
   await press(page, "Conversation");
   await press(page, "Test voice");
   await expect(page.getByRole("dialog", { name: "Voice sample" })).toBeVisible();
@@ -39,25 +39,26 @@ test("the paid voice check requests a greeting without a scene only after confir
   expect(await stored(page, "providerPage")).toBe("openaiUsage");
 });
 
-test("switching OpenAI off and on keeps the model and never retries a failed paid check", async ({
+test("reconnecting to OpenAI keeps the model and never retries a failed paid check", async ({
   page,
 }) => {
   await openDesktop(page, { mac: true });
   await openAISettings(page);
   const panel = page.getByRole("region", { name: "AI settings", exact: true });
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
-  const enabled = panel.getByRole("switch", { name: "Use OpenAI" });
-  await enabled.check();
-  await expect(panel.getByText(/OpenAI receives your scenario and voice/)).toBeVisible();
+  await expect(panel.getByRole("switch")).toHaveCount(0);
+  expect(await stored(page, "provider_status")).toBeNull();
+  await expect(panel.getByText(/share your scenario with OpenAI/)).toBeVisible();
   const model = page.getByText("GPT-Live 1.2", { exact: true });
   await expect(page.getByLabel("Conversation model")).toHaveCount(0);
   await expect(model).toBeVisible();
-  await press(page, "Add key");
+  await press(page, "Connect");
   await expect(page.getByText(/Key saved/)).toBeVisible();
-  await enabled.uncheck();
-  await expect(model).toHaveCount(0);
-  await expect(page.getByText(/Key saved/)).toHaveCount(0);
-  await enabled.check();
+  await press(page, "Disconnect");
+  await expect(model).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Connect", exact: true })).toBeEnabled();
+  expect(await stored(page, "openaiSaved")).toBe("yes");
+  await press(page, "Connect");
   await expect(model).toBeVisible();
   await expect(page.getByText(/Key saved/)).toBeVisible();
   await press(page, "Conversation");
@@ -67,8 +68,9 @@ test("switching OpenAI off and on keeps the model and never retries a failed pai
   await expect(page.getByRole("alert")).toContainText("could not reply");
   await press(page, "Cancel");
   await press(page, "AI settings");
-  await enabled.uncheck();
-  await enabled.check();
+  await press(page, "Disconnect");
+  await press(page, "Connect");
+  await expect(panel.getByRole("button", { name: "Disconnect" })).toBeEnabled();
   await expect(model).toBeVisible();
   expect(await stored(page, "conversationStarts")).toBe("1");
   expect(await stored(page, "conversationReplies")).toBe("1");
@@ -78,41 +80,33 @@ test("switching OpenAI off and on keeps the model and never retries a failed pai
 test("Settings and live calls share one configuration", async ({ page }) => {
   await openDesktop(page);
   await openAISettings(page);
-  const enabled = page.getByRole("switch", { name: "Use OpenAI" });
+  const disconnect = page.getByRole("button", { name: "Disconnect" });
   const model = page.getByText("GPT-Live 1.2", { exact: true });
-  const speed = page.getByLabel("Speaking speed");
-  const mode = page.getByLabel("How to speak");
-  const difficulty = page.getByLabel("Difficulty");
   const voice = page.getByLabel("Voice", { exact: true });
   const language = page.getByLabel("Language", { exact: true });
-  await enabled.check();
   await expect(model).toBeVisible();
-  await press(page, "Add key");
+  await press(page, "Connect");
+  await expect(disconnect).toBeEnabled();
   await expect(voice).toHaveCount(0);
   await press(page, "Conversation");
-  await expect(enabled).toHaveCount(0);
+  await expect(disconnect).toHaveCount(0);
   await expect(model).toHaveCount(0);
   await language.selectOption("Arabic");
   await voice.selectOption("gleam");
-  await expect(mode).toHaveValue("natural");
-  await expect(page.getByLabel("Wait after speech")).toHaveCount(0);
-  await mode.selectOption("manual");
-  await expect(mode).toHaveValue("manual");
-  await mode.selectOption("natural");
-  await speed.selectOption("0.8");
-  await difficulty.selectOption("challenging");
   const checkShared = async () => {
     await expect(language).toHaveValue("Arabic");
     await expect(voice).toHaveValue("gleam");
-    await expect(speed).toHaveValue("0.8");
-    await expect(mode).toHaveValue("natural");
-    await expect(page.getByLabel("Wait after speech")).toHaveCount(0);
-    await expect(difficulty).toHaveValue("challenging");
+    await expect(
+      page.getByRole("combobox", {
+        name: /Speaking speed|Difficulty|How to speak|Wait after speech/,
+      }),
+    ).toHaveCount(0);
   };
+  await checkShared();
   await page.reload();
   await openRehearsal(page);
   await openAISettings(page);
-  await expect(enabled).toBeChecked();
+  await expect(disconnect).toBeEnabled();
   await expect(model).toBeVisible();
   await press(page, "Conversation");
   await checkShared();
@@ -127,8 +121,8 @@ test("Settings and live calls share one configuration", async ({ page }) => {
     live: true,
     language: "Arabic",
     voice: "gleam",
-    speed: 0.8,
-    difficulty: "challenging",
+    speed: 1,
+    difficulty: "everyday",
   });
   await page.setViewportSize({ width: 760, height: 580 });
   await enlargeText(page);
@@ -136,12 +130,13 @@ test("Settings and live calls share one configuration", async ({ page }) => {
   await press(page, "Call settings");
   const dialog = page.getByRole("dialog", { name: "Call settings" });
   await expect(dialog).toBeVisible();
-  await expect(enabled).toHaveCount(0);
+  await expect(disconnect).toHaveCount(0);
   await checkShared();
   await expect(dialog.getByRole("button", { name: "Test voice" })).toHaveCount(0);
   await expect(dialog.getByRole("textbox")).toHaveCount(0);
   expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   await press(page, "AI settings");
+  await expect(disconnect).toHaveCount(0);
   await press(page, "Manage");
   await press(page, "Remove OpenAI key");
   const confirmation = page.getByRole("dialog", { name: /Remove the OpenAI key/ });
@@ -153,7 +148,7 @@ test("Settings and live calls share one configuration", async ({ page }) => {
   expect(await stored(page, "remove_provider_key")).toBeNull();
   await press(page, "Back");
   await checkShared();
-  await speed.selectOption("1.2");
+  await voice.selectOption("marin");
   await press(page, "Cancel");
   await expect(page.getByRole("button", { name: "Call settings" })).toBeFocused();
   await press(page, "Call settings");
@@ -173,12 +168,11 @@ test("a former text partner cannot silently share audio", async ({ page }) => {
   await page.reload();
   await openRehearsal(page);
   await press(page, "Start");
-  await press(page, "Open settings");
-  const enabled = page.getByRole("switch", { name: "Use OpenAI" });
-  await expect(enabled).not.toBeChecked();
+  await expect(page.getByRole("dialog", { name: "Connect to OpenAI" })).toBeVisible();
+  expect(await stored(page, "provider_status")).toBeNull();
   expect(await stored(page, "sceneShared")).toBeNull();
-  await enabled.check();
-  await expect(page.getByText(/Hands-free mode streams audio while unmuted/)).toBeVisible();
+  await expect(page.getByText(/stream audio while you’re unmuted/)).toBeVisible();
+  await press(page, "Connect");
   await begin(page);
   expect(await stored(page, "speechPrompt")).toBeNull();
 });

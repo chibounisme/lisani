@@ -93,9 +93,6 @@
   justify-items: center;
   gap: 10px;
 }
-.signal-row [role="timer"] {
-  font-variant-numeric: tabular-nums;
-}
 .signal {
   width: 100%;
 }

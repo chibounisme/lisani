@@ -46,32 +46,39 @@ for (const name of ["macOS", "Windows and Linux"]) {
     await expect(page.getByRole("dialog", { name: "Connect to OpenAI" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
     await page.keyboard.press(tab);
-    await expect(page.getByRole("button", { name: "Open settings" })).toBeFocused();
+    await expect(page.getByRole("button", { name: "Connect", exact: true })).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(scenario).toBeFocused();
     await expect(scenario).toBeChecked();
     expect(await stored(page, "conversationStarts")).toBeNull();
   });
-  test(`Recording shortcut on ${name} matches its label and ignores other modifiers`, async ({
+  test(`Mute shortcut on ${name} matches its label and ignores other modifiers`, async ({
     page,
   }) => {
     const mac = name === "macOS";
     await ready(page, {}, { mac });
     expect(await page.locator("html").evaluate((el) => el.hasAttribute("data-mac"))).toBe(mac);
     await begin(page);
-    const record = page.getByRole("button", { name: "Record" });
-    await expect(record).toHaveAttribute(
-      "title",
-      mac ? "Record · ⌘ Return" : "Record · Ctrl Enter",
-    );
-    await expect(record).toHaveAttribute("aria-keyshortcuts", mac ? "Meta+Enter" : "Control+Enter");
+    const mic = page.locator(".record-button");
+    await expect(page.getByRole("meter")).toBeVisible();
+    await expect(mic).toHaveAttribute("title", mac ? "Mute · ⌘ Return" : "Mute · Ctrl Enter");
+    await expect(mic).toHaveAttribute("aria-keyshortcuts", mac ? "Meta+Enter" : "Control+Enter");
     await page.keyboard.press(mac ? "Control+Enter" : "Meta+Enter");
     await page.keyboard.press("Control+Meta+Enter");
     await page.keyboard.press(mac ? "Meta+Shift+Enter" : "Control+Shift+Enter");
-    expect(await page.evaluate(() => sessionStorage.getItem("micStarts"))).toBeNull();
-    await expect(record).toBeVisible();
-    await page.keyboard.press(mac ? "Meta+Enter" : "Control+Enter");
-    await expect(page.getByRole("button", { name: "Send" })).toBeVisible();
+    await expect(mic).toHaveAccessibleName("Mute");
+    await expect(page.getByRole("meter")).toBeVisible();
+    expect(await stored(page, "micStarts")).toBe("1");
+    const shortcut = mac ? "Meta+Enter" : "Control+Enter";
+    await page.keyboard.press(shortcut);
+    await expect(mic).toHaveAccessibleName("Unmute");
+    await expect(mic).toHaveAttribute("title", mac ? "Unmute · ⌘ Return" : "Unmute · Ctrl Enter");
+    await expect(page.getByRole("meter")).toHaveCount(0);
+    await page.keyboard.press(shortcut);
+    await expect(mic).toHaveAccessibleName("Mute");
+    await expect(page.getByRole("meter")).toBeVisible();
+    expect(await stored(page, "micStarts")).toBe("2");
+    expect(await stored(page, "finished")).toBeNull();
   });
 }

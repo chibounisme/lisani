@@ -16,11 +16,11 @@ test("the first practice needs one selection, with no draft or partner step", as
   expect(await stored(page, "studio")).toBeNull();
   await start.click();
   await expect(page.getByRole("dialog", { name: "Connect to OpenAI" })).toBeVisible();
-  await press(page, "Open settings");
-  await expect(page.getByRole("dialog", { name: "AI settings" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Connect", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Open settings" })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(coffee).toBeFocused();
-  for (const key of ["micStarts", "sceneShared", "conversationStarts"])
+  for (const key of ["provider_status", "micStarts", "sceneShared", "conversationStarts"])
     expect(await stored(page, key)).toBeNull();
 });
 
@@ -62,7 +62,7 @@ test("settings and a breathing break preserve the scenario without sharing it", 
   await ready(page);
   await press(page, "Settings");
   await press(page, "AI settings");
-  await expect(page.getByRole("switch", { name: "Use OpenAI" })).toBeChecked();
+  await expect(page.getByRole("button", { name: "Disconnect" })).toBeEnabled();
   await press(page, "Breathing");
   await command(page, "rehearsal");
   const selected = page.getByRole("radio", { name: "Ask your manager for more time" });
@@ -116,7 +116,7 @@ test("a double start and late opening cannot replace the next practice", async (
   await page.evaluate(() => window.dispatchEvent(new Event("conversation-continue")));
   await expect(prompt).toBeVisible();
   expect(await stored(page, "conversationStarts")).toBe("2");
-  expect(await stored(page, "micStarts")).toBeNull();
+  await expect.poll(() => stored(page, "micStarts")).toBe("1");
 });
 
 for (const mode of ["reduced motion", "no View Transitions API"]) {

@@ -111,9 +111,7 @@ test("seven completed answers count even after the first recording expires", asy
   expect(await stored(page, "conversationReplies")).toBe("13");
 });
 
-test("personal goals need evidence and a confirmed match, including without captions", async ({
-  page,
-}) => {
+test("personal goals need evidence and a confirmed match", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
   await ready(page, { language: "Arabic" });
   await enlargeText(page);
@@ -173,11 +171,7 @@ test("partial feedback leaves the local conversation intact without retrying", a
     };
   });
   await begin(page);
-  for (let i = 0; i < 2; i++) {
-    await press(page, "Record");
-    await press(page, "Send");
-  }
-  await expect(page.getByRole("button", { name: "Record" })).toBeEnabled();
+  for (let i = 0; i < 2; i++) await reply(page);
   await hangUp(page);
   await expect(page.getByRole("alert")).toContainText("couldn’t confirm the complete conversation");
   await expect(page.getByRole("region", { name: "Partner feedback" })).toHaveCount(0);

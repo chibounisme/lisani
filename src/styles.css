@@ -18,7 +18,7 @@
 @import "./styles/settings.css" layer(components);
 @import "./styles/progress.css" layer(components);
 @import "./styles/usage.css" layer(components);
-@import "./styles/openai.css" layer(components);
+@import "./styles/provider.css" layer(components);
 @import "./styles/live.css" layer(components);
 @import "./styles/signal-bars.css" layer(components);
 @import "./styles/conversation.css" layer(components);

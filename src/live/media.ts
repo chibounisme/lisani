@@ -1,11 +1,6 @@
-import { invoke } from "@tauri-apps/api/core";
-import type { Frame } from "../practice/moments";
-import { decodeAudio, Feed } from "./feed";
-import { videoTrack } from "./video";
+import { Feed } from "./feed";
 
-type Media = { audio: string; frames: Frame[] };
-
-// Native capture supplies live blocks or a verified clip, never a webview microphone.
+// Only native capture supplies live audio.
 export class ClipStream {
   private context = new AudioContext();
   readonly destination = this.context.createMediaStreamDestination();
@@ -13,7 +8,7 @@ export class ClipStream {
 
   constructor() {
     // A disconnected destination can send no RTP. Live needs audio time to
-    // advance before the first question and between submitted clips.
+    // advance before the first question and while muted.
     this.silence.offset.value = 0;
     this.silence.connect(this.destination);
     this.silence.start();
@@ -33,44 +28,5 @@ export class ClipStream {
     this.silence.disconnect();
     for (const track of this.destination.stream.getTracks()) track.stop();
     void this.context.close();
-  }
-
-  async send(
-    id: number,
-    sender: RTCRtpSender | undefined,
-    prepare: (video: boolean) => Promise<void>,
-    begin: (durationMs: number) => void,
-    signal: AbortSignal,
-  ) {
-    const { audio, frames } = await invoke<Media>("live_media", { id });
-    signal.throwIfAborted();
-    if (frames.length && !sender) throw new Error("Unexpected camera frames");
-    await prepare(frames.length > 0);
-    signal.throwIfAborted();
-    await this.resume();
-    const buffer = decodeAudio(this.context, audio);
-    signal.throwIfAborted();
-    const video = sender && frames.length ? await videoTrack(sender, frames, signal) : undefined;
-    const source = this.context.createBufferSource();
-    source.buffer = buffer;
-    source.connect(this.destination);
-    try {
-      signal.throwIfAborted();
-      const start = this.context.currentTime;
-      begin(Math.round(buffer.duration * 1000));
-      video?.start(() => (this.context.currentTime - start) * 1000);
-      await new Promise<void>((resolve, reject) => {
-        const stop = () => reject(signal.reason);
-        signal.addEventListener("abort", stop, { once: true });
-        source.onended = () => {
-          signal.removeEventListener("abort", stop);
-          resolve();
-        };
-        source.start();
-      });
-    } finally {
-      source.disconnect();
-    }
-    return (await video?.finish()) ?? [];
   }
 }

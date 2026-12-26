@@ -55,19 +55,22 @@ test("Back to review restores the answer, expanded timing and keyboard position"
   );
 });
 
-test("skipping review opens Finish directly without saving until asked", async ({ page }) => {
-  await ready(page, { review: false });
+test("old preferences cannot hide the transcript, skip Review or suppress the save prompt", async ({
+  page,
+}) => {
+  await ready(page, { review: false }, {}, { captions: false, english: false, history: false });
   await begin(page);
   await reply(page);
   await hangUp(page);
-  await expect(page.getByRole("heading", { name: "Save practice" })).toBeFocused();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Play answer" })).toHaveCount(0);
-  expect(await stored(page, "transcribed")).toBeNull();
-  await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { name: "Review", exact: true })).toBeFocused();
   await press(page, "Answers");
   await expect(page.getByText(/checkout is broken/)).toBeVisible();
+  await press(page, "Finish");
+  await expect(page.getByRole("heading", { name: "Save practice" })).toBeFocused();
+  await expect(page.getByRole("switch", { name: "Save a summary on this device" })).toHaveCount(0);
+  await expect(page.getByLabel("Transcript")).not.toBeChecked();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Don’t save" })).toBeEnabled();
   expect(await stored(page, "studio")).toBe("busy");
 });
 

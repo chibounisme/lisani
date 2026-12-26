@@ -37,7 +37,7 @@ function MainWindow({ complete: initial }: { complete: boolean }) {
   const [complete, setComplete] = useState(initial);
   return (
     <LanguageProvider language={state.settings.appLanguage}>
-      <ProviderAccess enabled={complete && state.settings.partner.provider === "openai"}>
+      <ProviderAccess selected={complete ? state.settings.partner.provider : undefined}>
         <Desktop {...state} complete={complete} finish={() => setComplete(true)} />
       </ProviderAccess>
     </LanguageProvider>

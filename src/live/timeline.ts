@@ -4,7 +4,6 @@ import { phrases } from "./checkpoints";
 
 export type EventData = {
   type: string;
-  client_event_id?: unknown;
   delta?: unknown;
   start_ms?: unknown;
   end_ms?: unknown;

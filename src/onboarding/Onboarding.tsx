@@ -3,6 +3,7 @@ import { ArrowLeft, Mic, MicOff } from "lucide-react";
 import { useState } from "react";
 import type { Options } from "../conversation/partners";
 import { usePartnerSetup } from "../conversation/usePartnerSetup";
+import { callMessages } from "../i18n/conversation";
 import { onboarding } from "../i18n/Onboarding";
 import { useI18n } from "../i18n/useI18n";
 import { Waves } from "../shell/Waves";
@@ -96,10 +97,10 @@ export function Onboarding({ settings, update, finish }: Props) {
             )}
             {step === "key" && (
               <>
-                <PageHeader step title={copy.openai} />
+                <PageHeader step title={callMessages[language].connect(partner.provider.name)} />
                 <KeySetup
                   next={() => {
-                    partner.setPartner({ provider: "openai" });
+                    partner.setPartner({ provider: partner.provider.id });
                     visit("mic");
                   }}
                 />

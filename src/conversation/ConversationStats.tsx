@@ -92,8 +92,9 @@ export function ConversationStats({
             <h2>{copy.benchmark}</h2>
             <p className="hint">{copy.detection(current.share, totals.gaps)}</p>
             <p className="hint">
-              {languageName(language)} · <bdi>{names[totals.model]}</bdi> ·{" "}
-              {difficultyName(totals.difficulty)} · {turnModes[totals.mode]}
+              {languageName(language)} · <bdi>{names[totals.model]}</bdi>
+              {totals.difficulty !== "everyday" && ` · ${difficultyName(totals.difficulty)}`}
+              {totals.mode !== "natural" && ` · ${turnModes[totals.mode]}`}
             </p>
             {match &&
               (personal ? (

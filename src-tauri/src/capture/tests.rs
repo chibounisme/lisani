@@ -193,3 +193,26 @@ fn system_audio_preserves_timing_for_live() {
         Some(clip.samples.len() / FRAME * crate::audio::FRAME_MS)
     );
 }
+
+#[cfg(feature = "smoke")]
+#[test]
+fn live_fixture_fits_one_poll_and_retains_the_expected_signal() {
+    use crate::delivery::{Signal, measure};
+
+    let recording = Recording::prepare(None, true, || Ok(())).unwrap();
+    let meter = recording.start().unwrap();
+    meter.wait_for_audio().unwrap();
+    let take = recording.finish().unwrap();
+    assert!(!take.interrupted);
+    assert!(take.duration_ms() <= 500);
+    let expected = if std::env::var_os("LISANI_TEST_WAV").is_some() {
+        Signal::Usable
+    } else {
+        Signal::NoSpeech
+    };
+    assert_eq!(measure(&take).unwrap().signal, expected);
+    assert_eq!(
+        meter.status(1).unwrap().analyzed_ms,
+        Some(take.duration_ms())
+    );
+}

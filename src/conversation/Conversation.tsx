@@ -45,13 +45,12 @@ export function Conversation({
   const { language } = useI18n();
   const copy = callMessages[language];
   const online = useOnline();
-  const { phase, setup, answers, start, recorded, discard, end, client } = conversation;
+  const { phase, setup, answers, start, recorded, end, client } = conversation;
   const camera = useCallCamera(client);
   const [changing, editSettings] = useState(false);
   const [muted, mute] = useState(false);
-  const [mic, recording] = useState(false);
   const [device, select] = useState(settings.device);
-  const { partner, captions } = settings;
+  const { partner } = settings;
   const hasAnswers = answers.length > 0;
   const ready = phase.kind === "ready";
   const speaking = phase.kind === "partner";
@@ -60,22 +59,18 @@ export function Conversation({
   const inCall = ready || speaking || checking;
 
   useLayoutEffect(() => {
-    if (!ready) {
-      recording(false);
-      editSettings(false);
-    }
+    if (!ready) editSettings(false);
     if (phase.kind === "ready" && phase.error) mute(true);
   }, [ready, phase]);
   const expire = useEffectEvent(conversation.expire);
   useEffect(() => {
-    if (!ready || mic || (setup?.live && !muted)) return;
+    if (!ready || !muted) return;
     const timer = setTimeout(expire, 180000);
     return () => clearTimeout(timer);
-  }, [ready, mic, setup?.live, muted]);
+  }, [ready, muted]);
 
   const session = useRef<HTMLDivElement>(null);
-  const [reviewStep, setStep] = useState<ReviewStep>();
-  const step = reviewStep ?? (partner.review ? "review" : "finish");
+  const [step, setStep] = useState<ReviewStep>("review");
 
   function callAction() {
     if (phase.kind === "feedback") return "waiting";
@@ -88,7 +83,7 @@ export function Conversation({
   return (
     <PracticeSession
       ref={session}
-      busy={mic || closing || checking || (phase.kind === "review" && step !== "review")}
+      busy={closing || checking || (phase.kind === "review" && step !== "review")}
       hasAnswers={hasAnswers}
       close={conversation.close}
       call={callAction()}
@@ -102,14 +97,13 @@ export function Conversation({
             setStep={setStep}
             conversation={conversation}
             feedback={phase.feedback}
-            captions={captions}
-            summaryByDefault={settings.history}
             retry={() => void end("setup")}
           >
             {exit}
           </ConversationReview>
         ) : phase.kind === "setup" ? (
           <CallAccess
+            title={title}
             device={device}
             selectDevice={select}
             settings={settings}
@@ -117,7 +111,7 @@ export function Conversation({
             cancel={leave}
             start={(config, selection) => {
               if (selection.partner !== partner) update(selection);
-              setStep(undefined);
+              setStep("review");
               mute(false);
               start(config, scene);
             }}
@@ -134,7 +128,7 @@ export function Conversation({
             )}
             {inCall && (
               <div className="call-prompt">
-                {speaking && phase.line && (!phase.input || captions) && (
+                {speaking && phase.line && (
                   <p className="spoken-line" dir="auto">
                     {phase.line}
                   </p>
@@ -159,7 +153,6 @@ export function Conversation({
                 mute={mute}
                 paused={paused || changing}
                 camera={camera}
-                active={mic}
                 waiting={!ready}
                 speaking={speaking && phase.speaking}
                 online={online}
@@ -167,25 +160,14 @@ export function Conversation({
                 openSettings={() => editSettings(true)}
                 device={device}
                 selectDevice={select}
-                turn={{ mode: partner.mode, camera: camera.enabled }}
-                onActive={recording}
-                onTake={(take) => recorded(take, partner.mode)}
+                onTake={recorded}
               >
-                {ready && phase.error && (!setup.live || muted) && (
-                  <p role="alert">{phase.error}</p>
-                )}
+                {ready && phase.error && muted && <p role="alert">{phase.error}</p>}
                 {ready && answers.length === 6 && <p className="hint">{copy.replayLimit}</p>}
                 {speaking && (
                   <p role="status">{phase.speaking ? copy.speaking : copy.waitingForReply}</p>
                 )}
-                {checking && !setup.live && (
-                  <div className="actions justify-center">
-                    <p role="status">{copy.checkingAudio}</p>
-                    <Button variant="link" onClick={discard}>
-                      {copy.discard}
-                    </Button>
-                  </div>
-                )}
+                {checking && <p role="status">{copy.checkingAudio}</p>}
               </TurnActions>
             )}
             {ready && changing && setup && (

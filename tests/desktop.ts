@@ -139,6 +139,7 @@ export async function openDesktop(page: Page, options: Options = {}) {
               if (recording) throw new Error("Already recording");
               playing = undefined;
               recording = true;
+              sessionStorage.setItem("recordCamera", String(args.camera));
               sessionStorage.setItem(
                 "micStarts",
                 String(Number(sessionStorage.getItem("micStarts")) + 1),
@@ -148,21 +149,6 @@ export async function openDesktop(page: Page, options: Options = {}) {
                   window.addEventListener("allow-opening", () => resolve(), { once: true }),
                 );
               return args.deviceId === "usb" ? "USB microphone" : "Built-in microphone";
-            case "switch_microphone": {
-              const old = args.recordingId;
-              const valid = () => recording && old === Number(sessionStorage.getItem("micStarts"));
-              if (!valid()) throw "This recording has ended.";
-              sessionStorage.setItem("switchRequested", String(args.deviceId));
-              if (sessionStorage.getItem("slowSwitch")) {
-                await new Promise<void>((resolve) =>
-                  window.addEventListener("complete-switch", () => resolve(), { once: true }),
-                );
-              }
-              if (!valid()) throw "This recording has ended.";
-              if (sessionStorage.getItem("failSwitch")) throw "The microphone is busy.";
-              sessionStorage.setItem("micStarts", String(Number(old) + 1));
-              return args.deviceId === "usb" ? "USB microphone" : "Built-in microphone";
-            }
             case "finish_recording":
               sessionStorage.setItem("finished", "true");
               if (sessionStorage.getItem("justOpened")) throw "No usable audio yet.";

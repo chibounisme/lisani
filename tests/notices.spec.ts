@@ -12,8 +12,8 @@ test("retrying a preferences failure saves the latest choices", async ({ page })
       save.call(this, key, value);
     };
   });
-  const summary = page.getByRole("switch", { name: "Ask to save after practice" });
-  await summary.uncheck();
+  const microphone = page.getByRole("combobox", { name: "Microphone" });
+  await microphone.selectOption("usb");
   await press(page, "Dark");
   await press(page, "Practice");
   const notice = page.getByRole("group", { name: "Notification" });
@@ -26,7 +26,7 @@ test("retrying a preferences failure saves the latest choices", async ({ page })
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await press(page, "Settings");
-  await expect(summary).not.toBeChecked();
+  await expect(microphone).toHaveValue("usb");
 });
 
 test("a failed start leaves the page header in place and can be dismissed", async ({ page }) => {

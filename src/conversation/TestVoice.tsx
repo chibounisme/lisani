@@ -2,6 +2,7 @@ import { Volume2 } from "lucide-react";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { explain as errorText } from "../desktop";
 import { partnerMessages } from "../i18n/Partner";
+import { rejectedKey } from "../i18n/providerErrors";
 import { useI18n } from "../i18n/useI18n";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
@@ -17,9 +18,9 @@ type Result =
 
 type Trial = { client?: ConversationClient };
 
-type Props = { setup: Setup };
+type Props = { setup: Setup; onRejected: (cause: unknown, revision?: number) => void };
 
-export function TestVoice({ setup }: Props) {
+export function TestVoice({ setup, onRejected }: Props) {
   const { language, actions, format, explain } = useI18n();
   const copy = partnerMessages[language];
   const notice = useNotice();
@@ -29,6 +30,10 @@ export function TestVoice({ setup }: Props) {
   const [state, set] = useState<Result>();
   const active = state?.phase === "waiting" || state?.phase === "speaking";
   const open = !!state;
+  const rejected =
+    state?.phase === "failed" &&
+    typeof state.issue === "object" &&
+    state.issue.cause === rejectedKey;
 
   useLayoutEffect(() => {
     if (open) cancel.current?.focus();
@@ -47,7 +52,8 @@ export function TestVoice({ setup }: Props) {
 
   function stop() {
     reset();
-    trigger.current?.focus();
+    if (rejected) onRejected(rejectedKey, setup.revision);
+    else trigger.current?.focus();
   }
 
   async function run() {
@@ -127,7 +133,7 @@ export function TestVoice({ setup }: Props) {
             >
               {active ? copy.stopTest : state.phase === "done" ? copy.close : actions.cancel}
             </Button>
-            {!active && state.phase !== "done" && (
+            {!active && !rejected && state.phase !== "done" && (
               <Button variant="primary" onClick={run}>
                 {copy.run}
               </Button>

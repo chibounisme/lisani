@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { begin, openArabicRehearsal, openRehearsal, ready } from "./conversation";
+import { begin, openArabicRehearsal, openRehearsal, ready, reply } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { enlargeText, stored } from "./features";
 
@@ -16,37 +16,47 @@ async function bottomControl(button: Locator) {
   return box;
 }
 
-test("a mouse-started hold turn only advertises shortcuts that work", async ({ page }) => {
-  await ready(page, { mode: "hold" }, { mac: true });
+test("a legacy hold preference uses hands-free audio and advertises the mute shortcut", async ({
+  page,
+}) => {
+  await ready(page, { mode: "hold", speed: 0.8, difficulty: "challenging" }, { mac: true });
   await begin(page);
-  await press(page, "Record");
-  const stop = page.getByRole("button", { name: "Send" });
-  await expect(stop).toBeVisible();
+  await expect(page.getByRole("meter")).toBeVisible();
+  expect(JSON.parse((await stored(page, "conversationSetup")) ?? "null")).toMatchObject({
+    live: true,
+    speed: 1,
+    difficulty: "everyday",
+  });
+  const mic = page.locator(".record-button");
+  await expect(mic).toHaveAttribute("aria-keyshortcuts", "Meta+Enter");
+  await mic.click();
+  await expect(mic).toHaveAttribute("title", "Unmute · ⌘ Return");
   await page.keyboard.press("Meta+Enter");
-  await expect(stop).toBeVisible();
-  await expect(stop).not.toHaveAttribute("aria-keyshortcuts");
-  await expect(stop).toHaveAttribute("title", "Send · Esc to discard");
-  await stop.click();
-  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
+  await expect(page.getByRole("meter")).toBeVisible();
+  expect(await stored(page, "finished")).toBeNull();
+  await reply(page);
 });
 
-test("the mic and send arrow stay at the bottom across manual turns", async ({ page }) => {
+test("the mic stays at the bottom through mute, unmute and live replies", async ({ page }) => {
   await ready(page);
   await begin(page);
-  const start = page.getByRole("button", { name: "Record" });
-  const stop = page.getByRole("button", { name: "Send" });
-  const position = await bottomControl(start);
-  await start.press("Enter");
-  await expect(stop).toBeFocused();
-  await expect(stop.locator(".lucide-send")).toBeVisible();
-  expect(await bottomControl(stop)).toEqual(position);
-  await stop.press("Enter");
-  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
-  expect(await bottomControl(start)).toEqual(position);
-  await start.click();
-  expect(await bottomControl(stop)).toEqual(position);
+  const mic = page.locator(".record-button");
+  await expect(page.getByRole("meter")).toBeVisible();
+  const position = await bottomControl(mic);
+  await mic.press("Enter");
+  await expect(mic).toBeFocused();
+  await expect(mic).toHaveAccessibleName("Unmute");
+  await expect(mic.locator(".lucide-mic")).toBeVisible();
+  expect(await bottomControl(mic)).toEqual(position);
+  await mic.press("Enter");
+  await expect(page.getByRole("meter")).toBeVisible();
+  await expect(mic).toHaveAccessibleName("Mute");
+  expect(await bottomControl(mic)).toEqual(position);
+  await reply(page);
+  expect(await bottomControl(mic)).toEqual(position);
   await page.keyboard.press("Escape");
-  expect(await bottomControl(start)).toEqual(position);
+  await expect(mic).toHaveAccessibleName("Unmute");
+  expect(await bottomControl(mic)).toEqual(position);
   expect(await stored(page, "conversationReplies")).toBe("2");
 });
 
@@ -59,14 +69,13 @@ test("a long prompt and input warning leave the bottom controls in reach", async
     sessionStorage.setItem("signal", "clip");
   });
   await press(page, "Start");
-  const start = page.getByRole("button", { name: "Record" });
-  const box = await bottomControl(start);
-  await start.click();
-  const stop = page.getByRole("button", { name: "Send" });
+  const mic = page.locator(".record-button");
   await expect(page.getByRole("meter")).toBeVisible();
   await expect(page.getByText(/Input too loud/)).toBeInViewport({ ratio: 1 });
-  expect(await bottomControl(stop)).toEqual(box);
+  const box = await bottomControl(mic);
   await page.keyboard.press("Escape");
+  await expect(mic).toHaveAccessibleName("Unmute");
+  expect(await bottomControl(mic)).toEqual(box);
   expect(await stored(page, "conversationReplies")).toBe("1");
 });
 
@@ -100,6 +109,7 @@ for (const language of ["en", "ar"]) {
       await (ar ? openArabicRehearsal(page) : openRehearsal(page));
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       await expect(page.locator("html")).toHaveAttribute("dir", ar ? "rtl" : "ltr");
+      await page.evaluate(() => sessionStorage.setItem("conversationDelay", "opening"));
       await press(page, ar ? "ابدأ" : "Start");
       const row = page.locator(".call-controls");
       const mic = row.locator(".record-button");
@@ -117,7 +127,7 @@ for (const language of ["en", "ar"]) {
         sample.remove();
         return color;
       });
-      async function layout(onlyEnabled?: Locator) {
+      async function layout(waiting = false) {
         await expect(session).toHaveCSS("background-image", "none");
         await expect(session).toHaveCSS("background-color", subtle);
         await expect(row.getByRole("button")).toHaveCount(4);
@@ -125,10 +135,7 @@ for (const language of ["en", "ar"]) {
         const boxes = await Promise.all(
           controls.map(async (control) => {
             await expect(control).toBeEnabled({
-              enabled:
-                !onlyEnabled ||
-                onlyEnabled === control ||
-                (onlyEnabled === mic && control === action),
+              enabled: !waiting || control === phone || control === mic,
             });
             return bottomControl(control);
           }),
@@ -141,21 +148,20 @@ for (const language of ["en", "ar"]) {
         }
         return boxes;
       }
-      await expect(mic).toHaveAccessibleName(ar ? "تسجيل" : "Record");
-      const positions = await layout();
-      await mic.click();
-      await expect(mic).toHaveAccessibleName(ar ? "إرسال" : "Send");
-      await expect(action).toHaveAccessibleName(ar ? "حذف" : "Discard");
-      expect(await layout(mic)).toEqual(positions);
-      await page.evaluate(() => sessionStorage.setItem("conversationDelay", "audio"));
-      await mic.click();
       await expect(page.getByText(ar ? "في انتظار الرد…" : "Waiting for a reply…")).toBeVisible();
-      expect(await layout(phone)).toEqual(positions);
-      await expect.poll(() => stored(page, "conversationReplies")).toBe("2");
+      const positions = await layout(true);
+      await expect.poll(() => stored(page, "conversationState")).toBe("waiting");
       await page.evaluate(() => window.dispatchEvent(new Event("conversation-continue")));
       await expect(page.getByText(ar ? "المحاور يتحدث" : "Speaking")).toBeVisible();
-      expect(await layout(phone)).toEqual(positions);
-      await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
+      expect(await layout(true)).toEqual(positions);
+      await expect(page.getByRole("meter")).toBeVisible();
+      await expect(mic).toHaveAccessibleName(ar ? "كتم الصوت" : "Mute");
+      expect(await layout()).toEqual(positions);
+      await mic.click();
+      await expect(mic).toHaveAccessibleName(ar ? "إلغاء الكتم" : "Unmute");
+      expect(await layout()).toEqual(positions);
+      await mic.click();
+      await reply(page);
       expect(await layout()).toEqual(positions);
     });
   }
@@ -181,7 +187,9 @@ for (const dir of ["ltr", "rtl"]) {
     const record = page.locator(".record-button");
     const readyBox = await bottomControl(record);
     await centeredControls(page);
+    await expect(record).toHaveAccessibleName("Unmute");
     await record.click();
+    await expect(page.getByRole("meter")).toBeVisible();
     for (const control of [
       page.getByRole("heading"),
       page.locator(".call-controls"),
@@ -194,11 +202,11 @@ for (const dir of ["ltr", "rtl"]) {
       expect(Math.abs(box.x + box.width / 2 - 380)).toBeLessThan(1);
     }
     await centeredControls(page);
-    await expect(page.locator(".camera-button")).toBeDisabled();
+    await expect(page.locator(".camera-button")).toBeEnabled();
     expect(await bottomControl(record)).toEqual(readyBox);
     await expect(page.getByRole("meter")).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(record).toHaveAccessibleName("Record");
+    await expect(record).toHaveAccessibleName("Unmute");
     expect(await stored(page, "conversationReplies")).toBe("1");
   });
 }
@@ -206,7 +214,7 @@ test("choosing a microphone mutes the current take until unmuted on the new inpu
   page,
 }) => {
   await page.clock.install();
-  await ready(page, { mode: "natural" });
+  await ready(page);
   await begin(page);
   await expect(page.getByRole("meter")).toBeVisible();
   const readyAt = await page.evaluate(() => Date.now());
