@@ -33,6 +33,8 @@ for file in "$info" "$app"/Contents/Resources/{en,ar}.lproj/InfoPlist.strings; d
   done
 done
 test "$(lipo -archs "$binary")" = arm64 || fail "architecture"
+cmp "$(dirname "$0")/../src-tauri/resources/Sonora-LICENSE.txt" \
+  "$app/Contents/Resources/Sonora-LICENSE.txt" || fail "Sonora license"
 paths=$(otool -l "$binary" | awk '
   $1 == "cmd" { rpath = ($2 == "LC_RPATH") }
   rpath && $1 == "path" { sub(/^ *path /, ""); sub(/ \(offset [0-9]+\)$/, ""); print }
@@ -47,6 +49,7 @@ if LC_ALL=C grep -aEq 'Native desktop check passed|window\.lisaniCheck' "$binary
 fi
 unexpected=$(find "$app" ! -type d ! -path "$binary" ! -path "$info" \
   ! -path "$app/Contents/Resources/icon.icns" \
+  ! -path "$app/Contents/Resources/Sonora-LICENSE.txt" \
   ! -path "$app/Contents/Resources/en.lproj/InfoPlist.strings" \
   ! -path "$app/Contents/Resources/ar.lproj/InfoPlist.strings" \
   ! -path "$app/Contents/_CodeSignature/CodeResources")

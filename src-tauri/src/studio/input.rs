@@ -85,12 +85,13 @@ pub fn meter(
     live_id: Option<u32>,
     recording_id: Option<u32>,
     confirmed: Option<bool>,
+    playback: Option<Vec<capture::Playback>>,
 ) -> Result<capture::Status, &'static str> {
     let mut studio = lock(&state)?;
     if let (Some(call), Some(recording), Some(true)) = (live_id, recording_id, confirmed) {
-        return live::poll(&mut studio, call, recording);
+        return live::poll(&mut studio, call, recording, playback);
     }
-    if live_id.is_some() || recording_id.is_some() || confirmed.is_some() {
+    if live_id.is_some() || recording_id.is_some() || confirmed.is_some() || playback.is_some() {
         return Err("This recording has ended.");
     }
     if studio.conversation.is_none() && studio.watchdog.is_some() {

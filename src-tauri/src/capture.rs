@@ -1,8 +1,10 @@
 mod devices;
+mod echo;
 mod monitor;
 mod recording;
 mod spectrum;
 pub use devices::{Input, inputs, verify_input};
+pub use echo::Playback;
 pub use monitor::Status;
 pub use recording::Recording;
 pub(crate) use spectrum::BANDS;
@@ -47,6 +49,7 @@ pub struct Meter {
     interrupted: AtomicBool,
     started: AtomicBool,
     recent: Mutex<monitor::Recent>,
+    playback: Mutex<echo::Reference>,
     origin_ms: std::sync::atomic::AtomicU64,
     first_sample: std::sync::OnceLock<Instant>,
     completed_ms: std::sync::atomic::AtomicUsize,

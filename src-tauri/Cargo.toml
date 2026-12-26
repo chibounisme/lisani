@@ -20,6 +20,7 @@ cpal = "0.18"
 rtrb = "0.3"
 rusqlite = { version = "0.44", features = ["bundled"] }
 webrtc-vad = "0.4"
+sonora = "=0.3.0"
 hound = "3.5"
 rubato = "5.1"
 realfft = "3.5"
@@ -54,6 +55,13 @@ tauri = { version = "2.13", features = ["test"] }
 # Resampling runs in the caller's generic code on every stop.
 [profile.dev.package.lisani]
 opt-level = 1
+
+# Echo cancellation must keep up with the audio clock in development builds.
+[profile.dev.package.sonora-aec3]
+opt-level = 2
+
+[profile.dev.package.sonora-fft]
+opt-level = 2
 
 [profile.release]
 strip = true

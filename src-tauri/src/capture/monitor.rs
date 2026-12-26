@@ -1,6 +1,6 @@
 mod flush;
 
-use super::{BANDS, Meter, spectrum::Spectrum};
+use super::{BANDS, Meter, echo, spectrum::Spectrum};
 use crate::audio::{
     CLIP_LEVEL, Detector, FRAME, FRAME_MS, Frame, RATE, VOICE_WINDOW, clipping, detected_speech_ms,
 };
@@ -35,6 +35,8 @@ pub(super) struct Monitor {
     rate: usize,
     cursor: usize,
     released: usize,
+    echo: Option<Box<echo::Canceller>>,
+    at: i64,
 }
 
 impl Monitor {
@@ -44,6 +46,7 @@ impl Monitor {
         } else {
             Some(Fft::new(rate, RATE, FRAME, 1, FixedSync::Output).map_err(|_| UNAVAILABLE)?)
         };
+        let delay = resampler.as_ref().map_or(0, Resampler::output_delay);
         Ok(Self {
             detector: Detector::new(),
             spectrum: Spectrum::new(),
@@ -51,6 +54,8 @@ impl Monitor {
             rate,
             cursor: 0,
             released: 0,
+            echo: None,
+            at: -(delay as i64),
         })
     }
 
@@ -72,6 +77,12 @@ impl Monitor {
             let Some(raw) = input.get(self.cursor..self.cursor + count) else {
                 return Ok(());
             };
+            let active = self.echo.is_some() || meter.has_playback();
+            // Allow one 40 ms render packet, one poll and clock jitter. Never
+            // wait indefinitely for a stalled or disconnected playback tap.
+            if active && input.len() - self.cursor < count + self.rate * 80 / 1000 {
+                return Ok(());
+            }
             self.cursor += count;
             let converted;
             let mono = if let Some(resampler) = &mut self.resampler {
@@ -84,9 +95,19 @@ impl Monitor {
             } else {
                 raw
             };
-            let mono = mono.try_into().map_err(|_| UNAVAILABLE)?;
-            let frame = self.detector.measure(mono)?;
-            let levels = self.spectrum.measure(mono);
+            let mut mono: [f32; FRAME] = mono.try_into().map_err(|_| UNAVAILABLE)?;
+            let mut skip = 0;
+            if active {
+                if self.echo.is_none() {
+                    skip = echo::DELAY;
+                }
+                self.echo
+                    .get_or_insert_with(echo::Canceller::new)
+                    .process(&mut mono, &meter.reference(self.at));
+            }
+            self.at += FRAME as i64;
+            let frame = self.detector.measure(&mono)?;
+            let levels = self.spectrum.measure(&mono);
             // Measure the microphone before resampling can hide clipped peaks.
             let offset = |index: usize| index * self.rate / (1000 / FRAME_MS) - self.released;
             let mut recent = meter.recent.lock().map_err(|_| UNAVAILABLE)?;
@@ -98,8 +119,11 @@ impl Monitor {
             let range = offset(recent.count)..offset(recent.count + 1);
             recent.push(frame, input.get(range).ok_or(UNAVAILABLE)?);
             recent.levels = levels;
+            if active {
+                recent.cleaned_level = Some(mono.iter().map(|s| s.abs()).fold(0., f32::max));
+            }
             if let Some(queue) = &mut recent.live {
-                if queue.len() == LIVE_FRAMES {
+                if queue.len() + FRAME - skip > LIVE_FRAMES * FRAME {
                     // Dropping samples would desynchronize the spoken answer and its review.
                     meter
                         .interrupted
@@ -107,7 +131,7 @@ impl Monitor {
                     recent.live = None;
                     return Err(UNAVAILABLE);
                 }
-                queue.push(*mono);
+                queue.extend_from_slice(&mono[skip..]);
             }
         }
     }
@@ -115,7 +139,8 @@ impl Monitor {
 
 #[derive(Default)]
 pub(super) struct Recent {
-    live: Option<Vec<[f32; FRAME]>>,
+    live: Option<Vec<f32>>,
+    cleaned_level: Option<f32>,
     trim: usize,
     frames: VecDeque<Frame>,
     levels: [f32; BANDS],
@@ -127,12 +152,12 @@ pub(super) struct Recent {
 impl Recent {
     pub(super) fn new(live: bool) -> Self {
         Self {
-            live: live.then(|| Vec::with_capacity(LIVE_FRAMES)),
+            live: live.then(|| Vec::with_capacity(LIVE_FRAMES * FRAME)),
             ..Self::default()
         }
     }
 
-    pub(super) fn take_live(&mut self) -> Result<Vec<[f32; FRAME]>, &'static str> {
+    pub(super) fn take_live(&mut self) -> Result<Vec<f32>, &'static str> {
         if self.failed {
             return Err(UNAVAILABLE);
         }
@@ -159,7 +184,7 @@ impl Recent {
             recording_id,
             analyzed_ms: usable.then_some(self.count * FRAME_MS),
             captured_ms: None,
-            level,
+            level: self.cleaned_level.unwrap_or(level),
             levels: self.levels,
             interrupted,
             clipping: usable && self.clipped.count_ones() >= 3,
@@ -179,7 +204,7 @@ fn releasing_reviewed_audio_keeps_the_next_samples_on_the_same_clock() {
             monitor.update(&samples, &meter).unwrap();
             let mut recent = meter.recent.lock().unwrap();
             let frames = recent.take_live().unwrap();
-            assert_eq!(frames.len() * FRAME_MS, 200);
+            assert_eq!(frames.len() * 1000 / RATE, 200);
             assert_eq!(recent.count * FRAME_MS, step * 200);
             if step % 3 == 0 {
                 monitor.release(&mut samples, step * 200);
@@ -200,14 +225,12 @@ fn live_audio_follows_the_resampled_monitor_clock_without_replaying_a_frame() {
             monitor.update(&samples[..end], &meter).unwrap();
             let mut recent = meter.recent.lock().unwrap();
             streamed.extend(recent.take_live().unwrap());
-            assert_eq!(streamed.len(), recent.count);
+            assert_eq!(streamed.len(), recent.count * FRAME);
             assert!(recent.take_live().unwrap().is_empty());
         }
-        assert_eq!(streamed.len() * FRAME, RATE);
+        assert_eq!(streamed.len(), RATE);
         assert!(
-            streamed
-                .last()
-                .unwrap()
+            streamed[RATE - FRAME..]
                 .iter()
                 .all(|s| (*s - 0.5).abs() < 0.01)
         );

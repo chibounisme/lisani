@@ -95,7 +95,16 @@ export class LiveSession {
     try {
       const id = await this.native;
       if (this.closing) throw ended;
-      const connection = new Connection(this.events, this.fail);
+      const connection = new Connection(
+        {
+          ...this.events,
+          chunk: (part) => {
+            this.input?.reference(part);
+            this.events.chunk(part);
+          },
+        },
+        this.fail,
+      );
       this.connection = connection;
       await connection.start(id);
       if (this.closing) throw ended;

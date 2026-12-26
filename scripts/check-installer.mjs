@@ -35,11 +35,18 @@ if (deb) {
   assert.ok(statSync(join(output, "uninstall.exe")).size);
 }
 
+const notice = "Sonora-LICENSE.txt";
+let bundledNotice = false;
 for (const file of readdirSync(output, { recursive: true, withFileTypes: true })) {
   if (file.isDirectory()) continue;
   assert.ok(file.isFile(), `Unexpected package entry ${file.name}`);
+  if (file.name === notice) {
+    const license = readFileSync(join(file.parentPath, file.name));
+    bundledNotice = license.equals(readFileSync(join("src-tauri/resources", notice)));
+  }
   assert.doesNotMatch(file.name, /\.(bin|gguf|onnx|safetensors|wav|sqlite\d?|key|p12|pfx)$/i);
 }
+assert.ok(bundledNotice, "Missing or altered Sonora license");
 const expected = readFileSync(built);
 const actual = readFileSync(join(output, executable));
 if (!deb) {

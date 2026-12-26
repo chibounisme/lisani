@@ -50,11 +50,25 @@ test("a poll and native stop racing on mute save all samples in order without se
     .mockResolvedValueOnce({ audio: pcm("c", 4) });
   await mic.start(null);
   expect(mic.offset).toBe(120);
+  mic.reference({ track: "partner", atMs: 135, durationMs: 40, data: pcm("p", 40) });
+  mic.reference({ track: "you", atMs: 150, durationMs: 20, data: pcm("m") });
+  mic.reference({ track: "camera", atMs: 155, durationMs: 1, data: "image" });
   now += 20;
   await vi.advanceTimersByTimeAsync(20);
+  expect(invoke).toHaveBeenLastCalledWith("meter", {
+    liveId: 10,
+    recordingId: 2,
+    confirmed: true,
+    playback: [{ atMs: 15, data: pcm("p", 40) }],
+  });
+  mic.reference({ track: "partner", atMs: 175, durationMs: 20, data: pcm("q") });
   const stopped = mic.stop();
   expect(input.stop).toHaveBeenCalledOnce();
-  expect(invoke).toHaveBeenLastCalledWith("stop_live_input", { liveId: 10, recordingId: 2 });
+  expect(invoke).toHaveBeenLastCalledWith("stop_live_input", {
+    liveId: 10,
+    recordingId: 2,
+    playback: [{ atMs: 55, data: pcm("q") }],
+  });
   release();
   await stopped;
   expect(
@@ -151,5 +165,44 @@ test.each(["blur", "interrupted", "output"] as const)(
     expect(events.inputStarted).not.toHaveBeenCalled();
     expect(events.level).not.toHaveBeenCalled();
     expect(input.stop).toHaveBeenCalledOnce();
+  },
+);
+
+test.each(["fresh", "late", "lagging"])(
+  "a slow poll with %s audio during camera startup",
+  async (kind) => {
+    vi.useFakeTimers();
+    vi.stubGlobal("document", { hidden: false, hasFocus: () => true });
+    vi.stubGlobal("navigator", { onLine: true });
+    let now = 0;
+    const input = { push: vi.fn(), stop: vi.fn() };
+    const stream = { feed: () => input } as unknown as ClipStream;
+    const events = {
+      caption: vi.fn(),
+      chunk: vi.fn(),
+      level: vi.fn(),
+      error: vi.fn(),
+      gap: vi.fn(),
+      video: vi.fn(),
+    };
+    const pause = vi.fn();
+    const mic = new Microphone(5, stream, () => now, events, pause);
+    const audio = (ms: number) => ({ audio: btoa("a".repeat(ms * 32)) });
+    vi.mocked(invoke)
+      .mockResolvedValueOnce("ok")
+      .mockResolvedValueOnce({ recordingId: 1 })
+      .mockResolvedValueOnce({ recordingId: 1, capturedMs: 0, analyzedMs: 0, live: audio(0) })
+      .mockImplementationOnce(async () => {
+        now = 540;
+        const capturedMs = kind === "late" ? 40 : 540;
+        const analyzedMs = kind === "fresh" ? 440 : 40;
+        return { recordingId: 1, analyzedMs, capturedMs, live: audio(analyzedMs) };
+      })
+      .mockResolvedValueOnce(audio(0));
+    await mic.start(null);
+    await vi.advanceTimersByTimeAsync(20);
+    expect(pause).toHaveBeenCalledTimes(kind === "fresh" ? 0 : 1);
+    expect(input.push).toHaveBeenCalledTimes(kind === "fresh" ? 2 : 1);
+    await mic.stop();
   },
 );

@@ -42,7 +42,7 @@ fn record(state: &SharedStudio) -> u32 {
 }
 
 fn live(state: &State<'_, SharedStudio>, id: u32) -> Result<Value, &'static str> {
-    let status = input::meter(state.clone(), Some(1), Some(id), Some(true))?;
+    let status = input::meter(state.clone(), Some(1), Some(id), Some(true), None)?;
     Ok(json!(status)["live"].clone())
 }
 
@@ -54,8 +54,9 @@ async fn start_and_poll_require_the_matching_call_mode_and_id() {
     assert_eq!(start.await, Err("This conversation has ended."));
     assert!(!lock(&state).unwrap().capturing());
     let id = record(&state);
-    let plain = input::meter(state.clone(), None, None, None).unwrap();
+    let plain = input::meter(state.clone(), None, None, None, None).unwrap();
     assert!(json!(plain).get("live").is_none());
+    assert!(input::meter(state.clone(), None, None, None, Some(vec![])).is_err());
     for (call, recording, confirmed) in [
         (Some(1), Some(id), None),
         (Some(1), Some(id), Some(false)),
@@ -64,7 +65,7 @@ async fn start_and_poll_require_the_matching_call_mode_and_id() {
         (Some(2), Some(id), Some(true)),
         (Some(1), Some(id + 1), Some(true)),
     ] {
-        assert!(input::meter(state.clone(), call, recording, confirmed).is_err());
+        assert!(input::meter(state.clone(), call, recording, confirmed, None).is_err());
     }
     assert!(live(&state, id).is_ok());
     input::cancel_recording(state.clone()).await.unwrap();
@@ -82,10 +83,16 @@ async fn a_full_queue_drains_in_order_exactly_once() {
     let last = (-16384i16).to_le_bytes().repeat(RATE / 4);
     assert_eq!(pcm, [first, last].concat());
     assert_eq!(live(&state, id).unwrap(), json!({"audio":""}));
-    let tail = input::stop_live_input(state.clone(), 1, id).await.unwrap();
+    let tail = input::stop_live_input(state.clone(), 1, id, None)
+        .await
+        .unwrap();
     assert!(tail.audio.is_empty());
     assert!(live(&state, id).is_err());
-    assert!(input::stop_live_input(state.clone(), 1, id).await.is_err());
+    assert!(
+        input::stop_live_input(state.clone(), 1, id, None)
+            .await
+            .is_err()
+    );
 }
 
 #[tokio::test]
@@ -93,11 +100,21 @@ async fn unpolled_audio_survives_a_switch_and_a_stale_stop_cannot_release_the_ne
     let app = app();
     let state = app.state::<SharedStudio>();
     let id = record(&state);
-    assert!(input::stop_live_input(state.clone(), 2, id).await.is_err());
-    let first = input::stop_live_input(state.clone(), 1, id).await.unwrap();
+    assert!(
+        input::stop_live_input(state.clone(), 2, id, None)
+            .await
+            .is_err()
+    );
+    let first = input::stop_live_input(state.clone(), 1, id, None)
+        .await
+        .unwrap();
     assert_eq!(STANDARD.decode(first.audio).unwrap().len(), RATE);
     let next = record(&state);
-    assert!(input::stop_live_input(state.clone(), 1, id).await.is_err());
+    assert!(
+        input::stop_live_input(state.clone(), 1, id, None)
+            .await
+            .is_err()
+    );
     assert!(live(&state, id).is_err());
     assert!(live(&state, next).is_ok());
     input::cancel_recording(state.clone()).await.unwrap();
@@ -115,7 +132,9 @@ async fn permission_while_talking_cannot_block_polling_or_reopen_after_mute() {
             if off {
                 assert!(!camera_access(state.clone(), 1, id, false).await.unwrap());
             } else {
-                input::stop_live_input(state.clone(), 1, id).await.unwrap();
+                input::stop_live_input(state.clone(), 1, id, None)
+                    .await
+                    .unwrap();
             }
             true
         };
@@ -156,7 +175,9 @@ async fn consent_applies_to_one_recording_and_camera_off_keeps_audio_going() {
     assert!(camera_frame(state.clone(), 1, id).is_err());
     assert!(live(&state, id).is_ok());
     assert!(camera_access(state.clone(), 1, id, true).await.unwrap());
-    input::stop_live_input(state.clone(), 1, id).await.unwrap();
+    input::stop_live_input(state.clone(), 1, id, None)
+        .await
+        .unwrap();
     let next = record(&state);
     assert!(camera_frame(state.clone(), 1, next).is_err());
     assert!(!camera_access(state.clone(), 1, id, true).await.unwrap());

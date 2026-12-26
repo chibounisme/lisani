@@ -2,7 +2,7 @@ use super::{FRAME, InterleavedSlice, Meter, Monitor, RATE, Recent, Resampler, UN
 
 impl Recent {
     pub(in crate::capture) fn audio(&mut self, tail: Vec<f32>) -> Result<Vec<f32>, &'static str> {
-        let mut samples = self.take_live()?.into_flattened();
+        let mut samples = self.take_live()?;
         samples.extend(tail);
         let skip = self.trim.min(samples.len());
         samples.drain(..skip);
@@ -12,13 +12,21 @@ impl Recent {
 }
 
 impl Monitor {
-    // A streaming FFT filter delays the output. Finish its pending samples on
-    // the same filter so the last syllable survives even at a block boundary.
     pub(in crate::capture) fn flush(
         mut self,
         input: &[f32],
         meter: &Meter,
     ) -> Result<Vec<f32>, &'static str> {
+        let tail = self.resample_tail(input, meter)?;
+        Ok(match self.echo {
+            Some(mut echo) => echo.finish(tail, meter, self.at),
+            None => tail,
+        })
+    }
+
+    // A streaming FFT filter delays the output. Finish its pending samples on
+    // the same filter so the last syllable survives even at a block boundary.
+    fn resample_tail(&mut self, input: &[f32], meter: &Meter) -> Result<Vec<f32>, &'static str> {
         let mut raw = &input[self.cursor..];
         let Some(filter) = &mut self.resampler else {
             return Ok(raw.to_vec());

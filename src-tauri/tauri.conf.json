@@ -50,6 +50,9 @@
   "bundle": {
     "active": true,
     "category": "Education",
+    "resources": {
+      "resources/Sonora-LICENSE.txt": "Sonora-LICENSE.txt"
+    },
     "icon": [
       "icons/icon.icns",
       "icons/icon.png",

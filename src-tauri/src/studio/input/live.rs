@@ -1,4 +1,7 @@
-use crate::{capture::Status, studio::Studio};
+use crate::{
+    capture::{Playback, Status},
+    studio::Studio,
+};
 use std::time::Instant;
 
 #[cfg(test)]
@@ -24,13 +27,14 @@ pub(super) fn poll(
     studio: &mut Studio,
     call: u32,
     recording_id: u32,
+    playback: Option<Vec<Playback>>,
 ) -> Result<Status, &'static str> {
     check(studio, call, recording_id)?;
-    let status = studio
-        .recording
-        .as_mut()
-        .ok_or(ENDED)?
-        .live_status(recording_id)?;
+    let recording = studio.recording.as_mut().ok_or(ENDED)?;
+    if let Some(parts) = playback {
+        recording.meter.playback(parts);
+    }
+    let status = recording.live_status(recording_id)?;
     if !studio
         .watchdog
         .as_mut()
@@ -47,10 +51,19 @@ pub async fn stop_live_input(
     state: tauri::State<'_, crate::studio::SharedStudio>,
     live_id: u32,
     recording_id: u32,
+    playback: Option<Vec<Playback>>,
 ) -> Result<crate::capture::Pcm, &'static str> {
     let (recording, session) = {
         let mut studio = crate::studio::lock(&state)?;
         check(&studio, live_id, recording_id)?;
+        if let Some(parts) = playback {
+            studio
+                .recording
+                .as_ref()
+                .ok_or(ENDED)?
+                .meter
+                .playback(parts);
+        }
         (studio.end_capture().ok_or(ENDED)?, studio.session.clone())
     };
     let tail = tauri::async_runtime::spawn_blocking(move || recording.finish_stream())

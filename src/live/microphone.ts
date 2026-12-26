@@ -2,12 +2,13 @@ import { invoke } from "@tauri-apps/api/core";
 import { audio, type Meter } from "../desktop";
 import type { Chunk, Feed } from "./feed";
 import type { ClipStream } from "./media";
-import type { LiveEvents } from "./session";
+import type { LiveChunk, LiveEvents } from "./session";
 
 const interrupted = "Recording interrupted. Review the audio that was captured.";
 
 type Run = {
   feed: Feed;
+  playback: LiveChunk[];
   opened?: Promise<string>;
   cancelled?: () => void;
   recording?: number;
@@ -18,6 +19,14 @@ type Run = {
   lastTime: number;
   lastChange: number;
 };
+
+function reference(run: Run) {
+  const origin = run.offset;
+  if (origin === undefined || !run.playback.length) return {};
+  return {
+    playback: run.playback.splice(0).map(({ atMs, data }) => ({ atMs: atMs - origin, data })),
+  };
+}
 
 function canCapture() {
   return navigator.onLine && !document.hidden && document.hasFocus();
@@ -56,9 +65,22 @@ export class Microphone {
     return this.run?.offset;
   }
 
+  reference(part: LiveChunk) {
+    if (part.track !== "partner" || !this.run) return;
+    const { playback } = this.run;
+    if (playback.length === 12) playback.shift();
+    playback.push(part);
+  }
+
   async start(deviceId: string | null) {
     if (this.run) return;
-    const run: Run = { feed: this.stream.feed(), duration: 0, lastTime: -1, lastChange: 0 };
+    const run: Run = {
+      feed: this.stream.feed(),
+      playback: [],
+      duration: 0,
+      lastTime: -1,
+      lastChange: 0,
+    };
     this.run = run;
     try {
       await this.stopping;
@@ -113,6 +135,7 @@ export class Microphone {
       liveId: this.id,
       recordingId: run.recording,
       confirmed: true,
+      ...reference(run),
     });
     if (meter.recordingId !== run.recording || !live) throw interrupted;
     if (
@@ -130,17 +153,27 @@ export class Microphone {
     if (this.run !== run) return;
     const time = meter.analyzedMs;
     const now = this.clock();
+    const advancing = time !== null && time > run.lastTime && live.audio.length > 0;
+    // One delayed IPC response can still contain fresh samples. Keep the
+    // stall guard when the sample clock freezes or native audio falls behind.
+    const fresh =
+      advancing &&
+      capturedMs !== undefined &&
+      run.offset !== undefined &&
+      Number.isSafeInteger(capturedMs) &&
+      Math.abs(run.offset + capturedMs - now) < 250 &&
+      Math.abs(capturedMs - time) < 250;
     if (
       !canCapture() ||
       meter.interrupted ||
       time === null ||
       !Number.isFinite(time) ||
       time < run.lastTime ||
-      now - run.lastChange > 500
+      (!fresh && now - run.lastChange > 500)
     )
       throw interrupted;
     // Silence still carries PCM. A changing meter alone can't reach Live.
-    if (time > run.lastTime && live.audio) run.lastChange = now;
+    if (advancing) run.lastChange = now;
     run.lastTime = time;
     run.feed.push(live);
     // Only a successful first packet can end a mute. Its samples predate this poll.
@@ -192,7 +225,11 @@ export class Microphone {
       if (started) await audio.cancel().catch(() => this.gap(run));
       return;
     }
-    const tail = invoke<Chunk>("stop_live_input", { liveId: this.id, recordingId: run.recording });
+    const tail = invoke<Chunk>("stop_live_input", {
+      liveId: this.id,
+      recordingId: run.recording,
+      ...reference(run),
+    });
     const [result] = await Promise.allSettled([tail, run.polling]);
     if (result.status === "fulfilled") {
       if (result.value?.audio) this.archive(run, result.value.audio);

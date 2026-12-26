@@ -137,14 +137,18 @@ mod tests {
             studio.watchdog = Some(Watchdog::new(Instant::now(), false));
             id
         };
-        assert!(input::meter(state.clone(), Some(1), Some(id), Some(true)).is_err());
+        assert!(input::meter(state.clone(), Some(1), Some(id), Some(true), None).is_err());
         assert!(
-            input::meter(state.clone(), None, None, None)
+            input::meter(state.clone(), None, None, None, None)
                 .unwrap()
                 .live
                 .is_none()
         );
-        assert!(input::stop_live_input(state.clone(), 1, id).await.is_err());
+        assert!(
+            input::stop_live_input(state.clone(), 1, id, None)
+                .await
+                .is_err()
+        );
         assert!(finish_take(state.clone(), first).await.is_err());
         let clip = finish_take(state.clone(), id).await.unwrap();
         assert_eq!(clip.duration_ms, 500);
