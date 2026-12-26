@@ -8,7 +8,7 @@ use tauri::{AppHandle, Manager};
 mod tests;
 
 const INVALID: &str = "Can’t read the local usage records.";
-const BUSY: &str = "Finish the conversation or voice test before clearing usage.";
+const BUSY: &str = "Finish the conversation before clearing usage.";
 
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]

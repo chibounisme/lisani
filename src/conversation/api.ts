@@ -34,12 +34,10 @@ export class ConversationClient {
   spokenLanguage: SpokenLanguage = "Unknown";
   onDisconnect?: (cause: string) => void;
   readonly setup: Setup;
-  private preview: boolean;
   readonly cameraAvailable: boolean;
-  constructor(setup: Setup, scene: Scene | null) {
+  constructor(setup: Setup, scene: Scene) {
     this.setup = setup;
-    this.preview = !scene;
-    this.cameraAvailable = !!scene && supportsVideo();
+    this.cameraAvailable = supportsVideo();
     this.session = invoke<number>("begin_conversation", { setup, scene, confirmed: true });
   }
 
@@ -63,7 +61,7 @@ export class ConversationClient {
     if (this.closing) return;
     this.busy = true;
     try {
-      this.peer ??= new LivePeer(id, this.preview, this.cameraAvailable);
+      this.peer ??= new LivePeer(id, this.cameraAvailable);
       this.peer.onDisconnect = (cause) => {
         if (this.busy || this.closing) return;
         this.onDisconnect?.(cause);

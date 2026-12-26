@@ -7,7 +7,7 @@ type Args = {
   answers?: number;
   videoMs?: number;
   setup?: Setup;
-  scene?: Scene | null;
+  scene?: Scene;
   turn?: Turn;
   confirmed?: boolean;
   provider?: string;
@@ -44,7 +44,6 @@ export function conversationBridge() {
     | {
         id: number;
         setup: Setup;
-        preview: boolean;
         started: boolean;
         answers: number;
       }
@@ -102,17 +101,13 @@ export function conversationBridge() {
           ? "جرّب اقتراح وقت محدد."
           : "Try offering a specific time."
         : (storage.getItem("conversationText") ??
-          (session.preview
-            ? "Hello there."
-            : turn.kind === "opening"
-              ? arabic
-                ? "هل يناسبك يوم الثلاثاء؟"
-                : "Does Tuesday work for you?"
-              : "What time on Thursday works for you?"));
-    const spoken = turn.kind !== "feedback";
-    const silent = spoken && storage.getItem("conversationSilent");
-    if (turn.kind !== "feedback") progress.onmessage({ kind: "caption", text });
-    if (spoken && !silent) {
+          (turn.kind === "opening"
+            ? arabic
+              ? "هل يناسبك يوم الثلاثاء؟"
+              : "Does Tuesday work for you?"
+            : "What time on Thursday works for you?"));
+    if (turn.kind !== "feedback") {
+      progress.onmessage({ kind: "caption", text });
       storage.setItem("conversationState", "speaking");
       progress.onmessage({ kind: "audio" });
       if (storage.getItem("conversationDelay") !== "speech") await pause(id, "speech");
@@ -162,7 +157,7 @@ export function conversationBridge() {
         return usage();
       case "clear_usage":
         if (args.confirmed !== true) throw "Confirm before clearing usage.";
-        if (active) throw "Finish the conversation or voice test before clearing usage.";
+        if (active) throw "Finish the conversation before clearing usage.";
         localStorage.removeItem("usage");
         return;
       case "open_provider_page":
@@ -170,18 +165,17 @@ export function conversationBridge() {
         storage.setItem("providerPage", args.page);
         return;
       case "begin_conversation": {
-        if (active || !args.confirmed || !args.setup) throw "Confirm your partner first.";
+        if (active || !args.confirmed || !args.setup || !args.scene)
+          throw "Confirm your partner first.";
         verify(args.setup);
-        storage.setItem("sceneShared", JSON.stringify(args.scene ?? null));
+        storage.setItem("sceneShared", JSON.stringify(args.scene));
         active = {
           id: ++next,
           setup: args.setup,
-          preview: !args.scene,
           started: false,
           answers: 0,
         };
         count("conversationStarts");
-        storage.setItem("conversationPreview", active.preview ? "yes" : "no");
         storage.setItem("conversationSetup", JSON.stringify(active.setup));
         return active.id;
       }
@@ -192,19 +186,18 @@ export function conversationBridge() {
         if (active && args.id === active.id) {
           const rows = usage();
           const id = rows.reduce((n, row) => Math.max(n, row.id), 0) + 1;
-          const { preview, setup } = active;
           const row = {
             id,
             sessionId: id,
             createdMs: Date.now(),
-            model: setup.model,
-            kind: preview ? "test" : "live",
+            model: active.setup.model,
+            kind: "live",
             durationMs: args.recordedMs ?? 0,
             answers: args.answers ?? 0,
             videoMs: args.videoMs ?? 0,
-            activeMs: preview ? 2000 : 60000,
+            activeMs: 60000,
             tokens: null,
-            costUsd: preview ? 0.0125 : 0.05,
+            costUsd: 0.05,
           };
           localStorage.setItem("usage", JSON.stringify([row, ...rows]));
           active = undefined;

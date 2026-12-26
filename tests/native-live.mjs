@@ -76,7 +76,6 @@ window.installLiveFixture = () => {
   }
 
   function defaults(content) {
-    if (content.startsWith("Preview")) return { output: "Hello!" };
     if (content.startsWith("Open")) return { output: "Does Tuesday work for you?" };
     if (content.startsWith("Review")) {
       return {
@@ -219,8 +218,7 @@ window.installLiveFixture = () => {
       if (answer.type !== "answer" || !answer.sdp) throw new Error("Expected SDP answer");
       this.connectionState = "connected";
       window.addEventListener("drop-live", () => this.channel.close(), { once: true });
-      if (!window.sessionStorage.getItem("conversationSilent"))
-        this.ontrack?.({ track: this.track });
+      this.ontrack?.({ track: this.track });
       setTimeout(() => this.channel.open(), 0);
     }
 

@@ -43,7 +43,7 @@ test("opening Manage does not retry a locked partner key", async ({ page }) => {
   expect(await stored(page, "openaiRestores")).toBe("1");
   await page.evaluate(() => sessionStorage.removeItem("locked"));
   await press(page, "Try again");
-  await expect(page.getByRole("button", { name: "Preview voice" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Disconnect" })).toBeEnabled();
   expect(await stored(page, "openaiRestores")).toBe("2");
 });
 
@@ -202,7 +202,7 @@ test("a late key check cannot restore a key after leaving connection setup", asy
   expect(await stored(page, "openaiRestores")).toBeNull();
   await press(page, "Connect");
   await expect(page.getByRole("button", { name: "Disconnect" })).toBeEnabled();
-  await expect(page.getByRole("button", { name: "Preview voice" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Manage" })).toBeEnabled();
   expect(await stored(page, "openaiRestores")).toBe("1");
 });
 

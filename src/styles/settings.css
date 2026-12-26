@@ -11,16 +11,9 @@
 .setting strong {
   font-weight: var(--font-weight-medium);
 }
-.setting > select,
-.voice-controls {
+.setting > select {
   width: min(60%, 14rem);
   flex-shrink: 0;
-}
-.voice-controls {
-  @apply flex items-center gap-2;
-}
-.voice-controls select {
-  flex: 1;
 }
 .setting select {
   font-size: var(--text-control);

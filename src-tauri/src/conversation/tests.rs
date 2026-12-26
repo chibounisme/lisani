@@ -4,7 +4,6 @@ impl Session {
     pub(crate) fn test_active(camera: bool) -> Box<Self> {
         Box::new(Self {
             id: 1,
-            preview: false,
             recording: None,
             answers: 0,
             camera: Some(if camera { Choice::On } else { Choice::Off }),
@@ -29,25 +28,25 @@ fn config() -> Config {
 }
 
 fn begin(studio: &mut Studio) -> Result<u32, &'static str> {
-    Session::begin(studio, config(), "English".into(), false)
+    Session::begin(studio, config(), "English".into())
 }
 
 #[test]
-fn live_input_is_scoped_to_an_explicit_scene_and_does_not_carry_into_the_next_call() {
+fn live_input_does_not_carry_into_the_next_call() {
     let mut studio = Studio::default();
     studio.in_practice = true;
-    for (live, preview) in [(true, false), (false, false), (true, true)] {
+    for live in [true, false, true] {
         let config = Config { live, ..config() };
-        let id = Session::begin(&mut studio, config, "English".into(), preview).unwrap();
+        let id = Session::begin(&mut studio, config, "English".into()).unwrap();
         let session = Session::current(&mut studio, id).unwrap();
-        assert_eq!(session.live_id, (live && !preview).then_some(id));
+        assert_eq!(session.live_id, live.then_some(id));
         assert!(!session.can_record());
         Session::end(&mut studio, id).unwrap();
     }
 }
 
 #[test]
-fn a_real_session_needs_practice_and_only_one_offer_can_start() {
+fn a_session_needs_practice_and_only_one_offer_can_start() {
     let mut studio = Studio::default();
     assert!(begin(&mut studio).is_err());
     studio.in_practice = true;
@@ -55,9 +54,9 @@ fn a_real_session_needs_practice_and_only_one_offer_can_start() {
     assert!(begin(&mut studio).is_err());
     let session = Session::current(&mut studio, id).unwrap();
     assert!(!session.can_record() && !session.camera());
-    let (_, mut done) = session.connect(true).unwrap();
+    let (_, mut done) = session.connect().unwrap();
     assert!(session.busy());
-    assert!(session.connect(false).is_err());
+    assert!(session.connect().is_err());
     assert!(!session.can_record());
     assert!(matches!(
         done.try_recv(),
@@ -72,20 +71,19 @@ fn a_real_session_needs_practice_and_only_one_offer_can_start() {
 }
 
 #[test]
-fn old_id_cannot_close_a_new_session_or_access_preview_media() {
+fn old_id_cannot_close_a_new_session_or_access_its_camera() {
     let mut studio = Studio::default();
-    let id = Session::begin(&mut studio, config(), "French".into(), true).unwrap();
-    let session = Session::current(&mut studio, id).unwrap();
-    assert!(session.connect(true).is_err());
-    session.connect(false).unwrap();
-    session.activate(Instant::now(), None, false);
-    assert!(!session.can_record());
-    assert!(session.connect(false).is_err());
-    assert!(Session::camera_choice(&mut studio, id).is_none());
-    Session::end(&mut studio, id).unwrap();
     studio.in_practice = true;
+    let id = begin(&mut studio).unwrap();
+    Session::end(&mut studio, id).unwrap();
     let current = begin(&mut studio).unwrap();
     assert_ne!(id, current);
+    let session = Session::current(&mut studio, current).unwrap();
+    session.connect().unwrap();
+    session.activate(Instant::now(), None, true);
+    assert!(session.connect().is_err());
+    assert!(Session::camera_choice(&mut studio, id).is_none());
+    assert!(Session::camera_choice(&mut studio, current).is_some());
     assert!(Session::end(&mut studio, id).unwrap().is_none());
     assert!(Session::current(&mut studio, current).is_ok());
 }
@@ -99,7 +97,7 @@ fn a_negotiated_video_track_requires_consent_per_call_and_preserves_submitted_us
         assert!(Session::camera_choice(&mut studio, id).is_none());
         Session::current(&mut studio, id)
             .unwrap()
-            .connect(true)
+            .connect()
             .unwrap();
         assert!(Session::camera_choice(&mut studio, id).is_none());
         let session = Session::current(&mut studio, id).unwrap();

@@ -21,7 +21,7 @@ export const providerErrors = {
   "Check your OpenAI billing or request limits before trying again.":
     "تحقّق من الفوترة أو حدود الطلبات في OpenAI قبل إعادة المحاولة.",
   "Choose a new recording from this conversation.": "اختر تسجيلًا جديدًا من هذه المحادثة.",
-  "Choose a supported conversation model and voice.": "اختر نموذج محادثة وصوتًا مدعومين.",
+  "Unsupported conversation settings.": "إعدادات المحادثة غير مدعومة.",
   "Confirm OpenAI before starting a conversation.": "أكّد استخدام OpenAI قبل بدء محادثة.",
   "Confirm removal first.": "أكّد الإزالة أولًا.",
   "Confirm your conversation partner first.": "أكّد اختيار المحاور أولًا.",

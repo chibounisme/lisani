@@ -2,11 +2,12 @@ window.verifyConversationSettings = async ({ check, button }) => {
   window.lisaniCheck = "conversation settings";
   const fields = document.querySelectorAll(".settings select");
   check(
-    fields.length === 3 &&
+    fields.length === 2 &&
       document.querySelector('select[name="appLanguage"]')?.value === "en" &&
-      document.querySelector(".voice-controls select")?.value === "marin",
-    "expected only app language, default microphone and voice",
+      document.querySelector(".settings .microphone-setting select"),
+    "expected only app language and default microphone",
   );
+  check(!button("Preview voice"), "unexpected voice preview");
   check(!button("AI settings") && !button("Conversation"), "unexpected settings tabs");
 };
 
@@ -115,7 +116,7 @@ window.selectScenario = async ({ button, check, waitFor }) => {
   };
 };
 
-window.verifyPartner = async ({ button, check, denied, key, press, waitFor }) => {
+window.verifyPartner = async ({ button, check, denied, key, press, scene, waitFor }) => {
   window.lisaniCheck = "isolated partner";
   check(!button("Start"), "unexpected partner");
   await press("Connect");
@@ -147,7 +148,7 @@ window.verifyPartner = async ({ button, check, denied, key, press, waitFor }) =>
       difficulty: "everyday",
       language: "English",
     };
-    await denied("begin_conversation", { setup, confirmed: true, scene: null });
+    await denied("begin_conversation", { setup, confirmed: true, scene });
   }
   const setup = {
     model: "gpt-live-1.2",
@@ -158,10 +159,11 @@ window.verifyPartner = async ({ button, check, denied, key, press, waitFor }) =>
     difficulty: "everyday",
     language: "English",
   };
-  await denied("begin_conversation", { setup, scene: null, confirmed: false });
+  await denied("begin_conversation", { setup, scene, confirmed: false });
+  await denied("begin_conversation", { setup, scene: null, confirmed: true });
   await denied("begin_conversation", {
-    setup: { ...setup, voice: "system" },
-    scene: null,
+    setup: { ...setup, voice: "gleam" },
+    scene,
     confirmed: true,
   });
   await denied("validate_review", { id: 0, text: "Try confirming the date.", assessment: {} });

@@ -103,10 +103,7 @@ pub fn validate_review(
 ) -> Result<(), &'static str> {
     let mut studio = studio::lock(&state)?;
     let session = Session::current(&mut studio, id)?;
-    if session.recording.is_some()
-        || session.preview
-        || !matches!(session.phase, super::Phase::Active { .. })
-    {
+    if session.recording.is_some() || !matches!(session.phase, super::Phase::Active { .. }) {
         return Err(COVERAGE);
     }
     check(assessment, &session.language, session.answers, &text)

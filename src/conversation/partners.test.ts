@@ -1,9 +1,10 @@
 import { expect, test } from "vitest";
 import { readPartner, setupFor } from "./partners";
 
-test("all calls use normal speed, Everyday difficulty and hands-free turns", () => {
+test("all calls use Marin, normal speed, Everyday difficulty and hands-free turns", () => {
   for (const saved of [
     undefined,
+    { openaiVoice: "gleam" },
     { speed: 0.8, difficulty: "gentle", mode: "hold" },
     { speed: 1.2, difficulty: "challenging", mode: "manual" },
     { speed: 2, difficulty: "fast", mode: "auto", patience: 0 },
@@ -12,9 +13,9 @@ test("all calls use normal speed, Everyday difficulty and hands-free turns", () 
     expect(partner).toEqual({
       provider: "openai",
       openai: "gpt-live-1.2",
-      openaiVoice: "marin",
     });
     expect(setupFor(partner, "en", 3)).toMatchObject({
+      voice: "marin",
       speed: 1,
       difficulty: "everyday",
       live: true,
@@ -39,7 +40,6 @@ test("old selections turn off and stored practice languages are ignored", () => 
     expect(partner).toEqual({
       provider: "off",
       openai: "gpt-live-1.2",
-      openaiVoice: "marin",
     });
   }
 });

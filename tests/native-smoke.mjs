@@ -128,7 +128,7 @@
   );
   check(!document.querySelector(".today, .recorder"), "partner setup exposed another page");
   await denied("start_recording", { deviceId: "lisani-fixture" });
-  await window.verifyPartner({ button, check, denied, key, press, waitFor });
+  await window.verifyPartner({ button, check, denied, key, press, scene, waitFor });
   check((await invoke("list_usage")).length === 0, "draft sent during partner setup");
   await press("Start");
   const listening = () => button("Mute") && document.querySelector(".signal");

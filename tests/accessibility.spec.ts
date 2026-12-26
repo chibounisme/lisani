@@ -87,15 +87,12 @@ test("setup, speech, review and finish stay usable with enlarged text", async ({
   await expect(button).toBeInViewport({ ratio: 1 });
 });
 
-test("provider, voice preview and key controls remain accessible", async ({ page }) => {
+test("provider and key controls remain accessible", async ({ page }) => {
   await ready(page, { provider: "off" });
   await press(page, "Settings");
   await press(page, "Connect");
   await expect(page.getByRole("button", { name: "Disconnect" })).toBeEnabled();
   await checkScreen(page, "connected provider settings");
-  await press(page, "Preview voice");
-  await checkScreen(page, "paid preview");
-  await press(page, "Cancel");
   await press(page, "Manage");
   await checkScreen(page, "key settings");
 });

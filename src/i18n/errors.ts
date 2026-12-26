@@ -34,8 +34,7 @@ const translations = new Map(
     "Check your available disk space.": "تحقّق من مساحة القرص المتاحة.",
     "Confirm before clearing history.": "أكّد رغبتك في مسح السجل أولًا.",
     "Confirm before clearing usage.": "أكّد رغبتك في مسح بيانات الاستخدام أولًا.",
-    "Finish the conversation or voice test before clearing usage.":
-      "أنهِ المحادثة أو اختبار الصوت قبل مسح بيانات الاستخدام.",
+    "Finish the conversation before clearing usage.": "أنهِ المحادثة قبل مسح بيانات الاستخدام.",
     "This history needs a newer version of Lisani.": "يحتاج هذا السجل إلى إصدار أحدث من لساني.",
     "This saved practice can’t be opened.": "تعذّر فتح هذا التدريب المحفوظ.",
     "No saved entry.": "لا يوجد تدريب محفوظ.",

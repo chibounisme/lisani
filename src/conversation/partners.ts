@@ -10,17 +10,7 @@ export const openAI = {
   id: "openai",
   name: "OpenAI",
   model: "gpt-live-1.2",
-  voices: [
-    "marin",
-    "gleam",
-    "meridian",
-    "yomna",
-    "nader",
-    "brise",
-    "sillage",
-    "luciernaga",
-    "destello",
-  ],
+  voice: "marin",
   keysPage: "openai",
 } as const;
 
@@ -36,12 +26,7 @@ export const names = {
 export type Partner = {
   provider: typeof openAI.id | "off";
   openai: typeof openAI.model;
-  openaiVoice: (typeof openAI.voices)[number];
 };
-
-function pick<T>(values: readonly [T, ...T[]], value: unknown): T {
-  return values.find((option) => option === value) ?? values[0];
-}
 
 export function readPartner(data: unknown): Partner {
   const p = data && typeof data === "object" ? data : {};
@@ -59,7 +44,6 @@ export function readPartner(data: unknown): Partner {
   return {
     provider: enabled ? openAI.id : "off",
     openai: model,
-    openaiVoice: pick(openAI.voices, field("openaiVoice")),
   };
 }
 
@@ -67,7 +51,7 @@ export function setupFor(p: Partner, appLanguage: Language, revision?: number) {
   return {
     model: p.openai,
     live: true,
-    voice: p.openaiVoice,
+    voice: openAI.voice,
     revision,
     // The opening and private review use the UI language. Live replies follow the speaker.
     language: appLanguage === "ar" ? "Arabic" : "English",

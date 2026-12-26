@@ -31,12 +31,11 @@ test("Settings shows app, audio and provider controls together", async ({ page }
   const main = page.getByRole("main");
   const microphone = main.getByRole("combobox", { name: "Default microphone" });
   const theme = main.getByRole("group", { name: "Appearance" });
-  const voice = main.getByRole("combobox", { name: "Voice", exact: true });
   await expect(main.getByRole("group", { name: "Settings sections" })).toHaveCount(0);
-  await expect(main.getByRole("combobox")).toHaveCount(3);
+  await expect(main.getByRole("combobox")).toHaveCount(2);
   await expect(main.getByRole("combobox", { name: "App language" })).toHaveValue("en");
   await expect(microphone).toHaveValue("");
-  await expect(voice).toHaveValue("marin");
+  await expect(main).not.toContainText(/Calls share your scenario|API charges may apply/);
   await expect(main.getByRole("button", { name: "Saved keys" })).toBeVisible();
   await expect(main.getByRole("button", { name: "Connect", exact: true })).toBeEnabled();
   await expect(main.getByRole("button", { name: "Preview voice" })).toHaveCount(0);
@@ -44,13 +43,11 @@ test("Settings shows app, audio and provider controls together", async ({ page }
   await expect(main.getByRole("heading", { name: "Practice", exact: true })).toHaveCount(0);
   await expect(theme.getByRole("button", { name: "System", pressed: true })).toBeVisible();
   await theme.getByRole("button", { name: "Dark" }).press("Enter");
-  await voice.selectOption("gleam");
   await microphone.selectOption("usb");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await press(page, "Settings");
   await expect(microphone).toHaveValue("usb");
-  await expect(voice).toHaveValue("gleam");
   await expect(theme.getByRole("button", { name: "Dark", pressed: true })).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem("provider_status"))).toBeNull();
 });
@@ -64,7 +61,7 @@ test("obsolete preferences are dropped without losing the saved theme", async ({
         theme: "dark",
         captions: false,
         history: false,
-        partner: { review: false, language: "French" },
+        partner: { review: false, language: "French", openaiVoice: "gleam" },
       }),
     );
   });
@@ -77,6 +74,7 @@ test("obsolete preferences are dropped without losing the saved theme", async ({
   const settings = JSON.parse(saved ?? "{}");
   expect(settings.theme).toBe("light");
   expect(settings.partner).not.toHaveProperty("language");
+  expect(settings.partner).not.toHaveProperty("openaiVoice");
   expect(settings).not.toHaveProperty("largeText");
   expect(settings).not.toHaveProperty("captions");
   expect(settings).not.toHaveProperty("history");

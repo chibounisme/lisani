@@ -82,20 +82,14 @@ test("a canceled review does not double charge a closed Live session", async ({ 
   await expect(page.locator(".statistics dd").first()).toContainText("$0.05");
 });
 
-test("voice tests count separately, and clearing usage keeps saved practices", async ({ page }) => {
+test("clearing usage keeps saved practices", async ({ page }) => {
   await ready(page);
   await begin(page);
   await reply(page);
   await hangUp(page);
   await press(page, "Finish");
   await press(page, "Save");
-  await press(page, "Settings");
-  await press(page, "Preview voice");
-  await press(page, "Play sample");
-  await expect(page.getByRole("dialog", { name: "Voice sample" })).toContainText("Hello there.");
-  await press(page, "Done");
   await press(page, "Usage");
-  await expect(page.getByRole("region", { name: "By session" })).toContainText("Voice test");
   await expect(page.getByRole("combobox", { name: "Filter by model" })).toHaveCount(0);
   await expect(page.getByRole("table", { name: "By model" })).toHaveCount(0);
   const estimate = page.getByText(/interrupted requests/);
@@ -104,7 +98,7 @@ test("voice tests count separately, and clearing usage keeps saved practices", a
   await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Clear usage" })).toBeFocused();
-  await expect(page.locator(".statistics dd").nth(1)).toContainText("2");
+  await expect(page.locator(".statistics dd").nth(1)).toContainText("1");
   await press(page, "Clear usage");
   await press(page, "Delete usage");
   await expect(page.getByText("No activity yet")).toBeFocused();
@@ -198,6 +192,8 @@ test("filtered estimates show missing data and support keyboard use offline in a
   await expect(page.getByText(/interrupted requests/)).toHaveCount(0);
   await press(page, "Show all usage");
   await expect(page.getByRole("group", { name: "Tokens by month" })).toBeVisible();
+  await press(page, "Show more sessions");
+  await expect(page.getByRole("region", { name: "By session" })).toContainText("Voice test");
   await press(page, "Activity by model");
   await expect(page.getByRole("table", { name: "By model" })).toContainText("<$0.00001");
   expect(await stored(page, "conversationStarts")).toBeNull();

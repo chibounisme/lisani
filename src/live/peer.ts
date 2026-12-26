@@ -24,10 +24,8 @@ export class LivePeer {
   videoMs = 0;
 
   private id: number;
-  private preview: boolean;
-  constructor(id: number, preview: boolean, video: boolean) {
+  constructor(id: number, video: boolean) {
     this.id = id;
-    this.preview = preview;
     const track = this.stream.destination.stream.getAudioTracks()[0];
     if (!track) throw failed;
     this.rtc.addTrack(track);
@@ -194,10 +192,7 @@ export class LivePeer {
             this.answers +
             ". Speak the complete private review now in the required field order. Finish with End review.",
         );
-      else
-        this.send(
-          this.preview ? "Preview. Say the greeting now." : "Open. Ask your first question now.",
-        );
+      else this.send("Open. Ask your first question now.");
       await timeline.done;
       if (!review) await drainSpeech(this.rtc, signal);
       return { text: timeline.output.trim() };

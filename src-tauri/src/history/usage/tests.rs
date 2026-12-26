@@ -72,6 +72,24 @@ fn groups_replies_until_the_next_partner_and_retains_missing_estimates() {
 }
 
 #[test]
+fn previous_live_voice_tests_remain_readable() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut db = History::open(dir.path()).unwrap();
+    let sample = Metrics {
+        model: MODEL.into(),
+        active_ms: Some(2_000),
+        video_ms: Some(0),
+        answers: Some(0),
+        cost_usd: Some(0.0125),
+        ..metrics(Kind::Test)
+    };
+    db.record_usage(None, sample, || Ok(())).unwrap();
+    let rows = db.list_usage().unwrap();
+    assert!(matches!(rows[0].metrics.kind, Kind::Test));
+    assert_eq!(rows[0].metrics.cost_usd, Some(0.0125));
+}
+
+#[test]
 fn late_replies_roll_back_and_clearing_usage_preserves_practice() {
     let dir = tempfile::tempdir().unwrap();
     let mut db = History::open(dir.path()).unwrap();

@@ -23,7 +23,7 @@ test("hands-free calls start listening automatically and open review after the c
   await expect(settings).toHaveCount(0);
   await expect(page.getByRole("meter")).toBeVisible();
   expect(await stored(page, "micStarts")).toBe("1");
-  expect(await stored(page, "conversationPreview")).toBe("no");
+  expect(JSON.parse((await stored(page, "sceneShared")) ?? "null")).toHaveProperty("listener");
   expect(JSON.parse((await stored(page, "conversationSetup")) ?? "null")).toMatchObject({
     live: true,
     speed: 1,

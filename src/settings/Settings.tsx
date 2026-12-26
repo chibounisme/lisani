@@ -1,4 +1,3 @@
-import { PartnerOptions } from "../conversation/PartnerOptions";
 import { ProviderConnection } from "../conversation/PartnerSettings";
 import type { Options } from "../conversation/partners";
 import { usePartnerSetup } from "../conversation/usePartnerSetup";
@@ -21,7 +20,6 @@ export function Settings({ settings, update }: Options) {
         </div>
         <div className="settings-group surface">
           <MicCheck settings={settings} update={update} />
-          <PartnerOptions partner={partner} />
         </div>
         <ProviderConnection partner={partner} />
       </div>

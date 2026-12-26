@@ -37,7 +37,6 @@ enum Phase {
 
 pub struct Session {
     id: u32,
-    preview: bool,
     language: String,
     answers: u32,
     pub(crate) video_submitted: bool,
@@ -63,8 +62,7 @@ impl Session {
     }
 
     pub fn can_record(&self) -> bool {
-        !self.preview
-            && matches!(self.phase, Phase::Active { .. })
+        matches!(self.phase, Phase::Active { .. })
             && !matches!(self.camera, Some(Choice::Pending(_)))
     }
 
@@ -77,25 +75,17 @@ impl Session {
             return None;
         }
         let session = Self::current(studio, id).ok()?;
-        if session.preview
-            || session.recording.is_some()
-            || !matches!(session.phase, Phase::Active { .. })
-        {
+        if session.recording.is_some() || !matches!(session.phase, Phase::Active { .. }) {
             return None;
         }
         session.camera.as_mut()
     }
 
-    fn begin(
-        studio: &mut Studio,
-        config: Config,
-        language: String,
-        preview: bool,
-    ) -> Result<u32, &'static str> {
+    fn begin(studio: &mut Studio, config: Config, language: String) -> Result<u32, &'static str> {
         if studio.installing
             || studio.capturing()
             || studio.conversation.is_some()
-            || (!preview && !studio.in_practice)
+            || !studio.in_practice
         {
             return Err("Finish the current activity before starting a conversation.");
         }
@@ -106,11 +96,10 @@ impl Session {
         studio.next_conversation = id;
         studio.conversation = Some(Box::new(Self {
             id,
-            preview,
             language,
             answers: 0,
             video_submitted: false,
-            live_id: (config.live && !preview).then_some(id),
+            live_id: config.live.then_some(id),
             camera: None,
             recording: None,
             phase: Phase::Ready(config),
@@ -126,8 +115,8 @@ impl Session {
             .ok_or(CLOSED)
     }
 
-    fn connect(&mut self, camera: bool) -> Result<(Config, oneshot::Receiver<()>), &'static str> {
-        if !matches!(self.phase, Phase::Ready(_)) || (camera && self.preview) {
+    fn connect(&mut self) -> Result<(Config, oneshot::Receiver<()>), &'static str> {
+        if !matches!(self.phase, Phase::Ready(_)) {
             return Err(BUSY);
         }
         let (cancel, end) = oneshot::channel();
@@ -160,16 +149,16 @@ pub fn begin_conversation(
     app: AppHandle,
     state: State<'_, SharedStudio>,
     setup: Setup,
-    scene: Option<Scene>,
+    scene: Scene,
     confirmed: bool,
 ) -> Result<u32, &'static str> {
     if !confirmed {
         return Err("Confirm your conversation partner first.");
     }
-    let config = setup.config(scene.as_ref())?;
+    let config = setup.config(&scene)?;
     openai::check_conversation_key(&app, config.revision)?;
     let mut studio = studio::lock(&state)?;
-    Session::begin(&mut studio, config, setup.language, scene.is_none())
+    Session::begin(&mut studio, config, setup.language)
 }
 
 #[tauri::command]
@@ -183,7 +172,7 @@ pub async fn live_offer(
     connection::validate_sdp(&sdp, camera)?;
     let (config, end) = {
         let mut studio = studio::lock(&state)?;
-        Session::current(&mut studio, id)?.connect(camera)?
+        Session::current(&mut studio, id)?.connect()?
     };
     let started = Instant::now();
     let response = tokio::select! {

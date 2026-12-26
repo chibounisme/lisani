@@ -3,16 +3,17 @@ import { begin, hangUp, ready, reply } from "./conversation";
 import { press } from "./desktop";
 import { stored } from "./features";
 
-test("changing voice between calls preserves the scenario and waits for Start", async ({
+test("old voice preferences are ignored across calls and Settings keeps the scenario", async ({
   page,
 }) => {
-  await ready(page);
+  await ready(page, { openaiVoice: "gleam" });
   await begin(page);
   await expect(page.getByRole("meter")).toBeVisible();
+  expect(JSON.parse((await stored(page, "conversationSetup")) ?? "null").voice).toBe("marin");
   const scene = await stored(page, "sceneShared");
   await hangUp(page);
   await press(page, "Settings");
-  await page.getByRole("combobox", { name: "Voice", exact: true }).selectOption("gleam");
+  await expect(page.getByRole("combobox", { name: "Voice", exact: true })).toHaveCount(0);
   await press(page, "Practice");
   await expect(page.getByRole("radio", { name: "Ask your manager for more time" })).toBeChecked();
   expect(await stored(page, "conversationEnds")).toBe("1");
@@ -23,7 +24,7 @@ test("changing voice between calls preserves the scenario and waits for Start", 
   expect(await stored(page, "micStarts")).toBe("2");
   expect(await stored(page, "conversationStarts")).toBe("2");
   expect(await stored(page, "sceneShared")).toBe(scene);
-  expect(JSON.parse((await stored(page, "conversationSetup")) ?? "null").voice).toBe("gleam");
+  expect(JSON.parse((await stored(page, "conversationSetup")) ?? "null").voice).toBe("marin");
 });
 
 test("calls have a single temporary microphone picker and no settings panel", async ({ page }) => {

@@ -127,7 +127,7 @@ export function ProviderConnection({ partner, practice }: Props) {
         {error && <p role="alert">{explain(error)}</p>}
         {!error && rejected && <p role="alert">{copy.rejected(provider.name)}</p>}
         {practice && !partner.online && <p role="status">{call.reconnectStart}</p>}
-        <p className="hint">{sharing.voice(provider.name)}</p>
+        {practice && <p className="hint">{sharing.voice(provider.name)}</p>}
       </div>
       {practice && (
         <div className="actions">

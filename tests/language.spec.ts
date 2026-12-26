@@ -47,7 +47,6 @@ test("English and Arabic share scenario, appearance and call settings", async ({
   await page.getByRole("radio", { name: "Reschedule an appointment" }).check();
   await press(page, "Settings");
   await press(page, "Dark");
-  await picker(page, "Voice").selectOption("gleam");
   const select = picker(page);
   await expect(select.getByRole("option")).toHaveText(["English", "العربية"]);
   await select.focus();
@@ -60,7 +59,8 @@ test("English and Arabic share scenario, appearance and call settings", async ({
   await expect(page.getByRole("button", { name: "داكن", pressed: true })).toBeVisible();
   expect((await page.locator("aside").boundingBox())?.x).toBeGreaterThan(500);
   await accessible(page);
-  await expect(picker(page, "الصوت")).toHaveValue("gleam");
+  await expect(picker(page, "الصوت")).toHaveCount(0);
+  await expect(page.getByRole("main")).not.toContainText("عند بدء المكالمة");
   await expect(picker(page, "الميكروفون الافتراضي")).toBeVisible();
   await expect(picker(page, "اللغة")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "اتصل", exact: true })).toBeVisible();
