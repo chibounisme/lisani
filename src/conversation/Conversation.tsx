@@ -7,28 +7,13 @@ import { StepTitle } from "../ui/StepTitle";
 import { useOnline } from "../ui/useOnline";
 import type { Scene } from "./api";
 import { CallAccess } from "./CallAccess";
+import { CallHeader } from "./CallHeader";
 import { ConversationReview, type ReviewStep } from "./ConversationReview";
 import { FailedTurn } from "./FailedTurn";
 import type { Options } from "./partners";
 import { TurnActions } from "./TurnActions";
 import { useCallCamera } from "./useCallCamera";
 import type { useConversation } from "./useConversation";
-
-function CallHeader({ title }: { title: string }) {
-  const { format } = useI18n();
-  const [elapsed, setElapsed] = useState(0);
-  useEffect(() => {
-    const start = performance.now();
-    const id = setInterval(() => setElapsed(performance.now() - start), 1000);
-    return () => clearInterval(id);
-  }, []);
-  return (
-    <header className="call-header">
-      <strong dir="auto">{title}</strong>
-      <span dir="ltr">{format.duration(elapsed)}</span>
-    </header>
-  );
-}
 
 export function Conversation({
   scene,
@@ -115,7 +100,7 @@ export function Conversation({
           />
         ) : (
           <main className="focus" aria-label={copy.rehearsal}>
-            {inCall && <CallHeader title={title} />}
+            {inCall && <CallHeader title={title} camera={camera} paused={muted || paused} />}
             {closing && <p role="status">{copy.ending}</p>}
             {phase.kind === "feedback" && (
               <>
@@ -151,6 +136,7 @@ export function Conversation({
                 paused={paused}
                 camera={camera}
                 waiting={!ready}
+                opening={speaking && phase.opening && !phase.line}
                 speaking={speaking && phase.speaking}
                 online={online}
                 exit={exit}

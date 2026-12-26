@@ -30,6 +30,7 @@ pub(super) struct Monitor {
     resampler: Option<Fft<f32>>,
     rate: usize,
     cursor: usize,
+    released: usize,
 }
 
 impl Monitor {
@@ -45,7 +46,17 @@ impl Monitor {
             resampler,
             rate,
             cursor: 0,
+            released: 0,
         })
+    }
+
+    pub(super) fn release(&mut self, input: &mut Vec<f32>, completed_ms: usize) {
+        let end = (completed_ms * self.rate / 1000).min(self.released + self.cursor);
+        if end > self.released {
+            input.drain(..end - self.released);
+            self.cursor -= end - self.released;
+            self.released = end;
+        }
     }
 
     pub(super) fn update(&mut self, input: &[f32], meter: &Meter) -> Result<(), &'static str> {
@@ -73,7 +84,7 @@ impl Monitor {
             let frame = self.detector.measure(mono)?;
             let levels = self.spectrum.measure(mono);
             // Measure the microphone before resampling can hide clipped peaks.
-            let offset = |index: usize| index * self.rate / (1000 / FRAME_MS);
+            let offset = |index: usize| index * self.rate / (1000 / FRAME_MS) - self.released;
             let mut recent = meter.recent.lock().map_err(|_| UNAVAILABLE)?;
             let range = offset(recent.count)..offset(recent.count + 1);
             recent.push(frame, input.get(range).ok_or(UNAVAILABLE)?);
@@ -142,6 +153,27 @@ impl Recent {
             interrupted,
             clipping: usable && self.clipped.count_ones() >= 3,
             speech: usable && speech,
+        }
+    }
+}
+
+#[test]
+fn releasing_reviewed_audio_keeps_the_next_samples_on_the_same_clock() {
+    for rate in [11025, 16_000, 44_100, 48_000] {
+        let meter = Meter::new(true);
+        let mut monitor = Monitor::new(rate).unwrap();
+        let mut samples = Vec::new();
+        for step in 1..=40 {
+            samples.extend(vec![0.25; rate * step / 5 - rate * (step - 1) / 5]);
+            monitor.update(&samples, &meter).unwrap();
+            let mut recent = meter.recent.lock().unwrap();
+            let frames = recent.take_live().unwrap();
+            assert_eq!(frames.len() * FRAME_MS, 200);
+            assert_eq!(recent.count * FRAME_MS, step * 200);
+            if step % 3 == 0 {
+                monitor.release(&mut samples, step * 200);
+                assert!(samples.is_empty());
+            }
         }
     }
 }

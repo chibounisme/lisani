@@ -35,7 +35,7 @@ test("switching from text to live audio requires explicit consent before any sha
   await expect(page.getByRole("group", { name: "Your answers" })).toHaveCount(0);
 });
 
-test("a pending audio check pauses listening and a clipped answer leaves the mic muted", async ({
+test("a pending audio check keeps listening and a clipped answer leaves the mic muted", async ({
   page,
 }) => {
   await ready(page, {}, { delayed: "clipping" });
@@ -44,7 +44,7 @@ test("a pending audio check pauses listening and a clipped answer leaves the mic
   await expect(page.getByText("Checking audio…")).toBeVisible();
   await expect(page.getByRole("button", { name: "End call" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Discard" })).toHaveCount(0);
-  await expect(page.getByRole("meter")).toHaveCount(0);
+  await expect(page.getByRole("meter")).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("finish-analysis")));
   await expect(page.getByRole("alert")).toContainText("microphone limit");
   await expect(page.getByRole("button", { name: "Unmute" })).toBeEnabled();

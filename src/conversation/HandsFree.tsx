@@ -17,12 +17,13 @@ type Props = {
   muted: boolean;
   mute: (value: boolean) => void;
   waiting: boolean;
+  opening: boolean;
   paused: boolean;
   speaking: boolean;
   confirming: boolean;
   device: string | null;
   selectDevice: (device: string | null) => void;
-  onTake: (take: Take) => void;
+  onTake: (take: Take) => Promise<void>;
   camera: ReturnType<typeof useCallCamera>;
   children: (button: ReactNode, toggleCamera: () => void) => ReactNode;
 };
@@ -32,6 +33,7 @@ export function HandsFree({
   muted,
   mute,
   waiting,
+  opening,
   paused,
   speaking,
   confirming,
@@ -47,7 +49,8 @@ export function HandsFree({
   const [error, report] = useState("");
   const [switching, setSwitching] = useState(false);
   const current = useRef<Listening | undefined>(undefined);
-  const disabled = waiting || paused || confirming || camera.pending || switching;
+  const { canvas, enabled, setVisible } = camera;
+  const disabled = opening || paused || confirming || camera.pending || switching;
   function pause() {
     void current.current?.stop();
     setInput(undefined);
@@ -63,10 +66,7 @@ export function HandsFree({
           : explain(error),
     );
   });
-  const take = useEffectEvent((value: Take) => {
-    setInput(undefined);
-    onTake(value);
-  });
+  const take = useEffectEvent((value: Take) => onTake(value));
   useEffect(() => {
     if (paused) mute(true);
     if (disabled || muted) return;
@@ -78,12 +78,17 @@ export function HandsFree({
     const previous = current.current?.stop();
     current.current = run;
     report("");
-    void Promise.resolve(previous).then(() => run.start(device, camera.enabled));
+    const preview =
+      enabled && canvas.current
+        ? { canvas: canvas.current, ready: () => setVisible(true) }
+        : undefined;
+    void Promise.resolve(previous).then(() => run.start(device, preview));
     return () => {
       void run.stop();
+      setVisible(false);
       setInput(undefined);
     };
-  }, [client, disabled, paused, muted, mute, device, camera.enabled]);
+  }, [client, disabled, paused, muted, mute, device, enabled, canvas, setVisible]);
 
   function toggle() {
     if (muted) mute(false);
@@ -94,7 +99,7 @@ export function HandsFree({
     if (event.isComposing || event.defaultPrevented || document.querySelector("dialog[open]"))
       return;
     const modifier = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
-    if (event.key === "Escape" && !muted && !waiting) {
+    if (event.key === "Escape" && !muted && !opening) {
       event.preventDefault();
       if (!event.repeat) pause();
     } else if (event.key === "Enter" && modifier && !event.shiftKey && !event.altKey) {
@@ -133,11 +138,11 @@ export function HandsFree({
   const label = muted ? copy.unmute : copy.mute;
   return (
     <div className="recorder">
-      {!waiting && input ? (
+      {input ? (
         <div className="live-input">
           <div className="signal-row">
             <Signal meter={input.meter} />
-            <p role="status">{copy.listening}</p>
+            {!waiting && <p role="status">{copy.listening}</p>}
           </div>
           {input.meter.clipping && (
             <p role="status" className="level-warning">
@@ -157,7 +162,7 @@ export function HandsFree({
         label={copy.microphone}
         device={device}
         active={input?.name}
-        disabled={disabled}
+        disabled={disabled || waiting}
         prepare={pause}
         select={(value) => {
           pause();

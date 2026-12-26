@@ -19,7 +19,7 @@ type Prompt = {
 type Submission = { prompt: Prompt; answer: Answer };
 type Phase =
   | { kind: "setup" }
-  | { kind: "partner"; line: string; speaking: boolean }
+  | { kind: "partner"; line: string; speaking: boolean; opening: boolean }
   | Prompt
   | { kind: "checking"; prompt: Prompt }
   | { kind: "failed"; error: string; unsent?: boolean }
@@ -37,6 +37,7 @@ export function useConversation(onExit: (started: boolean) => void) {
   const { responses: answers, keep, complete, patchAnswer } = useAnswers();
   const current = useRef<ConversationClient | null>(null);
   const draft = useRef<Take | null>(null);
+  const lastPrompt = useRef<Prompt | null>(null);
   const pending = useRef(false);
 
   useEffect(
@@ -105,8 +106,9 @@ export function useConversation(onExit: (started: boolean) => void) {
       ? { kind: "audio", id: response.answer.take.id }
       : { kind: "opening" };
     draft.current = null;
+    lastPrompt.current = null;
     pending.current = true;
-    show({ kind: "partner", line: "", speaking: false });
+    show({ kind: "partner", line: "", speaking: false, opening: !response });
     try {
       if (response) {
         const oldest = answers.length >= 6 ? answers[0]?.answer.take : null;
@@ -161,11 +163,12 @@ export function useConversation(onExit: (started: boolean) => void) {
         );
         complete(take.id);
       }
-      show({
+      lastPrompt.current = {
         kind: "ready",
         line: reply.text,
         followUp: turn.kind !== "opening",
-      });
+      };
+      show(lastPrompt.current);
     } catch (error) {
       if (current.current !== client) return;
       if (!response && handleRejection(error, client.setup.revision)) return void end("setup");
@@ -191,7 +194,7 @@ export function useConversation(onExit: (started: boolean) => void) {
     if (draft.current !== take) return;
     const client = current.current;
     draft.current = null;
-    client?.stopListening();
+    void client?.stopListening();
     try {
       await audio.discard(take.id);
       if (current.current === client) show({ ...prompt, error });
@@ -202,9 +205,10 @@ export function useConversation(onExit: (started: boolean) => void) {
 
   async function recorded(take: Take) {
     const client = current.current;
-    if (!client || phase.kind !== "ready") return;
+    // Another answer can arrive before React paints the previous reply.
+    const prompt = lastPrompt.current;
+    if (!client || !prompt || pending.current) return audio.discard(take.id);
     const failure = copy.liveIssue;
-    const prompt = { ...phase, error: undefined };
     draft.current = take;
     const active = () => current.current === client && draft.current === take;
     show({ kind: "checking", prompt });

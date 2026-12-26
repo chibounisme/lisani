@@ -2,9 +2,10 @@ import { invoke } from "@tauri-apps/api/core";
 import type { Segment } from "../desktop";
 import { type Observation, parseReview } from "../live/analysis";
 import { LivePeer } from "../live/peer";
-import { supportsVideo } from "../live/video";
+import { type Preview, supportsVideo } from "../live/video";
 import type { Frame } from "../practice/moments";
 import type { Assessment } from "./benchmark";
+import type { Listening } from "./listening";
 import type { setupFor } from "./partners";
 import type { SpokenLanguage } from "./spokenLanguage";
 
@@ -26,8 +27,9 @@ export function containsKey(text: string) {
 }
 
 export class ConversationClient {
-  private busy = false;
-  readonly session: Promise<number>;
+  private busy?: Turn["kind"];
+  private readonly session: Promise<number>;
+  private input?: Listening;
   private peer?: LivePeer;
   private closing?: Promise<void>;
   observations: Observation[] = [];
@@ -41,12 +43,24 @@ export class ConversationClient {
     this.session = invoke<number>("begin_conversation", { setup, scene, confirmed: true });
   }
 
-  listen(video: boolean, partner: () => void) {
-    if (this.busy || this.closing || !this.peer) throw "This conversation has ended.";
-    return this.peer.listen(video, partner);
+  openInput(input: Listening) {
+    if (this.closing || this.busy === "feedback" || !this.peer)
+      throw "This conversation has ended.";
+    this.input = input;
+    return this.session;
+  }
+
+  listen(preview: Preview | undefined, partner: (throughMs: number) => Promise<void>) {
+    if (this.closing || !this.peer) throw "This conversation has ended.";
+    return this.peer.listen(preview, partner);
   }
 
   stopListening() {
+    return this.input?.stop();
+  }
+
+  stopSending(input: Listening) {
+    if (this.input !== input) return;
     this.peer?.stopListening();
   }
 
@@ -59,11 +73,14 @@ export class ConversationClient {
   async reply(turn: Turn, receive?: (event: Progress) => void): Promise<Reply | undefined> {
     const id = await this.session;
     if (this.closing) return;
-    this.busy = true;
+    this.busy = turn.kind;
     try {
+      if (turn.kind === "feedback") await this.stopListening();
+      if (this.closing) return;
       this.peer ??= new LivePeer(id, this.cameraAvailable);
       this.peer.onDisconnect = (cause) => {
         if (this.busy || this.closing) return;
+        void this.stopListening();
         this.onDisconnect?.(cause);
       };
       const reply = await this.peer.request(turn, receive);
@@ -83,7 +100,7 @@ export class ConversationClient {
         throw error;
       }
     } finally {
-      this.busy = false;
+      this.busy = undefined;
     }
   }
 
@@ -97,6 +114,7 @@ export class ConversationClient {
   }
 
   private async end() {
+    await this.stopListening();
     await this.peer?.finish().catch(() => this.peer?.close());
     const id = await this.session.catch(() => null);
     const { answers = 0, recordedMs = 0, videoMs = 0 } = this.peer ?? {};

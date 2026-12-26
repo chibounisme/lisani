@@ -32,6 +32,7 @@ pub struct Meter {
     probing: AtomicBool,
     recent: Mutex<monitor::Recent>,
     origin_ms: std::sync::atomic::AtomicU64,
+    completed_ms: std::sync::atomic::AtomicUsize,
 }
 
 impl Meter {
@@ -127,10 +128,11 @@ fn drain(mut frames: Consumer<f32>, meter: &Meter, rate: usize) -> Vec<f32> {
             samples.extend_from_slice(tail);
             chunk.commit_all();
             last_frame = Instant::now();
-            if let Ok(live) = &mut monitor
-                && let Err(error) = live.update(&samples, meter)
-            {
-                monitor = Err(error);
+            if let Ok(live) = &mut monitor {
+                live.release(&mut samples, meter.completed_ms.load(Ordering::Acquire));
+                if let Err(error) = live.update(&samples, meter) {
+                    monitor = Err(error);
+                }
             }
             if monitor.is_err()
                 && let Ok(mut recent) = meter.recent.lock()

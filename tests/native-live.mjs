@@ -121,7 +121,7 @@ window.installLiveFixture = () => {
       this.dispatchEvent(new Event("open"));
       this.emit({
         type: "session.started",
-        session: { id: "mock", model: "gpt-live-1.2", speech_eagerness: "low" },
+        session: { id: "mock", model: "gpt-live-1.2", speech_eagerness: "medium" },
       });
     }
 
@@ -187,7 +187,7 @@ window.installLiveFixture = () => {
         },
         async replaceTrack(next) {
           // The simulated camera delivers one frame per live take.
-          if (!next && this.track) this.encoded++;
+          if (next) this.encoded++;
           this.track = next;
         },
       };

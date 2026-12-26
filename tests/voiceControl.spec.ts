@@ -55,7 +55,7 @@ test("only a partner reply advances a live turn, even after long silence", async
   await page.clock.resume();
   await reply(page);
   expect(await stored(page, "finished")).toBe("true");
-  expect(await stored(page, "micStarts")).toBe("2");
+  expect(await stored(page, "micStarts")).toBe("1");
   expect(await stored(page, "conversationReplies")).toBe("2");
 });
 

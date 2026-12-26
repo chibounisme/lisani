@@ -144,7 +144,7 @@ export async function openDesktop(page: Page, options: Options = {}) {
               sessionStorage.setItem("finished", "true");
               if (sessionStorage.getItem("justOpened")) throw "No usable audio yet.";
               if (!recording) throw new Error("Nothing to finish");
-              recording = false;
+              recording = !!args.live;
               return take();
             case "play_clip":
               playing = { id: args.id, owner: args.owner };

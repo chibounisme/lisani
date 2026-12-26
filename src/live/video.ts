@@ -1,6 +1,8 @@
 import { cameraSupported } from "../platform";
 import type { Frame } from "../practice/moments";
 
+export type Preview = { canvas: HTMLCanvasElement; ready: () => void };
+
 export function supportsVideo() {
   if (
     !cameraSupported ||

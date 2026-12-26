@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ConversationClient } from "./api";
 
 type Choice = {
@@ -8,6 +8,8 @@ type Choice = {
 
 export function useCallCamera(client?: ConversationClient) {
   const [choice, setChoice] = useState<Choice>();
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [visible, setVisible] = useState(false);
   const state = choice?.client === client ? choice?.state : undefined;
   const enabled = state === "on";
   const pending = state === "pending";
@@ -26,6 +28,9 @@ export function useCallCamera(client?: ConversationClient) {
   }
 
   return {
+    canvas,
+    visible,
+    setVisible,
     available: client?.cameraAvailable,
     enabled,
     pending,

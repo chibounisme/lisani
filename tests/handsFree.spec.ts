@@ -69,7 +69,7 @@ test("a WebRTC partner hears live input before the turn finishes and only silenc
   await page.evaluate(() => window.dispatchEvent(new Event("reply-live")));
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
   expect(await stored(page, "clip-cue")).toBeNull();
-  await expect.poll(() => stored(page, "micStarts")).toBe("3");
+  expect(await stored(page, "micStarts")).toBe("2");
   await press(page, "Mute");
   await expect.poll(() => stored(page, "live-signal")).toBe("quiet");
 });

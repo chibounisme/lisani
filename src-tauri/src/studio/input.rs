@@ -177,11 +177,17 @@ pub async fn cancel_recording(state: State<'_, SharedStudio>) -> Result<(), &'st
 }
 
 #[tauri::command]
-pub async fn finish_recording(state: State<'_, SharedStudio>) -> Result<Take, &'static str> {
+pub async fn finish_recording(
+    state: State<'_, SharedStudio>,
+    live: Option<live::Boundary>,
+) -> Result<Take, &'static str> {
     let (recording, session) = {
         let mut studio = lock(&state)?;
         if studio.pending.is_some() {
             return Err(BUSY);
+        }
+        if let Some(boundary) = live {
+            return live::finish(&mut studio, boundary);
         }
         let recording = studio.end_capture().ok_or("There’s no active recording.")?;
         studio.pending = Some(Pending::Finishing);

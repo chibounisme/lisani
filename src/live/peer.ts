@@ -1,9 +1,9 @@
 import type { Progress, Turn } from "../conversation/api";
-import { Dialogue } from "./dialogue";
+import { Dialogue, type LiveAnswer } from "./dialogue";
 import { ClipStream } from "./media";
 import { connect, createConnection } from "./offer";
-import { drainSpeech } from "./playback";
 import { type EventData, Timeline } from "./timeline";
+import type { Preview } from "./video";
 
 const failed = "OpenAI could not reply.";
 
@@ -19,6 +19,8 @@ export class LivePeer {
   private message?: (data: EventData) => void;
   private cue = 0;
   private dialogue?: Dialogue;
+  private answer?: LiveAnswer;
+  private saving = Promise.resolve();
   answers = 0;
   recordedMs = 0;
   videoMs = 0;
@@ -54,8 +56,9 @@ export class LivePeer {
         if (data.type === "session.delegation.created") return this.close(failed);
         if (data.type === "error" || data.type === "session.ended" || data.type === "session.error")
           return this.close(failed);
-        if (this.dialogue && !this.message) this.dialogue.event(data);
-        else this.message?.(data);
+        if (this.message) this.message(data);
+        else if (this.dialogue) this.dialogue.event(data);
+        else this.answer?.event(data, Math.round(performance.now() - this.started));
       } catch {
         this.close(failed);
       }
@@ -105,16 +108,30 @@ export class LivePeer {
     );
   }
 
-  listen(video: boolean, partner: () => void) {
+  listen(preview: Preview | undefined, partner: (throughMs: number) => Promise<void>) {
     this.lifetime.signal.throwIfAborted();
     this.stopListening();
     this.speaker.muted = false;
-    this.dialogue = new Dialogue(
-      this.stream.feed(video ? this.camera : undefined),
+    const dialogue: Dialogue = new Dialogue(
+      this.stream.feed(preview && this.camera ? { ...preview, sender: this.camera } : undefined),
       () => Math.round(performance.now() - this.started),
-      partner,
+      (answer) => {
+        // Only one answer can be verified at a time, even across mute and unmute.
+        this.saving = this.saving.then(async () => {
+          if (this.dialogue !== dialogue) return;
+          this.answer = answer;
+          try {
+            await partner(answer.throughMs);
+          } finally {
+            this.answer = undefined;
+          }
+        });
+        return this.saving;
+      },
+      this.answer,
     );
-    return this.dialogue;
+    this.dialogue = dialogue;
+    return dialogue;
   }
 
   stopListening() {
@@ -123,7 +140,6 @@ export class LivePeer {
       this.dialogue.stop();
     }
     this.dialogue = undefined;
-    this.speaker.muted = true;
   }
 
   private send(content: string) {
@@ -158,22 +174,19 @@ export class LivePeer {
       signal.removeEventListener("abort", cancel);
       clearTimeout(deadline);
       this.message = undefined;
-      this.speaker.muted = true;
+      if (turn.kind === "feedback") this.speaker.muted = true;
     }
   }
 
   private async exchange(turn: Turn, receive?: (event: Progress) => void) {
     if (turn.kind === "opening") await this.connect();
     if (turn.kind === "audio") {
-      if (!this.dialogue) throw failed;
-      try {
-        const reply = await this.dialogue.result(turn.id, this.rtc, this.lifetime.signal, receive);
-        this.recordedMs += this.dialogue.duration;
-        this.answers++;
-        return reply;
-      } finally {
-        this.stopListening();
-      }
+      const answer = this.answer;
+      if (!answer) throw failed;
+      const reply = await answer.result(turn.id, this.lifetime.signal, receive);
+      this.recordedMs += answer.duration;
+      this.answers++;
+      return reply;
     }
     this.stopListening();
     const signal = this.lifetime.signal;
@@ -181,8 +194,16 @@ export class LivePeer {
     const now = () => Math.round(performance.now() - this.started);
     const review = turn.kind === "feedback";
     const timeline = new Timeline();
-    this.message = (event) =>
+    this.message = (event) => {
+      if (!review && event.type === "session.input_transcript.delta") {
+        if (this.dialogue?.event(event) === "input") {
+          this.message = undefined;
+          timeline.finish();
+        }
+        return;
+      }
       timeline.receive(event, now(), review, !!this.speaker.srcObject, receive);
+    };
     try {
       timeline.waitForReply(now());
       this.speaker.muted = review;
@@ -194,7 +215,6 @@ export class LivePeer {
         );
       else this.send("Open. Ask your first question now.");
       await timeline.done;
-      if (!review) await drainSpeech(this.rtc, signal);
       return { text: timeline.output.trim() };
     } finally {
       timeline.stop();

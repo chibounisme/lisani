@@ -1,13 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
 import { audio, type Meter, type Take } from "../desktop";
 import type { Chunk } from "../live/feed";
+import type { Preview } from "../live/video";
 import { turnLimit, unusableTurn } from "../ui/turn";
 import type { ConversationClient } from "./api";
 
 type Listener = {
   update: (name: string, meter: Meter) => void;
   problem: (error: unknown) => void;
-  take: (take: Take) => void;
+  take: (take: Take) => Promise<void>;
 };
 
 export function canListen() {
@@ -21,7 +22,6 @@ export function canListen() {
 
 export class Listening {
   private ended = false;
-  private finishing = false;
   private opening?: Promise<string>;
   private timer?: ReturnType<typeof setTimeout>;
   private limit?: ReturnType<typeof setTimeout>;
@@ -34,18 +34,21 @@ export class Listening {
     this.listener = listener;
   }
 
-  async start(device: string | null, camera: boolean) {
+  async start(device: string | null, preview?: Preview) {
     try {
-      const liveId = await this.client.session;
+      if (this.ended) return;
+      const liveId = await this.client.openInput(this);
       if (this.ended) return;
       if (!canListen()) throw "interrupted";
-      this.opening = audio.start(device, camera, liveId);
+      this.opening = audio.start(device, !!preview, liveId);
       const name = await this.opening;
       if (this.ended) return;
       const { recordingId } = await audio.meter();
       if (this.ended) return;
       if (!canListen()) throw "interrupted";
-      const dialogue = this.client.listen(camera, () => void this.complete());
+      const dialogue = this.client.listen(preview, (throughMs) =>
+        this.complete(liveId, recordingId, throughMs),
+      );
       this.limit = setTimeout(() => this.fail("limit"), turnLimit);
       let last = performance.now();
       let previous = -1;
@@ -56,7 +59,7 @@ export class Listening {
             recordingId,
             confirmed: true,
           });
-          if (this.ended || this.finishing) return;
+          if (this.ended) return;
           const time = meter.analyzedMs;
           if (
             !canListen() ||
@@ -71,8 +74,7 @@ export class Listening {
             last = performance.now();
             previous = time;
           }
-          await dialogue.push(live);
-          if (this.ended || this.finishing) return;
+          dialogue.push(live, meter.speech);
           this.listener.update(name, meter);
           this.timer = setTimeout(poll, 25);
         } catch (error) {
@@ -90,21 +92,20 @@ export class Listening {
     clearTimeout(this.limit);
   }
 
-  private async complete() {
-    if (this.ended || this.finishing) return;
+  private async complete(liveId: number, recordingId: number, throughMs: number) {
+    if (this.ended) return;
     if (!canListen()) return this.fail("interrupted");
-    this.finishing = true;
-    this.clear();
     try {
-      const take = await audio.finish();
+      const take = await audio.finish(liveId, recordingId, throughMs);
       const error = unusableTurn(take);
       if (this.ended || error || !canListen()) {
         await audio.discard(take.id);
         if (!this.ended) this.fail(error ?? "interrupted");
         return;
       }
-      this.ended = true;
-      this.listener.take(take);
+      clearTimeout(this.limit);
+      this.limit = setTimeout(() => this.fail("limit"), turnLimit);
+      await this.listener.take(take);
     } catch (error) {
       this.fail(error);
     }
@@ -120,9 +121,9 @@ export class Listening {
     if (!this.ended) {
       this.ended = true;
       this.clear();
-      this.client.stopListening();
+      this.client.stopSending(this);
       const opening = this.opening;
-      if (opening && !this.finishing) {
+      if (opening) {
         this.cancel = audio
           .cancel()
           .catch(async () => {

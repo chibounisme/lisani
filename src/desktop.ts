@@ -44,7 +44,8 @@ export const audio = {
   start: (deviceId: string | null, camera: boolean, liveId: number) =>
     invoke<string>("start_recording", { deviceId, camera, liveId }),
   meter: () => invoke<Meter>("meter"),
-  finish: () => invoke<Take>("finish_recording"),
+  finish: (liveId: number, recordingId: number, throughMs: number) =>
+    invoke<Take>("finish_recording", { live: { liveId, recordingId, throughMs } }),
   cancel: () => invoke<void>("cancel_recording"),
   delivery: (id: number) => invoke<Delivery>("delivery", { id }),
   play: (id: number, owner: string, startMs: number, endMs: number) =>

@@ -74,6 +74,10 @@ impl Studio {
         self.pending.is_some() || self.recording.is_some()
     }
 
+    pub(crate) fn streaming(&self) -> bool {
+        self.pending.is_none() && self.recording.is_some() && self.watchdog.is_some()
+    }
+
     pub fn idle(&self) -> bool {
         !self.in_practice
             && self.conversation.is_none()
@@ -128,7 +132,10 @@ impl Studio {
             if !conversation.can_record() {
                 return Err("Wait for the partner to finish or stop the conversation.");
             }
-            conversation.recording = None;
+            // Unmuting can overlap the check of the last completed live answer.
+            if conversation.live_id.is_none() {
+                conversation.recording = None;
+            }
         }
         self.recording_id = self
             .recording_id

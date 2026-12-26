@@ -20,11 +20,27 @@ test("the simulated partner can exchange a turn without host media APIs", async 
     readFileSync("src-tauri/src/camera/gray.jpg", "base64"),
   );
   await begin(page);
+  const preview = page.getByRole("img", { name: "Your camera preview" });
+  await expect(preview).toHaveCount(0);
   await expect(page.getByRole("meter")).toBeVisible();
   await press(page, "Turn on camera");
   await page.getByRole("dialog").getByRole("button", { name: "Turn on camera" }).click();
   await expect(page.getByRole("button", { name: "Turn off camera" })).toBeVisible();
+  await expect(preview).toBeInViewport({ ratio: 1 });
+  expect(
+    await preview.evaluate(
+      (el) => (el as HTMLCanvasElement).getContext("2d")?.getImageData(0, 0, 1, 1).data[3],
+    ),
+  ).toBe(255);
   await reply(page);
+  await expect(preview).toBeVisible();
+  await press(page, "Mute");
+  await expect(preview).toBeHidden();
+  await expect(page.getByText("Camera paused")).toBeVisible();
+  await press(page, "Unmute");
+  await expect(preview).toBeVisible();
+  await press(page, "Turn off camera");
+  await expect(preview).toHaveCount(0);
   await hangUp(page);
   await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();
   expect(await stored(page, "conversationReplies")).toBe("3");

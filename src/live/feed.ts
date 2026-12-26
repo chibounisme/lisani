@@ -1,5 +1,5 @@
 import type { Frame } from "../practice/moments";
-import { decode, sentFrames } from "./video";
+import { decode, type Preview, sentFrames } from "./video";
 
 export type Chunk = { audio: string; frames: Frame[] };
 
@@ -21,30 +21,36 @@ export class Feed {
   private sources = new Set<AudioBufferSourceNode>();
   private until = 0;
   private closed = false;
-  private canvas?: HTMLCanvasElement;
   private track?: MediaStreamTrack;
+  private drawing = false;
+  private failed = false;
+  private latest?: Frame;
+  private lastImage = performance.now();
   private baseline?: number;
   private drawn: number[] = [];
+  private frameCount = 0;
   duration = 0;
   get videoMs() {
-    return this.drawn.length ? Math.round(this.duration) : 0;
+    return this.frameCount ? Math.round(this.duration) : 0;
   }
 
   private context: AudioContext;
   private destination: MediaStreamAudioDestinationNode;
-  private sender?: RTCRtpSender;
+  private camera?: Preview & { sender: RTCRtpSender };
   constructor(
     context: AudioContext,
     destination: MediaStreamAudioDestinationNode,
-    sender?: RTCRtpSender,
+    camera?: Preview & { sender: RTCRtpSender },
   ) {
     this.context = context;
     this.destination = destination;
-    this.sender = sender;
+    this.camera = camera;
   }
 
-  async push(chunk: Chunk) {
+  push(chunk: Chunk) {
     if (this.closed) return;
+    if (this.camera && (this.failed || performance.now() - this.lastImage > 3000))
+      throw "Camera unavailable. Check access or turn the camera off and try again.";
     if (chunk.audio) {
       const context = this.context;
       if (context.state !== "running" || this.until > context.currentTime + 0.5)
@@ -64,24 +70,40 @@ export class Feed {
     }
     const frame = chunk.frames.at(-1);
     if (!frame) return;
-    if (!this.sender) throw new Error("Unexpected camera frame");
-    const image = await decode(frame);
-    if (this.closed) return;
-    if (!this.canvas) {
-      this.canvas = document.createElement("canvas");
-      this.canvas.width = 320;
-      this.canvas.height = 240;
-      this.baseline = await sentFrames(this.sender);
-      if (this.closed) return;
-      this.track = this.canvas.captureStream(5).getVideoTracks()[0];
-      if (!this.track) throw "Camera unavailable.";
-      await this.sender.replaceTrack(this.track);
-      if (this.closed) return;
+    if (!this.camera) throw new Error("Unexpected camera frame");
+    // Never hold up the next microphone poll while a frame decodes or the track attaches.
+    this.latest = frame;
+    if (!this.drawing) void this.draw(this.camera);
+  }
+
+  private async draw({ canvas, sender, ready }: Preview & { sender: RTCRtpSender }) {
+    this.drawing = true;
+    try {
+      while (this.latest && !this.closed) {
+        const frame = this.latest;
+        this.latest = undefined;
+        const image = await decode(frame);
+        if (this.closed) return;
+        if (!this.track) {
+          this.baseline = await sentFrames(sender);
+          if (this.closed) return;
+          this.track = canvas.captureStream(5).getVideoTracks()[0];
+          if (!this.track) throw new Error("Missing video track");
+          await sender.replaceTrack(this.track);
+          if (this.closed) return;
+        }
+        const brush = canvas.getContext("2d");
+        if (!brush) throw new Error("Missing camera preview");
+        brush.drawImage(image, 0, 0, canvas.width, canvas.height);
+        this.lastImage = performance.now();
+        this.drawn.push(frame.atMs);
+        if (++this.frameCount === 1) ready();
+      }
+    } catch {
+      this.failed = true;
+    } finally {
+      this.drawing = false;
     }
-    const brush = this.canvas.getContext("2d");
-    if (!brush) throw "Camera unavailable.";
-    brush.drawImage(image, 0, 0, 320, 240);
-    this.drawn.push(frame.atMs);
   }
 
   stop() {
@@ -89,21 +111,24 @@ export class Feed {
     this.closed = true;
     for (const source of this.sources) source.disconnect();
     this.sources.clear();
-    this.track?.stop();
-    if (this.track && this.sender)
-      void this.sender.replaceTrack(null).catch(() => (this.drawn = []));
+    this.latest = undefined;
+    if (this.camera && this.track) {
+      const { canvas, sender } = this.camera;
+      this.track.stop();
+      void sender.replaceTrack(null).catch(() => (this.drawn = []));
+      canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
+    }
   }
 
-  async evidence(frames: Frame[]) {
-    if (!this.sender || !this.drawn.length) return [];
-    const sent = await sentFrames(this.sender);
-    if (
-      sent === undefined ||
-      this.baseline === undefined ||
-      sent - this.baseline < this.drawn.length
-    )
+  async evidence(frames: Frame[], offset: number, through: number) {
+    if (!this.camera || !this.drawn.length) return [];
+    const next = this.drawn.findIndex((ms) => ms >= through);
+    const eligible = this.drawn.splice(0, next < 0 ? this.drawn.length : next);
+    const count = this.frameCount - this.drawn.length;
+    const sent = await sentFrames(this.camera.sender);
+    if (sent === undefined || this.baseline === undefined || sent - this.baseline < count)
       return [];
-    const drawn = new Set(this.drawn);
-    return frames.filter((frame) => drawn.has(frame.atMs));
+    const drawn = new Set(eligible);
+    return frames.filter((frame) => drawn.has(frame.atMs + offset));
   }
 }

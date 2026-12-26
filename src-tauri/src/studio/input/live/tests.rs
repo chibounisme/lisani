@@ -90,7 +90,7 @@ async fn a_full_queue_drains_in_order_once_and_preserves_the_complete_take() {
     let last = (-16384i16).to_le_bytes().repeat(RATE / 4);
     assert_eq!(pcm, [first, last].concat());
     assert_eq!(live(&state, id).unwrap(), json!({"audio":"","frames":[]}));
-    let take = input::finish_recording(state.clone()).await.unwrap();
+    let take = input::finish_recording(state.clone(), None).await.unwrap();
     assert!(live(&state, id).is_err());
     let clip = lock(&state).unwrap().clip(take.id).unwrap();
     assert_eq!(clip.samples.len(), RATE / 2);
@@ -108,6 +108,45 @@ async fn a_full_queue_drains_in_order_once_and_preserves_the_complete_take() {
         .unwrap();
     assert_eq!(json!(receipt), json!({"audio":"","frames":[]}));
     assert!(crate::camera::live_media(state, take.id).await.is_err());
+}
+
+#[tokio::test]
+async fn reviewing_an_answer_keeps_the_same_input_running_for_the_next_words() {
+    let app = app(true, false);
+    let state = app.state::<SharedStudio>();
+    let id = record(&state, true, false);
+    live(&state, id).unwrap();
+    let finish = |through_ms| {
+        input::finish_recording(
+            state.clone(),
+            Some(super::Boundary {
+                live_id: 1,
+                recording_id: id,
+                through_ms,
+            }),
+        )
+    };
+    assert!(finish(520).await.is_err());
+    let take = finish(240).await.unwrap();
+    assert_eq!(take.duration_ms, 240);
+    assert!(finish(500).await.is_err());
+    assert!(live(&state, id).is_ok());
+    let clip = lock(&state).unwrap().clip(take.id).unwrap();
+    clip.speech_verified
+        .store(true, std::sync::atomic::Ordering::Release);
+    crate::camera::live_media(state.clone(), take.id)
+        .await
+        .unwrap();
+    assert!(live(&state, id).is_ok());
+    assert!(finish(240).await.is_err());
+    let next = finish(500).await.unwrap();
+    assert_eq!(next.duration_ms, 260);
+    let next_clip = lock(&state).unwrap().clip(next.id).unwrap();
+    assert_eq!(next_clip.samples[0], 0.5);
+    assert_eq!(next_clip.samples[RATE / 100], -0.5);
+    input::cancel_recording(state.clone()).await.unwrap();
+    assert!(live(&state, id).is_err());
+    assert!(finish(500).await.is_err());
 }
 
 #[test]
@@ -131,6 +170,44 @@ fn pending_capture_wrong_consent_cancelled_sessions_and_reload_release_no_media(
     assert!(live(&state, id).is_err());
     lock(&state).unwrap().clear();
     assert!(live(&state, id).is_err());
+}
+
+#[tokio::test]
+async fn unmuting_does_not_invalidate_an_answer_still_being_checked() {
+    let app = app(true, false);
+    let state = app.state::<SharedStudio>();
+    let id = record(&state, true, false);
+    live(&state, id).unwrap();
+    let take = input::finish_recording(
+        state.clone(),
+        Some(super::Boundary {
+            live_id: 1,
+            recording_id: id,
+            through_ms: 500,
+        }),
+    )
+    .await
+    .unwrap();
+    input::cancel_recording(state.clone()).await.unwrap();
+    let next = record(&state, true, false);
+    let clip = lock(&state).unwrap().clip(take.id).unwrap();
+    assert!(
+        crate::camera::live_media(state.clone(), take.id)
+            .await
+            .is_err()
+    );
+    clip.speech_verified
+        .store(true, std::sync::atomic::Ordering::Release);
+    crate::camera::live_media(state.clone(), take.id)
+        .await
+        .unwrap();
+    assert!(
+        crate::camera::live_media(state.clone(), take.id)
+            .await
+            .is_err()
+    );
+    assert!(live(&state, id).is_err());
+    assert!(live(&state, next).is_ok());
 }
 
 #[tokio::test]
@@ -162,7 +239,7 @@ async fn live_video_is_fresh_and_does_not_consume_the_review_frames() {
             .video_submitted
     );
     assert_eq!(live(&state, id).unwrap()["frames"], json!([]));
-    let take = input::finish_recording(state.clone()).await.unwrap();
+    let take = input::finish_recording(state.clone(), None).await.unwrap();
     let clip = lock(&state).unwrap().clip(take.id).unwrap();
     assert_eq!(clip.frames.len(), 3);
     assert_eq!(json!(clip.frames.last().unwrap()), media["frames"][0]);

@@ -65,12 +65,14 @@ private final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
     }
 
     func append(_ buffer: CVPixelBuffer, _ timestamp: CMTime) {
-        guard !failed, let clock, images.count < count else { return }
+        guard !failed, let clock else { return }
         // Convert presentation time before JPEG compression to Core Audio's host timebase.
         let host = CMSyncConvertTime(timestamp, from: clock, to: CMClockGetHostTimeClock())
         let millis = CMTimeConvertScale(host, timescale: 1000, method: .roundTowardZero)
         guard millis.isNumeric, let at = UInt64(exactly: millis.value),
               images.last.map({ at >= $0.0 + 200 }) ?? true else { return }
+        // A live call can span several answers without reopening the camera.
+        if images.count == count { remaining += images.removeFirst().1.count }
         let source = CIImage(cvPixelBuffer: buffer)
         let quality = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
         // Lower detail on noisy frames so they cannot exhaust the rest of the take's budget.

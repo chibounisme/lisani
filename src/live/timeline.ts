@@ -15,12 +15,29 @@ export class Timeline {
   private origin = 0;
   private duration = 0;
   private after?: number;
+  private firstOutput?: { startMs: number; endMs: number };
   private timer?: ReturnType<typeof setTimeout>;
   private resolve?: () => void;
   readonly done = new Promise<void>((resolve) => {
     this.resolve = resolve;
   });
   output = "";
+
+  get inputEnd() {
+    return this.parts.at(-1)?.endMs;
+  }
+
+  get overlapping() {
+    const word = this.parts.at(-1);
+    const reply = this.firstOutput;
+    return word && reply && (word.startMs >= reply.startMs || word.endMs > reply.endMs);
+  }
+
+  resetReply() {
+    this.stop();
+    this.firstOutput = undefined;
+    this.output = "";
+  }
 
   startClip(origin: number, duration: number) {
     this.origin = origin;
@@ -62,7 +79,7 @@ export class Timeline {
     ) {
       this.parts.push({ text: delta, startMs, endMs });
       if (!this.output) notify?.({ kind: "input", text: this.parts.map((s) => s.text).join("") });
-      return;
+      return "input";
     }
     if (
       this.after === undefined ||
@@ -71,6 +88,7 @@ export class Timeline {
     )
       return;
     if (!review && !this.output && audio) notify?.({ kind: "audio" });
+    this.firstOutput ??= { startMs, endMs };
     this.output += delta;
     if (!review) notify?.({ kind: "caption", text: this.output });
     // WebRTC has no response-done event. Allow time for final input fragments and trailing speech.
@@ -81,9 +99,15 @@ export class Timeline {
         : 4500
       : Math.max(1200, endMs - now + 400);
     this.timer = setTimeout(() => this.resolve?.(), wait);
+    return "output";
   }
 
   stop() {
     clearTimeout(this.timer);
+  }
+
+  finish() {
+    this.stop();
+    this.resolve?.();
   }
 }

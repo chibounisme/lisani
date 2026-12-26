@@ -135,7 +135,7 @@
   const muted = () => button("Unmute") && !document.querySelector(".signal");
   async function reply() {
     await waitFor(
-      async () => listening() && (await invoke("meter")).analyzedMs === window.liveDuration,
+      async () => listening() && (await invoke("meter")).analyzedMs >= window.liveDuration,
       "missing live input",
     );
     // Let the client's next meter poll drain the final audio block.
@@ -144,10 +144,11 @@
     if (window.testSpeech)
       await waitFor(
         () => listening() && document.querySelector(".focus h1")?.textContent.includes("Thursday"),
-        "no partner reply or microphone restart",
+        "no partner reply or live microphone",
       );
   }
-  await waitFor(listening, "microphone did not open after the first question");
+  const ready = () => listening() && document.querySelector(".call-prompt h1");
+  await waitFor(ready, "microphone did not open during the first question");
   check(
     document.querySelector(".call-header strong")?.textContent === "Reschedule an appointment",
     "lost selected scenario",
@@ -223,7 +224,7 @@
   await window.selectScenario({ button, check, waitFor });
   check(!button("Turn on camera"), "camera control outside call");
   await press("Start");
-  await waitFor(listening, "second call not ready");
+  await waitFor(ready, "second call not ready");
   window.lisaniCheck = "close";
   await waitFor(() => button("Quit"), "no window close confirmation");
   await press("Cancel");
@@ -234,7 +235,8 @@
   await press("Turn on camera");
   await waitFor(() => button("Turn off camera"), "camera access not granted");
   await press("Unmute");
-  await waitFor(listening, "camera not recording");
+  const preview = () => document.querySelector(".camera-preview canvas:not([hidden])");
+  await waitFor(() => listening() && preview(), "no live self-view");
   await denied("switch_microphone", {
     deviceId: "lisani-second",
     recordingId: (await invoke("meter")).recordingId,

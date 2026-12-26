@@ -1,9 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { type Options, openDesktop, press } from "./desktop";
 
-const simulatedCalls = new WeakSet<Page>();
-const trailingSpeechMs = 1_200;
-
 export async function openRehearsal(page: Page) {
   await press(page, "Practice");
   await page.getByRole("radio", { name: "Ask your manager for more time" }).check();
@@ -20,10 +17,7 @@ export async function ready(
   options: Options = {},
   preferences: Record<string, unknown> = {},
 ) {
-  if (!options.realPeer) {
-    await page.clock.install();
-    simulatedCalls.add(page);
-  }
+  if (!options.realPeer) await page.clock.install();
   const seed = await page.addInitScript(
     (settings) => {
       sessionStorage.setItem("openaiSaved", "yes");
@@ -39,10 +33,7 @@ export async function ready(
 }
 
 export async function finishOpening(page: Page) {
-  if (!simulatedCalls.has(page)) return;
-  await page.locator(".spoken-line").waitFor();
-  // The simulated peer sends its entire transcript in one event.
-  await page.clock.fastForward(trailingSpeechMs);
+  await page.locator(".call-prompt h1").waitFor();
 }
 
 export async function begin(page: Page) {
@@ -54,9 +45,9 @@ export async function begin(page: Page) {
 export async function signalReply(page: Page) {
   await expect(page.getByRole("meter")).toBeVisible();
   return page.evaluate(() => {
-    const starts = Number(sessionStorage.getItem("micStarts"));
+    const replies = Number(sessionStorage.getItem("conversationReplies"));
     window.dispatchEvent(new Event("live-model-reply"));
-    return starts;
+    return replies;
   });
 }
 
@@ -64,9 +55,8 @@ export async function reply(page: Page) {
   const unmute = page.getByRole("button", { name: /^(Unmute|إلغاء الكتم)$/ });
   if (await unmute.isVisible()) await unmute.click();
   const count = await signalReply(page);
-  if (simulatedCalls.has(page)) await page.clock.fastForward(trailingSpeechMs);
   await expect
-    .poll(() => page.evaluate(() => Number(sessionStorage.getItem("micStarts"))))
+    .poll(() => page.evaluate(() => Number(sessionStorage.getItem("conversationReplies"))))
     .toBeGreaterThan(count);
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
   await expect(page.getByRole("meter")).toBeVisible();

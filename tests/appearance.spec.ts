@@ -44,5 +44,5 @@ test("system appearance changes preserve the scenario, call, review and save cho
   await press(page, "Save");
   await expect(option).toBeChecked();
   expect(await stored(page, "conversationStarts")).toBe("1");
-  expect(await stored(page, "micStarts")).toBe("2");
+  expect(await stored(page, "micStarts")).toBe("1");
 });

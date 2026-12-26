@@ -33,7 +33,7 @@ test("first conversation from setup through mute, feedback and replay", async ({
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
   expect(await stored(page, "conversationReplies")).toBe("2");
   await expect(page.getByRole("meter")).toBeVisible();
-  expect(await stored(page, "micStarts")).toBe("3");
+  expect(await stored(page, "micStarts")).toBe("2");
   await press(page, "End call");
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.getByRole("meter")).toHaveCount(0);

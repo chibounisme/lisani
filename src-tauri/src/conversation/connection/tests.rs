@@ -27,7 +27,7 @@ fn one_native_key_and_only_client_delegation() {
     let config = Config {
         voice: "marin".into(),
         instructions: "Open when asked.".into(),
-        live: false,
+        live: true,
         revision: 2,
     };
     let request = offer(&client().unwrap(), "fictional", &config, AUDIO).unwrap();
@@ -42,18 +42,11 @@ fn one_native_key_and_only_client_delegation() {
         body,
         json!({
             "transport":{"type":"webrtc","sdp":AUDIO},
-            "session":{"model":"gpt-live-1.2","store":false,"speech_eagerness":"low",
+            "session":{"model":"gpt-live-1.2","store":false,
                 "delegation":{"type":"client"},"audio":{"output":{"voice":"marin"}},
                 "instructions":"Open when asked."}
         })
     );
-    let live = Config {
-        live: true,
-        ..config
-    };
-    let request = offer(&client().unwrap(), "fictional", &live, AUDIO).unwrap();
-    let body: Value = serde_json::from_slice(request.body().unwrap().as_bytes().unwrap()).unwrap();
-    assert_eq!(body["session"]["speech_eagerness"], "high");
 }
 
 #[tokio::test]

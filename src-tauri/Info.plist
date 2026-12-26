@@ -3,8 +3,8 @@
 <plist version="1.0">
 <dict>
   <key>NSMicrophoneUsageDescription</key>
-  <string>Lisani records your replies for AI rehearsals when you choose Start speaking.</string>
+  <string>During a practice call, Lisani streams audio to OpenAI while your microphone is on and records your answers for review.</string>
   <key>NSCameraUsageDescription</key>
-  <string>When you enable the camera, Lisani sends snapshots with your spoken replies to OpenAI for visual feedback.</string>
+  <string>When you enable the camera, Lisani shows your preview and sends snapshots to OpenAI while your microphone is on.</string>
 </dict>
 </plist>

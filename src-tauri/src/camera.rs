@@ -17,7 +17,8 @@ mod tests;
 pub const MAX_FRAMES: usize = 600;
 pub const MAX_FRAME_BYTES: usize = 32 * 1024;
 pub const MAX_CLIP_BYTES: usize = 8 * 1024 * 1024;
-const UNAVAILABLE: &str = "Camera unavailable. Check access or turn the camera off and try again.";
+pub(crate) const UNAVAILABLE: &str =
+    "Camera unavailable. Check access or turn the camera off and try again.";
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -158,10 +159,14 @@ impl Capture {
 }
 
 fn covered(frames: &[Frame], duration_ms: usize) -> bool {
+    covers_range(frames, 0, duration_ms)
+}
+
+pub(crate) fn covers_range(frames: &[Frame], start: usize, end: usize) -> bool {
     const MAX_GAP: usize = 1_500;
-    valid_frames(frames, duration_ms)
-        && frames[0].at_ms as usize <= MAX_GAP
-        && duration_ms - frames[frames.len() - 1].at_ms as usize <= MAX_GAP
+    valid_frames(frames, end)
+        && (start..=start + MAX_GAP).contains(&(frames[0].at_ms as usize))
+        && end - frames[frames.len() - 1].at_ms as usize <= MAX_GAP
         && frames
             .windows(2)
             .all(|p| (p[1].at_ms - p[0].at_ms) as usize <= MAX_GAP)
@@ -182,7 +187,7 @@ fn current(studio: &Studio, id: u32) -> Result<(Arc<Clip>, bool), &'static str> 
         .as_ref()
         .ok_or("This recording has ended.")?;
     if !studio.in_practice
-        || studio.capturing()
+        || (studio.capturing() && session.live_id.is_none())
         || !session.can_record()
         || session.recording != Some(id)
         || session.camera() != has_camera

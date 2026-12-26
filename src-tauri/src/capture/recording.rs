@@ -13,7 +13,7 @@ use std::{
 enum Source {
     Microphone(cpal::Stream),
     #[cfg(any(feature = "smoke", test))]
-    Synthetic,
+    Synthetic(rtrb::Producer<f32>, std::time::Instant),
 }
 
 struct Part {
@@ -24,6 +24,7 @@ struct Part {
 
 pub struct Recording {
     earlier: Vec<Part>,
+    answer: live::Answer,
     camera: Option<crate::camera::Capture>,
     pub device_name: String,
     source: Option<Source>,
@@ -74,9 +75,8 @@ impl Recording {
         let (mut frames, receiver) = RingBuffer::new(samples.len());
         let meter = Arc::new(Meter::new(live));
         meter.feed(&mut frames, samples, 1);
-        drop(frames);
         Self::listen(
-            Source::Synthetic,
+            Source::Synthetic(frames, std::time::Instant::now()),
             "Synthetic input".into(),
             meter,
             receiver,
@@ -144,6 +144,7 @@ impl Recording {
             .map_err(|_| NO_DEVICE)?;
         Ok(Self {
             earlier: Vec::new(),
+            answer: live::Answer::default(),
             camera: None,
             device_name,
             source: Some(source),
@@ -157,7 +158,7 @@ impl Recording {
         match self.source.as_ref().ok_or("Recording has ended.")? {
             Source::Microphone(stream) => stream.play().map_err(input_error)?,
             #[cfg(any(feature = "smoke", test))]
-            Source::Synthetic => {}
+            Source::Synthetic(..) => {}
         }
         Ok(self.meter.clone())
     }
