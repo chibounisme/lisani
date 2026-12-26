@@ -30,7 +30,7 @@ async function check(page: Page) {
     for (const node of document.querySelectorAll<HTMLElement>(
       "main, .page, .intro-body, .settings-group, .surface, .segments, .setting, .actions, h1, button, .setting select, .scenarios label, .sidebar, .breath-content,.breath-wave",
     )) {
-      if (!node.offsetWidth) continue;
+      if (!node.offsetWidth || node.closest("[inert]")) continue;
       const { left, right, top, bottom } = node.getBoundingClientRect();
       const label = `${node.tagName}.${node.className}`;
       if (node.scrollWidth > node.clientWidth + 1 || left < -1 || right > innerWidth + 1)

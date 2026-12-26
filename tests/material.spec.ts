@@ -119,10 +119,12 @@ test("page surfaces and heading alignment stay consistent in both appearances", 
         const { x, width } = title.getBoundingClientRect();
         return x + width / 2;
       });
-    const practice = await center();
+    const practice = await main.boundingBox();
+    if (!practice) throw new Error("Missing Practice");
+    expect(await center()).toBeCloseTo(practice.x + practice.width / 2, 1);
     await press(page, "Breathing");
-    expect(await center()).toBeCloseTo(practice, 1);
-    expect(await surface()).toEqual(composer);
+    expect(await center()).toBeCloseTo(await page.evaluate(() => innerWidth / 2), 1);
+    await expect(main.locator(".surface")).toHaveCount(0);
     let start: number | undefined;
     for (const name of ["Progress", "Usage", "Settings", "Help"]) {
       await press(page, name);

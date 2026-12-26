@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { cover, waveFrame } from "./breathWave";
 import { openDesktop, press } from "./desktop";
 import { enlargeText } from "./features";
 import { mockVoices, us, voiceState } from "./voices";
@@ -33,7 +34,8 @@ test("setup waits for Start and keeps rhythm and duration fixed until the sessio
   await page.clock.fastForward(90_000);
   await expect(page.getByRole("timer")).toHaveCount(0);
   await page.getByRole("button", { name: "3s" }).click();
-  await expect(page.locator(".breath-wave").getByText("3s")).toBeVisible();
+  await expect(page.locator(".breath-wave")).not.toContainText(/\d/);
+  await expect(page.locator(".breath-setup p")).toHaveCount(0);
   await press(page, "Start");
   await expect(heading).toBeFocused();
   await expect(heading).toHaveText("Get ready");
@@ -60,9 +62,9 @@ test("setup waits for Start and keeps rhythm and duration fixed until the sessio
   await expect(heading).toHaveText("Breathe out");
   await expect(count).toHaveText("1s");
   await page.clock.runFor(1);
-  await expect(heading).toHaveText("All done");
+  await expect(heading).toHaveText("Breathing");
   await expect(page.getByRole("timer")).toHaveCount(0);
-  await press(page, "Change pace");
+  await expect(page.getByRole("button", { name: "Again" })).toBeFocused();
   await expect(page.getByRole("button", { name: "3s" })).toHaveAttribute("aria-pressed", "true");
   expect(await voiceState(page, "utterances")).toBeNull();
 });
@@ -90,7 +92,7 @@ test("keyboard selection changes only setup and Escape stops the countdown", asy
   await expect(page.getByRole("button", { name: "Breathing" })).toBeFocused();
 });
 
-test("four centered digits count down before the wave and controls appear", async ({ page }) => {
+test("the count-in stays centered inside the wave with only Stop available", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
   const { heading, lead, count, remaining } = await setup(page);
   await enlargeText(page);
@@ -101,7 +103,7 @@ test("four centered digits count down before the wave and controls appear", asyn
   const pause = page.getByRole("button", { name: "Pause" });
   for (const digit of ["4", "3", "2", "1"]) {
     await expect(lead).toHaveText(digit);
-    const box = await lead.boundingBox();
+    const box = await wave.locator(".breath-cue").boundingBox();
     if (!box) throw new Error("Missing countdown");
     expect(box.x + box.width / 2).toBeCloseTo(380, 0);
     const frame = await wave.boundingBox();
@@ -120,7 +122,8 @@ test("four centered digits count down before the wave and controls appear", asyn
   await expect(lead).toHaveCount(0);
   await expect(wave).toBeVisible();
   await expect(pause).toBeVisible();
-  await expect(remaining).toHaveText("1:00");
+  await expect(remaining).toHaveText("0:56");
+  await expect(remaining).toHaveClass("sr-only");
   await expect(count).toHaveText("4s");
 });
 
@@ -134,8 +137,9 @@ test("pause freezes both clocks and resume keeps keyboard focus through the next
   await expect(heading).toHaveText("Paused");
   await expect(page.getByRole("radio")).toHaveCount(0);
   await page.clock.fastForward(61_000);
-  await expect(count).toHaveText("2s");
-  await expect(remaining).toHaveText("0:58");
+  await expect(count).toHaveCount(0);
+  await expect(remaining).toHaveText("0:54");
+  await expect(remaining).not.toHaveClass("sr-only");
   await page.getByRole("button", { name: "Resume" }).focus();
   await page.keyboard.press("Enter");
   await page.clock.fastForward(1_499);
@@ -152,57 +156,47 @@ test("returning to a hidden guide restores the current cue and wave position", a
   const { heading, lead, count, remaining } = await setup(page);
   await press(page, "Start");
   await expect(lead).toHaveText("4");
-  const lift = page.locator(".breath-wave svg");
-  const height = () =>
-    lift.evaluate((element) => {
-      const box = element.getBoundingClientRect();
-      const wave = element.closest(".breath-wave")?.getBoundingClientRect();
-      if (!wave) throw new Error("Missing wave");
-      return (box.top - wave.top) / wave.height;
-    });
   await page.clock.fastForward(4_000);
   await press(page, "Pause");
-  const resting = await height();
-  expect(resting).toBeCloseTo(0.125, 2);
+  const resting = await waveFrame(page);
   await press(page, "Resume");
   await page.clock.fastForward(500);
-  await page.evaluate(() => {
-    Object.defineProperty(document, "hidden", { value: true, configurable: true });
-    document.dispatchEvent(new Event("visibilitychange"));
-  });
-  await expect.poll(() => lift.evaluate((element) => element.getAnimations().length)).toBe(0);
+  await cover(page, true);
+  const covered = await waveFrame(page);
   await page.clock.fastForward(12_000);
-  await page.evaluate(() => {
-    Reflect.deleteProperty(document, "hidden");
-    document.dispatchEvent(new Event("visibilitychange"));
-  });
+  expect(await waveFrame(page)).toEqual(covered);
+  await cover(page, false);
   await expect(heading).toHaveText("Breathe out");
   await expect(count).toHaveText("4s");
-  await expect(remaining).toHaveText("0:48");
+  await expect(remaining).toHaveText("0:44");
   await press(page, "Pause");
-  expect(await height()).toBeCloseTo(-0.05, 1);
+  expect((await waveFrame(page)).radius).toBeGreaterThan(resting.radius + 0.08);
   await press(page, "Resume");
   await page.clock.fastForward(3_500);
   await expect(heading).toHaveText("Breathe in");
   await press(page, "Pause");
-  expect(await height()).toBeCloseTo(resting, 2);
+  expect(await waveFrame(page)).toEqual(resting);
 });
 
-test("a minute with four-second cues ends without a partial inhale", async ({ page }) => {
+test("the final exhale returns directly to replay, and changing pace restores Start", async ({
+  page,
+}) => {
   const { heading, count, remaining } = await setup(page);
   await press(page, "Start");
   await page.clock.fastForward(59_999);
   await expect(heading).toHaveText("Breathe out");
   await expect(count).toHaveText("1s");
+  await expect(remaining).toHaveText("0:01");
   await page.clock.runFor(1);
-  await expect(heading).toHaveText("At your own pace");
-  await expect(count).toHaveCount(0);
-  await expect(remaining).toHaveText("0:04");
-  await page.clock.fastForward(4_000);
-  await expect(heading).toHaveText("All done");
-  await press(page, "Change pace");
-  await page.getByRole("button", { name: "5s" }).click();
-  await page.getByRole("button", { name: "5 minutes" }).click();
+  await expect(heading).toHaveText("Breathing");
+  await expect(page.getByRole("timer")).toHaveCount(0);
+  const again = page.getByRole("button", { name: "Again" });
+  await expect(again).toBeFocused();
+  await press(page, "4s");
+  await expect(again).toBeVisible();
+  await press(page, "5s");
+  await expect(again).toHaveCount(0);
+  await press(page, "5 minutes");
   await press(page, "Start");
   await expect(heading).toHaveText("Get ready");
   await expect(remaining).toHaveCount(0);
@@ -215,5 +209,28 @@ test("a minute with four-second cues ends without a partial inhale", async ({ pa
   await page.clock.fastForward(294_999);
   await expect(count).toHaveText("1s");
   await page.clock.runFor(1);
-  await expect(heading).toHaveText("All done");
+  await expect(again).toBeFocused();
+  await press(page, "Again");
+  await page.clock.fastForward(4_000);
+  await expect(count).toHaveText("5s");
+  await expect(remaining).toHaveText("5:00");
+  await press(page, "Stop");
+  await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
+});
+
+test("Space pauses the guide without taking over other controls", async ({ page }) => {
+  const { heading, remaining } = await setup(page);
+  await press(page, "Start");
+  await page.keyboard.press("Space");
+  await expect(heading).toHaveText("Get ready");
+  await page.clock.fastForward(4_500);
+  await page.keyboard.press("Space");
+  await expect(heading).toHaveText("Paused");
+  await page.clock.fastForward(120_000);
+  await expect(remaining).toHaveText("0:56");
+  await page.keyboard.press("Space");
+  await expect(heading).toHaveText("Breathe in");
+  await page.getByRole("button", { name: "Stop" }).press("Space");
+  await expect(heading).toHaveText("Breathing");
+  await expect(heading).toBeFocused();
 });

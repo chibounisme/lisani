@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
+import { cover, waveFrame } from "./breathWave";
 import { openDesktop, press } from "./desktop";
+import { command, enlargeText } from "./features";
 
 async function start(page: Page, reducedMotion: "reduce" | "no-preference") {
   const time = Date.now();
@@ -26,15 +28,17 @@ test("the ring remains in place between the countdown and first full inhale", as
   expect((await ring.boundingBox())?.width).toBe(before?.width);
   const count = page.getByRole("timer", { name: "Breath remaining" });
   await expect(count).toHaveText("4s");
-  await expect(page.getByRole("timer", { name: "Time remaining" })).toHaveText("1:00");
+  await expect(page.getByRole("timer", { name: "Time remaining" })).toHaveText("0:56");
   await page.clock.fastForward(999);
   await expect(count).toHaveText("4s");
   await page.clock.runFor(1);
   await expect(count).toHaveText("3s");
   await page.clock.fastForward(3_000);
   await expect(page.getByRole("heading")).toHaveText("Breathe out");
+  const expanded = await waveFrame(page);
   await page.clock.fastForward(4_000);
   await expect(page.getByRole("heading")).toHaveText("Breathe in");
+  expect((await waveFrame(page)).radius).toBeLessThan(expanded.radius - 0.08);
   await expect(digits).toBeHidden();
 });
 
@@ -47,10 +51,29 @@ test("Escape as the ring opens cancels the first inhale", async ({ page }) => {
   await expect(page.getByRole("timer")).toHaveCount(0);
 });
 
-test("reduced motion goes straight from the countdown to the still wave", async ({ page }) => {
-  const thread = await start(page, "reduce");
+test("a quick restart continues from the wave left by Stop", async ({ page }) => {
+  await start(page, "no-preference");
+  await page.clock.fastForward(8_000);
+  await press(page, "Pause");
+  const full = await waveFrame(page);
+  await press(page, "Stop");
+  expect(await waveFrame(page)).toEqual(full);
+  await page.clock.runFor(160);
+  const returning = await waveFrame(page);
+  expect(returning.radius).toBeLessThan(full.radius);
+  await press(page, "Start");
+  expect(await waveFrame(page)).toEqual(returning);
   await page.clock.fastForward(4_000);
   await expect(page.getByRole("heading")).toHaveText("Breathe in");
+  expect((await waveFrame(page)).radius).toBeLessThan(full.radius - 0.08);
+});
+
+test("reduced motion goes straight from the countdown to the still wave", async ({ page }) => {
+  const thread = await start(page, "reduce");
+  const still = await waveFrame(page);
+  await page.clock.fastForward(4_000);
+  await expect(page.getByRole("heading")).toHaveText("Breathe in");
+  expect(await waveFrame(page)).toEqual(still);
   await expect(thread).toBeHidden();
   const wave = page.locator(".breath-wave");
   await expect(wave).toBeVisible();
@@ -62,20 +85,99 @@ test("a covered guide crosses the countdown without replaying the ring on return
   page,
 }) => {
   const thread = await start(page, "no-preference");
-  await page.evaluate(() => {
-    Object.defineProperty(document, "hidden", { value: true, configurable: true });
-    document.dispatchEvent(new Event("visibilitychange"));
-  });
+  await cover(page, true);
   await page.clock.runFor(4_000);
   await expect(page.getByRole("heading")).toHaveText("Breathe in");
   await expect(thread).toBeHidden();
   await page.clock.fastForward(2_000);
-  await page.evaluate(() => {
-    Reflect.deleteProperty(document, "hidden");
-    document.dispatchEvent(new Event("visibilitychange"));
-  });
-  await expect(page.getByRole("timer", { name: "Time remaining" })).toHaveText("0:58");
+  await cover(page, false);
+  await expect(page.getByRole("timer", { name: "Time remaining" })).toHaveText("0:54");
   await expect(thread).toBeHidden();
   await press(page, "Stop");
   await expect(page.getByRole("heading", { name: "Breathing" })).toBeFocused();
+});
+
+for (const collapsed of [false, true]) {
+  test(`one ring stays fixed through Start, Stop and Again with sidebar ${collapsed ? "closed" : "open"}`, async ({
+    page,
+  }) => {
+    const time = Date.now();
+    await page.setViewportSize({ width: 760, height: 580 });
+    await page.clock.install({ time });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await openDesktop(page);
+    await enlargeText(page);
+    if (collapsed) await press(page, "Hide sidebar");
+    await command(page, "breath");
+    const ring = page.locator(".breath-wave canvas");
+    await expect(ring).toBeVisible();
+    await page.evaluate(() => document.activeViewTransition?.finished);
+    await page.clock.pauseAt(time + 10_000);
+    const canvas = await ring.evaluateHandle((el) => el);
+    const frame = await ring.boundingBox();
+    if (!frame) throw new Error("Missing ring");
+    expect(frame.x + frame.width / 2).toBeCloseTo(380, 1);
+    async function fixed() {
+      expect(await canvas.evaluate((el) => el.isConnected)).toBe(true);
+      expect(await ring.boundingBox()).toEqual(frame);
+      expect(await page.evaluate(() => !!document.activeViewTransition)).toBe(false);
+    }
+    const play = page.getByRole("button", { name: "Start", exact: true });
+    const playBox = await play.boundingBox();
+    expect(playBox).toMatchObject({ width: 64, height: 64 });
+    await play.click();
+    await fixed();
+    const stop = page.getByRole("button", { name: "Stop" });
+    const stopBox = await stop.boundingBox();
+    if (!stopBox) throw new Error("Missing Stop");
+    expect(stopBox.height).toBeGreaterThanOrEqual(44);
+    await page.clock.fastForward(4_000);
+    await fixed();
+    const pause = page.getByRole("button", { name: "Pause" });
+    const pauseBox = await pause.boundingBox();
+    if (!pauseBox) throw new Error("Missing Pause");
+    expect(pauseBox).toMatchObject({ width: 52, height: 52 });
+    expect(pauseBox.x + pauseBox.width / 2).toBeCloseTo(stopBox.x + stopBox.width / 2);
+    expect(pauseBox.y + pauseBox.height).toBeLessThanOrEqual(stopBox.y);
+    await pause.click();
+    await fixed();
+    expect(await stop.boundingBox()).toEqual(stopBox);
+    expect(await page.getByRole("button", { name: "Resume" }).boundingBox()).toEqual(pauseBox);
+    await stop.click();
+    await expect(play).toBeVisible();
+    await fixed();
+    await play.click();
+    await page.clock.fastForward(60_000);
+    const again = page.getByRole("button", { name: "Again" });
+    await expect(again).toBeFocused();
+    expect(await again.boundingBox()).toEqual(playBox);
+    await fixed();
+    await again.click();
+    await fixed();
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("button", { name: collapsed ? "Show sidebar" : "Breathing" }),
+    ).toBeFocused();
+  });
+}
+
+test("a covered five-minute session ends on the last complete exhale", async ({ page }) => {
+  const time = Date.now();
+  await page.clock.install({ time });
+  await openDesktop(page);
+  await page.clock.pauseAt(time + 10_000);
+  await press(page, "Breathing");
+  await press(page, "5 minutes");
+  await press(page, "Start");
+  await cover(page, true);
+  await page.clock.runFor(4_000);
+  await expect(page.getByRole("timer", { name: "Time remaining" })).toHaveText("4:56");
+  await page.clock.fastForward(295_999);
+  await expect(page.getByRole("button", { name: "Again" })).toHaveCount(0);
+  await page.clock.runFor(1);
+  await expect(page.getByRole("button", { name: "Again" })).toBeFocused();
+  await cover(page, false);
+  await expect(page.getByRole("timer")).toHaveCount(0);
+  await press(page, "1 minute");
+  await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
 });

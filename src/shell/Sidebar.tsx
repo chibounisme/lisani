@@ -27,18 +27,21 @@ export type Page = Exclude<keyof typeof destinations, "help">;
 type Props = {
   page: keyof typeof destinations;
   disabled: boolean;
+  inert: boolean;
   collapsed: boolean;
   toggle: () => void;
   navigate: (page: Page) => void;
   help: () => void;
 };
 
-export function Sidebar({ page, disabled, collapsed, toggle, navigate, help }: Props) {
+export function Sidebar({ page, disabled, inert, collapsed, toggle, navigate, help }: Props) {
   const { navigation, pages, language } = useI18n();
   const copy = shell[language];
   const control = (
     <IconButton
       className="sidebar-toggle"
+      inert={collapsed && inert}
+      aria-hidden={(collapsed && inert) || undefined}
       label={collapsed ? copy.show : copy.hide}
       aria-expanded={!collapsed}
       onClick={toggle}
@@ -48,7 +51,12 @@ export function Sidebar({ page, disabled, collapsed, toggle, navigate, help }: P
   );
   if (collapsed) return control;
   return (
-    <aside className="sidebar" data-tauri-drag-region="">
+    <aside
+      className="sidebar"
+      inert={inert}
+      aria-hidden={inert || undefined}
+      data-tauri-drag-region=""
+    >
       {control}
       <div className="brand" data-tauri-drag-region="">
         <AppLogo />

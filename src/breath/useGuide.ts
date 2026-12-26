@@ -2,7 +2,7 @@ import { useLayoutEffect, useState } from "react";
 
 export const counts = [3, 4, 5] as const;
 export type Rhythm = { pace: (typeof counts)[number]; minutes: 1 | 5 };
-type Clock = Rhythm & { start: number; now: number; paused: boolean };
+type Clock = { start: number; now: number; paused: boolean };
 export const countdown = 4_000;
 
 export function guidedSeconds({ minutes, pace }: Rhythm) {
@@ -10,40 +10,38 @@ export function guidedSeconds({ minutes, pace }: Rhythm) {
   return seconds - (seconds % (2 * pace));
 }
 
-function cue({ minutes, pace }: Rhythm, elapsed: number) {
-  const length = minutes * 60;
-  const remaining = Math.max(0, length - Math.max(0, elapsed));
-  const cycle = 2 * pace;
-  if (elapsed < 0) return { phase: "ready", seconds: -elapsed, remaining } as const;
-  if (!remaining) return { phase: "finished", seconds: 0, remaining } as const;
-  // Leave the last few seconds unguided if a whole breath won't fit.
-  if (elapsed >= guidedSeconds({ minutes, pace }))
-    return { phase: "free", seconds: 0, remaining } as const;
+export function cue({ pace }: Rhythm, elapsed: number) {
+  if (elapsed < 0) return { phase: "ready", seconds: -elapsed } as const;
   return {
-    phase: elapsed % cycle < pace ? "in" : "out",
+    phase: elapsed % (2 * pace) < pace ? "in" : "out",
     seconds: pace - (elapsed % pace),
-    remaining,
   } as const;
 }
 
-function begin(rhythm: Rhythm): Clock {
-  const now = performance.now();
-  return { ...rhythm, now, start: now + countdown, paused: false };
-}
-export function useGuide(initial: Rhythm) {
-  const [clock, setClock] = useState<Clock>(() => begin(initial));
-  const elapsed = Math.floor((clock.now - clock.start) / 1_000);
-  const guide = { ...clock, ...cue(clock, elapsed) };
+export function useGuide() {
+  const [rhythm, setRhythm] = useState<Rhythm>({ minutes: 1, pace: 4 });
+  const [clock, setClock] = useState<Clock | null>(null);
+  const elapsed = clock ? Math.floor((clock.now - clock.start) / 1_000) : 0;
+  const length = guidedSeconds(rhythm);
+  const finished = elapsed >= length;
+  const guide =
+    clock && !finished
+      ? {
+          ...cue(rhythm, elapsed),
+          start: clock.start,
+          pausedAt: clock.paused ? clock.now : undefined,
+          remaining: length - Math.max(0, elapsed),
+        }
+      : null;
 
   useLayoutEffect(() => {
-    if (clock.paused || !guide.remaining) return;
+    if (!clock || clock.paused || finished) return;
     const tick = () => {
       const now = performance.now();
       setClock((prev) => (prev === clock ? { ...clock, now } : prev));
     };
-    // An obscured window still crosses the start and end of the session.
-    // Skip intermediate ticks until it becomes visible again.
-    const boundary = elapsed < 0 ? 0 : clock.minutes * 60;
+    // A covered window only needs to wake for the first inhale and the last exhale.
+    const boundary = elapsed < 0 ? 0 : length;
     const next = clock.start + (document.hidden ? boundary : elapsed + 1) * 1_000;
     const timer = window.setTimeout(tick, Math.ceil(next - performance.now()));
     document.addEventListener("visibilitychange", tick);
@@ -51,22 +49,34 @@ export function useGuide(initial: Rhythm) {
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [clock, elapsed, guide.remaining]);
+  }, [clock, elapsed, finished, length]);
 
-  function start(rhythm: Rhythm) {
-    setClock(begin(rhythm));
+  function start() {
+    const now = performance.now();
+    setClock({ start: now + countdown, now, paused: false });
+  }
+
+  function stop() {
+    setClock(null);
+  }
+
+  function change(next: Rhythm) {
+    if (next.pace === rhythm.pace && next.minutes === rhythm.minutes) return;
+    setRhythm(next);
+    stop();
   }
 
   function toggle() {
-    if (!guide.remaining) return;
+    if (!clock || !guide || guide.phase === "ready") return;
     const now = performance.now();
     setClock({
-      ...clock,
       now,
       paused: !clock.paused,
       start: clock.paused ? clock.start + (now - clock.now) : clock.start,
     });
   }
 
-  return { start, toggle, guide };
+  return { rhythm, change, start, stop, toggle, guide, finished };
 }
+
+export type Guide = NonNullable<ReturnType<typeof useGuide>["guide"]>;

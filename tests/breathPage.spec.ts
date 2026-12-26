@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { waveFrame } from "./breathWave";
 import { openDesktop, press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
 
@@ -75,11 +76,10 @@ test("changing themes keeps the same breathing controls and changes ring colours
   await prepare(page);
   await press(page, "Breathing");
   const ring = page.locator(".breath-wave");
-  const tone = () => ring.evaluate((el) => getComputedStyle(el).getPropertyValue("--sky"));
-  const before = await tone();
+  const before = await waveFrame(page);
   const box = await ring.boundingBox();
   await page.emulateMedia({ colorScheme: "dark" });
-  await expect.poll(tone).not.toBe(before);
+  await expect.poll(async () => (await waveFrame(page)).color).not.toBe(before.color);
   expect(await ring.boundingBox()).toEqual(box);
 });
 

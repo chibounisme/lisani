@@ -2,13 +2,11 @@ body {
   min-height: 100dvh;
 }
 .shell,
-.session,
-.breath {
+.session {
   background-color: var(--color-paper);
 }
 .shell[data-sky],
-.onboarding,
-.breath {
+.onboarding {
   background-image: var(--canvas);
 }
 :root[data-glass] body {

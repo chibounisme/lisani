@@ -1,76 +1,78 @@
-import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
-import { guidedSeconds, type useGuide } from "./useGuide";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { drawWave } from "./drawWave";
+import { countdown, type Guide, type Rhythm } from "./useGuide";
 
-type Props = { guide?: ReturnType<typeof useGuide>["guide"]; children: ReactNode };
+type Props = { guide: Guide | null; pace: Rhythm["pace"]; children: ReactNode };
 
-// Keep phase and motion tied to the same monotonic clock, including after a pause.
-export function BreathWave({ guide, children }: Props) {
-  const gradient = useId();
-  const guided = guide && (guide.phase === "in" || guide.phase === "out");
-  const ring = useRef<SVGSVGElement>(null);
-  const active = guided ? guide : undefined;
-  const start = active?.start;
-  const pace = active?.pace;
-  const minutes = active?.minutes;
-  const pausedAt = active?.paused ? active.now : undefined;
+function ease(t: number) {
+  return (1 - Math.cos(Math.PI * t)) / 2;
+}
+
+export function BreathWave({ guide, pace, children }: Props) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const shape = useRef({ depth: 0, flow: 1, drift: 0 });
+  const start = guide?.start;
+  const pausedAt = guide?.pausedAt;
   useLayoutEffect(() => {
-    if (start === undefined || !pace || !minutes) return;
+    const ctx = canvas.current?.getContext("2d");
+    if (!ctx) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    let motion: Animation | undefined;
-    function sync() {
-      motion?.cancel();
-      if (
-        !ring.current ||
-        reduced.matches ||
-        document.hidden ||
-        !pace ||
-        !minutes ||
-        start === undefined
-      )
-        return;
-      motion = ring.current.animate([{ transform: "scale(.75)" }, { transform: "scale(1.1)" }], {
-        duration: 1000 * pace,
-        direction: "alternate",
-        iterations: guidedSeconds({ minutes, pace }) / pace,
-        easing: "ease-in-out",
-      });
-      if (pausedAt !== undefined) motion.pause();
-      motion.currentTime = Math.max(0, (pausedAt ?? performance.now()) - start);
+    const forced = matchMedia("(forced-colors: active)");
+    const wave = shape.current;
+    const idle = start === undefined;
+    const from = { ...wave, time: performance.now() };
+    let frame = 0;
+    let last: number | undefined;
+
+    function draw() {
+      if (!ctx || document.hidden || forced.matches) return;
+      const now = performance.now();
+      const delta = last === undefined ? 0 : now - last;
+      const moving = !reduced.matches && pausedAt === undefined;
+      if (moving) frame = requestAnimationFrame(draw);
+      const blend = ease(Math.min(1, (now - from.time) / 620));
+      const fps = idle && (from.flow === 1 || blend === 1) ? 30 : 60;
+      if (last !== undefined && delta < 1000 / fps - 1) return;
+      last = now;
+      const elapsed = start === undefined ? -countdown : (pausedAt ?? now) - start;
+      if (reduced.matches) {
+        wave.depth = 0.34;
+        wave.flow = 0;
+      } else if (elapsed < 0) {
+        // A quick restart can catch the wave halfway back to its idle shape.
+        wave.drift += Math.min(delta, 100);
+        wave.depth = from.depth * (1 - blend);
+        wave.flow = (from.flow + (1 - from.flow) * blend) * ease(-elapsed / countdown);
+      } else {
+        wave.flow = 0;
+        wave.depth = ease(elapsed / (pace * 1000));
+      }
+      drawWave(ctx, wave);
     }
-    sync();
-    reduced.addEventListener("change", sync);
+
+    function sync() {
+      cancelAnimationFrame(frame);
+      last = undefined;
+      draw();
+    }
+    const theme = new MutationObserver(sync);
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     document.addEventListener("visibilitychange", sync);
+    reduced.addEventListener("change", sync);
+    forced.addEventListener("change", sync);
+    sync();
     return () => {
-      motion?.cancel();
-      reduced.removeEventListener("change", sync);
+      cancelAnimationFrame(frame);
+      theme.disconnect();
       document.removeEventListener("visibilitychange", sync);
+      reduced.removeEventListener("change", sync);
+      forced.removeEventListener("change", sync);
     };
-  }, [start, pace, minutes, pausedAt]);
+  }, [start, pausedAt, pace]);
+
   return (
     <div className="breath-wave">
-      <svg viewBox="0 0 246 246" aria-hidden="true" ref={ring}>
-        <linearGradient id={gradient} x2="1" y2="1">
-          <stop stopColor="var(--sky)" />
-          <stop offset=".5" stopColor="var(--blue)" />
-          <stop offset="1" stopColor="var(--gold)" />
-        </linearGradient>
-        <g fill="none" stroke={`url(#${gradient})`} strokeWidth="1.5" opacity=".8">
-          {Array.from({ length: 27 }, (_, index) => {
-            const angle = (index / 26) * Math.PI * 2;
-            return (
-              <ellipse
-                key={angle}
-                cx={123 + 10 * Math.sin(angle)}
-                cy={123 + 10 * Math.cos(angle)}
-                rx="94"
-                ry="75"
-                opacity=".54"
-                transform={`rotate(${index * 7} 123 123)`}
-              />
-            );
-          })}
-        </g>
-      </svg>
+      <canvas ref={canvas} width={840} height={840} inert />
       {children}
     </div>
   );

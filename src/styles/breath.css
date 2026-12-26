@@ -1,47 +1,226 @@
-.breath {
-  display: flex;
-  flex-direction: column;
-  height: 100dvh;
-  overflow: auto;
-  isolation: isolate;
-  position: relative;
+/* Reserve the same space for the sidebar whether it is visible or not. */
+.content[data-page="breath"] {
+  grid-area: 1 / 1 / -1 / -1;
+  padding-block: 26px 60px;
+}
+.shell:has(> [data-page="breath"]) > .sidebar {
+  z-index: 2;
+}
+.shell > :is(.sidebar, .sidebar-toggle)[inert] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 .breath-content {
-  @apply flex flex-col items-center gap-5 py-5 px-4 text-center;
+  --width: min(450px, calc(100dvw - 2 * (var(--rail-width) + 16px)));
+  --ring: min(420px, 58dvh, var(--width));
+  flex: none;
+  display: grid;
+  grid-template: 48px var(--ring) 104px / minmax(0, 1fr);
+  place-items: center;
+  width: var(--width);
   margin: auto;
+  text-align: center;
+}
+.breath-setup > h1 {
+  font-size: 1.82rem;
 }
 .breath-wave {
-  position: relative;
+  grid-area: 2 / 1;
   display: grid;
   place-items: center;
-  width: clamp(128px, 34dvh, 245px);
-  aspect-ratio: 1;
-  font-size: clamp(1.7rem, 6dvh, 2.95rem);
-  font-weight: 520;
-  font-variant-numeric: tabular-nums;
+  width: var(--ring);
+  height: var(--ring);
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
 }
-.breath-wave svg:not(.lucide) {
+.breath-wave canvas {
   position: absolute;
+  inset: 0;
+  z-index: -1;
   width: 100%;
   height: 100%;
-  inset: 0;
+  pointer-events: none;
 }
-.breath-wave .lucide {
-  width: 34px;
-  height: 34px;
+.breath-choices,
+.breath-controls {
+  grid-area: 3 / 1;
+  display: grid;
+  align-self: start;
+  padding-top: 8px;
 }
-.breath-setup .setting {
-  flex-wrap: wrap;
+.breath-choices {
+  width: min(100%, 412px);
+  gap: 14px;
 }
-.breath-setup .hint {
-  max-width: 31rem;
+.breath-choices > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 18px;
+  text-align: start;
+  font-weight: 480;
+}
+.breath-choices .segments {
+  display: grid;
+  flex: none;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  width: 192px;
+  border-color: transparent;
+}
+.breath-choices .segments button {
+  min-height: 31px;
+  padding-inline: 5px;
+  white-space: nowrap;
+}
+.breath-choices button[aria-pressed="true"] {
+  box-shadow: 0 1px 5px #060d2220;
+}
+:root[data-theme="dark"] .breath-choices .segments {
+  background: #1a2b45;
+}
+:root[data-theme="dark"] .breath-choices button[aria-pressed="true"] {
+  background: #304869;
+}
+.breath-cue {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.3cqi;
+}
+.breath-cue h1 {
+  font-size: min(1.86rem, 6.9cqi);
+  line-height: 1.22;
+  font-weight: 600;
   text-wrap: balance;
+  max-width: 43cqi;
 }
-@media (max-height: 680px) {
-  .breath-setup {
-    gap: 12px;
+.breath-cue [role="timer"] {
+  font-size: min(1.54rem, 5.7cqi);
+  line-height: 1.33;
+  font-weight: 480;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+html:lang(ar) .breath-cue h1 {
+  line-height: 1.55;
+  font-size: min(2rem, 7.45cqi);
+}
+.breath-controls {
+  grid-template-rows: 52px 44px;
+  justify-items: center;
+}
+.breath-pause,
+.breath-resume,
+.breath-stop,
+.breath-start {
+  border-radius: 999px;
+}
+.breath-start,
+.breath-resume {
+  background: var(--color-strong);
+  color: var(--color-on-action);
+}
+.breath-start {
+  width: 64px;
+  height: 64px;
+}
+.breath-start .lucide {
+  width: 27px;
+  height: 27px;
+}
+:is(.breath-start, .breath-resume):hover {
+  filter: brightness(0.92);
+}
+:root[data-theme="dark"] :is(.breath-start, .breath-resume):hover {
+  filter: brightness(1.055);
+}
+.breath-pause,
+.breath-resume {
+  grid-area: 1 / 1;
+  width: 52px;
+  height: 52px;
+}
+.breath-content .lucide-play {
+  width: 24px;
+  height: 24px;
+  stroke: none;
+  margin-left: 2px;
+}
+.breath-content .lucide-pause {
+  width: 21px;
+  height: 21px;
+  stroke: none;
+}
+.breath-pause {
+  background: #eaf0f9;
+}
+.breath-pause:hover {
+  background: #dbe8fc;
+}
+:root[data-theme="dark"] .breath-pause {
+  background: #213550;
+}
+:root[data-theme="dark"] .breath-pause:hover {
+  background: #2c466a;
+}
+.breath-stop {
+  grid-area: 2 / 1;
+  min-width: 72px;
+  padding-inline: 14px;
+  color: var(--color-muted);
+  font-weight: 480;
+  font-size: 0.95rem;
+}
+.breath-stop:hover {
+  color: var(--color-ink);
+  background: var(--color-hover);
+}
+@media (max-height: 635px) {
+  .breath-setup > h1 {
+    font-size: 1.65rem;
   }
-  .breath-setup .breath-wave {
-    width: clamp(100px, 28dvh, 178px);
+  .breath-choices {
+    gap: 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shell:has(> [data-page="breath"]) > :is(.sidebar, .sidebar-toggle) {
+    transition:
+      opacity 160ms ease,
+      visibility 160ms;
+  }
+  .breath-content > h1,
+  .breath-cue,
+  .breath-start,
+  .breath-choices,
+  .breath-controls,
+  .breath-pause,
+  .breath-resume {
+    animation: fade-breath 150ms ease-out;
+  }
+}
+@keyframes fade-breath {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  .breath-controls button:not(:focus-visible),
+  .breath-start:not(:focus-visible),
+  .breath-choices button[aria-pressed="true"]:not(:focus-visible) {
+    outline: 1px solid currentColor;
+    outline-offset: -1px;
+  }
+}
+@media (forced-colors: active) {
+  .breath-wave canvas {
+    visibility: hidden;
   }
 }

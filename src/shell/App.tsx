@@ -1,7 +1,6 @@
 import { Activity, useLayoutEffect, useRef, useState } from "react";
 import { Breath } from "../breath/Breath";
-import { BreathSetup } from "../breath/BreathSetup";
-import type { Rhythm } from "../breath/useGuide";
+import { useGuide } from "../breath/useGuide";
 import { Conversation } from "../conversation/Conversation";
 import type { Scenario } from "../conversation/scenarios";
 import { useConversation } from "../conversation/useConversation";
@@ -55,8 +54,9 @@ function Desktop({ settings, update, complete, finish }: Props) {
   const [collapsed, collapse] = useState(false);
   const [installing, setInstalling] = useState(false);
   const { help, openHelp, goBack, closeHelp } = useHelp(content);
-  const [session, setSession] = useState<"call" | "breath" | null>(null);
-  const [rhythm, setRhythm] = useState<Rhythm>({ minutes: 1, pace: 4 });
+  const [calling, setCalling] = useState(false);
+  const breathing = useGuide();
+  const session = calling || !!breathing.guide;
   const [quitRequested, requestQuit] = useState(false);
   const returnToScenario = useRef(false);
   useLayoutEffect(() => {
@@ -67,7 +67,7 @@ function Desktop({ settings, update, complete, finish }: Props) {
   }, [session]);
   const conversation = useConversation(() => {
     returnToScenario.current = true;
-    setSession(null);
+    setCalling(false);
   });
   const starting = useRef(false);
   const online = useOnline();
@@ -80,6 +80,7 @@ function Desktop({ settings, update, complete, finish }: Props) {
     }
     changeView(() => {
       closeHelp();
+      if (to !== "breath") breathing.stop();
       setPage(to);
     }, after);
   }
@@ -97,14 +98,10 @@ function Desktop({ settings, update, complete, finish }: Props) {
     document.querySelector<HTMLButtonElement>(".nav-breath, .shell > .sidebar-toggle")?.focus();
   }
   function returnFromBreak() {
-    navigate("today", focusBreathing);
-  }
-  function breathe(next: Rhythm) {
-    if (starting.current || installing || session) return;
     changeView(() => {
-      setRhythm(next);
-      setSession("breath");
-    });
+      breathing.stop();
+      setPage("today");
+    }, focusBreathing);
   }
   async function startCall() {
     if (!selection || starting.current || !online) return;
@@ -113,7 +110,7 @@ function Desktop({ settings, update, complete, finish }: Props) {
     try {
       await audio.begin();
       notify({ id: "start", message: "" });
-      await changeView(() => setSession("call"));
+      await changeView(() => setCalling(true));
     } catch (e) {
       notify({ id: "start", error: true, message: explain(e) });
     } finally {
@@ -127,12 +124,10 @@ function Desktop({ settings, update, complete, finish }: Props) {
     switch (action) {
       case "settings":
       case "today":
+      case "breath":
       case "progress":
       case "usage":
         navigate(action);
-        break;
-      case "breath":
-        navigate("breath");
         break;
       case "sidebar":
         toggleSidebar();
@@ -154,29 +149,13 @@ function Desktop({ settings, update, complete, finish }: Props) {
       page={help ? "help" : page}
       navigate={navigate}
       disabled={installing || reviewing}
+      inert={!!breathing.guide}
       help={() => openHelp("shortcuts")}
       collapsed={collapsed}
       toggle={toggleSidebar}
     />
   );
-  if (session === "breath")
-    return (
-      <Breath
-        rhythm={rhythm}
-        onExit={(done) =>
-          changeView(
-            () => {
-              setSession(null);
-              if (done) setPage("today");
-            },
-            () => {
-              if (done) focusBreathing();
-            },
-          )
-        }
-      />
-    );
-  if (session && selection)
+  if (calling && selection)
     return (
       <div className={reviewing ? "shell reviewing" : undefined}>
         {reviewing && sidebar}
@@ -191,13 +170,19 @@ function Desktop({ settings, update, complete, finish }: Props) {
         </QuitRequest>
       </div>
     );
-  const sky = !help && (page === "today" || page === "breath");
+  const sky = !help && page === "today";
   return (
     <div className="shell" data-sky={sky || undefined}>
       {sky && <Waves still={false} />}
       <WindowDrag />
       {sidebar}
-      <main className="content" ref={content} tabIndex={-1} key={page} data-page={help ?? page}>
+      <main
+        className={breathing.guide ? "content breath" : "content"}
+        ref={content}
+        tabIndex={-1}
+        key={page}
+        data-page={help ?? page}
+      >
         {help && (
           <Help
             onSelect={openHelp}
@@ -209,23 +194,24 @@ function Desktop({ settings, update, complete, finish }: Props) {
           />
         )}
         <Activity mode={help ? "hidden" : "visible"}>
-          <div className="page">
-            {!online && page === "today" && (
-              <Offline progress={() => navigate("progress")} breathe={() => navigate("breath")} />
-            )}
-            {online && page === "today" && (
-              <Today selected={selection} change={selectScenario} start={startCall} />
-            )}
-            {page === "breath" && (
-              <BreathSetup previous={rhythm} start={breathe} back={returnFromBreak} />
-            )}
-            {page === "progress" && <Progress rehearse={online ? rehearse : undefined} />}
-            {page === "usage" && <Usage />}
-            {page === "settings" && <Settings settings={settings} update={update} />}
-          </div>
+          {page === "breath" ? (
+            <Breath {...breathing} back={returnFromBreak} />
+          ) : (
+            <div className="page">
+              {!online && page === "today" && (
+                <Offline progress={() => navigate("progress")} breathe={() => navigate("breath")} />
+              )}
+              {online && page === "today" && (
+                <Today selected={selection} change={selectScenario} start={startCall} />
+              )}
+              {page === "progress" && <Progress rehearse={online ? rehearse : undefined} />}
+              {page === "usage" && <Usage />}
+              {page === "settings" && <Settings settings={settings} update={update} />}
+            </div>
+          )}
         </Activity>
       </main>
-      {!installing && <Notices viewProgress={() => navigate("progress")} />}
+      {!installing && !session && <Notices viewProgress={() => navigate("progress")} />}
     </div>
   );
 }

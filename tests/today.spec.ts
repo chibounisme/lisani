@@ -21,9 +21,7 @@ test("settings and a breathing break preserve the scenario without sharing it", 
   );
 });
 
-test("only the practice and breathing pages animate waves and keyboard focus pauses them", async ({
-  page,
-}) => {
+test("the background waves stay on Practice and pause for keyboard focus", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await openDesktop(page);
   const waves = page.locator(".waves svg").first();
@@ -34,8 +32,10 @@ test("only the practice and breathing pages animate waves and keyboard focus pau
   await press(page, "Usage");
   await expect(waves).toHaveCount(0);
   await press(page, "Breathing");
-  await expect(waves).toBeVisible();
+  await expect(waves).toHaveCount(0);
+  await expect(page.locator(".breath-wave canvas")).toBeVisible();
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await press(page, "Practice");
   await expect(waves).toHaveCSS("animation-name", "none");
 });
 
