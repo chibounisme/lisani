@@ -26,7 +26,7 @@ export function Guide({ call, strength, practice, listen, inspect }: Props) {
         variant="plain"
         className="guide-moment"
         data-tone={selection.note?.kind === "success" ? "good" : undefined}
-        onClick={() => inspect(selection)}
+        onClick={() => inspect({ ...selection, span: selection.turn ?? selection.span })}
       >
         <span className="note-title">
           <Play />

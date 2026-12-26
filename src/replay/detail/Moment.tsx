@@ -1,4 +1,5 @@
 import { Play } from "lucide-react";
+import { useMemo } from "react";
 import { listenerName } from "../../conversation/scenarios";
 import { spokenTag } from "../../conversation/spokenLanguage";
 import type { Span } from "../../desktop";
@@ -13,6 +14,7 @@ import { Button } from "../../ui/Button";
 import { CitedOutcome } from "../analysis/Outcomes";
 import { replay } from "../messages";
 import { Preview } from "../playback/Preview";
+import { turnAudio } from "../playback/turn";
 import type { Player } from "../playback/usePlayer";
 import { Wave } from "../playback/Wave";
 import { Practice } from "../retry/Practice";
@@ -58,7 +60,8 @@ export function Moment(props: MomentProps) {
   const { selected, call, player, inspect, notes } = props;
   const { note, turn } = selected;
   const uncertain = possibleOverlap(call, turn);
-  const span = note ?? selected.span;
+  const line = useMemo(() => turn && turnAudio(call, turn), [call, turn]);
+  const span = note ?? (line && "speaker" in selected.span ? line : selected.span);
   const { language, format } = useI18n();
   const copy = replay[language];
   const text = practice[language];
@@ -106,10 +109,20 @@ export function Moment(props: MomentProps) {
           </>
         )}
         <div className="actions">
+          {line && span !== line && (
+            <Button
+              variant="link"
+              disabled={!player.available}
+              onClick={() => player.play(line, 0)}
+            >
+              <Play />
+              {info.fullTurn}
+            </Button>
+          )}
           <Button
             variant="link"
             disabled={!player.available}
-            onClick={() => clip(exchange(call, selected))}
+            onClick={() => player.play(exchange(call, selected), turn ? 0 : undefined)}
           >
             <Play />
             {copy.check}
@@ -167,7 +180,7 @@ export function Moment(props: MomentProps) {
           variant="plain"
           disabled={!player.available}
           className="wave-play"
-          onClick={() => (isolated ? player.original(span) : clip(span))}
+          onClick={() => (isolated ? player.original(span) : clip(note ?? selected.span))}
         >
           {timing}
           <Wave
@@ -199,8 +212,8 @@ export function Moment(props: MomentProps) {
           </Button>
         ))}
       </div>
-      {turn?.speaker === "you" && !uncertain && (
-        <Practice key={turn.id + turn.text} props={props} turn={turn} />
+      {turn?.speaker === "you" && !uncertain && line && (
+        <Practice key={turn.id + turn.text} props={props} turn={turn} original={line} />
       )}
     </section>
   );

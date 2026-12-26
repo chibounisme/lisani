@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Span } from "../../desktop";
-import type { Call, Take } from "../../records/call";
+import type { Call, Take, Turn } from "../../records/call";
 import { type Position, Transport } from "./transport";
+import { contextMs, turnAudio } from "./turn";
 
 export function usePlayer(call: Call, atMs = 0) {
   const { durationMs } = call;
@@ -32,7 +33,11 @@ export function usePlayer(call: Call, atMs = 0) {
       transport.seek(Math.max(0, Math.min(take.durationMs, Math.floor(ms))), take);
     }
   }
-  function play(span?: Span, context = 800) {
+  function play(span?: Span | Turn, context = contextMs) {
+    if (span && "speaker" in span) {
+      const { startMs, endMs } = turnAudio(call, span);
+      return transport.play(call, [startMs, endMs]);
+    }
     if (span) {
       return transport.play(call, [
         Math.max(0, span.startMs - context),

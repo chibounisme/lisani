@@ -1,4 +1,5 @@
 import type { Span } from "../../desktop";
+import { possibleOverlap } from "../../insights/speech/uncaptioned";
 import {
   type Call,
   type Finding,
@@ -8,6 +9,7 @@ import {
   type Turn,
 } from "../../records/call";
 import { intersects } from "../../records/intervals";
+import { turnAudio } from "../playback/turn";
 
 export type Note = Moment & { finding?: Finding };
 export type Selection = {
@@ -111,15 +113,18 @@ export function byTurn(call: Call, notes: Note[]) {
 export function exchange(call: Call, selection: Selection): Span {
   const { span, turn } = selection;
   if (!turn) return span;
-  const i = call.turns.findIndex((t) => t.id === turn.id);
-  const earlier = call.turns[i - 1],
-    later = call.turns[i + 1];
-  const previous = earlier && earlier.speaker !== turn.speaker ? earlier : turn;
-  const answer = later && later.speaker !== turn.speaker ? later : turn;
-  return {
-    startMs: Math.min(span.startMs, previous.startMs, turn.startMs),
-    endMs: Math.max(span.endMs, turn.endMs, previous.endMs, answer.endMs),
-  };
+  const lines = call.turns.filter((t) => t.id === turn.id || !possibleOverlap(call, t));
+  const i = lines.findIndex((t) => t.id === turn.id);
+  const result = turnAudio(call, turn);
+  result.startMs = Math.min(result.startMs, span.startMs);
+  result.endMs = Math.max(result.endMs, span.endMs);
+  for (const other of [lines[i - 1], lines[i + 1]]) {
+    if (!other || other.speaker === turn.speaker) continue;
+    const audio = turnAudio(call, other);
+    result.startMs = Math.min(result.startMs, audio.startMs);
+    result.endMs = Math.max(result.endMs, audio.endMs);
+  }
+  return result;
 }
 
 // Offer the speaker's own clarification only when the next exchange supports it.

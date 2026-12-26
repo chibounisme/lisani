@@ -140,7 +140,7 @@ const Transcript = memo(function Transcript({
                   <Button
                     variant="link"
                     className="more-notes"
-                    onClick={() => inspect({ span: rest[0] ?? t, turn: t, note: rest[0] })}
+                    onClick={() => inspect({ span: t, turn: t, note: rest[0] })}
                   >
                     {rest.length === 1 ? labels[language][rest[0].kind] : copy.notes}
                     {rest.length > 1 && <span>({format.count(rest.length)})</span>}
@@ -196,7 +196,7 @@ function Annotation({
       variant="plain"
       className="annotation"
       data-tone={note.kind === "success" ? "good" : "neutral"}
-      onClick={() => inspect({ span: note, turn, note })}
+      onClick={() => inspect({ span: turn, turn, note })}
     >
       <span className="note-title">
         <Play />

@@ -1,5 +1,6 @@
 import { Mic, Trash2, Wind } from "lucide-react";
 import { useState } from "react";
+import type { Span } from "../../desktop";
 import { callMessages } from "../../i18n/conversation";
 import { useI18n } from "../../i18n/useI18n";
 import { trim, update } from "../../records/archive";
@@ -15,7 +16,15 @@ import { messages } from "./messages";
 import { PrivateTake } from "./PrivateTake";
 import { retryScene } from "./retryScene";
 
-export function Practice({ props, turn }: { props: MomentProps; turn: Turn }) {
+export function Practice({
+  props,
+  turn,
+  original,
+}: {
+  props: MomentProps;
+  turn: Turn;
+  original: Span;
+}) {
   const { call, settings, player, lock, retry } = props;
   const { language, actions, format, explain } = useI18n();
   const copy = messages[language];
@@ -76,14 +85,14 @@ export function Practice({ props, turn }: { props: MomentProps; turn: Turn }) {
           <Button
             variant="plain"
             disabled={!call.ranges.you.length}
-            onClick={() => player.original(turn)}
+            onClick={() => player.original(original)}
           >
             {copy.original}
             <Wave
               id={call.id}
               track="you"
-              startMs={turn.startMs}
-              endMs={turn.endMs}
+              startMs={original.startMs}
+              endMs={original.endMs}
               at={player.take ? 0 : player.at}
             />
           </Button>
