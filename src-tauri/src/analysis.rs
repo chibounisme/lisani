@@ -50,7 +50,7 @@ pub async fn measure_span(
     if !(200..=WINDOW).contains(&length) {
         return Err(INVALID);
     }
-    let chunks = archive_media(app, id, start_ms, end_ms, Some("you".into())).await?;
+    let chunks = archive_media(app, id, start_ms, end_ms, Some("you".into()), None).await?;
     tauri::async_runtime::spawn_blocking(move || {
         let clip = speech(chunks, start_ms, length)?;
         delivery::measure(&clip)

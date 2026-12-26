@@ -1,3 +1,5 @@
+pub(crate) mod echo;
+
 use rubato::{Fft, FixedSync, Resampler, audioadapter_buffers::direct::InterleavedSlice};
 use serde::Serialize;
 use std::sync::atomic::AtomicBool;

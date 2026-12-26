@@ -219,6 +219,15 @@ it("a delayed camera read cannot return data after successful deletion", async (
   expect(await pending).toEqual([]);
 });
 
+it("only requests a playback copy when the caller asks for echo reduction", async () => {
+  bridge.mockResolvedValue([]);
+  const args = { id: "a", startMs: 10, endMs: 100, track: "you" };
+  await readMedia("a", 10, 100, "you");
+  expect(bridge).toHaveBeenLastCalledWith("archive_media", { ...args, reduceEcho: false });
+  await readMedia("a", 10, 100, "you", true);
+  expect(bridge).toHaveBeenLastCalledWith("archive_media", { ...args, reduceEcho: true });
+});
+
 it("only the last queued metadata write releases the quit guard", async () => {
   const first = deferred<void>();
   const last = deferred<void>();

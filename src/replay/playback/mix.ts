@@ -55,7 +55,7 @@ export async function readMix(call: Recording, [start, end]: Range, take?: Take)
   const gaps: AudioGap[] = [];
   const sources = layers(call, start, end, gaps, take);
   const sounds = await Promise.allSettled(
-    sources.map(({ track }) => readSound(call.id, start, end, track)),
+    sources.map(({ track }) => readSound(call.id, start, end, track, "playback")),
   );
   let readable = false;
   for (const [i, layer] of sources.entries()) {

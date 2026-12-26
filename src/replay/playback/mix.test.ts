@@ -38,6 +38,7 @@ it("reads signed PCM16 samples across a seek, including both ends and sub-millis
   expect(data.at(-3)).toBe(0);
   vi.mocked(readMedia).mockResolvedValue([short, first]);
   const peaks = await readPeaks("call", 8, 14, "you", 3, new AbortController().signal);
+  expect(readMedia).toHaveBeenCalledWith("call", 8, 14, "you", true);
   expect(peaks).toEqual([1, 32767 / 32768, 32767 / 32768]);
 });
 
@@ -78,6 +79,10 @@ it("replays simultaneous voices on a common sample clock without overrunning out
     return [chunk("partner", 0, 10, 20000)];
   });
   const { data, gaps, failed } = await readMix(recording, [2, 9]);
+  expect(vi.mocked(readMedia).mock.calls).toEqual([
+    ["call", 2, 9, "you", true],
+    ["call", 2, 9, "partner"],
+  ]);
   expect(gaps).toEqual([]);
   expect(failed).toBe(false);
   expect(data.length).toBe(7 * 16);

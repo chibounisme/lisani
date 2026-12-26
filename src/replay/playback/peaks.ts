@@ -18,7 +18,7 @@ export async function readPeaks(
   for (let from = start; from < end; from += maxMs) {
     if (signal.aborted) return [];
     const to = Math.min(end, from + maxMs);
-    const sound = await readSound(id, from, to, track).catch(() => undefined);
+    const sound = await readSound(id, from, to, track, "playback").catch(() => undefined);
     if (signal.aborted) return [];
     if (!sound) continue;
     const offset = (from - start) * perMs;

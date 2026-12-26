@@ -1,4 +1,5 @@
 mod coverage;
+mod echo;
 mod media;
 mod records;
 #[cfg(test)]
@@ -95,8 +96,12 @@ pub async fn archive_media(
     start_ms: u64,
     end_ms: u64,
     track: Option<String>,
+    reduce_echo: Option<bool>,
 ) -> Result<Vec<Chunk>, &'static str> {
     with_history(app, move |db| {
+        if reduce_echo == Some(true) && track.as_deref() == Some("you") {
+            return db.playback_voice(&id, start_ms, end_ms);
+        }
         db.media(&id, start_ms, end_ms, track.as_deref())
     })
     .await

@@ -1,4 +1,5 @@
 mod deletion;
+mod echo;
 mod integrity;
 mod migration;
 mod stream;

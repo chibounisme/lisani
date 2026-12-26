@@ -166,6 +166,7 @@ export async function readMedia(
   startMs: number,
   endMs: number,
   track?: Track,
+  reduceEcho = false,
 ): Promise<Chunk[]> {
   const revision = removal;
   const chunks = await invoke<Chunk[]>("archive_media", {
@@ -173,8 +174,9 @@ export async function readMedia(
     startMs: Math.max(0, Math.floor(startMs)),
     endMs: Math.ceil(endMs),
     track,
+    reduceEcho,
   });
-  return revision === removal ? chunks : readMedia(id, startMs, endMs, track);
+  return revision === removal ? chunks : readMedia(id, startMs, endMs, track, reduceEcho);
 }
 export async function trim(id: string, track: Track) {
   await invoke<void>("archive_trim", { id, track, confirmed: true });

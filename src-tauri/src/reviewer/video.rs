@@ -117,6 +117,7 @@ async fn camera(
         from,
         to,
         Some("camera".into()),
+        None,
     )
     .await
     .map_err(|_| UNAVAILABLE)?;

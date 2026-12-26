@@ -65,7 +65,16 @@ export function samples(media: Chunk[], start: number, end: number, track: Audio
   return { data, ranges };
 }
 
-export async function readSound(id: string, start: number, end: number, track: AudioTrack) {
-  const chunks = await readMedia(id, start, end, track);
+export async function readSound(
+  id: string,
+  start: number,
+  end: number,
+  track: AudioTrack,
+  mode: "original" | "playback" = "original",
+) {
+  const chunks =
+    mode === "playback" && track === "you"
+      ? await readMedia(id, start, end, track, true)
+      : await readMedia(id, start, end, track);
   return samples(chunks, start, end, track);
 }
