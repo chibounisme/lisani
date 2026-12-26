@@ -31,9 +31,7 @@ pub(super) fn request(main: &WebviewWindow, allowed: bool) -> Result<(), String>
     );
     main.unlisten(listener);
     if received.try_recv().is_ok() != allowed {
-        return Err(format!(
-            "Expected Breathing navigation allowed={allowed}."
-        ));
+        return Err(format!("Expected Breathing navigation allowed={allowed}."));
     }
     Ok(())
 }
