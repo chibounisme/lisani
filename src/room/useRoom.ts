@@ -95,6 +95,7 @@ export function useRoom({ settings, update, launch, leave }: RoomProps) {
         speak(active);
       },
       video: devices.video,
+      videoDelayed: devices.videoDelayed,
       level: devices.level,
       paused: devices.interrupted,
       error: problem,

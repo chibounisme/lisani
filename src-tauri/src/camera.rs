@@ -1,9 +1,6 @@
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde::{Serialize, Serializer};
-use std::{
-    sync::Arc,
-    time::{Duration, Instant},
-};
+use std::time::{Duration, Instant};
 
 #[cfg(all(target_os = "macos", not(feature = "smoke")))]
 mod macos;
@@ -53,9 +50,17 @@ pub fn valid_frames(frames: &[Frame], duration_ms: usize) -> bool {
 }
 
 pub(crate) enum Choice {
-    Off,
-    Pending(Arc<()>),
-    On,
+    Off(u32),
+    Pending(u32),
+    On(u32),
+}
+
+impl Choice {
+    pub(crate) fn attempt(&self) -> u32 {
+        match *self {
+            Self::Off(attempt) | Self::Pending(attempt) | Self::On(attempt) => attempt,
+        }
+    }
 }
 
 pub struct Capture {
@@ -64,6 +69,8 @@ pub struct Capture {
     stream: macos::Stream,
     #[cfg(feature = "smoke")]
     previous: Option<u32>,
+    // Release the device only after Stream::drop has finished stopRunning().
+    _lease: tokio::sync::MutexGuard<'static, ()>,
 }
 
 impl Capture {
@@ -76,16 +83,19 @@ impl Capture {
         tauri::async_runtime::spawn_blocking(move || drop(self));
     }
 
-    fn open() -> Result<Self, &'static str> {
+    fn open(_lease: tokio::sync::MutexGuard<'static, ()>) -> Result<Self, &'static str> {
         #[cfg(all(not(target_os = "macos"), not(feature = "smoke")))]
         return Err(UNAVAILABLE);
+        #[cfg(all(target_os = "macos", not(feature = "smoke")))]
+        let stream = macos::Stream::open()?;
         #[cfg(any(target_os = "macos", feature = "smoke"))]
         Ok(Self {
             last_read: Instant::now(),
             #[cfg(not(feature = "smoke"))]
-            stream: macos::Stream::open()?,
+            stream,
             #[cfg(feature = "smoke")]
             previous: None,
+            _lease,
         })
     }
 

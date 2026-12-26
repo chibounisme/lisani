@@ -51,8 +51,8 @@ impl Session {
     }
 
     pub(crate) fn stop_video(&mut self) {
-        if self.camera.is_some() {
-            self.camera = Some(Choice::Off);
+        if let Some(choice) = &mut self.camera {
+            *choice = Choice::Off(choice.attempt());
         }
     }
 
@@ -110,7 +110,7 @@ impl Session {
     }
 
     fn activate(&mut self, started: Instant, usage_id: Option<i64>, video: bool) {
-        self.camera = video.then_some(Choice::Off);
+        self.camera = video.then_some(Choice::Off(0));
         self.phase = Phase::Active { started, usage_id };
     }
 

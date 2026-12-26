@@ -40,6 +40,7 @@ export function installLocalPeer(video: boolean) {
         }
         if (report.kind === "video" && report.packetsReceived > 0) {
           sessionStorage.setItem(start ? "live-video" : "earlyVideo", "received");
+          sessionStorage.setItem("videoPackets", String(report.packetsReceived));
         }
       });
       return { packets, energy };

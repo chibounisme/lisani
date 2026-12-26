@@ -4,7 +4,11 @@ impl Session {
     pub(crate) fn test_active(camera: bool) -> Box<Self> {
         Box::new(Self {
             id: 1,
-            camera: Some(if camera { Choice::On } else { Choice::Off }),
+            camera: Some(if camera {
+                Choice::On(1)
+            } else {
+                Choice::Off(0)
+            }),
             video_submitted: false,
             phase: Phase::Active {
                 started: Instant::now(),
@@ -84,17 +88,17 @@ fn a_negotiated_video_track_requires_consent_per_call_and_preserves_submitted_us
         assert!(Session::camera_choice(&mut studio, id).is_none());
         let session = Session::current(&mut studio, id).unwrap();
         session.activate(Instant::now(), None, video);
-        assert!(!matches!(session.camera, Some(Choice::On)));
+        assert!(!matches!(session.camera, Some(Choice::On(_))));
         assert!(session.can_record());
         assert_eq!(Session::camera_choice(&mut studio, id).is_some(), video);
         if video {
-            *Session::camera_choice(&mut studio, id).unwrap() = Choice::On;
+            *Session::camera_choice(&mut studio, id).unwrap() = Choice::On(1);
             let session = Session::current(&mut studio, id).unwrap();
             session.video_submitted = true;
             session.stop_video();
         }
         let ended = Session::end(&mut studio, id).unwrap().unwrap();
-        assert!(!matches!(ended.camera, Some(Choice::On)));
+        assert!(!matches!(ended.camera, Some(Choice::On(_))));
         assert_eq!(ended.video_submitted, video);
         assert!(Session::camera_choice(&mut studio, id).is_none());
     }

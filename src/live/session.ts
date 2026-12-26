@@ -33,6 +33,7 @@ export type LiveEvents = {
   gap(event: LiveGap): void;
   error(reason: string): void;
   video(active: boolean): void;
+  videoDelayed?(delayed: boolean): void;
   paused?(): void;
   speaking?(active: boolean): void;
   partnerAudio?(startMs: number, endMs: number): void;
@@ -140,6 +141,12 @@ export class LiveSession {
     }
     await this.connection?.stream.resume();
     if (!this.paused && !this.closing) await this.input?.start(this.device);
+  }
+
+  async requestCameraPermission(signal: AbortSignal) {
+    const id = this.input?.recording;
+    if (!this.preview || this.closing || this.paused || id === undefined) return "unavailable";
+    return this.preview.permission(id, signal);
   }
 
   async camera(canvas: HTMLCanvasElement | null): Promise<boolean> {

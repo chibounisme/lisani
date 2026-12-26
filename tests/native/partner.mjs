@@ -57,13 +57,24 @@ window.verifyLiveInput = async ({ check, denied, invoke, key, scene }) => {
     check(!("live" in plain), "plain meter returned media");
     const { recordingId } = plain;
     const args = { liveId: id, recordingId, confirmed: true };
-    const active = { id, recordingId };
+    const active = { id, recordingId, attempt: 1 };
     await denied("meter", { ...args, confirmed: false });
     await denied("meter", { ...args, liveId: id + 1 });
     await denied("meter", { ...args, recordingId: recordingId + 1 });
     await denied("stop_live_input", { ...args, recordingId: recordingId + 1 });
     await denied("camera_frame", active);
     if (camera) {
+      await denied("request_camera_permission", { ...active, confirmed: false });
+      await denied("request_camera_permission", {
+        ...active,
+        recordingId: recordingId + 1,
+        confirmed: true,
+      });
+      check(
+        (await invoke("request_camera_permission", { ...active, confirmed: true })) === "ready",
+        "missing camera permission",
+      );
+      await denied("camera_frame", active);
       check(
         !(await invoke("camera_access", {
           ...active,

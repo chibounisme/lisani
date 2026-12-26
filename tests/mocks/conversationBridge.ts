@@ -8,6 +8,7 @@ type Args = {
   setup?: Setup;
   scene?: Scene;
   recordingId?: number;
+  attempt?: number;
   camera?: boolean;
   sdp?: string;
   confirmed?: boolean;

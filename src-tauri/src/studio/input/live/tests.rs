@@ -12,6 +12,9 @@ use tauri::{
     test::{MockRuntime, mock_builder, mock_context, noop_assets},
 };
 
+#[cfg(feature = "smoke")]
+mod camera;
+
 fn app() -> tauri::App<MockRuntime> {
     let app = mock_builder()
         .manage(SharedStudio::default())
@@ -121,7 +124,7 @@ async fn unpolled_audio_survives_a_switch_and_a_stale_stop_cannot_release_the_ne
 }
 
 #[tokio::test]
-async fn permission_while_talking_cannot_block_polling_or_reopen_after_mute() {
+async fn waiting_for_camera_shutdown_cannot_block_polling_or_reopen_after_mute() {
     use crate::camera::{camera_access, sharing::change};
     for off in [true, false] {
         let app = app();
@@ -130,15 +133,16 @@ async fn permission_while_talking_cannot_block_polling_or_reopen_after_mute() {
         let request = async {
             assert!(live(&state, id).is_ok());
             if off {
-                assert!(!camera_access(state.clone(), 1, id, false).await.unwrap());
+                assert!(!camera_access(state.clone(), 1, id, 1, false).await.unwrap());
             } else {
                 input::stop_live_input(state.clone(), 1, id, None)
                     .await
                     .unwrap();
             }
-            true
+            static DEVICE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+            DEVICE.lock().await
         };
-        assert!(!change(&state, 1, id, true, request).await.unwrap());
+        assert!(!change(&state, 1, id, 1, true, request).await.unwrap());
         assert!(lock(&state).unwrap().camera.is_none());
         assert_eq!(live(&state, id).is_ok(), off);
         if off {
@@ -154,15 +158,19 @@ async fn consent_applies_to_one_recording_and_camera_off_keeps_audio_going() {
     let app = app();
     let state = app.state::<SharedStudio>();
     let id = record(&state);
-    assert!(camera_frame(state.clone(), 1, id).is_err());
-    assert!(!camera_access(state.clone(), 1, id + 1, true).await.unwrap());
-    assert!(!camera_access(state.clone(), 2, id, true).await.unwrap());
-    assert!(camera_access(state.clone(), 1, id, true).await.unwrap());
-    assert!(camera_frame(state.clone(), 2, id).is_err());
-    let frame = camera_frame(state.clone(), 1, id).unwrap().unwrap();
+    assert!(camera_frame(state.clone(), 1, id, 1).is_err());
+    assert!(
+        !camera_access(state.clone(), 1, id + 1, 1, true)
+            .await
+            .unwrap()
+    );
+    assert!(!camera_access(state.clone(), 2, id, 1, true).await.unwrap());
+    assert!(camera_access(state.clone(), 1, id, 1, true).await.unwrap());
+    assert!(camera_frame(state.clone(), 2, id, 1).is_err());
+    let frame = camera_frame(state.clone(), 1, id, 1).unwrap().unwrap();
     assert!(frame.at_ms < 500);
     assert!(frame.jpeg.starts_with(&[255, 216]));
-    assert!(camera_frame(state.clone(), 1, id).unwrap().is_none());
+    assert!(camera_frame(state.clone(), 1, id, 1).unwrap().is_none());
     assert!(
         lock(&state)
             .unwrap()
@@ -171,15 +179,15 @@ async fn consent_applies_to_one_recording_and_camera_off_keeps_audio_going() {
             .unwrap()
             .video_submitted
     );
-    assert!(!camera_access(state.clone(), 1, id, false).await.unwrap());
-    assert!(camera_frame(state.clone(), 1, id).is_err());
+    assert!(!camera_access(state.clone(), 1, id, 1, false).await.unwrap());
+    assert!(camera_frame(state.clone(), 1, id, 2).is_err());
     assert!(live(&state, id).is_ok());
-    assert!(camera_access(state.clone(), 1, id, true).await.unwrap());
+    assert!(camera_access(state.clone(), 1, id, 2, true).await.unwrap());
     input::stop_live_input(state.clone(), 1, id, None)
         .await
         .unwrap();
     let next = record(&state);
-    assert!(camera_frame(state.clone(), 1, next).is_err());
-    assert!(!camera_access(state.clone(), 1, id, true).await.unwrap());
+    assert!(camera_frame(state.clone(), 1, next, 2).is_err());
+    assert!(!camera_access(state.clone(), 1, id, 2, true).await.unwrap());
     input::cancel_recording(state).await.unwrap();
 }

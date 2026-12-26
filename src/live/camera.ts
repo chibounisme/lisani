@@ -1,20 +1,24 @@
 import { invoke } from "@tauri-apps/api/core";
+import { CameraSender } from "./cameraSender";
 import type { LiveEvents } from "./session";
-import { decode, type Frame, videoProgress } from "./video";
+import { decode, type Frame, previewSize } from "./video";
+
+const OPEN_TIMEOUT = 12_000;
+const FIRST_FRAME_TIMEOUT = 8_000;
+const STALL_TIMEOUT = 3_000;
 
 type Share = {
   canvas: HTMLCanvasElement;
   recordingId: number;
   offset: () => number | undefined;
   ready: (active: boolean) => void;
-  track?: MediaStreamTrack;
+  requested: number;
+  attempt: number;
+  link?: CameraSender;
   timer?: ReturnType<typeof setTimeout>;
   watchdog?: ReturnType<typeof setTimeout>;
   since?: number;
   previous?: number;
-  checkAt: number;
-  sent?: number;
-  lastSent?: number;
 };
 
 export class Camera {
@@ -24,6 +28,7 @@ export class Camera {
   private events: LiveEvents;
   private sharing: (active: boolean) => void;
   private current?: Share;
+  private attempt = 0;
   private stopping = Promise.resolve();
   durationMs = 0;
 
@@ -41,11 +46,29 @@ export class Camera {
     this.sharing = sharing;
   }
 
+  async permission(recordingId: number, signal: AbortSignal) {
+    await this.stopping;
+    signal.throwIfAborted();
+    return invoke<"ready" | "granted" | "denied" | "unavailable">("request_camera_permission", {
+      id: this.id,
+      recordingId,
+      confirmed: true,
+    });
+  }
+
   async start(canvas: HTMLCanvasElement, recordingId: number, offset: () => number | undefined) {
-    if (this.current) return this.current.since !== undefined;
+    if (this.current) return this.current.previous !== undefined;
     return new Promise<boolean>((ready) => {
-      const share: Share = { canvas, recordingId, offset, ready, checkAt: 0 };
+      const share: Share = {
+        canvas,
+        recordingId,
+        offset,
+        ready,
+        attempt: ++this.attempt,
+        requested: this.clock(),
+      };
       this.current = share;
+      this.watch(share, OPEN_TIMEOUT);
       void this.open(share).catch(() => this.fail(share));
     });
   }
@@ -56,33 +79,44 @@ export class Camera {
     const enabled = await invoke<boolean>("camera_access", {
       id: this.id,
       recordingId: share.recordingId,
+      attempt: share.attempt,
       confirmed: true,
     });
     if (this.current !== share) return;
     if (!enabled || !share.canvas.isConnected) return this.stop();
-    this.watch(share);
+    this.watch(share, FIRST_FRAME_TIMEOUT);
     await this.frame(share);
   }
 
-  private watch(share: Share) {
+  private watch(share: Share, timeout: number) {
     clearTimeout(share.watchdog);
-    share.watchdog = setTimeout(() => this.fail(share), 3000);
+    share.watchdog = setTimeout(() => this.fail(share), timeout);
   }
 
-  private async checkSender(share: Share) {
-    const count = await videoProgress(this.sender);
-    if (this.current !== share || count === undefined) return;
-    const now = this.clock();
-    if (share.sent === undefined || count > share.sent) share.lastSent = now;
-    else if (share.lastSent !== undefined && now - share.lastSent > 3000) return this.fail(share);
-    share.sent = count;
+  private attach(share: Share) {
+    this.events.video(true);
+    const { canvas } = share;
+    if (this.current !== share || !canvas.isConnected || canvas.hidden) {
+      this.fail(share);
+      return false;
+    }
+    share.link = new CameraSender(this.sender, this.clock, (live, delayed) => {
+      this.events.videoDelayed?.(delayed);
+      if (live === (share.since !== undefined)) return;
+      if (share.since !== undefined) this.durationMs += Math.max(0, this.clock() - share.since);
+      share.since = live ? this.clock() : undefined;
+      this.sharing(live);
+    });
+    void share.link.attach(canvas);
+    share.ready(true);
+    return true;
   }
 
   private async frame(share: Share) {
-    const { canvas, recordingId } = share;
-    const frame = await invoke<Frame | null>("camera_frame", { id: this.id, recordingId });
+    const { canvas, recordingId, attempt } = share;
+    const frame = await invoke<Frame | null>("camera_frame", { id: this.id, recordingId, attempt });
     if (this.current !== share) return;
-    if (!canvas.isConnected || share.track?.readyState === "ended") return this.fail(share);
+    if (!canvas.isConnected) return this.fail(share);
     const offset = share.offset();
     if (frame && offset !== undefined) {
       const atMs = frame.atMs + offset;
@@ -90,20 +124,11 @@ export class Camera {
       if (share.previous === undefined || atMs > share.previous) {
         const image = await decode(frame);
         if (this.current !== share) return;
+        if (!share.link) previewSize(canvas, image);
         const brush = canvas.getContext("2d");
         if (!brush || !canvas.isConnected) return this.fail(share);
         brush.drawImage(image, 0, 0, canvas.width, canvas.height);
-        if (!share.track) {
-          const track = canvas.captureStream(12.5).getVideoTracks()[0];
-          if (!track) return this.fail(share);
-          share.track = track;
-          await this.sender.replaceTrack(track);
-          if (this.current !== share) return;
-          share.since = this.clock();
-          this.events.video(true);
-          this.sharing(true);
-          share.ready(true);
-        }
+        if (!share.link && !this.attach(share)) return;
         if (share.previous !== undefined && atMs - share.previous > 350) {
           this.events.gap({
             track: "camera",
@@ -114,11 +139,8 @@ export class Camera {
         }
         share.previous = atMs;
         this.events.chunk({ track: "camera", atMs, durationMs: 0, data: frame.jpeg });
-        this.watch(share);
-        if (this.clock() >= share.checkAt) {
-          share.checkAt = this.clock() + 1000;
-          void this.checkSender(share).catch(() => {});
-        }
+        this.watch(share, STALL_TIMEOUT);
+        share.link?.check();
       }
     }
     if (this.current === share) {
@@ -128,7 +150,7 @@ export class Camera {
 
   private fail(share: Share) {
     if (this.current !== share) return;
-    const startMs = share.previous ?? Math.max(0, this.clock() - 1);
+    const startMs = share.previous ?? share.requested;
     this.events.gap({
       track: "camera",
       startMs,
@@ -145,17 +167,20 @@ export class Camera {
     share.ready(false);
     clearTimeout(share.timer);
     clearTimeout(share.watchdog);
-    share.track?.stop();
+    share.link?.stop();
     const { canvas } = share;
     canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
-    if (share.since !== undefined) {
-      this.durationMs += Math.max(0, this.clock() - share.since);
-      this.sharing(false);
-    }
     this.events.video(false);
     this.stopping = Promise.allSettled([
-      invoke("camera_access", { id: this.id, recordingId: share.recordingId, confirmed: false }),
-      this.sender.replaceTrack(null),
+      this.stopping,
+      Promise.resolve().then(() =>
+        invoke("camera_access", {
+          id: this.id,
+          recordingId: share.recordingId,
+          attempt: share.attempt,
+          confirmed: false,
+        }),
+      ),
     ]).then(() => {});
     return this.stopping;
   }

@@ -95,6 +95,7 @@ fn main() {
             conversation::begin_conversation,
             conversation::live_offer,
             camera::camera_access,
+            camera::request_camera_permission,
             conversation::end_conversation,
             conversation::pages::open_provider_page,
         ])

@@ -61,6 +61,7 @@
     "allow-begin-conversation",
     "allow-live-offer",
     "allow-camera-access",
+    "allow-request-camera-permission",
     "allow-end-conversation",
     "allow-open-provider-page"
   ]

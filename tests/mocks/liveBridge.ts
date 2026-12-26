@@ -12,6 +12,7 @@ export async function installLive(page: Page, settings: Options) {
     ({ options, jpeg }) => {
       const storage = sessionStorage;
       let camera = false;
+      let attempt = 0;
       let session = 0;
       let origin = 0;
       let last = -80;
@@ -26,6 +27,7 @@ export async function installLive(page: Page, settings: Options) {
       window.conversation = (cmd, args) => {
         if (cmd === "live_offer") {
           camera = false;
+          attempt = 0;
           session = args.id ?? 0;
           video = !!args.camera;
         }
@@ -42,17 +44,26 @@ export async function installLive(page: Page, settings: Options) {
           camera = false;
           storage.setItem("recordCamera", "false");
         }
-        if (cmd === "camera_access" || cmd === "camera_frame") {
+        if (
+          cmd === "request_camera_permission" ||
+          cmd === "camera_access" ||
+          cmd === "camera_frame"
+        ) {
           const current =
             args.id === session && args.recordingId === Number(storage.getItem("micStarts"));
+          if (cmd === "request_camera_permission")
+            return Promise.resolve(current && video && args.confirmed ? "ready" : "unavailable");
+          const seq = args.attempt;
+          if (!seq || !current || !video) return Promise.reject("Invalid camera call");
           if (cmd === "camera_access") {
-            if (!current || !video) return Promise.resolve(false);
+            if (seq < attempt || (seq === attempt && args.confirmed)) return Promise.resolve(false);
+            attempt = seq;
             camera = !!args.confirmed && storage.getItem("cameraAccess") === "yes";
             last = -80;
             storage.setItem("recordCamera", String(camera));
             return Promise.resolve(camera);
           }
-          if (!current || !camera || storage.getItem("cameraAccess") === "lost") {
+          if (seq !== attempt || !camera || storage.getItem("cameraAccess") === "lost") {
             return Promise.reject("Camera unavailable.");
           }
           const atMs = Math.max(0, Math.floor(performance.now() - origin));

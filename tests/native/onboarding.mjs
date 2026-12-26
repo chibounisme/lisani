@@ -78,7 +78,7 @@ window.verifyAbout = async ({ check, button, invoke, press, today, waitFor }) =>
   // The later menu check must see newly opened Settings, never the outgoing page.
   await waitFor(today, "Practice not ready for the menu check");
   check(
-    !(await invoke("camera_access", { id: 0, recordingId: 0, confirmed: false })),
+    !(await invoke("camera_access", { id: 0, recordingId: 0, attempt: 1, confirmed: false })),
     "camera consent bypassed",
   );
 };

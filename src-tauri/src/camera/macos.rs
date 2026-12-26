@@ -6,7 +6,7 @@ const LIVE_FRAME_BYTES: usize = 128 * 1024;
 type Append = unsafe extern "C" fn(*mut c_void, u32, *const u8, usize);
 
 unsafe extern "C" {
-    fn lisani_camera_request() -> bool;
+    fn lisani_camera_request() -> i32;
     fn lisani_camera_open(frame_bytes: usize) -> *mut c_void;
     fn lisani_camera_latest(
         handle: *mut c_void,
@@ -17,8 +17,13 @@ unsafe extern "C" {
     fn lisani_camera_close(handle: *mut c_void);
 }
 
-pub(super) fn request() -> bool {
-    unsafe { lisani_camera_request() }
+pub(super) fn request() -> &'static str {
+    match unsafe { lisani_camera_request() } {
+        0 => "ready",
+        1 => "granted",
+        -1 => "denied",
+        _ => "unavailable",
+    }
 }
 
 pub(super) struct Stream(NonNull<c_void>);

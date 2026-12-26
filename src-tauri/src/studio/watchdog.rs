@@ -134,8 +134,9 @@ mod tests {
         let now = Instant::now();
         let id = record(&mut studio, now);
         let state = SharedStudio::new(studio);
+        static DEVICE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
         assert!(
-            crate::camera::sharing::change(&state, 1, id, true, async { true })
+            crate::camera::sharing::change(&state, 1, id, 1, true, DEVICE.lock())
                 .await
                 .unwrap()
         );

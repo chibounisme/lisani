@@ -32,6 +32,8 @@ export function Controls({ room }: { room: State }) {
             <p role="alert">{error}</p>
           ) : muted ? (
             <p role="status">{online ? sound.muted : copy.reconnectReply}</p>
+          ) : devices.delayed ? (
+            <p role="status">{copy.videoDelayed}</p>
           ) : cue && settings.liveCue ? (
             <>
               <p role="status">{text[cue]}</p>

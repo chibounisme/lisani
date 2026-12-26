@@ -13,6 +13,7 @@ if [ "$(uname -s)" != Darwin ]; then
 fi
 
 (
+  sh scripts/test-camera.sh
   npm run check:rust
   npm run test:rust
   npm run test:update

@@ -3,31 +3,28 @@ import CoreImage
 import Foundation
 
 @_cdecl("lisani_camera_request")
-public func requestCamera() -> Bool {
-    if AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined {
+public func requestCamera() -> Int32 {
+    switch AVCaptureDevice.authorizationStatus(for: .video) {
+    case .authorized:
+        return 0
+    case .notDetermined:
         let answer = DispatchSemaphore(value: 0)
         AVCaptureDevice.requestAccess(for: .video) { _ in answer.signal() }
-        guard answer.wait(timeout: .now() + 120) == .success else { return false }
+        guard answer.wait(timeout: .now() + 120) == .success else { return -2 }
+        return AVCaptureDevice.authorizationStatus(for: .video) == .authorized ? 1 : -1
+    default:
+        return -1
     }
-    return AVCaptureDevice.authorizationStatus(for: .video) == .authorized
-        && AVCaptureDevice.default(for: .video) != nil
 }
 
 private final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     let session = AVCaptureSession()
     let output = AVCaptureVideoDataOutput()
     let queue = DispatchQueue(label: "app.lisani.camera", autoreleaseFrequency: .workItem)
-    let context = CIContext(options: [.cacheIntermediates: false])
-    let space = CGColorSpace(name: CGColorSpace.sRGB)!
-    let size: Int
-    var previous: UInt64?
-    private let latestLock = NSLock()
-    private var latest: (UInt64, Data)?
-    var clock: CMClock?
-    var failed = false
+    let frames: CameraFrames
 
     init(size: Int) {
-        self.size = size
+        frames = CameraFrames(size: size)
     }
 
     func open() -> Bool {
@@ -38,30 +35,50 @@ private final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
               session.canAddInput(input) else { return false }
         session.addInput(input)
         if session.canSetSessionPreset(.vga640x480) { session.sessionPreset = .vga640x480 }
-        output.videoSettings = [
-            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
-        ]
         output.alwaysDiscardsLateVideoFrames = true
         guard session.canAddOutput(output) else { return false }
         session.addOutput(output)
+        if output.availableVideoPixelFormatTypes.contains(kCVPixelFormatType_32BGRA) {
+            output.videoSettings = [
+                kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
+            ]
+        }
         output.setSampleBufferDelegate(self, queue: queue)
         session.startRunning()
-        guard session.isRunning, let sync = session.synchronizationClock else {
+        guard session.isRunning else {
             close()
             return false
         }
-        queue.sync { clock = sync }
         return true
     }
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sample: CMSampleBuffer,
                        from connection: AVCaptureConnection) {
-        guard let buffer = sample.imageBuffer else { return }
-        append(buffer, sample.presentationTimeStamp)
+        guard let buffer = sample.imageBuffer, let clock = session.synchronizationClock else { return }
+        frames.append(buffer, sample.presentationTimeStamp, clock)
     }
 
-    func append(_ buffer: CVPixelBuffer, _ timestamp: CMTime) {
-        guard !failed, let clock else { return }
+    func close() {
+        output.setSampleBufferDelegate(nil, queue: nil)
+        session.stopRunning()
+        queue.sync {}
+    }
+}
+
+final class CameraFrames {
+    private let context = CIContext(options: [.cacheIntermediates: false])
+    private let space = CGColorSpace(name: CGColorSpace.sRGB)!
+    private let size: Int
+    private var previous: UInt64?
+    private let latestLock = NSLock()
+    private var latest: (UInt64, Data)?
+    private var failures = 0
+
+    init(size: Int) {
+        self.size = size
+    }
+
+    func append(_ buffer: CVPixelBuffer, _ timestamp: CMTime, _ clock: CMClock) {
         // Convert presentation time before JPEG compression to Core Audio's host timebase.
         let host = CMSyncConvertTime(timestamp, from: clock, to: CMClockGetHostTimeClock())
         let millis = CMTimeConvertScale(host, timescale: 1000, method: .roundTowardZero)
@@ -77,13 +94,14 @@ private final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
                jpeg.count <= size {
                 previous = at
                 latestLock.lock()
+                failures = 0
                 latest = (at, jpeg)
                 latestLock.unlock()
                 return
             }
         }
         latestLock.lock()
-        failed = true
+        failures += 1
         latestLock.unlock()
     }
 
@@ -91,7 +109,7 @@ private final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
         // Never block the audio poll on a frame awaiting JPEG compression.
         latestLock.lock()
         let image = latest
-        let valid = !failed
+        let valid = failures < 12
         latest = nil
         latestLock.unlock()
         guard valid else { return false }
@@ -99,12 +117,6 @@ private final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
             export(image, start, context, append)
         }
         return true
-    }
-
-    func close() {
-        output.setSampleBufferDelegate(nil, queue: nil)
-        session.stopRunning()
-        queue.sync { clock = nil }
     }
 }
 
@@ -134,7 +146,7 @@ private func export(_ image: (UInt64, Data), _ start: UInt64,
 public func latestCamera(_ raw: UnsafeMutableRawPointer, _ start: UInt64,
                          _ context: UnsafeMutableRawPointer, _ append: Append) -> Bool {
     let camera = Unmanaged<Camera>.fromOpaque(raw).takeUnretainedValue()
-    return camera.poll(start, context, append)
+    return camera.frames.poll(start, context, append)
 }
 
 @_cdecl("lisani_camera_close")

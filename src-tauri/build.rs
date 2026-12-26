@@ -57,6 +57,7 @@ fn main() {
         "begin_conversation",
         "live_offer",
         "camera_access",
+        "request_camera_permission",
         "end_conversation",
         "open_provider_page",
     ]);

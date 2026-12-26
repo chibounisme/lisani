@@ -111,6 +111,22 @@ test("Live negotiates audio, data and optional H.264 with a local WebRTC peer", 
   if (video) {
     await videoOn(page);
     await expect.poll(() => stored(page, "live-video")).toBe("received");
+    await test.step("H.264 packets keep arriving across camera toggles", async () => {
+      const packets = async () => Number(await stored(page, "videoPackets"));
+      for (let i = 0; i < 3; i++) {
+        await press(page, "Turn off camera");
+        await expect.poll(() => stored(page, "recordCamera")).toBe("false");
+        const before = await packets();
+        await press(page, "Turn on camera");
+        await expect(page.getByRole("img", { name: "Your camera preview" })).toBeInViewport();
+        await expect.poll(packets).toBeGreaterThan(before + 2);
+      }
+      const then = await packets();
+      await expect.poll(packets, { timeout: 9000 }).toBeGreaterThan(then + 48);
+      await expect(page.getByRole("img", { name: "Your camera preview" })).toBeVisible();
+      await expect(page.getByRole("alert")).toHaveCount(0);
+      await expect(page.getByRole("meter")).toBeVisible();
+    });
   } else await expect(page.locator(".camera-button")).toBeDisabled();
   await page.evaluate(() => window.dispatchEvent(new Event("reply-live")));
   await expect(page.locator(".live-caption p").first()).toContainText("Thursday");

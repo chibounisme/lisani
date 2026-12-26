@@ -26,13 +26,24 @@ export function decode(frame: Frame) {
   return image.decode().then(() => image);
 }
 
+export function previewSize(canvas: HTMLCanvasElement, image: HTMLImageElement) {
+  const { naturalWidth: width, naturalHeight: height } = image;
+  if (!(width >= 16 && height >= 16)) return;
+  const scale = Math.min(1, 640 / Math.max(width, height));
+  canvas.width = Math.max(2, Math.round((width * scale) / 2) * 2);
+  canvas.height = Math.max(2, Math.round((height * scale) / 2) * 2);
+}
+
 export async function videoProgress(sender: RTCRtpSender) {
   if (typeof sender.getStats !== "function") return;
   const stats = await sender.getStats().catch(() => undefined);
   let count: number | undefined;
   stats?.forEach((entry) => {
-    const sent = entry.bytesSent ?? entry.framesEncoded;
-    if (entry.type === "outbound-rtp" && typeof sent === "number") count = (count ?? 0) + sent;
+    if (entry.type !== "outbound-rtp" || entry.kind === "audio") return;
+    const counters = [entry.bytesSent, entry.framesSent, entry.packetsSent].filter(Number.isFinite);
+    if (!counters.length && Number.isFinite(entry.framesEncoded))
+      counters.push(entry.framesEncoded);
+    if (counters.length) count = (count ?? 0) + counters.reduce((a, b) => a + b, 0);
   });
   return count;
 }

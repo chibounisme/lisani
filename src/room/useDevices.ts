@@ -1,12 +1,12 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Meter } from "../desktop";
-import { callMessages } from "../i18n/conversation";
 import { practice } from "../i18n/practice";
 import { useI18n } from "../i18n/useI18n";
 import type { LiveSession } from "../live/session";
 import { mac } from "../platform";
 import type { Journal } from "../records/journal";
 import { type Cue, Levels } from "./levels";
+import { useCamera } from "./useCamera";
 
 export type Active = {
   journal: Journal;
@@ -20,17 +20,20 @@ export function useDevices(current: React.RefObject<Active | undefined>, live: b
   const [cue, hint] = useState<Cue>();
   const [error, report] = useState("");
   const [muted, mute] = useState(false);
-  const [camera, want] = useState(false);
-  const [visible, video] = useState(false);
   const [opening, start] = useState(false);
   const [switching, setSwitching] = useState(false);
   const paused = useRef(false);
-  const canvas = useRef<HTMLCanvasElement>(null);
   const playing = useRef(false);
   const levels = useRef(new Levels());
   const changing = useRef(0);
 
+  const camera = useCamera({ current, live, muted, opening, resume, report });
+
   function pause() {
+    camera.cancelRequest();
+    pauseInput();
+  }
+  function pauseInput() {
     const run = current.current;
     if (!run || paused.current) return;
     paused.current = true;
@@ -44,6 +47,13 @@ export function useDevices(current: React.RefObject<Active | undefined>, live: b
     hint(undefined);
   }
   function interrupted() {
+    if (!document.hasFocus() && !document.hidden && navigator.onLine) {
+      if (!paused.current) {
+        camera.blurred();
+        pauseInput();
+      }
+      return;
+    }
     pause();
     report(practice[language].pauseFailed);
   }
@@ -51,6 +61,7 @@ export function useDevices(current: React.RefObject<Active | undefined>, live: b
     const run = current.current;
     if (!paused.current || !run || !navigator.onLine || document.hidden || !document.hasFocus())
       return;
+    camera.cancelRequest();
     const ticket = ++changing.current;
     paused.current = false;
     mute(false);
@@ -79,30 +90,6 @@ export function useDevices(current: React.RefObject<Active | undefined>, live: b
     }
   }
 
-  useLayoutEffect(() => {
-    const run = current.current;
-    if (!live || !camera || muted || opening || !run || !canvas.current) return;
-    let active = true;
-    run.session
-      .camera(canvas.current)
-      .then((enabled) => {
-        if (active && !enabled && !paused.current) {
-          want(false);
-          report(callMessages[language].cameraUnavailable);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          want(false);
-          report(callMessages[language].cameraUnavailable);
-        }
-      });
-    return () => {
-      active = false;
-      void run.session.camera(null);
-    };
-  }, [current, live, camera, muted, language, opening]);
-
   function partner(active: boolean) {
     playing.current = active;
     levels.current.clear();
@@ -124,11 +111,11 @@ export function useDevices(current: React.RefObject<Active | undefined>, live: b
       ),
     );
   }
-  function lostCamera() {
-    want(false);
-    report(callMessages[language].cameraUnavailable);
-  }
-  const blur = useEffectEvent(pause);
+  const blur = useEffectEvent(() => {
+    if (!paused.current) camera.blurred();
+    pauseInput();
+  });
+  const suspend = useEffectEvent(pause);
   const press = useEffectEvent((event: KeyboardEvent) => {
     if (
       !current.current ||
@@ -139,7 +126,7 @@ export function useDevices(current: React.RefObject<Active | undefined>, live: b
     )
       return;
     const modifier = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
-    if (event.key === "Escape" && !muted) {
+    if (event.key === "Escape" && (!muted || camera.requesting)) {
       event.preventDefault();
       pause();
     } else if (live && event.key === "Enter" && modifier && !event.altKey && !event.shiftKey) {
@@ -150,17 +137,18 @@ export function useDevices(current: React.RefObject<Active | undefined>, live: b
   });
   useEffect(() => {
     const key = (e: KeyboardEvent) => press(e);
-    const stop = () => blur();
+    const defocus = () => blur();
+    const stop = () => suspend();
     const hide = () => {
-      if (document.hidden) blur();
+      if (document.hidden) suspend();
     };
     window.addEventListener("keydown", key, true);
-    window.addEventListener("blur", stop);
+    window.addEventListener("blur", defocus);
     window.addEventListener("offline", stop);
     document.addEventListener("visibilitychange", hide);
     return () => {
       window.removeEventListener("keydown", key, true);
-      window.removeEventListener("blur", stop);
+      window.removeEventListener("blur", defocus);
       window.removeEventListener("offline", stop);
       document.removeEventListener("visibilitychange", hide);
     };
@@ -171,17 +159,12 @@ export function useDevices(current: React.RefObject<Active | undefined>, live: b
     cue,
     pause,
     resume,
-    camera,
-    want,
-    visible,
-    video,
-    canvas,
+    ...camera,
     opening,
     error,
     report,
     level,
     partner,
-    lostCamera,
     interrupted,
     switchMic,
     switching,
