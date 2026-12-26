@@ -185,13 +185,15 @@ test("Arabic and French answers share one call and save as mixed languages", asy
 test("missing input transcript preserves the exchange without word-rate estimates", async ({
   page,
 }) => {
-  await ready(page, {}, { transcript: "empty" });
+  await ready(page, {}, { missingTranscript: true });
   await begin(page);
   await reply(page);
   await hangUp(page);
   const table = await benchmark(page);
   await expect(table.getByRole("row", { name: /Completed answers/ })).toContainText("1");
+  expect(await stored(page, "transcribed")).toBeNull();
   await press(page, "Finish");
+  await expect(page.getByLabel("Transcript")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
 });
 

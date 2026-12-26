@@ -4,7 +4,7 @@ import { begin, hangUp, openRehearsal, ready, reply } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { command, stored } from "./features";
 
-test("choosing a scenario does not start a conversation or request a recording", async ({
+test("selecting a scenario stays private and cancelling connection restores focus", async ({
   page,
 }) => {
   await openDesktop(page);
@@ -23,7 +23,15 @@ test("choosing a scenario does not start a conversation or request a recording",
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(await stored(page, "sceneShared")).toBeNull();
   expect(await stored(page, "conversationStarts")).toBeNull();
-  expect(await stored(page, "micStarts")).toBeNull();
+  expect(await stored(page, "studio")).toBeNull();
+  await press(page, "Start");
+  await expect(page.getByRole("dialog", { name: "Connect to OpenAI" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Connect", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Open settings" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(radio.nth(1)).toBeFocused();
+  for (const key of ["provider_status", "micStarts", "sceneShared", "conversationStarts"])
+    expect(await stored(page, key)).toBeNull();
 });
 
 for (const { en, scene } of scenarios) {

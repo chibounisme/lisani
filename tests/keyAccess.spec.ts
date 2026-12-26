@@ -3,7 +3,7 @@ import { openDesktop, press } from "./desktop";
 import { stored } from "./features";
 
 test("saving and deselecting a partner keeps its key without a conversation", async ({ page }) => {
-  await openDesktop(page, { mac: true });
+  await openDesktop(page);
   await press(page, "Settings");
   await press(page, "Connect");
   await expect(page.getByText("Key saved", { exact: true })).toBeVisible();
@@ -110,7 +110,7 @@ test("cancelling or failing a replacement keeps the previous key usable", async 
 test("a disconnected key can be removed in Settings without loading it or enabling OpenAI", async ({
   page,
 }) => {
-  await openDesktop(page, { mac: false });
+  await openDesktop(page);
   await expect(page.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
   await page.evaluate(() => {
     sessionStorage.setItem("openaiSaved", "yes");
@@ -168,11 +168,12 @@ test("an inspection failure is distinct from an empty list and can be retried", 
   await page.evaluate(() => sessionStorage.setItem("keyCheckError", "yes"));
   await press(page, "Settings");
   await press(page, "Saved keys");
-  await expect(page.getByRole("alert")).toContainText("Couldn’t check");
-  await expect(page.getByText("No saved keys")).toHaveCount(0);
+  const keys = page.getByRole("dialog", { name: "Saved keys" });
+  await expect(keys.getByRole("alert")).toContainText("Couldn’t check");
+  await expect(keys.getByText("No saved keys")).toHaveCount(0);
   await page.evaluate(() => sessionStorage.removeItem("keyCheckError"));
-  await press(page, "Try again");
-  await expect(page.getByText("No saved keys")).toBeVisible();
+  await keys.getByRole("button", { name: "Try again" }).click();
+  await expect(keys.getByText("No saved keys")).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
   await press(page, "Cancel");
   await page.evaluate(() => sessionStorage.setItem("openaiSaved", "yes"));

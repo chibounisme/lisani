@@ -122,14 +122,6 @@ async fn a_late_permission_cannot_enable_a_cancelled_request_or_a_new_call() {
     }
 }
 
-#[cfg(all(not(target_os = "macos"), not(feature = "smoke")))]
-#[test]
-fn unsupported_hosts_decline_even_when_the_user_opts_in() {
-    let app = app(false);
-    assert_eq!(block_on(camera_access(app.state(), 1, true)), Ok(false));
-    assert_eq!(Capture::start().err(), Some(UNAVAILABLE));
-}
-
 #[test]
 fn only_the_current_verified_take_can_be_read_once() {
     let app = app(true);

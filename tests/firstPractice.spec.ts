@@ -8,7 +8,7 @@ test.use({ viewport: { width: 760, height: 580 }, deviceScaleFactor: 2 });
 
 test("first conversation from setup through mute, feedback and replay", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await openDesktop(page, { firstRun: true, mac: true, micAccess: "prompt" });
+  await openDesktop(page, { firstRun: true, micAccess: "prompt" });
   await press(page, "Get started");
   await connect(page);
   await press(page, "Allow microphone");
@@ -20,6 +20,9 @@ test("first conversation from setup through mute, feedback and replay", async ({
   await expect(page.getByRole("heading", { name: "Does Tuesday work for you?" })).toBeVisible();
   await expect(page.getByRole("meter")).toBeVisible();
   await expect(page.locator(".signal-bars")).toBeInViewport({ ratio: 1 });
+  const controls = page.locator(".call-controls");
+  await expect(controls.getByRole("button")).toHaveCount(3);
+  await expect(controls.locator(".lucide-square, .lucide-send")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Mute" })).toBeInViewport({ ratio: 1 });
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Unmute" })).toBeVisible();
@@ -29,6 +32,13 @@ test("first conversation from setup through mute, feedback and replay", async ({
   await page.evaluate(() => window.dispatchEvent(new Event("live-model-reply")));
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
   expect(await stored(page, "conversationReplies")).toBe("2");
+  await expect(page.getByRole("meter")).toBeVisible();
+  expect(await stored(page, "micStarts")).toBe("3");
+  await press(page, "End call");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("meter")).toHaveCount(0);
+  await press(page, "Cancel");
+  await expect(page.getByRole("button", { name: "Unmute" })).toBeEnabled();
   await hangUp(page);
   await expect(page.getByRole("heading", { name: "Review", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Partner feedback" })).toBeVisible();

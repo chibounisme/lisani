@@ -4,7 +4,7 @@ import { openDesktop, press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
 
 async function prepare(page: Page) {
-  await openDesktop(page, { mac: true, denied: true, speech: "unavailable" });
+  await openDesktop(page, { denied: true });
   const selected = page.getByRole("radio", { name: "Reschedule an appointment" });
   await selected.check();
   const launcher = page.getByRole("button", { name: "Breathing", exact: true });
@@ -98,7 +98,7 @@ test("stopping with the sidebar collapsed leaves it collapsed", async ({ page })
 test("large-text cues and controls stay readable in both themes", async ({ page }) => {
   const time = Date.now();
   await page.clock.install({ time });
-  await openDesktop(page, { mac: true });
+  await openDesktop(page);
   await enlargeText(page);
   await press(page, "Breathing");
   await page.evaluate(() => {

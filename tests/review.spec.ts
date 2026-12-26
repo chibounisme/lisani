@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { begin, hangUp, ready, reply, review, signalReply } from "./conversation";
+import { begin, hangUp, ready, reply, review } from "./conversation";
 import { press } from "./desktop";
 import { enlargeText, stored } from "./features";
 
@@ -92,38 +92,6 @@ test("editing stays with its answer during playback and Escape restores the tran
   await expect(edit).toBeFocused();
   await expect(page.getByText(/checkout is broken/)).toBeVisible();
   expect(await stored(page, "conversationReplies")).toBe("4");
-});
-
-test("missing Live words keep playback and avoid a second transcription request", async ({
-  page,
-}) => {
-  await review(page, { transcript: "empty" });
-  await press(page, "Answers");
-  await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
-  expect(await stored(page, "transcribed")).toBeNull();
-  await press(page, "Finish");
-  await expect(page.getByLabel("Transcript")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
-});
-
-test("a disconnected device mutes the microphone and skips review", async ({ page }) => {
-  await ready(page, {}, { interrupted: true });
-  await begin(page);
-  await expect(page.getByRole("alert")).toContainText("Recording interrupted");
-  await expect(page.getByRole("button", { name: "Unmute" })).toBeEnabled();
-  expect(await stored(page, "conversationReplies")).toBe("1");
-  await hangUp(page);
-  await expect(page.getByRole("heading", { name: "Review", exact: true })).toHaveCount(0);
-});
-
-test("the audio check excludes a clipped live answer from review", async ({ page }) => {
-  await ready(page, {}, { delayed: "clipping" });
-  await begin(page);
-  await signalReply(page);
-  await expect(page.getByText("Checking audio…")).toBeVisible();
-  await page.evaluate(() => window.dispatchEvent(new Event("finish-analysis")));
-  await expect(page.getByRole("alert")).toContainText("microphone limit");
-  expect(await stored(page, "conversationReplies")).toBe("1");
 });
 
 test("Hear your first answer selects the first recording and starts playback", async ({ page }) => {

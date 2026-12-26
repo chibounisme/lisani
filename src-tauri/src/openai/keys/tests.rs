@@ -82,7 +82,7 @@ fn connected() -> tauri::App<MockRuntime> {
 fn only_openai_can_access_the_original_key_store() {
     assert!(serde_json::from_value::<Provider>(json!("openai")).unwrap() == Openai);
     assert_eq!(SERVICE, "app.lisani.desktop.openai");
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
     assert_eq!(super::ACCOUNT, "OpenAI project key");
     for invalid in [
         "local",

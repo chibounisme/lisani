@@ -4,7 +4,7 @@ import { press } from "./desktop";
 import { command, stored } from "./features";
 
 test("ending a call requests feedback once and opens Review", async ({ page }) => {
-  await ready(page, {}, { speech: "unavailable" });
+  await ready(page);
   await begin(page);
   const end = page.getByRole("button", { name: "End call" });
   await expect(end).toHaveText("End call");

@@ -216,14 +216,6 @@ async fn permission_is_only_granted_after_a_request() {
     assert!(capture::verify_input(Some("lisani-missing"), || true).is_err());
 }
 
-#[cfg(not(target_os = "macos"))]
-#[tokio::test]
-async fn requesting_access_cannot_assume_permission_when_the_host_cannot_check() {
-    assert_eq!(request_microphone_access().await, Ok("unknown"));
-    #[cfg(not(windows))]
-    assert!(open_microphone_settings().await.is_err());
-}
-
 #[test]
 fn only_the_pending_start_can_activate_or_clear_a_recording() {
     let mut studio = super::Studio::default();

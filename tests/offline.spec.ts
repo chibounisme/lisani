@@ -7,7 +7,7 @@ test("disconnected Practice and menu commands offer offline features", async ({
   page,
   context,
 }) => {
-  await openDesktop(page, { speech: "unavailable", denied: true });
+  await openDesktop(page, { denied: true });
   await context.setOffline(true);
   await expect(page.getByRole("heading", { name: "You’re offline" })).toBeVisible();
   for (const route of ["practice", "rehearsal", "call", "today"]) {
@@ -42,9 +42,12 @@ test("reconnecting preserves the selected scenario and never submits it automati
   await draft.check();
   await context.setOffline(true);
   await expect(page.getByText("Connect to the internet to start a conversation.")).toBeVisible();
+  await expect(page.getByRole("radio")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Start" })).toHaveCount(0);
   await context.setOffline(false);
   await expect(draft).toBeChecked();
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toBeEnabled();
+  expect(await stored(page, "conversationStarts")).toBeNull();
   await press(page, "Settings");
   await expect(page.getByRole("button", { name: "Disconnect" })).toBeEnabled();
   await command(page, "rehearsal");

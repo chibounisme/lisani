@@ -7,16 +7,23 @@ async function setReading(page: Page, reading: string) {
   await page.evaluate((words) => sessionStorage.setItem("finalReading", words), reading);
 }
 
-test("a stored legacy text preference uses only GPT-Live and skips transcript approval", async ({
+test("switching from text to live audio requires explicit consent before any sharing", async ({
   page,
 }) => {
   await ready(page, { openai: "gpt-6-luna" });
   await press(page, "Start");
   await expect(page.getByRole("dialog", { name: "Connect to OpenAI" })).toBeVisible();
+  await expect(page.getByText(/stream audio while you’re unmuted/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Connect", exact: true })).toBeEnabled();
+  await expect(page.getByLabel("Conversation model")).toHaveCount(0);
+  await expect(page.getByText("Allow English speech recognition")).toHaveCount(0);
+  expect(await stored(page, "micStarts")).toBeNull();
+  expect(await stored(page, "sceneShared")).toBeNull();
   expect(await stored(page, "provider_status")).toBeNull();
   expect(await stored(page, "conversationStarts")).toBeNull();
   await press(page, "Connect");
   await begin(page);
+  expect(await stored(page, "speechPrompt")).toBeNull();
   await setReading(page, "Our risk-management plan");
   await reply(page);
   await expect(page.getByRole("button", { name: "Send transcript" })).toHaveCount(0);

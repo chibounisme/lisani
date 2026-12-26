@@ -12,16 +12,15 @@ export function press(page: Page, name: string) {
 export type Options = {
   firstRun?: boolean;
   realPeer?: boolean;
+  liveAudioMs?: number;
   micAccess?: "prompt" | "unknown" | "restricted";
-  mac?: boolean;
-  speech?: "ready" | "permission" | "unavailable" | "denied";
-  transcript?: "empty" | "unavailable";
+  missingTranscript?: boolean;
   denied?: boolean;
   deviceBusy?: boolean;
   delayDiscard?: boolean;
   delayStop?: boolean;
   outputLost?: boolean;
-  delayed?: "clipping" | "words" | "live" | "opening";
+  delayed?: "clipping" | "opening";
   interrupted?: boolean;
   saveError?: boolean;
   damagedEntry?: boolean;
@@ -30,16 +29,14 @@ export type Options = {
 
 // Simulate only the desktop bridge. This code is never imported by the app.
 export async function openDesktop(page: Page, options: Options = {}) {
-  const settings = { mac: process.platform === "darwin", durationMs: 17000, ...options };
+  const settings = { durationMs: 17000, ...options };
   await page.addInitScript(features, settings);
   await page.addInitScript(providerBridge);
   await page.addInitScript(conversationBridge);
   await installLive(page, settings);
   await page.addInitScript((config) => {
-    if (config.mac) {
-      Object.defineProperty(window, "__LISANI_MAC__", { value: true });
-      Object.defineProperty(window, "__LISANI_CAMERA__", { value: true });
-    }
+    Object.defineProperty(window, "__LISANI_MAC__", { value: true });
+    Object.defineProperty(window, "__LISANI_CAMERA__", { value: true });
     const entries = new Map<number, Record<string, unknown>>();
     let recording = false;
     let id = 0;

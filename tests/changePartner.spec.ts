@@ -28,7 +28,7 @@ test("old voice preferences are ignored across calls and Settings keeps the scen
 });
 
 test("calls have a single temporary microphone picker and no settings panel", async ({ page }) => {
-  await ready(page, {}, { speech: "unavailable" });
+  await ready(page);
   await press(page, "Settings");
   const defaultInput = page.getByRole("combobox", { name: "Default microphone" });
   await defaultInput.selectOption("internal");

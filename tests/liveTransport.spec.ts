@@ -11,7 +11,7 @@ test("the simulated partner can exchange a turn without host media APIs", async 
       Object.defineProperty(window, api, { configurable: true, writable: true, value: undefined });
     Reflect.deleteProperty(HTMLCanvasElement.prototype, "captureStream");
   });
-  await ready(page, {}, { mac: true });
+  await ready(page);
   await page.evaluate(
     (jpeg) => {
       sessionStorage.setItem("cameraAccess", "yes");
@@ -56,7 +56,7 @@ test("missing Web Audio stops the conversation before the first offer", async ({
 });
 
 test("an unavailable H.264 encoder leaves the call audio-only", async ({ page }) => {
-  await ready(page, {}, { mac: true });
+  await ready(page);
   await page.evaluate(() => {
     Object.defineProperty(RTCRtpSender, "getCapabilities", {
       value: () => ({ codecs: [{ mimeType: "video/VP8" }] }),
@@ -71,27 +71,9 @@ test("an unavailable H.264 encoder leaves the call audio-only", async ({ page })
 });
 
 // Both peers are local. The live input uses a generated tone and a gray test frame.
-test("Live negotiates audio, data and video with a local WebRTC peer", async ({
-  browserName,
-  page,
-}) => {
+test("Live negotiates audio, data and video with a local WebRTC peer", async ({ page }) => {
   test.slow();
-  await ready(page, {}, { mac: true, realPeer: true });
-  const available = await page.evaluate(() =>
-    Boolean(
-      window.RTCPeerConnection &&
-        window.MediaStream &&
-        window.AudioContext?.prototype.createMediaStreamDestination,
-    ),
-  );
-  if (!available) {
-    // The Windows WebKit test build lacks Web Audio. Exercise the actual refusal
-    // there. The Windows desktop app uses WebView2, covered by Chromium below.
-    expect(browserName).toBe("webkit");
-    expect(process.platform).toBe("win32");
-    await checkUnavailable(page);
-    return;
-  }
+  await ready(page, {}, { realPeer: true });
   const video = await page.evaluate(() => {
     const codecs = globalThis.RTCRtpSender?.getCapabilities?.("video")?.codecs;
     return (
@@ -131,13 +113,6 @@ test("Live negotiates audio, data and video with a local WebRTC peer", async ({
   await expect
     .poll(() => page.evaluate(() => sessionStorage.getItem("negotiated")), { timeout: 10000 })
     .toBe(video ? "audio,video" : "audio");
-  // WebKit binds host candidates to specific interfaces. Its loopback addresses cannot
-  // complete local ICE on this harness. Verify offer, answer and cancellation there.
-  if (browserName === "webkit" && process.platform !== "darwin") {
-    await hangUp(page);
-    await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
-    return;
-  }
   await expect
     .poll(async () => Number(await stored(page, "openingPackets")), { timeout: 4500 })
     .toBeGreaterThan(0);

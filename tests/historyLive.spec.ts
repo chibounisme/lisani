@@ -5,7 +5,7 @@ import { press } from "./desktop";
 import { enlargeText, stored } from "./features";
 
 async function sample(page: Page, camera = false) {
-  await ready(page, {}, { mac: true });
+  await ready(page);
   const jpeg = camera ? readFileSync("src-tauri/src/camera/gray.jpg", "base64") : undefined;
   await page.evaluate((jpeg) => {
     sessionStorage.setItem("finalReading", "I I has a meeting on Thursday.");

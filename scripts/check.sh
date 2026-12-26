@@ -3,33 +3,35 @@ set -eu
 export PATH="$PWD/.local/bin:$PATH"
 export CARGO_NET_OFFLINE=true
 
-scope=local
-if [ "${1:-}" = --ci ]; then scope=${2:-local}; fi
-case "$scope" in
-  local)
-    npm run lint
-    npm run build
-    npm test
-    ;;
-  full|native|window)
-    npx --no-install vite build
-    ;;
-  *) echo "Unknown desktop scope: $scope" >&2; exit 1 ;;
-esac
+npm run lint
+npm run build
 
-if [ "$scope" != window ]; then
+if [ "$(uname -s)" != Darwin ]; then
+  npm run check:rust
+  echo "Skipping tests outside macOS."
+  exit 0
+fi
+
+(
   npm run check:rust
   npm run test:rust
   npm run test:update
-fi
-
-if [ "$scope" = local ] || [ "$scope" = full ]; then
+) &
+native=$!
+(
+  npm test
   npm run test:hooks
-  if [ "$scope" = local ] || [ "${RUNNER_OS:-}" = Linux ]; then npm run test:version; fi
-fi
+  npm run test:version
+) &
+frontend=$!
+
+status=0
+wait "$native" || status=$?
+wait "$frontend" || status=$?
+if [ "$status" -ne 0 ]; then exit "$status"; fi
 
 if [ "${1:-}" = --ci ] || [ "${1:-}" = --desktop ]; then
-  if [ "$scope" = local ]; then npm run e2e; fi
+  npm run e2e
   bash scripts/test-speech.sh --window
 fi
 

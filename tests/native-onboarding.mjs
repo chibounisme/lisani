@@ -34,14 +34,10 @@ window.finishSetup = async ({ button, check, denied, invoke, key, press, waitFor
   await denied("finish_onboarding", { revision: missing.revision });
   check(!(await invoke("onboarding_complete")), "stale key finished setup");
   check(button("Done")?.disabled !== false, "setup enabled before microphone access");
-  if (window.__LISANI_MAC__) {
-    await denied("verify_microphone_input", { deviceId: null, checkId: "before-grant" });
-    await press("Allow microphone");
-    check((await invoke("microphone_access")) === "granted", "permission missing");
-    await invoke("open_microphone_settings");
-  } else {
-    await press("Check microphone");
-  }
+  await denied("verify_microphone_input", { deviceId: null, checkId: "before-grant" });
+  await press("Allow microphone");
+  check((await invoke("microphone_access")) === "granted", "permission missing");
+  await invoke("open_microphone_settings");
   await waitFor(() => button("Done")?.disabled === false, "missing finish action");
   check(!button("Start"), "setup offered a call");
   check(document.querySelectorAll("main select").length === 1, "unexpected setup choices");

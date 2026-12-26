@@ -27,13 +27,15 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
-      - name: Lint, typecheck and build the frontend
+      - name: Check the frontend and Rust formatting
+        shell: bash
         run: |
+          cargo fmt --check --manifest-path src-tauri/Cargo.toml &
+          formatting=$!
           npm ci --ignore-scripts --no-audit --no-fund
           npm run lint
           npm run build
-      - name: Check Rust formatting
-        run: cargo fmt --check --manifest-path src-tauri/Cargo.toml
+          wait "$formatting"
 
   security:
     runs-on: ubuntu-24.04
@@ -45,7 +47,10 @@ jobs:
           fetch-depth: 0
       - *setup-node
       - name: Check workflow, shell scripts and repository security
+        env:
+          # Use the runner's Cargo to launch the pinned cargo-audit binary.
+          RUSTUP_TOOLCHAIN: stable
         run: |
           bash scripts/ci-tools.sh --security
-          npm run check:workflow -- --lint-only
+          npm run check:workflow
           npm run security

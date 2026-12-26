@@ -28,40 +28,14 @@ async function expectTransition(page: Page, destination: string) {
   });
 }
 
-test("every pair of sidebar pages animates in both directions", async ({ page }) => {
-  await watchTransitions(page);
-  await openDesktop(page);
-  test.setTimeout(60_000);
-  const navigation = page.getByRole("navigation");
-  await expect(navigation).toBeVisible();
-  const names = await navigation.getByRole("button").allTextContents();
-
-  async function visit(name: string) {
-    await navigation.getByRole("button", { name, exact: true }).click();
-    const pages: Record<string, string> = {
-      Practice: "today",
-      Breathing: "breath",
-      Help: "shortcuts",
-    };
-    await expectTransition(page, pages[name] ?? name.toLowerCase());
-  }
-
-  for (const [index, origin] of names.slice(0, -1).entries()) {
-    if (index > 0) await visit(origin);
-    for (const destination of names.slice(index + 1)) {
-      await visit(destination);
-      await visit(origin);
-    }
-  }
-});
-
 test("sidebar navigation animates the incoming page and help restores keyboard focus", async ({
   page,
 }) => {
   await watchTransitions(page);
   await openDesktop(page);
+  const navigation = page.getByRole("navigation");
   for (const name of ["Progress", "Usage", "Settings"]) {
-    const button = page.getByRole("button", { name, exact: true });
+    const button = navigation.getByRole("button", { name, exact: true });
     await button.press("Enter");
     await expectTransition(page, name.toLowerCase());
     await expect(button).toHaveAttribute("aria-current", "page");

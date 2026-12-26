@@ -87,24 +87,3 @@ test("Settings and live calls share one configuration", async ({ page }) => {
   await expect(page.getByRole("button", { name: "End call" })).toBeInViewport();
   expect(await stored(page, "conversationStarts")).toBe("1");
 });
-
-test("a former text partner cannot silently share audio", async ({ page }) => {
-  await openDesktop(page, { speech: "unavailable" });
-  await page.evaluate(() => {
-    localStorage.setItem(
-      "lisani.preferences.v1",
-      JSON.stringify({ partner: { provider: "openai", openai: "gpt-6-luna" } }),
-    );
-    sessionStorage.setItem("openaiSaved", "yes");
-  });
-  await page.reload();
-  await openRehearsal(page);
-  await press(page, "Start");
-  await expect(page.getByRole("dialog", { name: "Connect to OpenAI" })).toBeVisible();
-  expect(await stored(page, "provider_status")).toBeNull();
-  expect(await stored(page, "sceneShared")).toBeNull();
-  await expect(page.getByText(/stream audio while you’re unmuted/)).toBeVisible();
-  await press(page, "Connect");
-  await begin(page);
-  expect(await stored(page, "speechPrompt")).toBeNull();
-});

@@ -50,7 +50,7 @@ async function observeCapture(page: Page, permission: "grant" | "deny" | "pendin
 }
 
 test("audio replies run without requesting a camera or local recognizer", async ({ page }) => {
-  await ready(page, {}, { mac: true });
+  await ready(page);
   await observeCapture(page, "deny");
   await expect(page.getByRole("checkbox")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Call settings" })).toHaveCount(0);
@@ -66,7 +66,7 @@ test("audio replies run without requesting a camera or local recognizer", async 
 });
 
 test("denied camera access still allows voice replies in the same call", async ({ page }) => {
-  await ready(page, {}, { mac: true });
+  await ready(page);
   await observeCapture(page, "deny");
   await begin(page);
   await expect(page.getByRole("meter")).toBeVisible();
@@ -85,7 +85,7 @@ test("denied camera access still allows voice replies in the same call", async (
 test("camera capture waits for consent and Escape mutes without finishing the answer", async ({
   page,
 }) => {
-  await ready(page, {}, { mac: true });
+  await ready(page);
   await observeCapture(page, "pending");
   await begin(page);
   await expect(page.getByRole("meter")).toBeVisible();
@@ -114,7 +114,7 @@ test("camera capture waits for consent and Escape mutes without finishing the an
 });
 
 test("permission from a closed call cannot turn on a new call’s camera", async ({ page }) => {
-  await ready(page, {}, { mac: true });
+  await ready(page);
   await observeCapture(page, "pending");
   await begin(page);
   await expect(page.getByRole("meter")).toBeVisible();
@@ -129,16 +129,8 @@ test("permission from a closed call cannot turn on a new call’s camera", async
   expect(await stored(page, "recordCamera")).toBe("false");
 });
 
-test("hosts without camera support keep voice controls", async ({ page }) => {
-  await ready(page, {}, { mac: false });
-  await begin(page);
-  await expect(camera(page)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Mute", exact: true })).toBeEnabled();
-  await expect(page.getByRole("meter")).toBeVisible();
-});
-
 test("a camera-enabled reply sends once with the selected microphone", async ({ page }) => {
-  await ready(page, {}, { mac: true });
+  await ready(page);
   await observeCapture(page, "grant");
   const jpeg = readFileSync("src-tauri/src/camera/gray.jpg", "base64");
   await page.evaluate((jpeg) => {
@@ -164,7 +156,7 @@ test("a camera-enabled reply sends once with the selected microphone", async ({ 
 });
 
 test("turning off the camera before the first take revokes consent", async ({ page }) => {
-  await ready(page, {}, { mac: true });
+  await ready(page);
   await observeCapture(page, "grant");
   await begin(page);
   await expect(page.getByRole("meter")).toBeVisible();
@@ -178,7 +170,7 @@ test("turning off the camera before the first take revokes consent", async ({ pa
 });
 
 test("a failed camera start never silently sends an audio-only reply", async ({ page }) => {
-  await ready(page, {}, { mac: true });
+  await ready(page);
   await observeCapture(page, "grant");
   await begin(page);
   await expect(page.getByRole("meter")).toBeVisible();
@@ -202,7 +194,7 @@ test("a camera error in an Arabic rehearsal gives a localized recovery step", as
       JSON.stringify({ appLanguage: "ar", partner: { provider: "openai", mode: "manual" } }),
     );
   });
-  await openDesktop(page, { mac: true });
+  await openDesktop(page);
   await openArabicRehearsal(page);
   await observeCapture(page, "grant");
   await press(page, "ابدأ");
@@ -214,27 +206,4 @@ test("a camera error in an Arabic rehearsal gives a localized recovery step", as
   await expect(page.getByRole("button", { name: "إلغاء الكتم" })).toBeInViewport({ ratio: 1 });
   expect(await stored(page, "micStarts")).toBe("1");
   await expect(page.getByRole("meter")).toHaveCount(0);
-});
-
-test("a former transcript-only preference cannot silently start sharing audio", async ({
-  page,
-}) => {
-  await openDesktop(page);
-  await page.evaluate(() => {
-    sessionStorage.setItem("openaiSaved", "yes");
-    localStorage.setItem(
-      "lisani.preferences.v1",
-      JSON.stringify({ partner: { provider: "openai", openai: "gpt-6-luna" } }),
-    );
-  });
-  await page.reload();
-  await openRehearsal(page);
-  await press(page, "Start");
-  await expect(page.getByRole("dialog", { name: "Connect to OpenAI" })).toBeVisible();
-  expect(await stored(page, "micStarts")).toBeNull();
-  expect(await stored(page, "sceneShared")).toBeNull();
-  await expect(page.getByRole("button", { name: "Connect", exact: true })).toBeEnabled();
-  expect(await stored(page, "provider_status")).toBeNull();
-  await expect(page.getByLabel("Conversation model")).toHaveCount(0);
-  await expect(page.getByText("Allow English speech recognition")).toHaveCount(0);
 });

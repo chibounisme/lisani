@@ -13,11 +13,14 @@ test("an interrupted live input mutes without finishing or reopening the capture
   await ready(page, {}, { interrupted: true });
   await begin(page);
   await expect.poll(() => stored(page, "canceled")).toBe("yes");
+  await expect(page.getByRole("alert")).toContainText("Recording interrupted");
   await expect(page.getByRole("button", { name: "Unmute" })).toBeEnabled();
   await expect(page.getByRole("meter")).toHaveCount(0);
   expect(await stored(page, "micStarts")).toBe("1");
   expect(await stored(page, "finished")).toBeNull();
   expect(await stored(page, "conversationReplies")).toBe("1");
+  await hangUp(page);
+  await expect(page.getByRole("heading", { name: "Review", exact: true })).toHaveCount(0);
 });
 
 test("changing microphones pauses hands-free capture until unmute", async ({ page }) => {
@@ -27,7 +30,11 @@ test("changing microphones pauses hands-free capture until unmute", async ({ pag
   await expect(page.getByRole("meter")).toBeVisible();
   await expect(page.locator(".input-source")).toContainText("Built-in microphone");
   await expect(page.getByRole("button", { name: "Cancel recording" })).toHaveCount(0);
+  await page.evaluate(() => sessionStorage.setItem("signal", "silent"));
+  await page.clock.runFor(300);
   await input(page).selectOption("usb");
+  await page.clock.fastForward(4_500);
+  await expect(page.getByText(/Sending in/)).toHaveCount(0);
   await expect(input(page)).toHaveValue("usb");
   await expect(page.locator(".input-source bdi")).toHaveText("USB microphone");
   await expect(page.getByRole("button", { name: "Unmute" })).toBeEnabled();
@@ -36,6 +43,10 @@ test("changing microphones pauses hands-free capture until unmute", async ({ pag
   expect(await stored(page, "finished")).toBeNull();
   expect(await stored(page, "canceled")).toBe("yes");
   expect(await stored(page, "conversationReplies")).toBe("1");
+  await page.evaluate(() => sessionStorage.removeItem("signal"));
+  await press(page, "Unmute");
+  await expect(page.getByRole("meter")).toBeVisible();
+  expect(await stored(page, "micStarts")).toBe("2");
   await reply(page);
   await expect(input(page)).toHaveValue("usb");
   await expect(page.locator(".input-source bdi")).toHaveText("USB microphone");
@@ -63,6 +74,9 @@ test("a busy input stays muted until the user chooses a working microphone and u
   await expect(page.getByRole("button", { name: "Unmute" })).toBeEnabled();
   expect(await stored(page, "micStarts")).toBe("1");
   expect(await stored(page, "conversationReplies")).toBe("1");
+  await hangUp(page);
+  await press(page, "Settings");
+  await expect(page.getByRole("combobox", { name: "Default microphone" })).toHaveValue("");
 });
 
 test("a delayed microphone opening cannot replace the new input", async ({ page }) => {
@@ -81,24 +95,6 @@ test("a delayed microphone opening cannot replace the new input", async ({ page 
   await expect(page.getByRole("alert")).toHaveCount(0);
   expect(await stored(page, "conversationReplies")).toBe("1");
   expect(await stored(page, "finished")).toBeNull();
-});
-
-test("an unavailable default can be changed before retrying, without overwriting Settings", async ({
-  page,
-}) => {
-  await ready(page, {}, { deviceBusy: true });
-  await begin(page);
-  await expect(page.getByRole("alert")).toContainText("busy");
-  await input(page).selectOption("usb");
-  expect(await stored(page, "micStarts")).toBeNull();
-  await press(page, "Unmute");
-  await expect(page.getByRole("meter")).toBeVisible();
-  await expect(page.getByRole("alert")).toHaveCount(0);
-  await expect(page.locator(".input-source bdi")).toHaveText("USB microphone");
-  await page.keyboard.press("Escape");
-  await hangUp(page);
-  await press(page, "Settings");
-  await expect(page.getByRole("combobox", { name: "Default microphone" })).toHaveValue("");
 });
 
 test("a window Escape event after switching inputs drops only the take", async ({ page }) => {

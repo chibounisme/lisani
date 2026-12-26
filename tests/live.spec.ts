@@ -33,36 +33,6 @@ test("live bars move vertically in place and settle when the microphone goes qui
   await expect(bars).toHaveCount(0);
 });
 
-test("the microphone waits through a long pause without calling a local recognizer", async ({
-  page,
-}) => {
-  await page.clock.install();
-  await page.addInitScript(() => {
-    // Keep the simulated audio clock in sync with the long pause.
-    Object.defineProperty(window, "AudioContext", {
-      value: undefined,
-      writable: true,
-      configurable: true,
-    });
-  });
-  await ready(page);
-  await begin(page);
-  const signal = page.getByRole("meter", { name: "Microphone level" });
-  await expect(signal).toHaveAttribute("value", "50");
-  await expect(signal).toBeInViewport();
-  await expect(page.locator(".input-source bdi")).toBeVisible();
-  await page.evaluate(() => sessionStorage.setItem("signal", "silent"));
-  await page.clock.runFor(16_000);
-  await expect(signal).toHaveAttribute("value", "0");
-  await expect(page.getByRole("log", { name: "Live transcript" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Mute", exact: true })).toBeEnabled();
-  await expect(page.getByRole("button", { name: "Send" })).toHaveCount(0);
-  await page.keyboard.press("Escape");
-  expect(await stored(page, "finished")).toBeNull();
-  expect(await stored(page, "preview")).toBeNull();
-  expect(await stored(page, "conversationReplies")).toBe("1");
-});
-
 test("input warnings stay visible without system recognition", async ({ page }) => {
   await ready(page);
   await begin(page);

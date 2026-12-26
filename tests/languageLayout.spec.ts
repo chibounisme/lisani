@@ -8,7 +8,7 @@ async function arabic(page: Page, firstRun = false) {
   await page.addInitScript(() => {
     localStorage.setItem("lisani.preferences.v1", JSON.stringify({ appLanguage: "ar" }));
   });
-  await openDesktop(page, { mac: true, firstRun, updates: "available" });
+  await openDesktop(page, { firstRun, updates: "available" });
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 }
 
@@ -61,6 +61,7 @@ for (const [width, height, enlarged] of [
       contrast: enlarged ? "more" : "no-preference",
     });
     await page.setViewportSize({ width, height });
+    await page.clock.install();
     await arabic(page);
     if (enlarged) await enlargeText(page);
     const rail = await frames(page, ".sidebar button");
@@ -108,7 +109,8 @@ for (const [width, height, enlarged] of [
     await check(page);
     await press(page, "ابدأ");
     await check(page);
-    await expect(page.getByRole("button", { name: "إيقاف مؤقت" })).toBeVisible({ timeout: 6000 });
+    await page.clock.fastForward(4_000);
+    await expect(page.getByRole("button", { name: "إيقاف مؤقت" })).toBeVisible();
     await check(page);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("radio").first()).toBeVisible();

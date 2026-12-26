@@ -162,10 +162,7 @@ pub fn handle(app: &AppHandle, event: MenuEvent) {
 
 #[cfg(feature = "smoke")]
 pub fn verify_access(main: &tauri::WebviewWindow, expected: bool) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
     let menu = main.app_handle().menu();
-    #[cfg(not(target_os = "macos"))]
-    let menu = main.menu();
     let items = menu
         .ok_or("Missing main menu")?
         .items()

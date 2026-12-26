@@ -42,7 +42,7 @@ async function accessible(page: Page) {
 
 test("English and Arabic share scenario, appearance and call settings", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
-  await openDesktop(page, { mac: true });
+  await openDesktop(page);
   await enlargeText(page);
   await page.getByRole("radio", { name: "Reschedule an appointment" }).check();
   await press(page, "Settings");

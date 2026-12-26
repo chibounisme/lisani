@@ -43,7 +43,7 @@ test("mirroring keeps Mac controls clear and elapsed time aligned with the wavef
   page,
 }) => {
   await page.setViewportSize({ width: 760, height: 580 });
-  await ready(page, {}, { mac: true });
+  await ready(page);
   await page.locator("html").evaluate((root) => root.setAttribute("dir", "rtl"));
   await enlargeText(page);
   await press(page, "Practice");

@@ -6,7 +6,7 @@ test("increased contrast keeps the keyboard ring on selected appearance and prov
   page,
 }) => {
   await page.emulateMedia({ contrast: "more" });
-  await openDesktop(page, { mac: true });
+  await openDesktop(page);
   await press(page, "Settings");
   await page.keyboard.press("Tab");
   for (const name of ["System", "Connect", "Saved keys"]) {
@@ -18,7 +18,7 @@ test("increased contrast keeps the keyboard ring on selected appearance and prov
 });
 
 test("Help localizes the app name and keeps version numbers left to right", async ({ page }) => {
-  await openDesktop(page, { mac: true });
+  await openDesktop(page);
   await press(page, "Settings");
   await press(page, "Help");
   await press(page, "About Lisani");
@@ -41,7 +41,7 @@ for (const contrast of ["no-preference", "more"] as const) {
     page,
   }) => {
     await page.emulateMedia({ colorScheme: "light", contrast });
-    await openDesktop(page, { mac: true });
+    await openDesktop(page);
     const opacity = () =>
       page.evaluate(() => {
         const root = document.documentElement;
@@ -72,7 +72,7 @@ for (const contrast of ["no-preference", "more"] as const) {
 }
 
 test("the View menu hides and restores navigation with the title bar clear", async ({ page }) => {
-  await openDesktop(page, { mac: true });
+  await openDesktop(page);
   for (const width of [1136, 760]) {
     await page.setViewportSize({ width, height: 580 });
     for (const dir of ["ltr", "rtl"]) {

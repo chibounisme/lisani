@@ -15,7 +15,7 @@ for (const compact of [false, true]) {
       colorScheme: compact ? "light" : "dark",
       reducedMotion: "no-preference",
     });
-    await ready(page, { mode: "natural" }, { mac: true });
+    await ready(page, { mode: "natural" });
     if (compact) await enlargeText(page);
     await page.evaluate((text) => {
       sessionStorage.setItem("conversationDelay", "opening");

@@ -5,7 +5,7 @@ import { command, enlargeText, stored } from "./features";
 
 test("practice controls stay with the task and leave the window edge clear", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
-  await ready(page, {}, { mac: true });
+  await ready(page);
   await enlargeText(page);
   async function checkStep(exitName: string) {
     await expect(page.getByRole("banner")).toHaveCount(0);
@@ -71,7 +71,7 @@ test("Escape cancels the setup prompt without starting a call", async ({ page })
 });
 test("ending review keeps answers until discard is confirmed beside Finish", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
-  await review(page, { mac: true });
+  await review(page);
   await enlargeText(page);
   const end = page.getByRole("button", { name: "Discard" });
   const discard = page.getByRole("dialog").getByRole("button", { name: "Discard" });

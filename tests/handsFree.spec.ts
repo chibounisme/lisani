@@ -1,59 +1,14 @@
 import { expect, test } from "@playwright/test";
-import { begin, openRehearsal, ready } from "./conversation";
-import { openDesktop, press } from "./desktop";
+import { begin, ready } from "./conversation";
+import { press } from "./desktop";
 import { stored } from "./features";
 import { installLocalPeer } from "./localPeer";
 
-test("fresh calls stream speech, use one mute button and listen after the partner replies", async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    sessionStorage.setItem("openaiSaved", "yes");
-    localStorage.setItem(
-      "lisani.preferences.v1",
-      JSON.stringify({ partner: { provider: "openai" } }),
-    );
-  });
-  await openDesktop(page, { mac: true });
-  await openRehearsal(page);
-  await begin(page);
-  const row = page.locator(".call-controls");
-  await expect(row.getByRole("button")).toHaveCount(4);
-  await expect(row.getByRole("button", { name: "Mute" })).toBeEnabled();
-  await expect(row.locator(".lucide-square, .lucide-send")).toHaveCount(0);
-  await expect(page.getByRole("meter")).toBeVisible();
-  await page.evaluate(() => window.dispatchEvent(new Event("live-model-reply")));
-  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
-  await expect.poll(() => stored(page, "micStarts")).toBe("2");
-  await press(page, "Mute");
-  await expect(page.getByRole("meter")).toHaveCount(0);
-  await press(page, "Unmute");
-  await expect(page.getByRole("meter")).toBeVisible();
-  await press(page, "End call");
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await expect(page.getByRole("meter")).toHaveCount(0);
-  await press(page, "Cancel");
-  await expect(page.getByRole("button", { name: "Unmute" })).toBeEnabled();
-});
-
 test("a WebRTC partner hears live input before the turn finishes and only silence on mute", async ({
   page,
-  browserName,
 }) => {
   test.slow();
-  await ready(page, { mode: "natural" }, { mac: true, realPeer: true });
-  const supported = await page.evaluate(() =>
-    Boolean(
-      window.RTCPeerConnection && window.AudioContext?.prototype.createMediaStreamDestination,
-    ),
-  );
-  if (!supported) {
-    expect(browserName).toBe("webkit");
-    expect(process.platform).toBe("win32");
-    await press(page, "Start");
-    await expect(page.getByRole("alert")).toContainText("Live audio is unavailable");
-    return;
-  }
+  await ready(page, { mode: "natural" }, { realPeer: true });
   await page.evaluate(installLocalPeer, false);
   await page.evaluate(() => {
     const invoke = window.features.invoke;
@@ -96,12 +51,6 @@ test("a WebRTC partner hears live input before the turn finishes and only silenc
   });
   await press(page, "Start");
   await expect.poll(() => stored(page, "negotiated"), { timeout: 10000 }).toMatch(/^audio/);
-  if (browserName === "webkit" && process.platform !== "darwin") {
-    await press(page, "End call");
-    await page.getByRole("dialog").getByRole("button", { name: "End call" }).click();
-    await expect(page.getByRole("button", { name: "Start", exact: true })).toBeVisible();
-    return;
-  }
   await expect(page.getByRole("meter")).toBeVisible({ timeout: 10000 });
   await page.evaluate(() => window.dispatchEvent(new Event("observe-live")));
   await expect.poll(() => stored(page, "live-signal")).toBe("tone");
@@ -128,7 +77,7 @@ test("a WebRTC partner hears live input before the turn finishes and only silenc
 test("changing the camera during listening never sends a partial answer or unmutes a muted mic", async ({
   page,
 }) => {
-  await ready(page, { mode: "natural" }, { mac: true });
+  await ready(page, { mode: "natural" });
   await page.evaluate(() => sessionStorage.setItem("cameraAccess", "yes"));
   await begin(page);
   await expect(page.getByRole("meter")).toBeVisible();

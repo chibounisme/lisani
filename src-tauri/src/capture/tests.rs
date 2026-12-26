@@ -43,16 +43,8 @@ fn distinguish_busy_disconnected_and_denied_inputs() {
     let message = |kind| input_error(Error::new(kind));
     assert_eq!(message(ErrorKind::DeviceNotAvailable), NO_DEVICE);
     assert!(message(ErrorKind::DeviceBusy).contains("busy"));
-    let denied = message(ErrorKind::PermissionDenied);
     #[cfg(target_os = "macos")]
-    assert!(denied.contains("System Settings"));
-    #[cfg(windows)]
-    {
-        assert!(denied.contains("desktop apps"));
-        assert!(message(ErrorKind::BackendError).contains("Microphone"));
-    }
-    #[cfg(target_os = "linux")]
-    assert!(denied.contains("access"));
+    assert!(message(ErrorKind::PermissionDenied).contains("System Settings"));
 }
 
 use crate::audio::{FRAME, RATE};

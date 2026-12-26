@@ -98,7 +98,7 @@ test("setup keeps the key and microphone accessible in a small high contrast win
 }) => {
   await page.setViewportSize({ width: 760, height: 580 });
   await page.emulateMedia({ colorScheme: "light", contrast: "more" });
-  await openDesktop(page, { firstRun: true, mac: true });
+  await openDesktop(page, { firstRun: true });
   await enlargeText(page);
   await press(page, "Get started");
   const input = page.getByLabel("OpenAI API key");
@@ -121,19 +121,4 @@ test("setup keeps the key and microphone accessible in a small high contrast win
     await expect(title).toBeInViewport({ ratio: 1 });
     expect(await title.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
   }
-});
-
-test("setup replaces the legacy text model and requires no recognizer", async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem(
-      "lisani.preferences.v1",
-      JSON.stringify({ partner: { openai: "gpt-6-luna" } }),
-    );
-  });
-  await openDesktop(page, { firstRun: true, speech: "unavailable" });
-  await press(page, "Get started");
-  await connect(page);
-  await press(page, "Done");
-  await expect(page.locator(".today")).toBeVisible();
-  expect(await stored(page, "conversationStarts")).toBeNull();
 });

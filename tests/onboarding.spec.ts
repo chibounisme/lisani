@@ -12,12 +12,13 @@ async function noSession(page: Page) {
 test("first setup opens the preset list without sending or recording anything", async ({
   page,
 }) => {
-  await openDesktop(page, { firstRun: true, micAccess: "prompt", speech: "permission" });
+  await openDesktop(page, { firstRun: true, micAccess: "prompt" });
   await press(page, "Get started");
   await expect(page.getByRole("heading", { name: "Connect to OpenAI" })).toBeFocused();
   await expect(page.locator(".key-setup details, .onboarding .surface")).toHaveCount(0);
   await press(page, "Get an API key");
   expect(await stored(page, "providerPage")).toBe("openai");
+  await expect(page.locator("input, textarea")).toHaveCount(1);
   const field = page.getByLabel("OpenAI API key", { exact: true });
   await expect(field).toHaveAttribute("type", "password");
   await expect(page.getByRole("button", { name: "Connect" })).toBeDisabled();
@@ -44,6 +45,7 @@ test("first setup opens the preset list without sending or recording anything", 
   await press(page, "Done");
   const today = page.getByRole("radio");
   await expect(today).toHaveCount(5);
+  await expect(page.getByRole("textbox")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Start", exact: true })).toBeDisabled();
   expect(await stored(page, "setupComplete")).toBe("yes");
   expect(await stored(page, "checkInput")).toBeNull();
@@ -189,7 +191,7 @@ test("Live needs no speech recognition permission after a legacy text preference
       }),
     ),
   );
-  await openDesktop(page, { firstRun: true, speech: "permission" });
+  await openDesktop(page, { firstRun: true });
   await press(page, "Get started");
   await connect(page);
   expect(await stored(page, "speechPrompt")).toBeNull();

@@ -65,10 +65,7 @@ fn switch_language(main: &WebviewWindow, language: Language) -> Result<(), Strin
         }
         thread::sleep(Duration::from_millis(50));
     }
-    #[cfg(target_os = "macos")]
     let menu = main.app_handle().menu();
-    #[cfg(not(target_os = "macos"))]
-    let menu = main.menu();
     let item = menu.and_then(|menu| menu.items().ok()).and_then(|items| {
         items
             .iter()

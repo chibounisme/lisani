@@ -24,7 +24,8 @@ require_clean_checkout() {
 require_clean_checkout
 unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PATH TAURI_SIGNING_PRIVATE_KEY_PASSWORD
 if [[ ${1:-} == --ci ]]; then
-  sh scripts/check.sh "$@"
+  sh scripts/check.sh --ci
+  if [[ $target != app ]]; then exit 0; fi
 else
   npm run verify
   npm run security

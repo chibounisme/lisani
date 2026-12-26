@@ -14,7 +14,7 @@ async function finish(page: Page) {
 test("an unsaved Live practice and old usage still show their own costs after a reload", async ({
   page,
 }) => {
-  await ready(page);
+  await ready(page, {}, { liveAudioMs: 100 });
   await seed(page);
   await begin(page);
   await reply(page);
@@ -45,7 +45,6 @@ test("an unsaved Live practice and old usage still show their own costs after a 
   await expect(models).toHaveCount(0);
   await expect(sessions.locator(".list-row")).toHaveCount(1);
   await sessions.locator(".list-row").click();
-  // The isolated browser bridge sends 100 ms of PCM and the UI shows whole seconds.
   await expect(page.locator(".usage-detail dd")).toHaveText(["$0.05", "1:00", "0:00", "1", "0:00"]);
   const rows: UsageRecord[] = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("usage") ?? "[]"),
@@ -148,7 +147,7 @@ test("filtered estimates show missing data and support keyboard use offline in a
 }) => {
   await page.setViewportSize({ width: 760, height: 580 });
   await page.emulateMedia({ colorScheme: "dark", contrast: "more" });
-  await openDesktop(page, { mac: false });
+  await openDesktop(page);
   await seed(page);
   await page.context().setOffline(true);
   await enlargeText(page);
@@ -156,7 +155,7 @@ test("filtered estimates show missing data and support keyboard use offline in a
     document.documentElement.dir = "rtl";
   });
   const nav = page.getByRole("button", { name: "Usage", exact: true });
-  await expect(nav).toHaveAttribute("aria-keyshortcuts", "Control+4");
+  await expect(nav).toHaveAttribute("aria-keyshortcuts", "Meta+4");
   await nav.press("Enter");
   await expect(page.getByText(/Cost and token totals cover 1 of 2 replies/)).toBeVisible();
   const range = page.getByRole("group", { name: "Date range" });

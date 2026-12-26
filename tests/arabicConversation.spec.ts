@@ -1,23 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
-import { hangUp, openArabicRehearsal, reply, signalReply } from "./conversation";
-import { type Options, openDesktop, press } from "./desktop";
+import { finishOpening, hangUp, ready, reply, signalReply } from "./conversation";
+import { type Options, press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
 
 async function rehearsal(page: Page, partner: Record<string, unknown> = {}, options: Options = {}) {
-  await page.addInitScript((partner) => {
-    sessionStorage.setItem("openaiSaved", "yes");
-    localStorage.setItem(
-      "lisani.preferences.v1",
-      JSON.stringify({
-        appLanguage: "ar",
-        partner: { provider: "openai", ...partner },
-      }),
-    );
-  }, partner);
-  await openDesktop(page, { mac: true, ...options });
+  await ready(page, partner, options, { appLanguage: "ar" });
   if (page.viewportSize()?.width === 760) await enlargeText(page);
-  await openArabicRehearsal(page);
-  await expect(page.getByRole("button", { name: "ابدأ" })).toBeEnabled();
 }
 
 async function check(page: Page, step: string) {
@@ -56,6 +44,7 @@ for (const height of [580, 691, 782]) {
       sessionStorage.setItem("deviceName", "ميكروفون الاستوديو USB — ".repeat(20));
     });
     await press(page, "ابدأ");
+    await finishOpening(page);
     await expect(page.getByRole("meter")).toBeVisible();
     const mic = page.getByRole("combobox", { name: "الميكروفون" });
     await mic.selectOption("usb");
@@ -132,6 +121,7 @@ test("Arabic practice shares only the selected preset after Start", async ({ pag
   await page.getByRole("radio", { name: "طلب قهوة" }).check();
   expect(await stored(page, "sceneShared")).toBeNull();
   await press(page, "ابدأ");
+  await finishOpening(page);
   await expect(page.getByRole("button", { name: "كتم الصوت", exact: true })).toBeVisible();
   await expect(page.getByRole("meter")).toBeVisible();
   await press(page, "كتم الصوت");
@@ -161,6 +151,7 @@ test("Arabic partner and microphone setup remain usable with larger type", async
   await page.getByRole("combobox", { name: "الميكروفون" }).selectOption("usb");
   await check(page, "microphone");
   await press(page, "تم");
+  await finishOpening(page);
   await expect(page.getByRole("button", { name: "كتم الصوت", exact: true })).toBeVisible();
   await expect(page.getByRole("meter")).toBeVisible();
   await check(page, "ready");
@@ -178,6 +169,7 @@ test("Arabic playback keeps times in order and quitting can be cancelled", async
     sessionStorage.setItem("finalReading", "سأقدّم المشروع A-42 يوم الخميس. ".repeat(30)),
   );
   await press(page, "ابدأ");
+  await finishOpening(page);
   await reply(page);
   await hangUp(page, "ar");
   await press(page, "الإجابات");

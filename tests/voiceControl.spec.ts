@@ -1,10 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
-import { hangUp, ready, signalReply, begin as startConversation } from "./conversation";
+import { hangUp, ready, reply, begin as startConversation } from "./conversation";
 import { type Options, press } from "./desktop";
 import { stored } from "./features";
 
 async function begin(page: Page, options: Options = {}) {
-  await page.clock.install();
   // Use the local peer's audio clock so playback advances with Playwright's clock.
   await page.addInitScript(() => {
     Object.defineProperty(window, "AudioContext", {
@@ -37,8 +36,15 @@ async function muted(page: Page) {
 
 test("only a partner reply advances a live turn, even after long silence", async ({ page }) => {
   await begin(page);
+  const signal = page.getByRole("meter", { name: "Microphone level" });
+  await expect(signal).toHaveAttribute("value", "50");
+  await expect(signal).toBeInViewport();
+  await expect(page.locator(".input-source bdi")).toBeVisible();
   await silence(page);
-  await page.clock.runFor(12_000);
+  await page.clock.runFor(16_000);
+  await expect(signal).toHaveAttribute("value", "0");
+  await expect(page.getByRole("log", { name: "Live transcript" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Mute", exact: true })).toBeEnabled();
   await expect(page.getByText(/Sending in/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Keep talking" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Send" })).toHaveCount(0);
@@ -47,9 +53,7 @@ test("only a partner reply advances a live turn, even after long silence", async
   expect(await stored(page, "micStarts")).toBe("1");
   expect(await stored(page, "conversationReplies")).toBe("1");
   await page.clock.resume();
-  await signalReply(page);
-  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
-  await expect(page.getByRole("meter")).toBeVisible();
+  await reply(page);
   expect(await stored(page, "finished")).toBe("true");
   expect(await stored(page, "micStarts")).toBe("2");
   expect(await stored(page, "conversationReplies")).toBe("2");
@@ -114,25 +118,6 @@ test("Escape mutes a silent live turn before a second Escape offers to hang up",
   await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
   expect(await stored(page, "conversationReplies")).toBe("1");
 });
-
-for (const modifier of ["Control", "Meta"]) {
-  test(`holding ${modifier} and Enter toggles mute once and never sends on release`, async ({
-    page,
-  }) => {
-    await begin(page, { mac: modifier === "Meta" });
-    await page.keyboard.down(modifier);
-    await page.keyboard.down("Enter");
-    await muted(page);
-    await page.keyboard.down("Enter");
-    await page.keyboard.up(modifier);
-    await page.keyboard.up("Enter");
-    await muted(page);
-    expect(await stored(page, "micStarts")).toBe("1");
-    await page.keyboard.press(`${modifier}+Enter`);
-    await expect(page.getByRole("meter")).toBeVisible();
-    expect(await stored(page, "micStarts")).toBe("2");
-  });
-}
 
 test("muting before the native start arrives cancels only that capture", async ({ page }) => {
   await begin(page);

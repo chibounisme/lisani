@@ -56,22 +56,18 @@ test("a late input event cannot replace a correction after the peer closes", asy
   await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
 });
 
-for (const transcript of ["empty", "unavailable"] as const) {
-  test(`an ${transcript} transcript still allows replay and manual correction`, async ({
-    page,
-  }) => {
-    await review(page, { transcript });
-    await press(page, "Answers");
-    await expect(page.getByText(/Couldn’t make out/)).toBeVisible();
-    await press(page, "Play answer");
-    await press(page, "Pause playback");
-    await press(page, "Enter what you said");
-    await page.getByLabel("What you said").fill("Thursday morning.");
-    await press(page, "Save changes");
-    await expect(page.getByText("Thursday morning.")).toBeVisible();
-    await expect(page.getByText(/Couldn’t make out/)).toHaveCount(0);
-  });
-}
+test("a missing transcript still allows replay and manual correction", async ({ page }) => {
+  await review(page, { missingTranscript: true });
+  await press(page, "Answers");
+  await expect(page.getByText(/Couldn’t make out/)).toBeVisible();
+  await press(page, "Play answer");
+  await press(page, "Pause playback");
+  await press(page, "Enter what you said");
+  await page.getByLabel("What you said").fill("Thursday morning.");
+  await press(page, "Save changes");
+  await expect(page.getByText("Thursday morning.")).toBeVisible();
+  await expect(page.getByText(/Couldn’t make out/)).toHaveCount(0);
+});
 
 test("losing the output device keeps the answer available for replay", async ({ page }) => {
   await review(page, { outputLost: true });

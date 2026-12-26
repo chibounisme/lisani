@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { begin, ready } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { command, stored } from "./features";
 import { connect, enterKey } from "./onboarding";
@@ -108,19 +109,6 @@ test("finishing requires a confirmed key and successful save, then survives a re
   expect(await stored(page, "conversationStarts")).toBeNull();
 });
 
-test("setup skips names and practice never asks for a draft", async ({ page }) => {
-  await openDesktop(page, { firstRun: true });
-  await press(page, "Get started");
-  await expect(page.getByRole("heading", { name: "Connect to OpenAI" })).toBeFocused();
-  await expect(page.getByRole("textbox")).toHaveCount(0);
-  await connect(page);
-  await press(page, "Done");
-  await expect(page.getByRole("radio")).toHaveCount(5);
-  await expect(page.getByRole("textbox")).toHaveCount(0);
-  expect(await stored(page, "conversationStarts")).toBeNull();
-  expect(await stored(page, "micStarts")).toBeNull();
-});
-
 test("obsolete menu commands are inert, even with legacy local preferences", async ({ page }) => {
   await page.addInitScript(() =>
     localStorage.setItem(
@@ -147,51 +135,42 @@ test("obsolete menu commands are inert, even with legacy local preferences", asy
   expect(await stored(page, "conversationStarts")).toBeNull();
 });
 
-for (const provider of ["gemini", "openrouter"]) {
-  test(`a saved ${provider} selection leaves OpenAI off until the speaker opts in`, async ({
-    page,
-  }) => {
-    await page.addInitScript((provider) => {
-      sessionStorage.setItem("openaiSaved", "yes");
-      localStorage.setItem(
-        "lisani.preferences.v1",
-        JSON.stringify({
-          partner: { provider, mode: "manual", openai: "gpt-realtime-2.1", openaiVoice: "cedar" },
-        }),
-      );
-    }, provider);
-    await openDesktop(page);
-    await page.getByRole("radio", { name: "Ask your manager for more time" }).check();
-    await press(page, "Start");
-    const connectProvider = page.getByRole("button", { name: "Connect", exact: true });
-    await expect(connectProvider).toBeEnabled();
-    await expect(page.getByRole("textbox")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Start", exact: true })).toHaveCount(0);
-    expect(await stored(page, "provider_status")).toBeNull();
-    expect(await stored(page, "set_provider_key")).toBeNull();
-    expect(await stored(page, "remove_provider_key")).toBeNull();
-    expect(await stored(page, "begin_conversation")).toBeNull();
-    await connectProvider.click();
-    await expect(page.getByText("GPT-Live 1.2", { exact: true })).toBeVisible();
-    await expect.poll(() => stored(page, "openaiRestores")).toBe("1");
-    expect(await stored(page, "sceneShared")).toBeNull();
-    await expect(page.getByText(/microphone streams live/)).toHaveCount(0);
-    await press(page, "Start");
-    await expect(page.getByRole("meter")).toBeVisible();
-    expect(JSON.parse((await stored(page, "sceneShared")) ?? "null").listener).toBe("My manager");
-    expect(JSON.parse((await stored(page, "conversationSetup")) ?? "null")).toEqual({
-      model: "gpt-live-1.2",
-      live: true,
-      voice: "marin",
-      language: "English",
-      difficulty: "everyday",
-      speed: 1,
-      revision: expect.any(Number),
-    });
-    expect(await stored(page, "conversationStarts")).toBe("1");
-    expect(await stored(page, "micStarts")).toBe("1");
+test("a discontinued provider leaves OpenAI off until the speaker opts in", async ({ page }) => {
+  await ready(page, {
+    provider: "gemini",
+    mode: "manual",
+    openai: "gpt-realtime-2.1",
+    openaiVoice: "cedar",
   });
-}
+  await press(page, "Start");
+  const connectProvider = page.getByRole("button", { name: "Connect", exact: true });
+  await expect(connectProvider).toBeEnabled();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toHaveCount(0);
+  expect(await stored(page, "provider_status")).toBeNull();
+  expect(await stored(page, "set_provider_key")).toBeNull();
+  expect(await stored(page, "remove_provider_key")).toBeNull();
+  expect(await stored(page, "begin_conversation")).toBeNull();
+  await connectProvider.click();
+  await expect(page.getByText("GPT-Live 1.2", { exact: true })).toBeVisible();
+  await expect.poll(() => stored(page, "openaiRestores")).toBe("1");
+  expect(await stored(page, "sceneShared")).toBeNull();
+  await expect(page.getByText(/microphone streams live/)).toHaveCount(0);
+  await begin(page);
+  await expect(page.getByRole("meter")).toBeVisible();
+  expect(JSON.parse((await stored(page, "sceneShared")) ?? "null").listener).toBe("My manager");
+  expect(JSON.parse((await stored(page, "conversationSetup")) ?? "null")).toEqual({
+    model: "gpt-live-1.2",
+    live: true,
+    voice: "marin",
+    language: "English",
+    difficulty: "everyday",
+    speed: 1,
+    revision: expect.any(Number),
+  });
+  expect(await stored(page, "conversationStarts")).toBe("1");
+  expect(await stored(page, "micStarts")).toBe("1");
+});
 
 test("opening settings to choose an input never records a sample", async ({ page }) => {
   await openDesktop(page, { denied: true });

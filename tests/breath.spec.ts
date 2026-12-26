@@ -24,7 +24,7 @@ test("Escape closes Breathing as soon as it opens from the menu", async ({ page 
 test("leaving a break cancels the timer without starting a practice", async ({ page }) => {
   const time = Date.now();
   await page.clock.install({ time });
-  await openDesktop(page, { denied: true, speech: "unavailable" });
+  await openDesktop(page, { denied: true });
   await page.clock.pauseAt(time + 10_000);
   for (const delay of [0, 2_000, 30_500]) {
     await press(page, "Breathing");
@@ -106,7 +106,7 @@ test("the tray opens the same full page and leaves a running guide alone", async
   const time = Date.now();
   await page.clock.install({ time });
   await page.setViewportSize({ width: 760, height: 580 });
-  await openDesktop(page, { mac: true });
+  await openDesktop(page);
   await page.clock.pauseAt(time + 10_000);
   await enlargeText(page);
   const draft = page.getByRole("radio").first();

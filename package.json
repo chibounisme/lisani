@@ -29,7 +29,6 @@
     "check:rust": "cargo fmt --check --manifest-path src-tauri/Cargo.toml && cargo clippy --locked --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings && cargo clippy --locked --all-targets --features smoke --manifest-path src-tauri/Cargo.toml -- -D warnings",
     "test:rust": "cargo test --locked --manifest-path src-tauri/Cargo.toml",
     "test:update": "sh scripts/test-update.sh",
-    "test:audio": "dbus-run-session -- bash scripts/test-audio.sh",
     "test:playback": "cargo test --locked --manifest-path src-tauri/Cargo.toml silent_playback -- --ignored",
     "test:speech": "bash scripts/test-speech.sh",
     "test:window": "npm run build && bash scripts/test-speech.sh --window",

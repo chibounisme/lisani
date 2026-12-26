@@ -51,6 +51,8 @@ export function features(config: Options) {
     }
   });
   let frameRecording = 0;
+  const bytesPerMs = 32; // 16 kHz mono, 16-bit PCM.
+  let audio = btoa("\0".repeat((config.liveAudioMs ?? 20) * bytesPerMs));
   window.features = {
     transformCallback(callback) {
       callbacks.set(++next, callback);
@@ -127,9 +129,12 @@ export function features(config: Options) {
             sessionStorage.getItem("recordCamera") === "true";
           const frames = sendFrame ? JSON.parse(sessionStorage.getItem("liveFrames") ?? "[]") : [];
           if (sendFrame) frameRecording = recordingId;
+          // A fixed clip is sent once, regardless of how often the meter is polled.
+          const chunk = audio;
+          if (live && config.liveAudioMs !== undefined) audio = "";
           return {
             recordingId,
-            ...(live ? { live: { audio: btoa("\0".repeat(640)), frames } } : {}),
+            ...(live ? { live: { audio: chunk, frames } } : {}),
             analyzedMs: Math.floor(elapsed / 20) * 20,
             level: silent ? 0 : 0.5,
             levels: Array.from({ length: 25 }, (_, i) =>

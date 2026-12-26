@@ -87,18 +87,15 @@ pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
                 app,
                 "untrusted",
                 tauri::WebviewUrl::App("index.html".into()),
-            );
-            #[cfg(target_os = "linux")]
-            let untrusted = untrusted.data_directory(dir.path().join("untrusted"));
-            let untrusted = untrusted
-                .visible(false)
-                .incognito(true)
-                .on_page_load(move |_, load| {
-                    if matches!(load.event(), tauri::webview::PageLoadEvent::Finished) {
-                        let _ = ready.send(());
-                    }
-                })
-                .build()?;
+            )
+            .visible(false)
+            .incognito(true)
+            .on_page_load(move |_, load| {
+                if matches!(load.event(), tauri::webview::PageLoadEvent::Finished) {
+                    let _ = ready.send(());
+                }
+            })
+            .build()?;
             thread::spawn(move || {
                 let result = page
                     .recv_timeout(Duration::from_secs(12))

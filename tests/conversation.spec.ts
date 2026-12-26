@@ -6,11 +6,7 @@ import { command, enlargeText, stored } from "./features";
 test("hands-free calls start listening automatically and open review after the call", async ({
   page,
 }) => {
-  await ready(
-    page,
-    { mode: "manual", speed: 0.8, difficulty: "challenging" },
-    { speech: "unavailable" },
-  );
+  await ready(page, { mode: "hold", speed: 0.8, difficulty: "challenging" });
   const settings = page.getByRole("button", { name: "Call settings", exact: true });
   await expect(settings).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Set up AI partner" })).toHaveCount(0);
@@ -179,7 +175,7 @@ test("missing credentials never trigger an implicit paid call", async ({ page })
 });
 
 test("a canceled camera request sends no frames", async ({ page }) => {
-  await ready(page, {}, { mac: true });
+  await ready(page);
   await begin(page);
   await page.evaluate(() => {
     const invoke = window.conversation;

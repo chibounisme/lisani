@@ -106,7 +106,7 @@ test("About Lisani shows only the installed version on a local build", async ({ 
 });
 
 test("the application menu opens the same About page with a hidden sidebar", async ({ page }) => {
-  await openDesktop(page, { mac: true });
+  await openDesktop(page);
   await command(page, "sidebar");
   await command(page, "about");
   const main = page.getByRole("main");
@@ -123,7 +123,7 @@ test("returning from help restores the selected scenario and scroll before the m
   page,
 }) => {
   await page.setViewportSize({ width: 760, height: 580 });
-  await ready(page, {}, { denied: true, mac: true });
+  await ready(page, {}, { denied: true });
   const draft = page.getByRole("radio", { name: "Ask your manager for more time" });
   await page.locator("html").evaluate((el) => el.style.setProperty("font-size", "36px"));
   await draft.focus();

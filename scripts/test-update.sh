@@ -29,9 +29,4 @@ node scripts/release-manifest.mjs "$tmp" 999.0.1
 node -e 'require("node:assert/strict").equal(require(process.argv[1]).notes, "Sample update.")' "$tmp/latest.json"
 unlink "$tmp/notes.md"
 node scripts/release-manifest.mjs "$tmp" 999.0.1
-case "$(uname -s)" in
-  MINGW*|MSYS*) LISANI_UPDATE_TEST=$(cygpath -w "$tmp") ;;
-  *) LISANI_UPDATE_TEST="$tmp" ;;
-esac
-export LISANI_UPDATE_TEST
-cargo test --locked --manifest-path src-tauri/Cargo.toml verify_signed_update -- --ignored
+LISANI_UPDATE_TEST="$tmp" cargo test --locked --manifest-path src-tauri/Cargo.toml verify_signed_update -- --ignored

@@ -46,7 +46,7 @@ export async function installLive(page: Page, settings: Options) {
       return original(cmd, args);
     };
     window.liveTranscript = () => ({
-      input: options.transcript
+      input: options.missingTranscript
         ? undefined
         : (storage.getItem("finalReading") ??
           "I would wait due to the fact that the checkout is broken."),

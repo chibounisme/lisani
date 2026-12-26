@@ -24,7 +24,7 @@ test("home, practice, progress and settings work from the keyboard in a small wi
   page,
 }) => {
   await page.setViewportSize({ width: 760, height: 580 });
-  await openDesktop(page, { mac: true });
+  await openDesktop(page);
   await press(page, "Settings");
   await enlargeText(page);
   await checkScreen(page, "Settings");
@@ -101,7 +101,7 @@ test("onboarding keeps the microphone and both final actions accessible at large
   page,
 }) => {
   await page.setViewportSize({ width: 760, height: 580 });
-  await openDesktop(page, { firstRun: true, mac: true, micAccess: "prompt" });
+  await openDesktop(page, { firstRun: true, micAccess: "prompt" });
   await enlargeText(page);
   await page.evaluate(() => {
     document.documentElement.dir = "rtl";
