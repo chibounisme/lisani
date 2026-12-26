@@ -49,7 +49,9 @@ test("Escape asks before ending a call and a second Escape keeps it open", async
   await page.keyboard.press("Escape");
   const prompt = page.getByRole("dialog", { name: "End this call?" });
   await expect(prompt).toBeVisible();
+  await expect(prompt.getByRole("button", { name: "Cancel" })).toBeFocused();
   await page.keyboard.press("Escape");
+  await expect(prompt).toBeHidden();
   await expect(page.getByRole("button", { name: "End call" })).toBeFocused();
   expect(await stored(page, "conversationReplies")).toBe("2");
   expect(await stored(page, "conversationEnds")).toBeNull();

@@ -83,6 +83,9 @@
   line-height: 1.5;
 }
 @media (max-height: 780px) {
+  .call-prompt {
+    width: min(100%, 700px);
+  }
   .focus h1,
   .focus .spoken-line {
     max-height: 4lh;

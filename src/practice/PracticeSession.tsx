@@ -39,13 +39,24 @@ export function PracticeSession({ ref, busy, hasAnswers, children, call, endCall
 
   const trigger = useRef<HTMLButtonElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
+  const returningToCall = useRef(false);
   useLayoutEffect(() => {
     if (error || confirm === "quit") cancelButton.current?.focus();
+    if (!confirm && returningToCall.current) {
+      returningToCall.current = false;
+      trigger.current?.focus({ preventScroll: true });
+    }
   }, [confirm, error]);
 
   function cancel() {
     report("");
     ask(null);
+  }
+
+  function dismissHangUp() {
+    // Wait until the modal is gone and the call controls are no longer inert.
+    returningToCall.current = true;
+    cancel();
   }
 
   async function discard() {
@@ -162,10 +173,10 @@ export function PracticeSession({ ref, busy, hasAnswers, children, call, endCall
         </p>
       )}
       {hangUp && (
-        <Dialog title={copy.hangUpPrompt} onClose={cancel}>
+        <Dialog title={copy.hangUpPrompt} onClose={dismissHangUp}>
           <p>{copy.hangUpDetail[hangUp]}</p>
           <div className="actions">
-            <Button onClick={cancel}>{actions.cancel}</Button>
+            <Button onClick={dismissHangUp}>{actions.cancel}</Button>
             {hangUp === "feedback" && <Button onClick={leave}>{copy.skipFeedback}</Button>}
             <Button variant={hangUp === "feedback" ? "primary" : "danger"} onClick={confirmHangUp}>
               {hangUp === "feedback" ? copy.getFeedback : copy.endCall}
