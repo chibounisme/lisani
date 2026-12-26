@@ -17,8 +17,7 @@ export async function ready(
   options: Options = {},
   captions = true,
 ) {
-  await openDesktop(page, options);
-  await page.evaluate(
+  const seed = await page.addInitScript(
     ({ partner, captions }) => {
       sessionStorage.setItem("openaiSaved", "yes");
       localStorage.setItem(
@@ -28,7 +27,8 @@ export async function ready(
     },
     { partner, captions },
   );
-  await page.reload();
+  await openDesktop(page, options);
+  await seed.dispose();
   await openRehearsal(page);
   await expect(page.getByRole("button", { name: "Start" })).toBeEnabled();
 }

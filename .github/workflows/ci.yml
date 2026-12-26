@@ -65,9 +65,8 @@ jobs:
       - *setup-node
       - name: Check workflow, shell scripts and repository security
         run: |
-          bash scripts/ci-tools.sh
+          bash scripts/ci-tools.sh --security
           npm run check:workflow
-          cargo install --locked --version 0.23.0 cargo-audit
           npm run security
 
   browsers:
@@ -93,9 +92,9 @@ jobs:
         shell: bash
         run: |
           if [[ "$RUNNER_OS" == Linux ]]; then
-            npx --no-install playwright install --with-deps webkit chromium
+            npx --no-install playwright install --with-deps --only-shell webkit chromium
           else
-            npx --no-install playwright install webkit chromium
+            npx --no-install playwright install --only-shell webkit chromium
           fi
           if [[ "$BROWSERS" == all ]]; then
             npm run e2e
@@ -135,6 +134,11 @@ jobs:
           rustup set default-host x86_64-pc-windows-msvc
           echo "npm_config_script_shell=$(cygpath -w "$(command -v bash)")" >> "$GITHUB_ENV"
           7z i
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: src-tauri
+          cache-bin: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Check the native window and installer
         run: |
