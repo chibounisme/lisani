@@ -132,7 +132,7 @@ test("Live negotiates audio, data and video with a local WebRTC peer", async ({
   await press(page, "Answers");
   const marker = page.getByRole("button", { name: /Possible block with visible movement/ });
   if (!video) {
-    await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Review", exact: true })).toBeVisible();
     await expect(marker).toHaveCount(0);
     return;
   }

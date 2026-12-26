@@ -31,8 +31,6 @@ const en = {
   listener: "Speaking with",
   cameraOn: "Turn on camera",
   cameraOff: "Turn off camera",
-  on: "Camera on",
-  off: "Camera off",
   consent: "Turn on your camera?",
   shareCamera:
     "OpenAI will receive still frames while you speak. You can turn the camera off at any time.",
@@ -91,8 +89,6 @@ const ar: typeof en = {
   listener: "المحاور",
   cameraOn: "تشغيل الكاميرا",
   cameraOff: "إيقاف الكاميرا",
-  on: "الكاميرا تعمل",
-  off: "الكاميرا متوقفة",
   consent: "هل تريد تشغيل الكاميرا؟",
   shareCamera: "ستتلقى OpenAI لقطات ثابتة أثناء حديثك. يمكنك إيقاف الكاميرا في أي وقت.",
   cameraUnavailable: "الكاميرا غير متاحة. لا يزال بإمكانك الردّ بصوتك.",

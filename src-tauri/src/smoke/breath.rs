@@ -99,17 +99,18 @@ pub(super) fn verify(main: &WebviewWindow) -> Result<(), String> {
     )?;
     app.emit_to("main", "menu-command", "today")
         .map_err(|e| e.to_string())?;
+    // The sidebar is also present in Settings. Finish navigating before hiding the window.
     wait_for(
         main,
-        "!!document.querySelector('.nav-breath')",
-        "Missing Breathing on Practice.",
+        "!!document.querySelector('main[data-page=today] .scenarios') && !document.activeViewTransition",
+        "The Practice page did not finish opening.",
     )?;
     main.hide().map_err(|e| e.to_string())?;
     request(main, true)?;
     // WebKit also reports a visible window as hidden when another window covers it.
     wait_for(
         main,
-        "document.activeElement?.matches('.breath-setup h1')",
+        "document.activeElement?.matches('main[data-page=breath] .breath-setup h1') && !document.activeViewTransition",
         "The tray did not reveal the guide in the main window with its heading focused.",
     )?;
     if !main.is_visible().map_err(|e| e.to_string())? || app.webview_windows().len() != 1 {
@@ -117,8 +118,13 @@ pub(super) fn verify(main: &WebviewWindow) -> Result<(), String> {
     }
     wait_for(
         main,
-        "document.documentElement.matches('[lang=ar][dir=rtl]') && document.querySelector('.breath-start')?.textContent.trim() === 'ابدأ'",
-        "The guide opened in the wrong language.",
+        "document.documentElement.lang === 'ar' && document.documentElement.dir === 'rtl'",
+        "The guide did not keep the Arabic layout.",
+    )?;
+    wait_for(
+        main,
+        "document.querySelector('.breath-start')?.textContent.trim() === 'ابدأ'",
+        "The guide did not show the Arabic Start button.",
     )?;
     main.eval("document.querySelector('.breath-start').click()")
         .map_err(|e| e.to_string())?;

@@ -67,6 +67,7 @@ test("the wave follows the chosen rhythm, pause and reduced motion", async ({ pa
   const heading = page.getByRole("heading");
   await press(page, "3s");
   await press(page, "Start");
+  await expect(page.getByRole("timer", { name: "Starts in" })).toHaveText("4");
   await expect(wave).toBeVisible();
   expect(await motion()).toEqual([]);
   await page.clock.fastForward(3_600);

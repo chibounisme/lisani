@@ -6,8 +6,11 @@ import { command, stored } from "./features";
 for (const name of ["macOS", "Windows and Linux"]) {
   test(`the primary File command returns to a private scenario choice on ${name}`, async ({
     page,
+    browserName,
   }) => {
     const mac = name === "macOS";
+    // macOS WebKit uses Option-Tab to include buttons in keyboard navigation.
+    const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
     await openDesktop(page, { mac });
     const scenario = page.getByRole("radio", { name: "Reschedule an appointment" });
     await scenario.check();
@@ -37,12 +40,12 @@ for (const name of ["macOS", "Windows and Linux"]) {
     await expect(page.getByRole("heading", { name: "Usage", exact: true })).toBeVisible();
     await command(page, "rehearsal");
     await expect(scenario).toBeFocused();
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tab);
     await expect(page.getByRole("button", { name: "Start" })).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("dialog", { name: "Connect to OpenAI" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tab);
     await expect(page.getByRole("button", { name: "Open settings" })).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);

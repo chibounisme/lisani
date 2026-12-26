@@ -70,13 +70,12 @@ export function TurnActions({
           {camera.available && (
             <Button
               className="camera-button"
-              aria-label={camera.enabled ? copy.cameraOff : copy.cameraOn}
               aria-pressed={camera.enabled}
               disabled={locked || camera.pending}
               onClick={() => (camera.enabled ? toggleCamera() : confirm(true))}
             >
               {camera.pending ? <Ellipsis /> : camera.enabled ? <Video /> : <VideoOff />}
-              {camera.enabled ? copy.on : copy.off}
+              {camera.enabled ? copy.cameraOff : copy.cameraOn}
             </Button>
           )}
           {button}

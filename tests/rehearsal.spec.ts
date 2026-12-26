@@ -15,7 +15,8 @@ test("choosing a scenario does not start a conversation or request a recording",
   await expect(page.getByRole("button", { name: "Start", exact: true })).toBeDisabled();
   await expect(page.getByRole("textbox")).toHaveCount(0);
   await expect(page.getByText("Review scene")).toHaveCount(0);
-  await radio.first().check();
+  await page.keyboard.press("Space");
+  await expect(radio.first()).toBeChecked();
   await page.keyboard.press("ArrowDown");
   await expect(radio.nth(1)).toBeChecked();
   await expect(page.getByRole("button", { name: "Start", exact: true })).toBeEnabled();

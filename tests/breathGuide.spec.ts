@@ -149,8 +149,9 @@ test("pause freezes both clocks and resume keeps keyboard focus through the next
 
 test("returning to a hidden guide restores the current cue and wave position", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  const { heading, count, remaining } = await setup(page);
+  const { heading, lead, count, remaining } = await setup(page);
   await press(page, "Start");
+  await expect(lead).toHaveText("4");
   const lift = page.locator(".breath-wave svg");
   const height = () =>
     lift.evaluate((element) => {
