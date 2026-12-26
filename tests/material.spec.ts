@@ -8,9 +8,9 @@ test("increased contrast keeps the keyboard ring on selected tabs and buttons", 
   await page.emulateMedia({ contrast: "more" });
   await openDesktop(page, { mac: true });
   await press(page, "Settings");
-  await press(page, "Providers");
+  await press(page, "AI settings");
   await page.keyboard.press("Tab");
-  for (const name of ["Providers", "Saved keys"]) {
+  for (const name of ["AI settings", "Saved keys"]) {
     const control = page.getByRole("button", { name, exact: true });
     await control.focus();
     await expect(control).toBeFocused();
@@ -18,18 +18,23 @@ test("increased contrast keeps the keyboard ring on selected tabs and buttons", 
   }
 });
 
-test("the installed name reads right to left without changing the window direction", async ({
-  page,
-}) => {
+test("Help localizes the app name and keeps version numbers left to right", async ({ page }) => {
   await openDesktop(page, { mac: true });
   await press(page, "Settings");
+  await press(page, "Help");
   await press(page, "About Lisani");
-  const name = page.locator('bdi[lang="ar"]', { hasText: "لساني" });
-  await expect(name).toBeVisible();
-  await expect(name).toHaveCSS("direction", "rtl");
-  await expect(page.locator("html")).toHaveCSS("direction", "ltr");
+  const name = page.getByRole("heading", { name: "Lisani", exact: true });
+  await expect(name).toHaveCSS("direction", "ltr");
   await press(page, "Back to Settings");
   await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
+  await page.getByRole("combobox", { name: "App language" }).selectOption("ar");
+  await command(page, "about");
+  await expect(page.getByRole("heading", { name: "لساني", exact: true })).toHaveCSS(
+    "direction",
+    "rtl",
+  );
+  await expect(page.locator(".about bdi")).toHaveCSS("direction", "ltr");
+  await expect(page.locator("html")).toHaveCSS("direction", "rtl");
 });
 
 for (const contrast of ["no-preference", "more"] as const) {
@@ -80,12 +85,12 @@ test("the View menu hides and restores navigation with the title bar clear", asy
       await expect(title).toHaveCSS("height", "36px");
       await expect(title.getByRole("button")).toHaveCount(0);
       await expect(title).toHaveAttribute("data-tauri-drag-region", "");
-      const today = nav.getByRole("button", { name: "Today" });
+      const today = nav.getByRole("button", { name: "Practice" });
       expect((await today.boundingBox())?.y).toBeGreaterThan(44);
       await today.focus();
       await command(page, "sidebar");
       await expect(nav).toHaveCount(0);
-      await expect(page.getByRole("main")).toBeFocused();
+      await expect(page.getByRole("button", { name: "Show sidebar" })).toBeFocused();
       await expect(title.getByRole("button")).toHaveCount(0);
       await command(page, "sidebar");
       await expect(today).toHaveAttribute("aria-current", "page");
@@ -93,33 +98,41 @@ test("the View menu hides and restores navigation with the title bar clear", asy
   }
 });
 
-test("page surfaces and centered headings follow Today in both appearances", async ({ page }) => {
+test("page surfaces and heading alignment stay consistent in both appearances", async ({
+  page,
+}) => {
   await openDesktop(page);
+  const main = page.getByRole("main");
   const surface = () =>
-    page
-      .getByRole("main")
+    main
       .locator(".surface")
+      .first()
       .evaluate((element) => {
-        const { backgroundColor, borderRadius, boxShadow } = getComputedStyle(element);
-        const { x, width } = element.getBoundingClientRect();
-        return { backgroundColor, borderRadius, boxShadow, x, width };
+        const { backgroundColor, borderRadius, borderColor } = getComputedStyle(element);
+        return { backgroundColor, borderRadius, borderColor };
       });
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
-    await press(page, "Today");
+    await press(page, "Practice");
     const composer = await surface();
-    const links = page.getByRole("navigation").getByRole("button");
-    for (const name of await links.allTextContents()) {
-      if (name === "Today") continue;
-      await press(page, name);
-      const heading = page.getByRole("heading", { name, exact: true });
-      await expect(heading).toHaveCSS("text-align", "center");
-      const center = await heading.evaluate((title) => {
+    const center = async () =>
+      main.getByRole("heading", { level: 1 }).evaluate((title) => {
         const { x, width } = title.getBoundingClientRect();
         return x + width / 2;
       });
-      expect(center).toBeCloseTo(composer.x + composer.width / 2);
-      expect(await surface(), name).toEqual(composer);
+    const practice = await center();
+    await press(page, "Breathing");
+    expect(await center()).toBeCloseTo(practice, 1);
+    expect(await surface()).toEqual(composer);
+    let start: number | undefined;
+    for (const name of ["Progress", "Usage", "Settings", "Help"]) {
+      await press(page, name);
+      const heading = main.getByRole("heading", { name, exact: true });
+      await expect(heading).toHaveCSS("text-align", "start");
+      const x = await heading.evaluate((title) => title.getBoundingClientRect().x);
+      start ??= x;
+      expect(x).toBeCloseTo(start);
+      if (name === "Settings" || name === "Help") expect(await surface(), name).toEqual(composer);
     }
   }
 });

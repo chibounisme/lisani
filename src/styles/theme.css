@@ -2,100 +2,100 @@
   --color-*: initial;
   --text-*: initial;
   --radius-*: initial;
-
-  --font-sans: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --font-weight-medium: 550;
   --font-weight-heading: 650;
   --text-caption: 0.875rem;
   --text-control: 0.9375rem;
   --text-body: 1rem;
-  --text-reading: 1.125rem;
-  --text-section: 1.15rem;
-  --text-page: 1.55rem;
+  --text-reading: 1.18rem;
+  --text-section: 1.14rem;
+  --text-page: 1.867rem;
   --text-prompt: clamp(1.65rem, 1.2rem + 1.2vw, 2.15rem);
   --text-display: clamp(2rem, 1.5rem + 1.8vw, 3.1rem);
-  --leading-body: 1.45;
-  --leading-heading: 1.18;
+  --leading-body: 1.43;
+  --leading-heading: 1.4;
   --leading-reading: 1.55;
-
   --spacing: 4px;
-  --spacing-control: 34px;
-  --spacing-action: 40px;
-  --spacing-row: 52px;
-  --spacing-gutter: 32px;
-  --container-page: 624px;
+  --spacing-control: 38px;
+  --spacing-action: 38px;
+  --spacing-row: 55px;
+  --spacing-gutter: clamp(16px, 3vw, 32px);
+  --container-page: 638px;
   --radius-small: 8px;
-  --radius-control: 10px;
-  --radius-panel: 16px;
-  --radius-surface: 24px;
-
+  --radius-control: 9px;
+  --radius-panel: 14px;
+  --radius-surface: 14px;
+  --color-paper: #fcfdff;
+  --color-aside: #eef2fa;
   --color-surface: #fff;
-  --color-subtle: #f1f5fc;
-  --color-ink: #0c1b43;
-  --color-muted: #435577;
-  --color-faint: #5d6d87;
-  --color-line: #1d356e21;
-  --color-edge: #6b7d9b;
-  --color-hover: #294d9512;
-  --color-accent: #294e93;
-  --color-strong: #1d356e;
-  --color-on-action: #fffdf2;
-  --color-tint: #e0eafc;
+  --color-subtle: #f2f5fa;
+  --color-ink: #142649;
+  --color-muted: #52647d;
+  --color-faint: #5c6e87;
+  --color-line: #dfe5ef;
+  --color-edge: #bfcbdf;
+  --color-hover: #2849840e;
+  --color-accent: #244f94;
+  --color-strong: #214785;
+  --color-on-action: #fff;
+  --color-tint: #e4edff;
+  --color-selection: #dae6fa;
   --color-wave: #7087ac;
-  --color-danger: #b3263b;
-  --color-pane: #fbfcffde;
-  --color-glass-fill: #ffffffd6;
+  --color-danger: #b23445;
+  --color-on-danger: white;
+  --color-pane: #fcfdffef;
+  --color-glass-fill: #ffffffef;
   --color-rim: #fff;
 }
-
 :root {
   color-scheme: light;
-  --shadow: 0 2px 6px #0c1b4308, 0 14px 40px #1d356e0e;
-  --shadow-overlay: 0 4px 12px #1d356e0f, 0 18px 54px #0c1b4326;
-  --shadow-action: 0 3px 10px #0c1b4327;
-  --scrim: #0c1b4338;
+  --shadow: 0 12px 32px #1d356e0a, 0 2px 6px #1d356e05;
+  --shadow-overlay: 0 20px 90px #04132e36, 0 2px 6px #061b3310;
+  --shadow-action: 0 2px 5px #0c1b4312;
+  --scrim: #0f1d3947;
   --frost: blur(24px) saturate(135%);
-  --sky: #77a9f9;
-  --blue: #4268b3;
-  --gold: #d69934;
-  --amber: #ffba45;
-  --action: linear-gradient(110deg, #405c9e, #1d356e);
+  --sky: #5997ea;
+  --blue: #4368b1;
+  --gold: #e4a038;
+  --amber: #ffc66d;
+  --wash-left: #d7e7ff;
+  --wash-right: #ffedce;
   --canvas:
-    radial-gradient(ellipse 75% 80% at 0 100%, #ccdeff, transparent),
-    radial-gradient(ellipse 68% 80% at 100% 95%, #ffeabf, transparent),
-    linear-gradient(174deg, #f2f6ff, #fffef9 42%, #e5eeff);
+    radial-gradient(ellipse 75% 46% at 0 106%, var(--wash-left), transparent),
+    radial-gradient(ellipse 70% 39% at 105% 102%, var(--wash-right), transparent);
 }
-
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-surface: #142444;
-  --color-subtle: #0c1932;
-  --color-ink: #fffdf2;
-  --color-muted: #c3d1eb;
-  --color-faint: #a7b9d9;
-  --color-line: #afc6ff2e;
-  --color-edge: #8fa6d3;
-  --color-hover: #afc6ff1a;
-  --color-accent: #ffdf96;
-  --color-strong: #ffca6b;
-  --color-on-action: #0c1b43;
-  --color-tint: #2a416d;
+  --color-paper: #101d34;
+  --color-aside: #0b162b;
+  --color-surface: #182942;
+  --color-subtle: #21334e;
+  --color-ink: #f6f7fc;
+  --color-muted: #c0cde2;
+  --color-faint: #a7bad6;
+  --color-line: #2b405d;
+  --color-edge: #455b7b;
+  --color-hover: #afc6ff18;
+  --color-accent: #ffcf7d;
+  --color-strong: #ffd07b;
+  --color-on-action: #172337;
+  --color-tint: #2a4164;
+  --color-selection: #243b60;
   --color-wave: #96b2e3;
-  --color-danger: #ffa2ab;
-  --color-pane: #0e1d3cde;
-  --color-glass-fill: #1b3057d9;
+  --color-danger: #ff9c9d;
+  --color-on-danger: #390f1a;
+  --color-pane: #101d34ef;
+  --color-glass-fill: #182942ef;
   --color-rim: #afc6ff1f;
-  --shadow: 0 2px 6px #030b1e20, 0 16px 46px #020c2538;
-  --shadow-overlay: 0 4px 12px #030b1e33, 0 18px 54px #020c2566;
+  --shadow: 0 14px 34px #020c2319;
+  --shadow-overlay: 0 20px 90px #020c255c;
   --shadow-action: 0 3px 10px #030b1e4d;
-  --scrim: #030b1e80;
-  --sky: #79b2ff;
-  --blue: #90afff;
-  --gold: #ffdf96;
-  --amber: #ffba45;
-  --action: linear-gradient(110deg, #ffeabf, #ffbf54);
-  --canvas:
-    radial-gradient(ellipse 75% 72% at 0 100%, #1f4183, transparent),
-    radial-gradient(ellipse 66% 72% at 100% 102%, #59432d, transparent),
-    linear-gradient(174deg, #091632, #0c1b39 42%, #192f5e);
+  --scrim: #03091694;
+  --sky: #61b0ff;
+  --blue: #87aeff;
+  --gold: #ffd280;
+  --amber: #ffae49;
+  --wash-left: #19376a;
+  --wash-right: #43372f;
 }

@@ -1,68 +1,31 @@
-.settings {
-  @apply px-5 py-3;
-}
-.settings > .tabs {
-  @apply justify-center gap-2;
-  margin-block-end: 8px;
-}
-.settings > .tabs button {
-  @apply min-h-control rounded-panel px-4;
-  border: 0;
-  transition: none;
-}
-.settings > .tabs button[aria-pressed="false"]:hover {
-  background: var(--color-hover);
-}
-.settings > .tabs button[aria-pressed="true"] {
-  color: var(--color-accent);
-}
-.settings > .tabs::after {
-  @apply rounded-panel bg-tint;
-  border: 0;
-}
-@supports not (inset: anchor(inside)) {
-  .settings > .tabs button[aria-pressed="true"] {
-    background: var(--color-tint);
-  }
-}
-button.setting {
-  border-block-start: 1px solid var(--color-line);
-  border-radius: 0;
-}
-button.setting:hover {
-  background: var(--color-hover);
-}
+.settings,
 #settings-panel {
-  display: grid;
-  /* Fit Conversation with Test voice. Expanded controls can still grow the card. */
-  min-block-size: max(336px, 21rem);
-  align-content: start;
+  @apply grid min-w-0 gap-6;
+  grid-template-columns: minmax(0, 1fr);
 }
-.settings-general {
-  display: flex;
-  flex-direction: column;
-  min-block-size: inherit;
+.settings > .segments {
+  width: 100%;
 }
-.settings-general .setting {
-  flex: 1 0 auto;
+.settings > .segments button {
+  flex: 1;
+  padding-inline: 8px;
+}
+.settings > .segments:lang(ar) button:nth-child(2):not(:last-child) {
+  flex-grow: 1.3;
 }
 .settings-group {
-  padding-block: 2px;
-  min-width: 0;
+  @apply min-w-0 px-4;
 }
 .setting {
-  @apply flex min-h-11 items-center justify-between gap-3 py-2 text-body;
+  @apply flex min-h-row items-center justify-between gap-3 py-2 text-body;
 }
 .setting strong {
   font-weight: var(--font-weight-medium);
 }
 .setting select {
   flex-shrink: 0;
-  max-width: min(50%, 216px);
+  max-width: min(60%, 14rem);
   font-size: var(--text-control);
-}
-.microphone-setting select {
-  max-width: min(65%, 24rem);
 }
 .setting p:not([role="alert"]),
 .setting .sub {
@@ -76,20 +39,11 @@ button.setting:hover {
 label.setting:has(input[role="switch"]:enabled) {
   cursor: pointer;
 }
-.settings-group > :is(.setting, details) + :is(.setting, details) {
+.settings-group > * + * {
   border-block-start: 1px solid var(--color-line);
 }
-.settings-group > .hint,
-.settings-group > .secondary,
-.settings-group > [role="alert"] {
-  margin-block: 8px;
-}
-.settings-group > .secondary {
-  display: flex;
-  margin-inline-start: auto;
-}
-.settings-group .hint + .hint {
-  margin-block-start: 4px;
+.settings-group > :is(.hint, [role="alert"]) {
+  padding-block: 8px;
 }
 .permission {
   margin-block: 8px;
@@ -102,18 +56,18 @@ progress {
   width: 100%;
   accent-color: var(--color-accent);
 }
-/* The footer also needs room above the compact page-header breakpoint. */
-@media (max-height: 750px) {
+@media (max-width: 760px) {
+  .setting:has(.segments) {
+    flex-wrap: wrap;
+  }
+}
+@media (max-height: 640px) {
+  .settings,
   #settings-panel {
-    min-block-size: max(284px, 18rem);
-  }
-  .settings {
-    @apply py-2;
-  }
-  .settings-group {
-    padding-block: 0;
+    gap: 14px;
   }
   .settings .setting {
-    @apply min-h-control py-1;
+    min-block-size: var(--spacing-control);
+    padding-block: 5px;
   }
 }

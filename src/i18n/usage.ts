@@ -3,6 +3,9 @@ import { formats } from "./format";
 
 const en = {
   dateRange: "Date range",
+  back: "Back to overview",
+  emptyHint: "Your calls and estimated costs will appear here.",
+  activityByModel: "Activity by model",
   ranges: { week: "7 days", month: "30 days", current: "This month", all: "All time" },
   filter: "Filter by model",
   all: "All models",
@@ -12,7 +15,7 @@ const en = {
     "GPT-Live estimates use elapsed session time, including pauses, with a minimum of 15 seconds of voice. OpenAI billing can differ, especially for interrupted requests.",
   liveDetails: "Session activity",
   mixed:
-    "Live time and video time cover GPT-Live sessions only. Earlier replies still count toward cost.",
+    "Call time and camera time cover GPT-Live sessions only. Earlier replies still count toward cost.",
   missingCost: "Some earlier replies have no cost estimate.",
   answers: "Answers",
   noMatches: "No sessions match these filters.",
@@ -21,17 +24,17 @@ const en = {
   clearTitle: "Clear all usage?",
   delete: "Delete usage",
   warning:
-    "Permanently delete usage for every model and date on this device. Saved practices and OpenAI billing stay unchanged.",
+    "This deletes usage records on this device. Your saved practices and OpenAI charges stay the same.",
   cleared: "Usage cleared.",
   loading: "Loading usage…",
   retry: "Try again",
-  empty: "No usage yet",
+  empty: "No activity yet",
   openai: "OpenAI usage",
   saveError: "Couldn’t save usage. Check OpenAI for charges.",
   chart: "Chart metric",
   metrics: {
-    activeMs: "Live time",
-    videoMs: "Video time",
+    activeMs: "Call time",
+    videoMs: "Camera time",
     cost: "Estimated cost",
     sessions: "Sessions",
     replies: "Replies",
@@ -80,6 +83,9 @@ const en = {
 
 const ar: typeof en = {
   dateRange: "الفترة الزمنية",
+  back: "العودة إلى الملخّص",
+  emptyHint: "ستظهر هنا مكالماتك وتكاليفها التقديرية.",
+  activityByModel: "النشاط حسب النموذج",
   ranges: { week: "7 أيام", month: "30 يومًا", current: "هذا الشهر", all: "كل الفترات" },
   filter: "تصفية حسب النموذج",
   all: "كل النماذج",
@@ -106,8 +112,8 @@ const ar: typeof en = {
   saveError: "تعذّر حفظ بيانات الاستخدام. تحقّق من الرسوم لدى OpenAI.",
   chart: "مقياس الرسم البياني",
   metrics: {
-    activeMs: "مدة البث",
-    videoMs: "مدة الفيديو",
+    activeMs: "مدة المكالمة",
+    videoMs: "مدة الكاميرا",
     cost: "التكلفة المقدّرة",
     sessions: "الجلسات",
     replies: "الردود",

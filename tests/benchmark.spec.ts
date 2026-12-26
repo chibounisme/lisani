@@ -27,8 +27,8 @@ test("Review and Progress compare the same answer and keep personal ratings sepa
 }) => {
   await review(page);
   await previous(page, "conversation-personal", "English");
-  await press(page, "Timing and delivery");
-  const table = page.getByRole("table", { name: "Answer timing" });
+  await press(page, "Speech analysis");
+  const table = page.getByRole("table", { name: "Speech analysis" });
   await expect(table.getByRole("columnheader")).toHaveText(["Measure", "This answer", "Previous"]);
   await expect(table.getByRole("cell")).toHaveText([
     "17.0 s",
@@ -44,19 +44,31 @@ test("Review and Progress compare the same answer and keep personal ratings sepa
     "42 wpm",
     "Unavailable",
   ]);
-  await press(page, "Edit transcript");
+  await press(page, "Answers");
+  await press(page, "Edit");
   await page.getByLabel("What you said").fill("I helped design and then test the new checkout.");
-  await press(page, "Use correction");
+  await press(page, "Save changes");
+  await press(page, "Speech analysis");
   await expect(table.getByText("32 wpm")).toBeVisible();
   const readings = await table.getByRole("cell").allTextContents();
   await press(page, "Finish");
-  await page.getByText("Your ratings and note").click();
-  await page.getByLabel("My point came through clearly.").selectOption("3");
-  await page.getByLabel("I found the words I wanted.").selectOption("2");
-  await page.getByLabel("I felt comfortable speaking.").selectOption("1");
-  await press(page, "Save and finish");
+  await page.getByText("Ratings and note").click();
+  await page
+    .getByRole("group", { name: "My point came across" })
+    .getByRole("button", { name: "Yes" })
+    .click();
+  await page
+    .getByRole("group", { name: "I found the right words" })
+    .getByRole("button", { name: "Partly" })
+    .click();
+  await page
+    .getByRole("group", { name: "I felt comfortable" })
+    .getByRole("button", { name: "Not yet" })
+    .click();
+  await press(page, "Done");
+  await press(page, "Save");
   await press(page, "Progress");
-  const rows = page.getByRole("button", { name: /Your rehearsal · AI conversation/ });
+  const rows = page.getByRole("button", { name: /Saved practice/ });
   await rows.first().click();
   await expect(
     page.getByRole("region", { name: "Your ratings" }).getByText("Yes", { exact: true }),
@@ -86,7 +98,6 @@ test("Review and Progress compare the same answer and keep personal ratings sepa
 test("a personal follow-up has its own comparison even without transcripts", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
   await ready(page, { language: "Arabic" });
-  await press(page, "End practice");
   await press(page, "Settings");
   await press(page, "Dark");
   await enlargeText(page);
@@ -94,21 +105,19 @@ test("a personal follow-up has its own comparison even without transcripts", asy
     root.setAttribute("dir", "rtl");
   });
   await command(page, "rehearsal");
-  await page.getByRole("textbox", { name: "What do you want to say?" }).fill("نحدد وقتًا آخر");
-  await press(page, "Review scene");
-  await page.getByRole("textbox", { name: "Conversation partner" }).fill("مديري");
+  await page.getByRole("radio", { name: "Reschedule an appointment" }).check();
   await begin(page);
   await reply(page);
   await reply(page);
   await hangUp(page);
   await previous(page, "conversation-personal", "Arabic");
-  await press(page, "Timing and delivery");
-  const table = page.getByRole("table", { name: "Answer timing" });
+  await press(page, "Speech analysis");
+  const table = page.getByRole("table", { name: "Speech analysis" });
   await expect(table.getByText("78%")).toBeVisible();
   await expect(table.getByRole("columnheader")).toHaveCount(2);
   await press(page, "Answer 1");
-  await press(page, "Timing and delivery");
-  await expect(page.getByText(/Your rehearsal topics may differ/)).toBeVisible();
+  await press(page, "Speech analysis");
+  await expect(page.getByText(/Practice topics may differ/)).toBeVisible();
   await expect(table.getByRole("columnheader")).toHaveCount(3);
   await expect(table.getByText("Overall pace")).toHaveCount(0);
   expect(await stored(page, "transcribed")).toBeNull();
@@ -125,23 +134,24 @@ test("the selected answer keeps its original partner language after a switch", a
   await ready(page, { language: "French" });
   await begin(page);
   await reply(page);
-  await press(page, "OpenAI settings");
-  await page.getByRole("button", { name: /Voice and practice/ }).click();
-  await page.getByLabel("Partner language").selectOption("English");
-  await begin(page);
+  await press(page, "Call settings");
+
+  await page.getByLabel("Language", { exact: true }).selectOption("English");
+  await press(page, "Start again");
+  await expect(page.getByRole("heading", { name: /Tuesday/ })).toBeVisible();
   await reply(page);
   await hangUp(page);
   await previous(page, "conversation-personal", "French");
-  await press(page, "Timing and delivery");
-  const table = page.getByRole("table", { name: "Answer timing" });
+  await press(page, "Speech analysis");
+  const table = page.getByRole("table", { name: "Speech analysis" });
   await expect(table.getByText("42 wpm")).toBeVisible();
   await expect(table.getByText("Previous")).toHaveCount(0);
   await press(page, "Answer 1");
-  await press(page, "Timing and delivery");
+  await press(page, "Speech analysis");
   await expect(page.getByText(/Previous saved first answer · French/)).toBeVisible();
   await expect(table.getByText("Overall pace")).toHaveCount(0);
   await press(page, "Finish");
-  await press(page, "Save and finish");
+  await press(page, "Save");
   const latest = await page.evaluate(async () => {
     const bridge = Reflect.get(window, "__TAURI_INTERNALS__");
     return (await bridge.invoke("history", {}))[0];
@@ -162,20 +172,19 @@ test("unavailable history leaves the measured answer playable and skippable", as
       return invoke(name, args);
     };
   });
-  await press(page, "Timing and delivery");
+  await press(page, "Speech analysis");
   await expect(page.getByText("Couldn’t load saved answers for comparison.")).toBeVisible();
   await expect(page.getByText("78%")).toBeVisible();
   await press(page, "Play answer");
   await expect(page.getByRole("button", { name: "Pause playback" })).toBeVisible();
   await press(page, "Finish");
-  await page.getByLabel("Save a summary on this device").uncheck();
-  await press(page, "Finish without saving");
+  await press(page, "Don’t save");
+  await page.getByRole("dialog").getByRole("button", { name: "Don’t save" }).click();
   await expect.poll(() => stored(page, "studio")).toBe("idle");
 });
 
 test("a pending history clear cannot bring back a deleted comparison", async ({ page }) => {
   await ready(page);
-  await press(page, "End practice");
   await previous(page, "conversation-personal", "English");
   await press(page, "Progress");
   await press(page, "Clear history");
@@ -193,12 +202,13 @@ test("a pending history clear cannot bring back a deleted comparison", async ({ 
     };
   });
   await press(page, "Delete all practices");
+  await command(page, "rehearsal");
   await openRehearsal(page);
   await begin(page);
   await reply(page);
   await hangUp(page);
-  await press(page, "Timing and delivery");
-  const table = page.getByRole("table", { name: "Answer timing" });
+  await press(page, "Speech analysis");
+  const table = page.getByRole("table", { name: "Speech analysis" });
   await expect(table.getByText("42 wpm")).toBeVisible();
   expect(await stored(page, "read-history")).toBeNull();
   await page.evaluate(() => window.dispatchEvent(new Event("finish-clear")));

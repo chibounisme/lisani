@@ -19,9 +19,7 @@ export function FailedTurn({
       <StepTitle>{copy.ended}</StepTitle>
       <p role="alert">{error}</p>
       {!unsent && <p className="hint">{copy.mayHaveSent}</p>}
-      <div className="turn">
-        <div className="call-controls">{children}</div>
-      </div>
+      <div className="actions">{children}</div>
     </>
   );
 }

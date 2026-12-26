@@ -1,8 +1,10 @@
 import { Volume2 } from "lucide-react";
-import { type KeyboardEvent, useCallback, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { explain as errorText } from "../desktop";
 import { partnerMessages } from "../i18n/Partner";
 import { useI18n } from "../i18n/useI18n";
+import { Button } from "../ui/Button";
+import { Dialog } from "../ui/Dialog";
 import { useNotice } from "../ui/Notices";
 import { ConversationClient, type Reply, type Setup } from "./api";
 import { names } from "./partners";
@@ -21,7 +23,6 @@ export function TestVoice({ setup }: Props) {
   const { language, actions, format, explain } = useI18n();
   const copy = partnerMessages[language];
   const notice = useNotice();
-  const id = useId();
   const current = useRef<Trial | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
@@ -47,12 +48,6 @@ export function TestVoice({ setup }: Props) {
   function stop() {
     reset();
     trigger.current?.focus();
-  }
-
-  function handleEscape(event: KeyboardEvent) {
-    if (!open || event.key !== "Escape" || event.nativeEvent.isComposing) return;
-    event.preventDefault();
-    if (!event.repeat) stop();
   }
 
   async function run() {
@@ -94,25 +89,17 @@ export function TestVoice({ setup }: Props) {
 
   return (
     <>
-      <button
+      <Button
         ref={trigger}
-        type="button"
-        className="secondary"
+        aria-haspopup="dialog"
         aria-expanded={open}
-        aria-controls={open ? id : undefined}
-        onKeyDown={handleEscape}
-        onClick={() => (open ? stop() : set({ phase: "confirm" }))}
+        onClick={() => set({ phase: "confirm" })}
       >
         <Volume2 /> {copy.test}
-      </button>
+      </Button>
       {state && (
-        <section
-          id={id}
-          className="voice-test"
-          aria-label={copy.testProvider}
-          onKeyDown={handleEscape}
-        >
-          <p>{copy.trial(names[setup.model])}</p>
+        <Dialog title={copy.testProvider} onClose={stop}>
+          {state.phase !== "done" && <p>{copy.trial(names[setup.model])}</p>}
           {(state.phase === "waiting" || state.phase === "speaking") && (
             <p role="status">{state.phase === "speaking" ? copy.playing : copy.waiting}</p>
           )}
@@ -133,16 +120,20 @@ export function TestVoice({ setup }: Props) {
             </>
           )}
           <div className="actions">
-            <button ref={cancel} type="button" className="secondary" onClick={stop}>
+            <Button
+              ref={cancel}
+              variant={state.phase === "done" ? "primary" : "secondary"}
+              onClick={stop}
+            >
               {active ? copy.stopTest : state.phase === "done" ? copy.close : actions.cancel}
-            </button>
+            </Button>
             {!active && state.phase !== "done" && (
-              <button type="button" className="primary" onClick={run}>
+              <Button variant="primary" onClick={run}>
                 {copy.run}
-              </button>
+              </Button>
             )}
           </div>
-        </section>
+        </Dialog>
       )}
     </>
   );

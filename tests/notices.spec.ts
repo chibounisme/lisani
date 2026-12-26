@@ -12,10 +12,10 @@ test("retrying a preferences failure saves the latest choices", async ({ page })
       save.call(this, key, value);
     };
   });
-  const summary = page.getByRole("switch", { name: "Offer to save a summary" });
+  const summary = page.getByRole("switch", { name: "Ask to save after practice" });
   await summary.uncheck();
   await press(page, "Dark");
-  await press(page, "Today");
+  await press(page, "Practice");
   const notice = page.getByRole("group", { name: "Notification" });
   await expect(notice.getByRole("alert")).toContainText("Couldn’t save your preferences");
   await press(page, "Retry save");
@@ -31,11 +31,11 @@ test("retrying a preferences failure saves the latest choices", async ({ page })
 
 test("a failed start leaves the page header in place and can be dismissed", async ({ page }) => {
   await openDesktop(page);
-  await page.getByRole("textbox").fill("Ask for a deadline extension.");
-  const header = page.getByRole("heading", { name: "What do you want to say?" });
+  await page.getByRole("radio", { name: "Ask your manager for more time" }).check();
+  const header = page.getByRole("heading", { name: "What would you like to practise?" });
   const before = await header.boundingBox();
   await page.evaluate(() => sessionStorage.setItem("refuseBegin", "yes"));
-  await press(page, "Review scene");
+  await press(page, "Start");
   const notice = page.getByRole("group", { name: "Notification" });
   await expect(notice.getByRole("alert")).toHaveText("Audio is busy.");
   expect(await header.boundingBox()).toEqual(before);

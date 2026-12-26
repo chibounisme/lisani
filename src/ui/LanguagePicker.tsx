@@ -1,6 +1,7 @@
 import { appLanguage, type Language } from "../i18n/messages";
 import { shell } from "../i18n/shell";
 import { useI18n } from "../i18n/useI18n";
+import { SegmentedControl } from "./SegmentedControl";
 
 const choices = [
   { id: "en", name: "English", dir: "ltr" },
@@ -18,20 +19,12 @@ export function LanguagePicker({
   const label = shell[language].appLanguage;
   if (compact)
     return (
-      <fieldset className="welcome-language" aria-label={label}>
-        {choices.map(({ id, name, dir }) => (
-          <button
-            key={id}
-            type="button"
-            lang={id}
-            dir={dir}
-            aria-pressed={language === id}
-            onClick={() => change(id)}
-          >
-            {name}
-          </button>
-        ))}
-      </fieldset>
+      <SegmentedControl
+        label={label}
+        options={choices.map(({ id, name, dir }) => ({ id, label: name, dir, lang: id }))}
+        value={language}
+        onSelect={change}
+      />
     );
   return (
     <label className="setting">

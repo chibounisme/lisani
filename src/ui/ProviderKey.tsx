@@ -1,7 +1,8 @@
-import { Check } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import { ProviderLink } from "../conversation/ProviderLink";
 import { useI18n } from "../i18n/useI18n";
 import { useOpenAIKey } from "../openai/Access";
+import { Button } from "./Button";
 import { type KeyPanel, SavedKeys } from "./SavedKeys";
 
 export function ProviderKey({ keys }: { keys?: KeyPanel }) {
@@ -11,11 +12,11 @@ export function ProviderKey({ keys }: { keys?: KeyPanel }) {
   return (
     <div className="provider-key">
       <div className="setting">
+        <KeyRound />
         <div className="key-label">
           <strong>{messages.label}</strong>
           {saved ? (
             <p role="status" className="key-saved">
-              <Check />
               {messages.saved}
             </p>
           ) : status ? (
@@ -30,16 +31,14 @@ export function ProviderKey({ keys }: { keys?: KeyPanel }) {
         <div className="actions">
           <p role="alert">{explain(error)}</p>
           {(!status || status.state === "saved") && (
-            <button
-              type="button"
-              className="secondary"
+            <Button
               onClick={() => {
                 keys?.show(null);
                 void change("inspect");
               }}
             >
               {messages.retry}
-            </button>
+            </Button>
           )}
         </div>
       )}

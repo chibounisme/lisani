@@ -1,78 +1,111 @@
 import { invoke } from "@tauri-apps/api/core";
-import { ChartPie, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ChartColumn, ChartPie, ListFilter, Trash2 } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ProviderLink } from "../conversation/ProviderLink";
 import { explain as nativeError } from "../desktop";
 import { usage } from "../i18n/usage";
 import { useI18n } from "../i18n/useI18n";
+import { Button } from "../ui/Button";
 import { ConfirmDelete } from "../ui/ConfirmDelete";
 import { useNotice } from "../ui/Notices";
 import { PageHeader } from "../ui/PageHeader";
 import { SegmentedControl } from "../ui/SegmentedControl";
 import { useEscape } from "../ui/useEscape";
-import { Breakdown, Sessions } from "./Breakdown";
+import { Breakdown } from "./Breakdown";
 import { modelName } from "./metrics";
+import { SessionDetail, Sessions } from "./Sessions";
 import { Trend } from "./Trend";
 import { type Range, ranges, type UsageRecord, usageReport } from "./totals";
 
-function Dashboard({ records }: { records: UsageRecord[] }) {
+function Dashboard({ records, cleared }: { records: UsageRecord[]; cleared: () => void }) {
   const { language } = useI18n();
   const copy = usage[language];
   const [range, changeRange] = useState<Range>("week");
   const [model, choose] = useState("");
+  const [detail, show] = useState<number | "activity">();
+  const back = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
   const report = usageReport(records, range, model, Date.now());
+  const session = report.sessions.find((item) => item.id === detail);
   const models = new Set(records.map((row) => row.model));
+  const open = (id: number | "activity", button: HTMLButtonElement) => {
+    opener.current = button;
+    show(id);
+  };
+  useEscape(detail !== undefined, () => show(undefined));
+  useLayoutEffect(() => {
+    if (detail !== undefined) back.current?.focus();
+    else opener.current?.focus();
+  }, [detail]);
+
   return (
     <>
-      <div className="settings-group">
-        <div className="setting">
-          <span>{copy.dateRange}</span>
-          <SegmentedControl
-            label={copy.dateRange}
-            options={ranges.map((id) => ({ id, label: copy.ranges[id] }))}
-            value={range}
-            onSelect={changeRange}
-          />
-        </div>
-        {models.size > 1 && (
-          <label className="setting">
-            {copy.filter}
-            <select value={model} onChange={(event) => choose(event.target.value)}>
-              <option value="">{copy.all}</option>
-              {Array.from(models, (id) => (
-                <option key={id} value={id}>
-                  {modelName(id)}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-      </div>
-      <Trend report={report} />
-      {report.sessions.length ? (
-        <>
-          <Breakdown report={report} />
-          <Sessions key={range + model} sessions={report.sessions} />
-          {report.stats.priced > 0 && (
-            <p className="hint mt-3">{report.stats.live ? copy.liveEstimate : copy.estimate}</p>
-          )}
-        </>
-      ) : (
-        <div className="usage-empty">
-          <p role="status">{copy.noMatches}</p>
-          <button
-            type="button"
-            className="link"
-            onClick={() => {
-              changeRange("all");
-              choose("");
-            }}
-          >
-            {copy.showAll}
-          </button>
+      {detail !== undefined && (
+        <div className="usage-detail">
+          <div className="actions">
+            <Button ref={back} variant="link" onClick={() => show(undefined)}>
+              <ArrowLeft /> {copy.back}
+            </Button>
+          </div>
+          {session ? <SessionDetail session={session} /> : <Breakdown report={report} />}
         </div>
       )}
+      <div hidden={detail !== undefined}>
+        <div className="usage-overview">
+          <div className="bar usage-controls">
+            <SegmentedControl
+              label={copy.dateRange}
+              options={ranges.map((id) => ({ id, label: copy.ranges[id] }))}
+              value={range}
+              onSelect={changeRange}
+            />
+            {models.size > 1 && (
+              <select
+                aria-label={copy.filter}
+                value={model}
+                onChange={(event) => choose(event.target.value)}
+              >
+                <option value="">{copy.all}</option>
+                {Array.from(models, (id) => (
+                  <option key={id} value={id}>
+                    {modelName(id)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+          <Trend report={report} />
+          {report.sessions.length ? (
+            <Sessions key={range + model} sessions={report.sessions} onOpen={open} />
+          ) : (
+            <div className="usage-empty">
+              <ListFilter />
+              <p role="status">{copy.noMatches}</p>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  changeRange("all");
+                  choose("");
+                }}
+              >
+                {copy.showAll}
+              </Button>
+            </div>
+          )}
+          <footer className="bar flex-wrap">
+            {!!report.sessions.length && (
+              <Button variant="link" onClick={(event) => open("activity", event.currentTarget)}>
+                <ChartColumn /> {copy.activityByModel}
+              </Button>
+            )}
+            <ClearUsage cleared={cleared} />
+          </footer>
+          {report.stats.priced > 0 && (
+            <p className="hint">{report.stats.live ? copy.liveEstimate : copy.estimate}</p>
+          )}
+        </div>
+      </div>
     </>
   );
 }
@@ -87,14 +120,12 @@ function ClearUsage({ cleared }: { cleared: () => void }) {
   const copy = usage[language];
   const opener = useRef<HTMLButtonElement>(null);
   const [removal, set] = useState<Removal>();
-  const trigger = useRef<HTMLDivElement>(null);
   const notify = useNotice();
 
   function close() {
     flushSync(() => set(undefined));
     opener.current?.focus();
   }
-  useEscape(removal?.phase === "confirm", close);
 
   async function remove() {
     set({ phase: "busy" });
@@ -104,39 +135,37 @@ function ClearUsage({ cleared }: { cleared: () => void }) {
     } catch (cause) {
       const error = nativeError(cause);
       set({ phase: "confirm", error });
-      if (!trigger.current) notify({ id: "usage", message: error, error: true });
+      if (!opener.current) notify({ id: "usage", message: error, error: true });
     } finally {
       clearing = undefined;
     }
   }
 
-  if (!removal)
-    return (
-      <button
-        type="button"
-        className="quiet text-danger"
+  return (
+    <>
+      <Button
+        variant="link"
+        className="text-danger"
         ref={opener}
         onClick={() => set({ phase: "confirm" })}
       >
         <Trash2 /> {copy.clear}
-      </button>
-    );
-
-  return (
-    <div className="w-full px-2" ref={trigger}>
-      <ConfirmDelete
-        title={copy.clearTitle}
-        label={copy.delete}
-        busy={removal.phase === "busy"}
-        error={removal.phase === "confirm" && removal.error ? explain(removal.error) : undefined}
-        cancel={close}
-        confirm={() => {
-          clearing ??= remove();
-        }}
-      >
-        {copy.warning}
-      </ConfirmDelete>
-    </div>
+      </Button>
+      {removal && (
+        <ConfirmDelete
+          title={copy.clearTitle}
+          label={copy.delete}
+          busy={removal.phase === "busy"}
+          error={removal.phase === "confirm" && removal.error ? explain(removal.error) : undefined}
+          cancel={close}
+          confirm={() => {
+            clearing ??= remove();
+          }}
+        >
+          {copy.warning}
+        </ConfirmDelete>
+      )}
+    </>
   );
 }
 
@@ -173,35 +202,33 @@ export function Usage() {
   }
   return (
     <>
-      <PageHeader title={pages.usage} />
-      <div className="surface usage p-5">
+      <div className="bar usage-header">
+        <PageHeader title={pages.usage} />
+        {(!result || "error" in result || result.records.length > 0) && (
+          <ProviderLink page="openaiUsage">{copy.openai}</ProviderLink>
+        )}
+      </div>
+      <div className="usage">
         {!result ? (
           <p role="status">{copy.loading}</p>
         ) : "error" in result ? (
           <div className="actions">
             <p role="alert">{explain(result.error)}</p>
-            <button className="secondary" type="button" onClick={() => set(undefined)}>
-              {copy.retry}
-            </button>
+            <Button onClick={() => set(undefined)}>{copy.retry}</Button>
+            <ClearUsage cleared={cleared} />
           </div>
         ) : result.records.length ? (
-          <Dashboard records={result.records} />
+          <Dashboard records={result.records} cleared={cleared} />
         ) : (
           <div className="usage-empty">
             <ChartPie />
             <h2 tabIndex={-1} ref={empty}>
               {copy.empty}
             </h2>
+            <p className="hint">{copy.emptyHint}</p>
+            <ProviderLink page="openaiUsage">{copy.openai}</ProviderLink>
           </div>
         )}
-        <footer>
-          <div className="actions justify-center">
-            <ProviderLink page="openaiUsage">{copy.openai}</ProviderLink>
-            {result && ("error" in result || result.records.length > 0) && (
-              <ClearUsage cleared={cleared} />
-            )}
-          </div>
-        </footer>
       </div>
     </>
   );

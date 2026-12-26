@@ -1,8 +1,9 @@
 .session {
-  --call-footer: clamp(max(24px, 2rem), 4dvh, 36px);
+  --call-footer: 36px;
   height: 100dvh;
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 .session-content {
   flex: 1;
@@ -10,43 +11,59 @@
   scroll-padding-block: 12px;
 }
 .focus {
-  width: min(100% - 2 * var(--spacing-gutter), var(--container-page));
+  width: min(100% - 2 * var(--spacing-gutter), 920px);
   min-height: 100%;
-  padding-block: 24px 48px;
   margin-inline: auto;
+  padding-block: 24px var(--call-footer);
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 24px;
+  gap: 20px;
 }
 .focus:has(.turn) {
-  height: 100%;
   justify-content: flex-start;
-  padding-block-end: var(--call-footer);
+  padding-block-start: 0;
+  gap: 0;
 }
-/* A blocked Quit uses the existing space below the recording controls. */
 .session:has(> .error) .focus:has(.turn) {
-  padding-block-end: 0;
+  padding-block-end: 2px;
 }
 .session:has(.focus .turn) > .error {
   margin: 0 auto;
-  min-height: var(--call-footer);
+  min-height: calc(var(--call-footer) - 2px);
   display: grid;
   place-items: center;
 }
-.focus:has(.turn)::before {
-  content: "";
-  flex: 1;
+.call-header {
+  width: 100%;
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 65%) minmax(0, 1fr);
+  min-height: 56px;
+  font-size: var(--text-control);
 }
-/* Keep the mark still as a streamed reply grows, with room below for the mic. */
-.focus:has(> .app-logo)::before {
-  flex: 0 0 clamp(0px, 50dvh - 18rem, 25dvh);
+.call-header strong {
+  grid-column: 2;
+}
+.call-header span {
+  justify-self: end;
+  font-size: var(--text-caption);
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+.call-prompt {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  width: min(100%, var(--container-page));
+  min-block-size: 30dvh;
+  padding-block: 12px 24px;
 }
 .focus h1,
 .focus .spoken-line {
-  font-size: min(var(--text-prompt), 1rem + 1.6dvh);
+  font-size: min(var(--text-prompt), 1rem + 2.2dvh);
   font-weight: var(--font-weight-medium);
   line-height: 1.36;
   letter-spacing: -0.024em;
@@ -71,9 +88,14 @@
     max-height: 4lh;
   }
 }
-@media (max-height: 690px) {
-  .focus {
-    padding-block: 12px 24px;
-    gap: 16px;
+@media (max-height: 630px) {
+  .session {
+    --call-footer: 30px;
+  }
+  .call-header {
+    min-height: 44px;
+  }
+  .call-prompt {
+    padding-block: 4px 12px;
   }
 }

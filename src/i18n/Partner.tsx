@@ -1,32 +1,28 @@
 const en = {
-  change: "Change partner",
+  change: "Call settings",
   partner: "Conversation partner",
   done: "Done",
   useOpenAI: "Use OpenAI",
-  needsKey: "Conversations need an OpenAI API key. Usage may cost money.",
+  needsKey: "You can still use Breathing and revisit saved practices.",
   usage: "View usage",
-  options: (language: string) => (
-    <>
-      Voice and practice · <bdi>{language}</bdi>
-    </>
-  ),
-  language: "Partner language",
-  voice: "Partner voice",
+  model: "Conversation model",
+  language: "Language",
+  voice: "Voice",
   speed: "Speaking speed",
   normal: "Normal",
   slower: "Slower",
   faster: "Faster",
   difficulty: "Difficulty",
-  turns: "Turn-taking",
+  turns: "How to speak",
   hold: (keys: string) => (
     <>
       Hold <bdi dir="ltr">{keys}</bdi> to speak.
     </>
   ),
-  review: "Show review when I finish",
+  review: "Show review after a call",
   noAudio: "The partner sent text without audio. Try another sample.",
   test: "Test voice",
-  testProvider: "Test OpenAI",
+  testProvider: "Voice sample",
   trial: (model: string) => (
     <>
       <bdi>{model}</bdi> will say a short greeting. Your microphone stays off. The sample may incur
@@ -34,7 +30,7 @@ const en = {
     </>
   ),
   playing: "Playing sample…",
-  waiting: "Waiting for the partner…",
+  waiting: "Waiting for a reply…",
   received: (seconds: string) => `Reply received in ${seconds} s.`,
   estimate: (amount: string) => (
     <>
@@ -42,33 +38,29 @@ const en = {
     </>
   ),
   stopTest: "Stop test",
-  close: "Close sample",
-  run: "Run paid test",
+  close: "Done",
+  run: "Play sample",
   stopReading: "Stop reading",
   preview: "Preview voice",
   read: "Read aloud",
 };
 
 const ar: typeof en = {
-  change: "تغيير المحاور",
+  change: "إعدادات المكالمة",
   partner: "المحاور",
   done: "تم",
   useOpenAI: "استخدام OpenAI",
-  needsKey: "تتطلب المحادثات مفتاح OpenAI API. قد تُفرض رسوم على الاستخدام.",
+  needsKey: "لا يزال بإمكانك استخدام تمارين التنفّس ومراجعة التدريبات المحفوظة.",
   usage: "عرض الاستخدام",
-  options: (language) => (
-    <>
-      الصوت والتدريب · <bdi>{language}</bdi>
-    </>
-  ),
-  language: "لغة المحاور",
-  voice: "صوت المحاور",
+  model: "نموذج المحادثة",
+  language: "اللغة",
+  voice: "الصوت",
   speed: "سرعة التحدث",
   normal: "عادية",
   slower: "أبطأ",
   faster: "أسرع",
   difficulty: "الصعوبة",
-  turns: "تبادل الأدوار",
+  turns: "طريقة التحدث",
   hold: (keys) => (
     <>
       اضغط مطوّلًا على <bdi dir="ltr">{keys}</bdi> للتحدث.
@@ -77,7 +69,7 @@ const ar: typeof en = {
   review: "عرض المراجعة عند الانتهاء",
   noAudio: "أرسل المحاور نصًا بلا صوت. جرّب عيّنة أخرى.",
   test: "اختبار الصوت",
-  testProvider: "اختبار OpenAI",
+  testProvider: "عيّنة صوتية",
   trial: (model) => (
     <>
       سيُلقي <bdi>{model}</bdi> تحية قصيرة. سيبقى الميكروفون متوقفًا. قد تُفرض رسوم على استخدام واجهة
@@ -85,7 +77,7 @@ const ar: typeof en = {
     </>
   ),
   playing: "جارٍ تشغيل العيّنة…",
-  waiting: "في انتظار المحاور…",
+  waiting: "بانتظار الرد…",
   received: (seconds) => `وصل الرد خلال ${seconds} ث.`,
   estimate: (amount) => (
     <>
@@ -93,8 +85,8 @@ const ar: typeof en = {
     </>
   ),
   stopTest: "إيقاف الاختبار",
-  close: "إغلاق العيّنة",
-  run: "إجراء اختبار مدفوع",
+  close: "تم",
+  run: "تشغيل العيّنة",
   stopReading: "إيقاف القراءة",
   preview: "معاينة الصوت",
   read: "قراءة بصوت عالٍ",

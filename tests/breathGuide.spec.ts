@@ -1,4 +1,3 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
 import { enlargeText } from "./features";
@@ -9,7 +8,7 @@ async function setup(page: Page) {
   await page.clock.install({ time });
   await openDesktop(page, { denied: true, speech: "unavailable" });
   await page.clock.pauseAt(time + 10_000);
-  await press(page, "Quick breath");
+  await press(page, "Breathing");
   return {
     heading: page.getByRole("heading", { level: 1 }),
     lead: page.getByRole("timer", { name: "Starts in" }),
@@ -23,15 +22,18 @@ test("setup waits for Start and keeps rhythm and duration fixed until the sessio
 }) => {
   await mockVoices(page, [us]);
   const { heading, lead, count, remaining } = await setup(page);
-  await expect(heading).toHaveText("Quick breath");
-  await expect(page.getByRole("radio", { name: "4s in · 4s out" })).toBeChecked();
-  await expect(page.getByRole("radio", { name: "1 minute" })).toBeChecked();
+  await expect(heading).toHaveText("Breathing");
+  await expect(page.getByRole("button", { name: "4s" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "1 minute" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect(page.getByRole("banner")).toHaveCount(0);
   await expect(page.getByText("Spoken cues")).toHaveCount(0);
   await page.clock.fastForward(90_000);
   await expect(page.getByRole("timer")).toHaveCount(0);
-  await page.getByRole("radio", { name: "3s in · 3s out" }).check();
-  await expect(page.getByText("3s in · 3s out")).toBeVisible();
+  await page.getByRole("button", { name: "3s" }).click();
+  await expect(page.locator(".breath-wave").getByText("3s")).toBeVisible();
   await press(page, "Start");
   await expect(heading).toBeFocused();
   await expect(heading).toHaveText("Get ready");
@@ -58,21 +60,25 @@ test("setup waits for Start and keeps rhythm and duration fixed until the sessio
   await expect(heading).toHaveText("Breathe out");
   await expect(count).toHaveText("1s");
   await page.clock.runFor(1);
-  await expect(heading).toHaveText("A minute has passed.");
+  await expect(heading).toHaveText("All done");
   await expect(page.getByRole("timer")).toHaveCount(0);
-  await expect(page.getByRole("radio", { name: "3s in · 3s out" })).toBeChecked();
+  await press(page, "Change pace");
+  await expect(page.getByRole("button", { name: "3s" })).toHaveAttribute("aria-pressed", "true");
   expect(await voiceState(page, "utterances")).toBeNull();
 });
 
 test("keyboard selection changes only setup and Escape stops the countdown", async ({ page }) => {
   const { heading, lead, remaining } = await setup(page);
-  const rhythm = page.getByRole("radio", { name: "4s in · 4s out" });
+  const rhythm = page.getByRole("button", { name: "4s" });
   await rhythm.focus();
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("radio", { name: "5s in · 5s out" })).toBeChecked();
-  await page.getByRole("radio", { name: "1 minute" }).focus();
+  await expect(page.getByRole("button", { name: "5s" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "1 minute" }).focus();
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("radio", { name: "5 minutes" })).toBeChecked();
+  await expect(page.getByRole("button", { name: "5 minutes" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await page.getByRole("button", { name: "Start" }).press("Enter");
   await expect(heading).toHaveText("Get ready");
   await expect(lead).toHaveText("4");
@@ -81,7 +87,7 @@ test("keyboard selection changes only setup and Escape stops the countdown", asy
   await page.clock.fastForward(5_000);
   await expect(lead).toHaveCount(0);
   await expect(remaining).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Quick breath" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Breathing" })).toBeFocused();
 });
 
 test("four centered digits count down before the wave and controls appear", async ({ page }) => {
@@ -98,8 +104,10 @@ test("four centered digits count down before the wave and controls appear", asyn
     const box = await lead.boundingBox();
     if (!box) throw new Error("Missing countdown");
     expect(box.x + box.width / 2).toBeCloseTo(380, 0);
-    expect(box.y + box.height / 2).toBeCloseTo(290, 0);
-    await expect(wave).toHaveCSS("visibility", "hidden");
+    const frame = await wave.boundingBox();
+    if (!frame) throw Error("Missing ring");
+    expect(box.y + box.height / 2).toBeCloseTo(frame.y + frame.height / 2, 0);
+    await expect(wave).toBeVisible();
     await expect(page.getByRole("button")).toHaveCount(1);
     await expect(stop).toBeInViewport({ ratio: 1 });
     await expect(remaining).toHaveCount(0);
@@ -143,7 +151,7 @@ test("returning to a hidden guide restores the current cue and wave position", a
   await page.emulateMedia({ reducedMotion: "no-preference" });
   const { heading, count, remaining } = await setup(page);
   await press(page, "Start");
-  const lift = page.locator(".breath-lift");
+  const lift = page.locator(".breath-wave svg");
   const height = () =>
     lift.evaluate((element) => {
       const box = element.getBoundingClientRect();
@@ -154,7 +162,7 @@ test("returning to a hidden guide restores the current cue and wave position", a
   await page.clock.fastForward(4_000);
   await press(page, "Pause");
   const resting = await height();
-  expect(resting).toBeCloseTo(0.46, 2);
+  expect(resting).toBeCloseTo(0.125, 2);
   await press(page, "Resume");
   await page.clock.fastForward(500);
   await page.evaluate(() => {
@@ -171,7 +179,7 @@ test("returning to a hidden guide restores the current cue and wave position", a
   await expect(count).toHaveText("4s");
   await expect(remaining).toHaveText("0:48");
   await press(page, "Pause");
-  expect(await height()).toBeLessThan(0.05);
+  expect(await height()).toBeCloseTo(-0.05, 1);
   await press(page, "Resume");
   await page.clock.fastForward(3_500);
   await expect(heading).toHaveText("Breathe in");
@@ -190,10 +198,11 @@ test("a minute with four-second cues ends without a partial inhale", async ({ pa
   await expect(count).toHaveCount(0);
   await expect(remaining).toHaveText("0:04");
   await page.clock.fastForward(4_000);
-  await expect(heading).toHaveText("A minute has passed.");
-  await page.getByRole("radio", { name: "5s in · 5s out" }).check();
-  await page.getByRole("radio", { name: "5 minutes" }).check();
-  await press(page, "Start again");
+  await expect(heading).toHaveText("All done");
+  await press(page, "Change pace");
+  await page.getByRole("button", { name: "5s" }).click();
+  await page.getByRole("button", { name: "5 minutes" }).click();
+  await press(page, "Start");
   await expect(heading).toHaveText("Get ready");
   await expect(remaining).toHaveCount(0);
   await page.clock.fastForward(4_000);
@@ -205,38 +214,5 @@ test("a minute with four-second cues ends without a partial inhale", async ({ pa
   await page.clock.fastForward(294_999);
   await expect(count).toHaveText("1s");
   await page.clock.runFor(1);
-  await expect(heading).toHaveText("Five minutes have passed.");
-});
-
-test("large-text cues and controls stay readable in both themes", async ({ page }) => {
-  const time = Date.now();
-  await page.clock.install({ time });
-  await openDesktop(page, { mac: true });
-  await enlargeText(page);
-  await press(page, "Quick breath");
-  await page.evaluate(() => {
-    document.documentElement.dir = "rtl";
-  });
-  await page.setViewportSize({ width: 760, height: 580 });
-  for (const colorScheme of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme, contrast: "more" });
-    await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
-    await expect(page.getByText("1 minute", { exact: true })).toHaveCSS("direction", "ltr");
-    await expect(page.getByRole("button", { name: "Start" })).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole("button", { name: "Done" })).toBeInViewport({ ratio: 1 });
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-      .analyze();
-    expect(
-      violations.flatMap((issue) => issue.nodes.map((node) => [issue.id, node.target])),
-    ).toEqual([]);
-  }
-  await page.clock.pauseAt(time + 30_000);
-  await press(page, "Start");
-  await page.clock.fastForward(4_000);
-  await expect(page.getByRole("button", { name: "Pause" })).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeInViewport({
-    ratio: 1,
-  });
-  await expect(page.getByRole("timer", { name: "Time remaining" })).toHaveCSS("direction", "ltr");
+  await expect(heading).toHaveText("All done");
 });

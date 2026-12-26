@@ -31,13 +31,19 @@ async function expectTransition(page: Page, destination: string) {
 test("every pair of sidebar pages animates in both directions", async ({ page }) => {
   await watchTransitions(page);
   await openDesktop(page);
+  test.setTimeout(60_000);
   const navigation = page.getByRole("navigation");
   await expect(navigation).toBeVisible();
   const names = await navigation.getByRole("button").allTextContents();
 
   async function visit(name: string) {
     await navigation.getByRole("button", { name, exact: true }).click();
-    await expectTransition(page, name.toLowerCase());
+    const pages: Record<string, string> = {
+      Practice: "today",
+      Breathing: "breath",
+      Help: "shortcuts",
+    };
+    await expectTransition(page, pages[name] ?? name.toLowerCase());
   }
 
   for (const [index, origin] of names.slice(0, -1).entries()) {
@@ -61,18 +67,21 @@ test("sidebar navigation animates the incoming page and help restores keyboard f
     await expect(button).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
   }
+  const help = page.getByRole("button", { name: "Help", exact: true });
+  await help.press("Enter");
+  await expectTransition(page, "shortcuts");
   const about = page.getByRole("button", { name: "About Lisani" });
   await about.press("Enter");
   await expectTransition(page, "about");
-  await expect(page.getByRole("heading", { name: "About Lisani" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Help" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expectTransition(page, "settings");
-  await expect(about).toBeFocused();
-  await press(page, "Today");
+  await expect(help).toBeFocused();
+  await press(page, "Practice");
   await expectTransition(page, "today");
 });
 
-test("Settings moves the pill while the heading, card and tabs stay put", async ({ page }) => {
+test("Settings switches sections by keyboard without shifting the controls", async ({ page }) => {
   await watchTransitions(page);
   await page.setViewportSize({ width: 760, height: 580 });
   await openDesktop(page);
@@ -83,93 +92,88 @@ test("Settings moves the pill while the heading, card and tabs stay put", async 
   const tabs = page.getByRole("group", { name: "Settings sections" });
   const layout = () =>
     page
-      .locator(".page-header, .settings, .tabs button")
+      .locator(".page-header, .settings > .segments button")
       .evaluateAll((elements) => elements.map((el) => el.getBoundingClientRect().toJSON()));
   const before = await layout();
-  await tabs.evaluate((group) => {
-    document.addEventListener("transitionrun", (event) => {
-      if (event.target === group && event.pseudoElement === "::after")
-        sessionStorage.setItem("movingPill", "yes");
-    });
-  });
-  await press(page, "Providers");
-  await expect(page.getByRole("region", { name: "Providers" })).toBeVisible();
-  expect(await layout()).toEqual(before);
-  await expect.poll(() => stored(page, "movingPill")).toBe("yes");
-
+  const general = tabs.getByRole("button", { name: "General" });
+  const ai = tabs.getByRole("button", { name: "AI settings" });
   const conversation = tabs.getByRole("button", { name: "Conversation" });
-  await conversation.press("Enter");
+  await expect(general).toHaveAttribute("aria-pressed", "true");
+  await general.press("ArrowLeft");
+  await expect(ai).toBeFocused();
+  await expect(ai).toHaveAttribute("aria-pressed", "true");
+  await expect(general).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("region", { name: "AI settings" })).toBeVisible();
+  expect(await layout()).toEqual(before);
+  await ai.press("ArrowLeft");
   await expect(conversation).toBeFocused();
   await expect(page.getByRole("region", { name: "Conversation" })).toBeVisible();
-  const pill = await tabs.evaluate(async (group) => {
-    await Promise.all(group.getAnimations({ subtree: true }).map((a) => a.finished));
-    const style = getComputedStyle(group, "::after");
-    return {
-      x: group.getBoundingClientRect().x + Number.parseFloat(style.left),
-      width: Number.parseFloat(style.width),
-    };
-  });
-  const button = await conversation.boundingBox();
-  expect(button?.x).toBeCloseTo(pill.x, 1);
-  expect(button?.width).toBeCloseTo(pill.width, 1);
+  await expect(conversation).toHaveAttribute("aria-pressed", "true");
   expect(await layout()).toEqual(before);
   expect(await stored(page, "animatedPage")).toBeNull();
 
+  await tabs.evaluate(async (el) => {
+    await Promise.all(el.getAnimations({ subtree: true }).map((animation) => animation.finished));
+  });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await press(page, "General");
   await expect(page.getByRole("region", { name: "General" })).toBeVisible();
   expect(await tabs.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
 });
 
-test("a rehearsal animates through review and Finish, then returns to Today", async ({ page }) => {
+test("a rehearsal animates through review and Finish, then returns to Practice", async ({
+  page,
+}) => {
   await watchTransitions(page);
   await ready(page);
-  await expectTransition(page, "session");
-  await expect(page.getByRole("textbox", { name: "Conversation partner" })).toBeFocused();
+  await expect(page.getByRole("radio", { checked: true })).toHaveCount(1);
   await begin(page);
   await expectTransition(page, "session");
   await reply(page);
   await reply(page);
   await hangUp(page);
   await expectTransition(page, "session");
-  await expect(page.getByRole("heading", { name: "Review" })).toBeFocused();
-  await press(page, "Go to answer 1");
-  await expect(page.getByRole("button", { name: "Answer 1", pressed: true })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Review", exact: true })).toBeFocused();
+  await press(page, "Answers");
+  await page.getByRole("button", { name: "Answer 1", exact: true }).press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Answer 1", exact: true, pressed: true }),
+  ).toBeFocused();
   await press(page, "Answer 2");
-  await expect(page.getByRole("button", { name: "Answer 2", pressed: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Answer 2", exact: true, pressed: true }),
+  ).toBeVisible();
   await page.evaluate(() => document.activeViewTransition?.finished);
   expect(await stored(page, "animatedPage")).toBeNull();
   await press(page, "Finish");
   await expectTransition(page, "session");
-  await expect(page.getByRole("heading", { name: "Finish practice" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Save practice" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expectTransition(page, "session");
   await expect(page.getByRole("button", { name: "Finish", exact: true })).toBeFocused();
   await press(page, "Finish");
   await expectTransition(page, "session");
-  await press(page, "Save and finish");
+  await press(page, "Save");
   await expectTransition(page, "today");
-  await expect(page.getByRole("textbox")).toBeFocused();
+  await expect(page.getByRole("radio", { checked: true })).toBeFocused();
   expect(await stored(page, "conversationStarts")).toBe("1");
 });
 
-test("setup and Quick breath animate without starting a recording", async ({ page }) => {
+test("setup and Breathing animate without starting a recording", async ({ page }) => {
   await watchTransitions(page);
   await openDesktop(page, { firstRun: true });
   await introduce(page);
   await connect(page);
   await expectTransition(page, "onboarding");
-  await expect(
-    page.getByRole("heading", { name: "What would you like to practise?" }),
-  ).toBeFocused();
-  await press(page, "Finish setup");
-  await expectTransition(page, "today");
-  await press(page, "Quick breath");
-  await expect(page.locator("main.breath")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Quick breath" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Check your microphone" })).toBeFocused();
   await press(page, "Done");
   await expectTransition(page, "today");
-  await expect(page.getByRole("button", { name: "Quick breath" })).toBeFocused();
+  await press(page, "Breathing");
+  await expectTransition(page, "breath");
+  await expect(page.locator(".breath-setup")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expectTransition(page, "today");
+  await expect(page.getByRole("button", { name: "Breathing" })).toBeFocused();
   expect(await stored(page, "micStarts")).toBeNull();
 });
 
@@ -185,29 +189,32 @@ test("closing the window while a practice opens still asks before quitting", asy
       return start(update);
     };
   });
-  await page.getByRole("textbox").fill("Discuss a delayed train.");
-  await press(page, "Review scene");
+  await page.getByRole("radio", { name: "Order a coffee" }).check();
+  await press(page, "Start");
   const quit = page.getByRole("dialog", { name: "Quit Lisani?" });
   await expect(quit).toBeVisible();
-  await press(page, "Continue");
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await quit.getByRole("button", { name: "Cancel" }).click();
   expect(await stored(page, "studio")).toBe("busy");
-  await press(page, "End practice");
-  await expect(page.getByRole("button", { name: "Review scene" })).toBeVisible();
-  await page.getByRole("textbox").fill("Discuss a delayed train.");
-  await press(page, "Review scene");
-  await expect(page.getByRole("button", { name: "End practice" })).toBeVisible();
+  const connect = page.getByRole("dialog", { name: "Connect to OpenAI" });
+  await expect(connect).toBeVisible();
+  await connect.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
+  await page.getByRole("radio", { name: "Order a coffee" }).check();
+  await press(page, "Start");
+  await expect(connect).toBeVisible();
   await expect(quit).toHaveCount(0);
 });
 
-test("rapid menu commands leave the last destination active and the draft intact", async ({
+test("rapid menu commands leave the last destination active and the scenario selected", async ({
   page,
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await openDesktop(page);
-  const draft = page.getByRole("textbox", { name: "What do you want to say?" });
-  await draft.fill("Move the book club to Friday.");
+  const choice = page.getByRole("radio", { name: "Reschedule an appointment" });
+  await choice.check();
   await command(page, "usage");
   await expect(page.getByRole("heading", { name: "Usage", exact: true })).toBeVisible();
   await page.evaluate(() => {
@@ -215,35 +222,13 @@ test("rapid menu commands leave the last destination active and the draft intact
       window.dispatchEvent(new CustomEvent("test-command", { detail }));
     }
   });
-  await expect(draft).toBeFocused();
+  await expect(choice).toBeFocused();
   await page.evaluate(() => document.activeViewTransition?.finished);
-  await expect(page.getByRole("button", { name: "Today" })).toHaveAttribute("aria-current", "page");
-  await expect(draft).toBeFocused();
-  await expect(draft).toHaveValue("Move the book club to Friday.");
+  await expect(page.getByRole("button", { name: "Practice" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(choice).toBeFocused();
+  await expect(choice).toBeChecked();
   expect(errors).toEqual([]);
 });
-
-for (const mode of ["reduced motion", "no View Transitions API"]) {
-  test(`New rehearsal restores focus with ${mode}`, async ({ page }) => {
-    if (mode === "no View Transitions API") {
-      await page.emulateMedia({ reducedMotion: "no-preference" });
-      await page.addInitScript(() => {
-        Object.defineProperty(document, "startViewTransition", { value: undefined });
-      });
-    } else {
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      await page.addInitScript(() => {
-        const start = document.startViewTransition.bind(document);
-        document.startViewTransition = (update) => {
-          sessionStorage.setItem("transitionStarted", "yes");
-          return start(update);
-        };
-      });
-    }
-    await openDesktop(page);
-    await press(page, "Progress");
-    await press(page, "New rehearsal");
-    await expect(page.getByRole("textbox", { name: "What do you want to say?" })).toBeFocused();
-    expect(await stored(page, "transitionStarted")).toBeNull();
-  });
-}

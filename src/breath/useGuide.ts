@@ -26,13 +26,17 @@ function cue({ minutes, pace }: Rhythm, elapsed: number) {
   } as const;
 }
 
-export function useGuide() {
-  const [clock, setClock] = useState<Clock>();
-  const elapsed = clock ? Math.floor((clock.now - clock.start) / 1_000) : 0;
-  const guide = clock && { ...clock, ...cue(clock, elapsed) };
+function begin(rhythm: Rhythm): Clock {
+  const now = performance.now();
+  return { ...rhythm, now, start: now + countdown, paused: false };
+}
+export function useGuide(initial: Rhythm) {
+  const [clock, setClock] = useState<Clock>(() => begin(initial));
+  const elapsed = Math.floor((clock.now - clock.start) / 1_000);
+  const guide = { ...clock, ...cue(clock, elapsed) };
 
   useLayoutEffect(() => {
-    if (!clock || clock.paused || !guide?.remaining) return;
+    if (clock.paused || !guide.remaining) return;
     const tick = () => {
       const now = performance.now();
       setClock((prev) => (prev === clock ? { ...clock, now } : prev));
@@ -47,15 +51,14 @@ export function useGuide() {
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [clock, elapsed, guide?.remaining]);
+  }, [clock, elapsed, guide.remaining]);
 
   function start(rhythm: Rhythm) {
-    const now = performance.now();
-    setClock({ ...rhythm, now, start: now + countdown, paused: false });
+    setClock(begin(rhythm));
   }
 
   function toggle() {
-    if (!clock || !guide?.remaining) return;
+    if (!guide.remaining) return;
     const now = performance.now();
     setClock({
       ...clock,

@@ -1,74 +1,56 @@
 .conversation:has(.focus) {
-  background-image: none;
-  --color-muted: var(--color-ink);
-  --color-line: var(--color-ink);
-  --color-glass-fill: var(--color-surface);
-}
-.turn,
-.recorder {
-  display: grid;
-  justify-items: center;
-  align-content: end;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  width: min(100%, 520px);
-  margin-inline: auto;
+  background: var(--color-paper);
 }
 .turn {
-  /* Reserve the meter, pause button, three caption lines, device and mic. */
-  flex: 1 0 calc(128px + 8rem);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 660px);
+  color: var(--color-muted);
+  font-size: var(--text-control);
 }
-.turn:has(.live-input),
-.recorder:has(.live-input) {
-  grid-template-rows: 1fr;
+.turn p {
+  font-size: inherit;
+}
+.recorder {
+  display: contents;
 }
 .call-controls {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
+  margin-block-start: 10px;
+}
+.call-controls button {
+  min-height: 40px;
 }
 .call-controls .icon {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
 }
 .call-controls .camera-button[aria-pressed="true"] {
-  background: var(--color-accent);
-  color: var(--color-on-action);
+  background: var(--color-tint);
+  color: var(--color-accent);
 }
-.call-controls .record-button {
-  color: var(--color-ink);
-  background: var(--color-glass-fill);
-  border: 1px solid var(--color-line);
+.record-button {
+  min-width: 7.5rem;
+  font-variant-numeric: tabular-nums;
 }
-.call-controls .record-button:enabled:hover {
-  background: var(--color-surface);
-  border-color: var(--color-edge);
-}
-.record-button .lucide-send,
-.record-button .lucide-mic {
-  width: 20px;
-  height: 20px;
-}
-.call-controls .icon.end-call {
-  color: var(--color-on-action);
-  background: var(--color-danger);
-}
-.end-call:enabled:hover {
-  filter: brightness(1.08);
-}
-.end-call .lucide {
-  width: 20px;
-  height: 20px;
-  transform: rotate(135deg);
+.camera-button {
+  min-width: 9.5rem;
 }
 .input-source {
   display: block;
+  margin-block-start: auto;
   position: relative;
   max-width: min(100%, 26rem);
   min-width: 0;
   border-radius: var(--radius-control);
-  color: var(--color-muted);
+  color: var(--color-accent);
   cursor: pointer;
 }
 .input-source > span {
@@ -103,36 +85,19 @@
   height: 100%;
   opacity: 0;
 }
-.live-input {
-  align-content: start;
-  width: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  text-align: center;
-  gap: 8px;
-}
+.live-input,
 .signal-row {
-  width: min(100%, 380px);
+  order: -1;
   display: grid;
-  grid-template-columns: minmax(3.4rem, 1fr) minmax(0, 242px) minmax(3.4rem, 1fr);
-  align-items: center;
-  column-gap: 8px;
-  min-height: 30px;
-  color: var(--color-muted);
+  width: 100%;
+  justify-items: center;
+  gap: 10px;
 }
 .signal-row [role="timer"] {
-  font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
-  justify-self: center;
-}
-.signal-row .icon {
-  grid-column: 3;
-  justify-self: center;
 }
 .signal {
-  grid-column: 2;
-  color: var(--color-wave);
+  width: 100%;
 }
 .signal meter {
   position: absolute;
@@ -140,58 +105,38 @@
   height: 1px;
   clip-path: inset(50%);
 }
-.signal[data-speaking="true"] {
-  color: var(--color-accent);
-}
-.signal[data-clipping="true"],
 .level-warning {
   color: var(--color-danger);
-}
-.level-warning {
-  font-size: var(--text-control);
-}
-.captions {
-  position: relative;
-  width: 100%;
-  padding-inline: 36px;
-  min-width: 0;
-}
-.captions:empty {
-  display: none;
-}
-.captions .latest {
-  position: absolute;
-  inset-inline-end: 0;
-  bottom: 0;
-}
-.live-words {
-  line-height: 1.5;
-  font-size: var(--text-reading);
-  max-height: 4.5em;
-  text-align: center;
-  text-wrap: balance;
-  color: var(--color-ink);
-  overflow-y: auto;
-  scrollbar-gutter: stable both-edges;
-  scrollbar-width: thin;
-  user-select: text;
-}
-.live-words:focus-visible {
-  outline-offset: -2px;
-  border-radius: var(--radius-small);
-}
-.recorder:has([role="alert"]):has(.level-warning) .live-words {
-  max-height: 3em;
-}
-.live-words span {
-  color: var(--color-muted);
 }
 @media (prefers-reduced-motion: reduce) {
   .signal meter {
     position: static;
     display: block;
-    width: 100%;
+    margin: 30px auto;
+    width: min(100%, 380px);
     height: 0.86rem;
     clip-path: none;
+  }
+}
+@media (max-width: 800px) {
+  .call-controls {
+    gap: 8px;
+  }
+  .call-controls .primary,
+  .call-controls .secondary {
+    padding-inline: 10px;
+  }
+}
+@media (max-height: 630px) {
+  .turn,
+  .live-input,
+  .signal-row {
+    gap: 7px;
+  }
+  .turn .signal-bars {
+    max-height: 72px;
+  }
+  .signal meter {
+    margin-block: 22px;
   }
 }

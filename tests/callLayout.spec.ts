@@ -7,7 +7,7 @@ const reply =
   "I can set aside some time for the project next week. Would you like to walk through the new schedule together and pick a day for the first rehearsal?";
 
 for (const compact of [false, true]) {
-  test(`a wrapped reply keeps the mark and controls still with ${compact ? "larger" : "normal"} text`, async ({
+  test(`a wrapped reply keeps the title and controls still with ${compact ? "larger" : "normal"} text`, async ({
     page,
   }) => {
     if (compact) await page.setViewportSize({ width: 760, height: 580 });
@@ -21,10 +21,10 @@ for (const compact of [false, true]) {
       sessionStorage.setItem("conversationDelay", "opening");
       sessionStorage.setItem("conversationText", text);
     }, reply);
-    await press(page, "Start conversation");
+    await press(page, "Start");
     await expect.poll(() => stored(page, "conversationState")).toBe("waiting");
     await page.evaluate(() => document.activeViewTransition?.finished);
-    const logo = page.locator(".focus .app-logo");
+    const logo = page.locator(".focus .call-header strong");
     const controls = page.locator(".call-controls");
     const mark = await logo.boundingBox();
     const row = await controls.boundingBox();

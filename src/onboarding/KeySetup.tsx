@@ -1,16 +1,17 @@
-import { ArrowRight, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ProviderLink } from "../conversation/ProviderLink";
 import { messages } from "../i18n/messages";
 import { onboarding } from "../i18n/Onboarding";
 import { useI18n } from "../i18n/useI18n";
 import { useOpenAIKey } from "../openai/Access";
+import { Button } from "../ui/Button";
 import { useNotice } from "../ui/Notices";
 
 type Props = { next: () => void };
 
 export function KeySetup({ next }: Props) {
-  const { language, actions, sharing, keyMessages, explain } = useI18n();
+  const { language, sharing, keyMessages, explain } = useI18n();
   const { status, busy, error, change } = useOpenAIKey();
   const notify = useNotice();
   const form = useRef<HTMLFormElement>(null);
@@ -73,35 +74,35 @@ export function KeySetup({ next }: Props) {
               <span className="flex items-center gap-2">
                 <Check /> {onboarding[language].existing}
               </span>
-              <button
+              <Button
                 type="button"
-                className="quiet"
+                variant="quiet"
                 disabled={busy}
                 onClick={() => change("replace")}
               >
                 {keyMessages.replace}
-              </button>
+              </Button>
             </div>
           )}
           <p className="hint">{sharing.voice}</p>
           {error && <p role="alert">{explain(error)}</p>}
           <div className="bar">
             <ProviderLink page="openai">{keyMessages.get}</ProviderLink>
-            <button
+            <Button
               type="submit"
-              className="intro-next"
+              variant="primary"
               disabled={busy || saving || (missing && !filled)}
             >
-              {actions.continue} <ArrowRight />
-            </button>
+              {onboarding[language].connect}
+            </Button>
           </div>
         </>
       ) : error ? (
         <>
           <p role="alert">{explain(error)}</p>
-          <button type="button" className="intro-next" onClick={() => change("inspect")}>
+          <Button type="button" variant="primary" onClick={() => change("inspect")}>
             {keyMessages.retry}
-          </button>
+          </Button>
         </>
       ) : (
         <p role="status">{keyMessages.checking}</p>

@@ -34,7 +34,8 @@ const en = {
   replayable: (count: string) => `${count} available to replay`,
   detection: (share: string, n: number) =>
     `${share} detected speech · ${formats.en.count(n)} ${n === 1 ? "internal gap" : "internal gaps"}`,
-  benchmark: "Conversation benchmark",
+  benchmark: "Comparison",
+  compareAction: "Compare",
   compare: (date: string) => `Compare with ${date} · Same task and goal`,
   previous: (date: string) => `Previous conversation · ${date}`,
   loadError: "Couldn’t load previous conversations.",
@@ -86,7 +87,8 @@ const ar: typeof en = {
   replayable: (count) => `المتاح للتشغيل ${count}`,
   detection: (share, n) =>
     `نسبة الكلام المرصود ${share} · عدد التوقفات أثناء الكلام ${formats.ar.count(n)}`,
-  benchmark: "مقاييس المحادثة",
+  benchmark: "المقارنة",
+  compareAction: "قارن",
   compare: (date) => `المقارنة مع ${date} · نفس المهمة والهدف`,
   previous: (date) => `المحادثة السابقة · ${date}`,
   loadError: "تعذّر تحميل المحادثات السابقة.",

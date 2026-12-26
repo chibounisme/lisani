@@ -1,22 +1,27 @@
 .review {
+  @apply grid min-w-0 gap-4;
   grid-template-columns: minmax(0, 1fr);
   overflow-wrap: anywhere;
-  @apply grid gap-4 p-5;
 }
-.review > .player .scrubber {
-  height: 54px;
+.review-sections .segments {
+  width: 100%;
 }
-.reflection {
-  font-size: var(--text-reading);
+.review-sections .segments button {
+  flex: 1;
 }
-.review > .details-toggle {
+.answer-choice .segments {
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.review > .link {
   justify-self: start;
 }
-.details {
+.details,
+.partner-feedback {
   display: grid;
-  justify-items: start;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-  padding-block: 4px;
 }
 .details h3 {
   margin-block-start: 12px;
@@ -25,11 +30,12 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
-  border-block-start: 1px solid var(--color-line);
-  padding-block: 16px;
+}
+.transcript > .quotation,
+.partner-feedback .quotation {
+  font-size: var(--text-reading);
 }
 .transcript > .quotation {
-  font-size: var(--text-reading);
   max-height: 9em;
   overflow: auto;
 }
@@ -43,23 +49,20 @@
 .transcript .link {
   padding-inline: 2px;
 }
-.transcript h3 {
-  color: var(--color-muted);
-  font-size: var(--text-caption);
-  font-weight: var(--font-weight-medium);
-}
 .analysis-status {
   color: var(--color-accent);
   font-size: var(--text-control);
 }
 .stats {
-  @apply grid w-full gap-2;
+  @apply grid w-full min-w-0 gap-2;
+  grid-template-columns: minmax(0, 1fr);
   font-variant-numeric: tabular-nums;
 }
 .stats table {
-  @apply w-full rounded-panel bg-subtle px-3 py-1 text-control;
+  @apply w-full rounded-panel border border-line bg-surface px-3 py-1 text-control;
   border-spacing: 0;
   text-align: end;
+  overflow-wrap: anywhere;
 }
 .stats :is(th, td) {
   padding-block: 8px;
@@ -85,41 +88,42 @@
 }
 .review-actions {
   justify-content: flex-end;
-  border-block-start: 1px solid var(--color-line);
-  padding-block-start: 16px;
 }
-.details-toggle[aria-expanded="false"] .lucide {
-  transform: rotate(-90deg);
+.review-actions > :first-child:not(:only-child) {
+  margin-inline-end: auto;
 }
-.details-toggle:dir(rtl)[aria-expanded="false"] .lucide {
-  transform: rotate(90deg);
-}
-@media (max-height: 690px) {
-  .review {
-    @apply gap-3 p-4;
-  }
+.review-actions .lucide-chevron-left:dir(rtl) {
+  transform: scaleX(-1);
 }
 .conversation-stats {
-  @apply grid gap-2;
+  @apply grid min-w-0 items-center gap-x-3 gap-y-2;
+  grid-template-columns: minmax(0, 1fr) auto;
 }
-.conversation-stats h2 {
-  @apply text-body font-medium;
+.conversation-stats .bar {
+  @apply flex-wrap justify-start gap-x-2 text-caption text-muted;
+}
+.conversation-stats details {
+  display: contents;
 }
 .conversation-stats summary {
-  width: fit-content;
+  @apply text-control font-medium text-accent;
+  cursor: pointer;
 }
 .conversation-stats .stats {
-  margin-block-start: 12px;
+  grid-column: 1 / -1;
 }
 .conversation-stats .check {
   @apply flex items-center gap-2 text-control;
 }
 .assessment {
-  @apply my-3 grid gap-3;
+  @apply m-0 px-4;
 }
 .assessment > div {
-  @apply grid gap-x-3 gap-y-1 border-t border-line pt-3;
+  @apply grid gap-x-3 gap-y-1 py-2;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.assessment > div + div {
+  border-block-start: 1px solid var(--color-line);
 }
 .assessment dt,
 .assessment dd > span:first-child {
@@ -133,9 +137,15 @@
 }
 .assessment dd p,
 .assessment dd .hint {
+  @apply text-control;
   grid-column: 1 / -1;
   overflow-wrap: anywhere;
 }
 .assessment .link {
   @apply justify-self-start text-caption;
+}
+@media (max-height: 800px) {
+  .review {
+    @apply gap-3;
+  }
 }

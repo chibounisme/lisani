@@ -1,14 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, Mic, MicOff } from "lucide-react";
 import { useState } from "react";
-import { containsKey } from "../conversation/api";
 import type { Options } from "../conversation/partners";
-import { situationLimit } from "../conversation/scenes";
 import { usePartnerSetup } from "../conversation/usePartnerSetup";
-import { callMessages } from "../i18n/conversation";
 import { onboarding } from "../i18n/Onboarding";
 import { useI18n } from "../i18n/useI18n";
 import { Waves } from "../shell/Waves";
+import { Button } from "../ui/Button";
 import { changeView } from "../ui/changeView";
 import { LanguagePicker } from "../ui/LanguagePicker";
 import { MicrophoneSetup } from "../ui/MicrophoneSetup";
@@ -20,27 +18,26 @@ import { KeySetup } from "./KeySetup";
 import { useSetupInput } from "./useSetupInput";
 import { ProfileForm, Welcome } from "./Welcome";
 
-const previous = { key: "profile", mic: "key" } as const;
+const previous = { profile: "welcome", key: "profile", mic: "key" } as const;
 type Step = "profile" | "welcome" | keyof typeof previous;
 type Props = Options & {
-  finish: (situation: string) => void | Promise<void>;
+  finish: () => void | Promise<void>;
 };
 
 export function Onboarding({ settings, update, finish }: Props) {
-  const { language, explain, fieldDirection } = useI18n();
+  const { language, explain } = useI18n();
   const copy = onboarding[language];
   const notify = useNotice();
   const [step, setStep] = useState<Step>("welcome");
   const welcome = step === "welcome";
-  const canGoBack = step === "key" || step === "mic";
+  const canGoBack = step !== "welcome";
   const [name, setName] = useState("");
-  const [situation, setSituation] = useState("");
-  const secret = containsKey(situation);
+
   const partner = usePartnerSetup(settings, update);
   const mic = useSetupInput(settings.device, step === "mic");
   const [saving, setSaving] = useState(false);
   const [error, report] = useState("");
-  const canFinish = partner.connected && mic.ready && !secret && !saving;
+  const canFinish = partner.connected && mic.ready && !saving;
   const visit = (to: Step) => changeView(() => setStep(to));
 
   function back() {
@@ -62,7 +59,7 @@ export function Onboarding({ settings, update, finish }: Props) {
         profile: { name: name.trim() },
       });
       notify({ id: "key", message: "" });
-      await finish(situation);
+      await finish();
     } catch (cause) {
       report(explain(cause));
     } finally {
@@ -75,21 +72,25 @@ export function Onboarding({ settings, update, finish }: Props) {
       <Waves still={!welcome && step !== "mic"} />
       <WindowDrag />
       <main className="content" data-page="onboarding">
-        <LanguagePicker compact change={(appLanguage) => update({ appLanguage })} />
+        {!welcome && <LanguagePicker compact change={(appLanguage) => update({ appLanguage })} />}
         {canGoBack && (
-          <button
-            type="button"
-            className="quiet intro-back"
+          <Button
+            variant="link"
+            className="intro-back"
             disabled={saving}
             onClick={back}
             aria-keyshortcuts="Escape"
           >
             <ArrowLeft /> {copy.back}
-          </button>
+          </Button>
         )}
         <div className="intro-body" key={step}>
           <div className="page intro-step">
-            {welcome && <Welcome next={() => visit("profile")} />}
+            {welcome && (
+              <Welcome next={() => visit("profile")}>
+                <LanguagePicker compact change={(appLanguage) => update({ appLanguage })} />
+              </Welcome>
+            )}
             {step === "profile" && (
               <ProfileForm name={name} change={setName} next={() => visit("key")} />
             )}
@@ -106,35 +107,28 @@ export function Onboarding({ settings, update, finish }: Props) {
             )}
             {step === "mic" && (
               <>
-                <PageHeader step title={copy.question} />
-                <div className="intro-form intro-draft">
-                  <textarea
-                    className="intro-field"
-                    rows={2}
-                    aria-label={copy.question}
-                    placeholder={copy.hint}
-                    maxLength={situationLimit}
-                    autoComplete="off"
-                    dir={fieldDirection(situation)}
-                    readOnly={saving}
-                    value={situation}
-                    onChange={(event) => setSituation(event.target.value)}
-                  />
-                  {secret && <p role="alert">{callMessages[language].secret}</p>}
+                {mic.access.status === "denied" ? <MicOff /> : <Mic />}
+                <PageHeader
+                  step
+                  title={
+                    mic.access.status === "denied"
+                      ? copy.denied
+                      : mic.access.allowed
+                        ? copy.check
+                        : copy.microphone
+                  }
+                />
+                {mic.access.status === "prompt" && <p>{copy.permission}</p>}
+                <div className="intro-form">
                   <MicrophoneSetup
                     access={mic.access}
                     select={(device) => update({ device })}
                     verification={mic.verification}
-                  ></MicrophoneSetup>
+                  />
                   {mic.ready && (
-                    <button
-                      type="button"
-                      className="intro-next"
-                      disabled={!canFinish}
-                      onClick={complete}
-                    >
-                      {copy.finish} <ArrowRight />
-                    </button>
+                    <Button variant="primary" disabled={!canFinish} onClick={complete}>
+                      {copy.finish}
+                    </Button>
                   )}
                   {mic.error && <p role="alert">{explain(mic.error)}</p>}
                   {error && <p role="alert">{error}</p>}

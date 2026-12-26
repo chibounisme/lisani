@@ -70,6 +70,8 @@ def saved_key():
 
 
 def practice(pid):
+    question = "What would you like to practise?"
+    scenario = "Reschedule an appointment"
     wait_for("Welcome to Lisani", Atspi.Role.HEADING)
     inputs(0)
     window = run(
@@ -88,38 +90,40 @@ def practice(pid):
     run("xdotool", "type", "--window", window, "Mira")
     press("Tab")
     wait_for("Continue").do_action(0)
-    wait_for("Set up OpenAI", Atspi.Role.HEADING)
+    wait_for("Connect to OpenAI", Atspi.Role.HEADING)
     press("Escape")
     wait_for("What should we call you?", Atspi.Role.HEADING)
     wait_for("Continue").do_action(0)
-    wait_for("Set up OpenAI", Atspi.Role.HEADING)
-    wait_for("Continue").do_action(0)
+    wait_for("Connect to OpenAI", Atspi.Role.HEADING)
+    wait_for("Connect").do_action(0)
+    wait_for("Check your microphone", Atspi.Role.HEADING)
     wait_for("Check microphone").do_action(0)
-    wait_for("Finish setup").do_action(0)
-    wait_for("Review scene")
+    wait_for("Done").do_action(0)
+    wait_for(question, Atspi.Role.HEADING)
     inputs(0)
     wait_for("Progress").do_action(0)
     wait_for("Progress", Atspi.Role.HEADING)
     press("ctrl+n")
-    wait_for("What do you want to say?", Atspi.Role.HEADING)
-    run("xdotool", "type", "--window", window, "Move my lesson to Thursday.")
+    wait_for(question, Atspi.Role.HEADING)
+    wait_for(scenario, Atspi.Role.RADIO_BUTTON).do_action(0)
+    # Selecting a scenario should enable Start without opening a paid call.
+    wait_for("Start")
     inputs(0)
-    wait_for("Review scene").do_action(0)
-    wait_for("Who are you speaking to?", Atspi.Role.HEADING)
-    press("Tab")
-    run("xdotool", "type", "--window", window, "My tutor")
-    wait_for("Start conversation")
-    inputs(0)
-    wait_for("End practice").do_action(0)
-    wait_for("Review scene")
-    wait_for("Quick breath").do_action(0)
+    wait_for("Breathing").do_action(0)
+    wait_for("Breathing", Atspi.Role.HEADING)
     wait_for("Start").do_action(0)
+    wait_for("Get ready", Atspi.Role.HEADING)
     wait_for("Pause").do_action(0)
+    wait_for("Paused", Atspi.Role.HEADING)
     inputs(0)
     wait_for("Resume").do_action(0)
     wait_for("Pause")
     press("Escape")
-    wait_for("Review scene")
+    wait_for(question, Atspi.Role.HEADING)
+    wait_for("Start")
+    selected = wait_for(scenario, Atspi.Role.RADIO_BUTTON)
+    if not selected.get_state_set().contains(Atspi.StateType.CHECKED):
+        raise RuntimeError("Breathing cleared the selected scenario")
     inputs(0)
 
 
@@ -136,4 +140,4 @@ with subprocess.Popen([sys.argv[1]]) as app:
         practice(app.pid)
     finally:
         app.terminate()
-print("Setup released the virtual input. Rehearsal and Quick breath stayed idle.")
+print("Setup released the virtual input. Practice and Breathing kept it off.")

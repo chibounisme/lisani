@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import { explain as nativeError } from "../desktop";
 import { progress } from "../i18n/Progress";
 import { useI18n } from "../i18n/useI18n";
+import { Button } from "../ui/Button";
 import { changeView } from "../ui/changeView";
 import { NewRehearsal } from "../ui/NewRehearsal";
 import { useNotice } from "../ui/Notices";
@@ -101,14 +102,14 @@ export function Progress({ rehearse }: { rehearse?: () => void }) {
           <PageHeader title={pages.progress} />
           {error && <p role="alert">{explain(error)}</p>}
           {entries?.length === 0 && (
-            <div className="surface empty">
+            <div className="empty">
               <History />
               <h2>{copy.empty}</h2>
               {rehearse && <NewRehearsal open={rehearse} />}
             </div>
           )}
           {!!entries?.length && (
-            <div className="surface row-list" inert={busy}>
+            <div inert={busy}>
               <RunOverview
                 entries={entries}
                 onSelect={(item, index, button) => {
@@ -130,20 +131,20 @@ export function Progress({ rehearse }: { rehearse?: () => void }) {
         />
       ) : (
         (!!entries?.length || error) && (
-          <div className="shortcuts-row">
+          <div className="actions review-actions">
             {entry && (
-              <button type="button" className="shortcut" onClick={() => open(null)}>
+              <Button variant="link" onClick={() => open(null)}>
                 <ArrowLeft /> {copy.back}
-              </button>
+              </Button>
             )}
-            <button
+            <Button
               ref={trigger}
-              type="button"
-              className="quiet text-danger"
+              variant="link"
+              className="text-danger"
               onClick={() => setRemoval({ phase: "confirm" })}
             >
               <Trash2 /> {entry ? copy.remove : copy.clear}
-            </button>
+            </Button>
           </div>
         )
       )}

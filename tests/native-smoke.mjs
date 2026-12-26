@@ -16,33 +16,23 @@
     throw new Error(message);
   }
   async function press(name) {
-    await waitFor(() => button(name)?.disabled === false, `missing or disabled ${name}`);
+    await waitFor(
+      () =>
+        button(name)?.disabled === false && button(name).getAttribute("aria-disabled") !== "true",
+      `missing or disabled ${name}`,
+    );
     button(name).click();
     await delay();
     await document.activeViewTransition?.finished;
   }
-  const today = () => document.querySelector("main[data-page=today] textarea");
+  const today = () => document.querySelector("main[data-page=today] .scenarios");
   const invoke = (name, args) => window.__TAURI_INTERNALS__.invoke(name, args);
   const key = () => invoke("provider_status", { provider: "openai" });
   await window.finishSetup({ button, check, denied, invoke, key, press, waitFor });
   window.lisaniCheck = "local commands";
   await invoke("plugin:app|set_app_theme", { theme: null });
   check((await invoke("history")).length === 0, "test history must be empty");
-  const build = await invoke("update_info");
-  check(build.enabled === false, "expected local build");
-  await press("Settings");
-  await press("About Lisani");
-  await waitFor(
-    () => document.querySelector(".about")?.textContent.includes(build.version),
-    "missing installed version",
-  );
-  check(!button("Check for updates"), "local build offered online updates");
-  await press("Back to Settings");
-  await waitFor(() => document.querySelector("main[data-page=settings]"), "About stayed open");
-  await press("Today");
-  // The later menu check must see newly opened Settings, never the outgoing page.
-  await waitFor(today, "Today not ready for the menu check");
-  check(!(await invoke("camera_access", { id: 0, confirmed: false })), "camera consent bypassed");
+  await window.verifyAbout({ check, button, invoke, press, today, waitFor });
   await denied("live_media", { id: 1 });
   await denied("plugin:event|emit", { event: "test", payload: null });
   window.lisaniCheck = "delivery and history";
@@ -117,42 +107,39 @@
   await denied("local_voice_status");
   await denied("indicator_state");
   window.lisaniCheck = "menu";
-  await waitFor(() => button("About Lisani"), "menu did not open settings");
+  await waitFor(() => button("AI settings"), "menu did not open settings");
   await waitFor(() => mic()?.options.length === 3, "missing test microphones");
   check(!button("Dictation settings"), "unexpected dictation");
   check(!button("Sample call and setup"), "Settings offered first launch again");
   await window.selectManualTurns({ change, check, press });
-  await press("Providers");
-  const enabled = document.querySelector('.partner-settings input[role="switch"]');
+  await press("AI settings");
+  const enabled = document.querySelector('input[role="switch"][aria-label="Use OpenAI"]');
   check(enabled?.checked, "setup left OpenAI off");
   enabled.click();
-  await press("Today");
+  await press("Practice");
   await waitFor(today, "Settings stayed open");
   await window.verifyOfflineBreak({ button, check, press, pressEscape, waitFor });
-  const scene = await window.reviewScene({ button, check, press, waitFor });
-  await press("Set up AI partner");
-  await waitFor(
-    () => document.querySelector(".settings .partner-settings"),
-    "partner settings not shown",
-  );
-  check(!document.querySelector("dialog, .today"), "partner setup outside Settings");
+  const scene = await window.selectScenario({ button, check, waitFor });
+  await press("Start");
+  await press("Open settings");
+  await waitFor(() => document.querySelector("dialog[open] .settings"), "missing AI settings");
+  check(!document.querySelector(".today, .recorder"), "partner setup exposed another page");
   await denied("start_recording", { deviceId: "lisani-fixture" });
-  await window.verifyPartner({ button, check, denied, key, press, waitFor });
-  await waitFor(
-    () =>
-      document.querySelector(".scene-fields textarea")?.value === scene.situation &&
-      document.querySelector(".scene-fields input")?.value === scene.listener,
-    "lost scene during partner setup",
-  );
+  await window.verifyPartner({ button, check, denied, key, waitFor });
   check((await invoke("list_usage")).length === 0, "draft sent during partner setup");
-  await press("Start conversation");
-  await waitFor(() => button("Start speaking"), "missing opening");
-  await denied("start_recording", { deviceId: "lisani-fixture", camera: true });
-  await press("Start speaking");
-  await waitFor(() => button("Send reply") && document.querySelector(".signal"), "no signal");
-  check(!button("Cancel recording"), "duplicate recorder control");
+  await press("Start");
+  await waitFor(() => button("Record"), "missing opening");
   check(
-    !document.querySelector(".recorder").textContent.match(/Listening|Speech detected|Recording/),
+    document.querySelector(".call-header strong")?.textContent === "Reschedule an appointment",
+    "lost selected scenario",
+  );
+  await denied("start_recording", { deviceId: "lisani-fixture", camera: true });
+  await press("Record");
+  await waitFor(() => button("Send") && document.querySelector(".signal"), "no signal");
+  check(button("Discard") && !button("Call settings"), "missing discard during recording");
+  check(
+    document.querySelectorAll(".recorder [role=timer]").length === 1 &&
+      !document.querySelector(".recorder").textContent.match(/Listening|Speech detected/),
     "extra status line",
   );
   const first = (await invoke("meter")).recordingId;
@@ -168,21 +155,21 @@
   check((await invoke("meter")).recordingId !== first, "stale meter");
   await denied("live_media", { id: first });
   await denied("switch_microphone", { deviceId: null, recordingId: first });
-  check(button("Send reply"), "switch closed the take");
+  check(button("Send"), "switch closed the take");
   pressEscape();
-  await waitFor(() => button("Start speaking"), "Escape did not discard");
+  await waitFor(() => button("Record"), "Escape did not discard");
   await denied("meter");
   await denied("clear_usage", { confirmed: true });
   check(!button("Type a reply") && !document.querySelector("textarea"), "typed turn");
   window.lisaniCheck = "finish a turn";
-  await press("Start speaking");
-  await waitFor(() => button("Send reply"), "recording did not start");
+  await press("Record");
+  await waitFor(() => button("Send"), "recording did not start");
   change(mic(), "");
   await waitFor(
     () => document.querySelector(".input-source bdi")?.textContent === "Synthetic input",
     "could not restore default",
   );
-  await press("Send reply");
+  await press("Send");
   if (window.testSpeech) {
     await waitFor(
       () => document.querySelector(".focus h1")?.textContent === "How about Thursday?",
@@ -195,10 +182,13 @@
     document.querySelector(".history .list-row").click();
     await waitFor(
       () =>
-        document.querySelector(".saved .partner-feedback")?.textContent.includes("specific time") &&
-        button("Play answer") &&
-        document.querySelector(".saved .saved-phrase button"),
-      "missing saved feedback, answer or phrase",
+        document.querySelector(".saved .partner-feedback")?.textContent.includes("specific time"),
+      "missing saved feedback",
+    );
+    await press("Answers");
+    await waitFor(
+      () => button("Play answer") && document.querySelector(".saved .saved-phrase button"),
+      "missing saved answer or phrase",
     );
     await waitFor(
       () => !document.querySelector(".saved [role=status]"),
@@ -209,7 +199,7 @@
     await press("Clear history");
     await press("Delete all practices");
     await waitFor(() => document.querySelector(".empty"), "history not cleared");
-    await press("Today");
+    await press("Practice");
   } else {
     await waitFor(
       () => document.querySelector("[role=alert]")?.textContent.includes("Nothing sent"),
@@ -219,29 +209,28 @@
   }
   await window.verifyUsage({ check, denied, invoke, press, waitFor });
   await window.verifyLiveInput({ check, denied, invoke, key, scene });
-  await window.reviewScene({ button, check, press, waitFor });
-  window.lisaniCheck = "close";
-  await waitFor(() => button("Discard and quit"), "no window close confirmation");
-  await press("Continue");
-  window.lisaniCheck = "camera consent";
+  await window.selectScenario({ button, check, waitFor });
   check(!button("Turn on camera"), "camera control outside call");
-  await press("Start conversation");
+  await press("Start");
+  await waitFor(() => button("Record")?.disabled === false, "second call not ready");
+  window.lisaniCheck = "close";
+  await waitFor(() => button("Quit"), "no window close confirmation");
+  await press("Cancel");
+  window.lisaniCheck = "camera consent";
+  await press("Turn on camera");
+  check(document.querySelector("dialog[open]"), "no camera consent");
   await press("Turn on camera");
   await waitFor(() => button("Turn off camera"), "camera access not granted");
-  await press("Start speaking");
+  await press("Record");
   await waitFor(() => document.querySelector(".signal") && mic()?.disabled, "camera not recording");
   await denied("switch_microphone", {
     deviceId: "lisani-second",
     recordingId: (await invoke("meter")).recordingId,
   });
   if (window.testSpeech) {
-    await press("Send reply");
-    await waitFor(
-      () => button("Start speaking"),
-      "camera reply failed",
-      window.sampleDuration + 8000,
-    );
-    await press("Start speaking");
+    await press("Send");
+    await waitFor(() => button("Record"), "camera reply failed", window.sampleDuration + 8000);
+    await press("Record");
   }
   await waitFor(() => document.querySelector(".signal"), "no mic to clear on reload");
   window.lisaniCheck = "done";

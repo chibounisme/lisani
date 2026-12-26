@@ -1,25 +1,39 @@
 import { useState } from "react";
+import { SegmentedControl } from "../ui/SegmentedControl";
+import { Statistics } from "../ui/Statistics";
 import { type Metric, metrics, useMetrics } from "./metrics";
 import type { Report } from "./totals";
 
 export function Trend({ report }: { report: Report }) {
-  const { copy, reading, coverage } = useMetrics();
+  const { copy, reading, coverage, format } = useMetrics();
   const { stats } = report;
   const [selected, select] = useState<Metric>("cost");
   if (!stats.sessions) return null;
   const options: readonly Metric[] = metrics(stats);
   const metric = options.includes(selected) ? selected : "cost";
   const note = coverage(stats);
+  const date = report.monthly ? format.month : format.day;
+  const first = report.trend[0];
+  const last = report.trend.at(-1);
   return (
     <>
-      <fieldset className="usage-metrics" aria-label={copy.chart}>
-        {options.map((id) => (
-          <button type="button" key={id} aria-pressed={id === metric} onClick={() => select(id)}>
-            {copy.metrics[id]}
-            <bdi>{reading(stats, id)}</bdi>
-          </button>
-        ))}
-      </fieldset>
+      <Statistics items={options.map((id) => [copy.metrics[id], reading(stats, id)])} />
+      {first && last && first !== last && (
+        <div className="bar usage-controls">
+          <h2>
+            <bdi>{date(first.date)}</bdi> – <bdi>{date(last.date)}</bdi>
+          </h2>
+          <SegmentedControl
+            label={copy.chart}
+            options={options.map((id) => ({
+              id,
+              label: id === "cost" ? copy.cost : copy.metrics[id],
+            }))}
+            value={metric}
+            onSelect={select}
+          />
+        </div>
+      )}
       {stats[metric] !== null && (
         <Bars key={report.trend[0]?.date} report={report} metric={metric} />
       )}
@@ -93,7 +107,9 @@ function Bars({ report, metric }: { report: Report; metric: Metric }) {
                 }}
               />
               <span
-                className={value === null ? "missing" : value ? "measured" : undefined}
+                className={
+                  value === null ? "usage-bar missing" : value ? "usage-bar measured" : "usage-bar"
+                }
                 style={{ height: value ? `${(100 * value) / highest}%` : 0 }}
               />
             </label>

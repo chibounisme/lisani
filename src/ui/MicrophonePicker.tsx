@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { audio, explain as errorText, type Microphone } from "../desktop";
 import { recording } from "../i18n/Recording";
 import { useI18n } from "../i18n/useI18n";
+import { Button } from "./Button";
 
 type Props = {
   label: string;
@@ -105,9 +106,9 @@ export function MicrophoneSelect({
       {required && !available && !checking && (
         <div className="actions">
           {!error && <p role="alert">{inputs.length ? copy.reconnect : copy.noInput}</p>}
-          <button type="button" className="link" onClick={refresh}>
+          <Button variant="link" onClick={refresh}>
             {copy.recheck}
-          </button>
+          </Button>
         </div>
       )}
     </>

@@ -25,9 +25,6 @@
 @import "./styles/about.css" layer(components);
 @import "./styles/notices.css" layer(components);
 @import "./styles/breath.css" layer(components);
-@import "./styles/breath-countdown.css" layer(components);
-@import "./styles/breath-launcher.css" layer(components);
-@import "./styles/breath-wave.css" layer(components);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 
 @source "../index.html";

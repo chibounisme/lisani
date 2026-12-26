@@ -3,9 +3,9 @@ import { begin, hangUp, openRehearsal, ready } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
 
-test("a manual turn waits for Send reply and opens review on hangup", async ({ page }) => {
+test("a manual turn waits for Send and opens review after the call", async ({ page }) => {
   await ready(page, {}, { speech: "unavailable" });
-  const settings = page.getByRole("button", { name: "OpenAI settings", exact: true });
+  const settings = page.getByRole("button", { name: "Call settings", exact: true });
   await expect(settings).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Set up AI partner" })).toHaveCount(0);
   await expect(
@@ -19,26 +19,25 @@ test("a manual turn waits for Send reply and opens review on hangup", async ({ p
   expect(await stored(page, "conversationPreview")).toBe("no");
   await expect(page.getByRole("button", { name: "Type a reply" })).toHaveCount(0);
   await expect(page.getByRole("textbox")).toHaveCount(0);
-  await press(page, "Start speaking");
+  await press(page, "Record");
   await expect(page.getByRole("meter")).toBeVisible();
   await page.keyboard.press("Escape");
   expect(await stored(page, "conversationReplies")).toBe("1");
-  await press(page, "Start speaking");
-  await press(page, "Send reply");
+  await press(page, "Record");
+  await press(page, "Send");
   await expect(
     page.getByRole("heading", { name: "What time on Thursday works for you?" }),
   ).toBeVisible();
   expect(await stored(page, "conversationTurn")).toBe(JSON.stringify({ kind: "audio", id: 1 }));
-  await expect(page.getByText("Timing and delivery")).toHaveCount(0);
+  await expect(page.getByText("Speech analysis")).toHaveCount(0);
   await hangUp(page);
   await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();
+  await press(page, "Answers");
   await press(page, "Play answer");
   await press(page, "Finish");
-  await press(page, "Save and finish");
+  await press(page, "Save");
   await press(page, "Progress");
-  await expect(
-    page.getByRole("button", { name: /Your rehearsal · AI conversation/ }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /Saved practice/ })).toBeVisible();
 });
 
 test("Live preserves the selected language and waits for audio submission with captions hidden", async ({
@@ -51,13 +50,14 @@ test("Live preserves the selected language and waits for audio submission with c
     voice: "marin",
     language: "Arabic",
   });
-  await press(page, "Start speaking");
+  await press(page, "Record");
   expect(await stored(page, "conversationReplies")).toBe("1");
-  await press(page, "Send reply");
+  await press(page, "Send");
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
   await hangUp(page);
+  await press(page, "Answers");
   await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Edit transcript" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Edit" })).toHaveCount(0);
 });
 
 test("denied microphone access leaves retry available without offering a typed answer", async ({
@@ -66,14 +66,14 @@ test("denied microphone access leaves retry available without offering a typed a
   await ready(page);
   await begin(page);
   await page.evaluate(() => sessionStorage.setItem("micDenied", "yes"));
-  await press(page, "Start speaking");
+  await press(page, "Record");
   await expect(page.getByRole("alert")).toContainText("Allow microphone access");
   await expect(page.getByRole("button", { name: "Type a reply" })).toHaveCount(0);
   await expect(page.getByRole("textbox")).toHaveCount(0);
   expect(await stored(page, "conversationReplies")).toBe("1");
   await page.evaluate(() => sessionStorage.setItem("granted", "yes"));
-  await press(page, "Start speaking");
-  await press(page, "Send reply");
+  await press(page, "Record");
+  await press(page, "Send");
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
   expect(await stored(page, "conversationTurn")).toBe(JSON.stringify({ kind: "audio", id: 1 }));
 });
@@ -83,8 +83,8 @@ test("stopping a streamed answer ignores late output and makes the next partner 
 }) => {
   await ready(page);
   await page.evaluate(() => sessionStorage.setItem("conversationDelay", "speech"));
-  await press(page, "Start conversation");
-  await expect(page.getByText("Partner speaking…")).toBeVisible();
+  await press(page, "Start");
+  await expect(page.getByText("Speaking")).toBeVisible();
   await expect(page.getByRole("button", { name: "Stop reply" })).toHaveCount(0);
   await hangUp(page);
   await openRehearsal(page);
@@ -92,7 +92,7 @@ test("stopping a streamed answer ignores late output and makes the next partner 
     sessionStorage.removeItem("conversationDelay");
     sessionStorage.setItem("conversationText", "Can you meet at four?");
   });
-  await press(page, "Start conversation");
+  await press(page, "Start");
   await expect(page.getByRole("heading", { name: "Can you meet at four?" })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("conversation-continue")));
   await expect(page.getByRole("heading", { name: "Can you meet at four?" })).toBeVisible();
@@ -102,101 +102,86 @@ test("stopping a streamed answer ignores late output and makes the next partner 
 test("a failed opening keeps the selected model and never retries", async ({ page }) => {
   await ready(page, { openai: "gpt-realtime-2.1" });
   await page.evaluate(() => sessionStorage.setItem("conversationFailure", "opening"));
-  await press(page, "Start conversation");
+  await press(page, "Start");
   await expect(page.getByRole("alert")).toContainText("could not reply");
   expect(await stored(page, "conversationReplies")).toBe("1");
-  const phone = page.getByRole("button", { name: "Hang up" });
+  const retry = page.getByRole("button", { name: "Try again" });
   await expect(page.getByRole("button", { name: "Back to setup" })).toHaveCount(0);
-  await phone.click();
-  await expect(page.getByRole("dialog")).toContainText("return to your scene");
+  await retry.click();
+  await expect(page.getByRole("dialog", { name: "Start again?" })).toBeVisible();
   await press(page, "Cancel");
-  await expect(phone).toBeFocused();
+  await expect(retry).toBeFocused();
   await expect(page.getByRole("alert")).toContainText("could not reply");
-  await hangUp(page);
-  await expect(page.getByRole("button", { name: "Start conversation" })).toBeEnabled();
-  await expect(page.getByRole("button", { name: "OpenAI settings" })).toHaveCount(0);
   expect(JSON.parse((await stored(page, "conversationSetup")) ?? "null")).toMatchObject({
     model: "gpt-live-1.2",
   });
   expect(await stored(page, "conversationStarts")).toBe("1");
-  await press(page, "End practice");
+  await press(page, "Back");
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toBeEnabled();
   expect(await stored(page, "studio")).toBe("idle");
 });
 
-test("returning to the scene after a failed turn keeps the recording available for review", async ({
-  page,
-}) => {
+test("a failed turn keeps the recording available for review", async ({ page }) => {
   await ready(page);
   await begin(page);
   await page.evaluate(() => sessionStorage.setItem("conversationFailure", "reply"));
-  await press(page, "Start speaking");
-  await press(page, "Send reply");
+  await press(page, "Record");
+  await press(page, "Send");
   await expect(page.getByRole("alert")).toContainText("could not reply");
-  await hangUp(page);
-  const review = page.getByRole("button", { name: "Review my answers" });
-  await expect(review).toBeVisible();
-  await expect(page.getByRole("button", { name: "OpenAI settings" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Start conversation" })).toBeEnabled();
-  await review.click();
+  await press(page, "Try again");
+  const prompt = page.getByRole("dialog", { name: "Start again?" });
+  await expect(prompt.getByRole("button", { name: "Start again" })).toBeEnabled();
+  await prompt.getByRole("button", { name: "Review answers" }).click();
   await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
   expect(await stored(page, "conversationStarts")).toBe("1");
   expect(await stored(page, "conversationReplies")).toBe("2");
 });
 
-test("a personal scene keeps temporary settings and waits for a separate Start", async ({
-  page,
-}) => {
+test("missing credentials never trigger an implicit paid call", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
   await openDesktop(page);
   await enlargeText(page);
   await openRehearsal(page);
-  await press(page, "Start conversation");
-  const heading = page.getByRole("heading", { name: "Settings" });
-  await expect(heading).toBeFocused();
-  await expect(heading).toBeInViewport({ ratio: 1 });
-  const setup = page.getByRole("region", { name: "Conversation partner" });
+  await press(page, "Start");
+  await expect(page.getByRole("dialog", { name: "Connect to OpenAI" })).toBeVisible();
+  await press(page, "Open settings");
+  const setup = page.getByRole("dialog", { name: "AI settings" });
   await expect(setup).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Who are you speaking to?" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Start conversation" })).toHaveCount(0);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await expect(setup.getByRole("button", { name: "Start", exact: true })).toBeDisabled();
   await setup.getByRole("switch", { name: "Use OpenAI" }).check();
   await press(page, "Add key");
-  const model = page.getByText("GPT-Live 1.2", { exact: true });
-  await expect(model).toBeVisible();
-  await page.getByText(/Voice and practice/).click();
-  await page.getByLabel("Partner language").selectOption("Arabic");
-  expect(await page.getByRole("main").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(
-    true,
-  );
-  await expect(page.getByText(/Voice and practice/)).toContainText("Arabic");
+  await expect(setup.getByText("GPT-Live 1.2", { exact: true })).toBeVisible();
+  expect(await setup.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   await command(page, "quit");
   await expect(page.getByRole("dialog", { name: "Quit Lisani?" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(setup).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Start conversation" })).toBeFocused();
-  await expect(page.getByRole("button", { name: "OpenAI settings" })).toHaveCount(0);
   expect(await stored(page, "conversationStarts")).toBeNull();
   expect(await stored(page, "sceneShared")).toBeNull();
   await begin(page);
-  expect(JSON.parse((await stored(page, "conversationSetup")) ?? "null")).toMatchObject({
-    model: "gpt-live-1.2",
-    language: "Arabic",
-  });
+  await expect(page.getByRole("meter")).toBeVisible();
+  expect(await stored(page, "conversationStarts")).toBe("1");
 });
 
-test("a silent take can be redone without sharing anything", async ({ page }) => {
-  await ready(page);
+test("a canceled camera request sends no frames", async ({ page }) => {
+  await ready(page, {}, { mac: true });
   await begin(page);
-  await page.evaluate(() => sessionStorage.setItem("noSpeech", "yes"));
-  await press(page, "Start speaking");
-  await press(page, "Send reply");
-  await expect(page.getByRole("alert")).toContainText("Nothing sent");
-  expect(await stored(page, "conversationReplies")).toBe("1");
-  await page.evaluate(() => sessionStorage.removeItem("noSpeech"));
-  await press(page, "Start speaking");
-  await press(page, "Send reply");
-  await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
+  await page.evaluate(() => {
+    const invoke = window.conversation;
+    window.conversation = (cmd, args) => {
+      if (cmd === "camera_access") sessionStorage.setItem(cmd, String(args.confirmed));
+      return invoke(cmd, args);
+    };
+  });
+  await press(page, "Turn on camera");
+  const dialog = page.getByRole("dialog", { name: "Turn on your camera?" });
+  await expect(dialog).toContainText("OpenAI");
+  await press(page, "Cancel");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator(".camera-button")).toHaveAttribute("aria-pressed", "false");
+  expect(await stored(page, "camera_access")).toBeNull();
+  expect(await stored(page, "micStarts")).toBeNull();
 });
 
 test("a disconnected Live session stops new turns while preserving prior replay", async ({
@@ -204,14 +189,13 @@ test("a disconnected Live session stops new turns while preserving prior replay"
 }) => {
   await ready(page);
   await begin(page);
-  await press(page, "Start speaking");
-  await press(page, "Send reply");
+  await press(page, "Record");
+  await press(page, "Send");
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("drop-live")));
   await expect(page.getByRole("alert")).toContainText("could not reply");
-  await expect(page.getByRole("button", { name: "Start speaking" })).toHaveCount(0);
-  await hangUp(page);
-  await press(page, "Review my answers");
+  await expect(page.getByRole("button", { name: "Record" })).toHaveCount(0);
+  await press(page, "Review answers");
   await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
   expect(await stored(page, "conversationStarts")).toBe("1");
 });

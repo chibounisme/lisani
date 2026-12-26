@@ -1,5 +1,6 @@
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { Button } from "./Button";
 
 type Props = {
   id?: string;
@@ -12,14 +13,14 @@ type Props = {
 
 export function ListRow({ id, icon: Icon, title, detail, indicators, onSelect }: Props) {
   return (
-    <button
+    <Button
       id={id}
-      type="button"
-      className="list-row flex min-h-row w-full justify-start gap-3 rounded-panel px-3 text-start text-muted hover:bg-hover"
+      variant="plain"
+      className="list-row flex min-h-row w-full justify-start gap-3 rounded-panel text-start text-muted hover:bg-hover"
       onClick={(event) => onSelect(event.currentTarget)}
     >
       {Icon && (
-        <span className="grid size-9 shrink-0 place-items-center rounded-control bg-hover text-accent">
+        <span className="grid shrink-0 place-items-center">
           <Icon />
         </span>
       )}
@@ -35,6 +36,6 @@ export function ListRow({ id, icon: Icon, title, detail, indicators, onSelect }:
       </span>
       {indicators}
       <ChevronRight />
-    </button>
+    </Button>
   );
 }

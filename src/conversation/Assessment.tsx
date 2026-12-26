@@ -1,6 +1,7 @@
 import { benchmark } from "../i18n/benchmark";
 import { review } from "../i18n/review";
 import { useI18n } from "../i18n/useI18n";
+import { Button } from "../ui/Button";
 import { type Benchmark, dimensions, type Assessment as Result } from "./benchmark";
 
 type Props = {
@@ -21,8 +22,15 @@ export function Assessment({ evaluation, ratings, navigation }: Props) {
   const { outcomes, labels } = benchmark[language];
   return (
     <section className="partner-feedback" aria-label={copy.feedback}>
-      <h2>{copy.assessment}</h2>
-      <dl className="assessment">
+      {evaluation && (
+        <div className="grid gap-2">
+          <h2>{copy.next}</h2>
+          <p dir="auto" className="quotation">
+            {evaluation.text}
+          </p>
+        </div>
+      )}
+      <dl className="assessment surface">
         {dimensions.map((key) => {
           const judgment = evaluation?.assessment[key];
           const rating = evaluation ? evaluation.assessment[key].rating : ratings[key];
@@ -49,15 +57,14 @@ export function Assessment({ evaluation, ratings, navigation }: Props) {
                         {copy.expired(format.count(number))}
                       </span>
                     ) : (
-                      <button
-                        type="button"
-                        className="link"
+                      <Button
+                        variant="link"
                         disabled={disabled}
                         key={id}
                         onClick={() => jump(number - first)}
                       >
                         {copy.jump(format.count(number))}
-                      </button>
+                      </Button>
                     );
                   })}
               </dd>
@@ -65,12 +72,6 @@ export function Assessment({ evaluation, ratings, navigation }: Props) {
           );
         })}
       </dl>
-      {evaluation && (
-        <>
-          <h2>{copy.next}</h2>
-          <p dir="auto">{evaluation.text}</p>
-        </>
-      )}
     </section>
   );
 }

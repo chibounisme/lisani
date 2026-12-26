@@ -21,6 +21,7 @@ test("the simulated partner can exchange a turn without host media APIs", async 
   );
   await begin(page);
   await press(page, "Turn on camera");
+  await page.getByRole("dialog").getByRole("button", { name: "Turn on camera" }).click();
   await reply(page);
   await hangUp(page);
   await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();
@@ -35,13 +36,13 @@ async function checkUnavailable(page: Page) {
       return invoke(command, args);
     };
   });
-  await press(page, "Start conversation");
+  await press(page, "Start");
   await expect(page.getByRole("alert")).toContainText("Live audio is unavailable");
   expect(await stored(page, "offered")).toBeNull();
   expect(await stored(page, "conversationReplies")).toBeNull();
   expect(await stored(page, "conversationState")).toBe("ended");
-  await hangUp(page);
-  await expect(page.getByRole("button", { name: "Start conversation" })).toBeEnabled();
+  await press(page, "Back");
+  await expect(page.getByRole("button", { name: "Start" })).toBeEnabled();
 }
 
 test("missing Web Audio stops the conversation before the first offer", async ({ page }) => {
@@ -95,7 +96,7 @@ test("Live negotiates audio, data and video with a local WebRTC peer", async ({
     );
   });
   await page.evaluate(installLocalPeer, video);
-  await press(page, "Start conversation");
+  await press(page, "Start");
   await expect
     .poll(() => page.evaluate(() => sessionStorage.getItem("negotiated")), { timeout: 10000 })
     .toBe(video ? "audio,video" : "audio");
@@ -103,7 +104,7 @@ test("Live negotiates audio, data and video with a local WebRTC peer", async ({
   // complete local ICE on this harness. Verify offer, answer and cancellation there.
   if (browserName === "webkit" && process.platform !== "darwin") {
     await hangUp(page);
-    await expect(page.getByRole("button", { name: "Review scene" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
     return;
   }
   await expect
@@ -115,10 +116,11 @@ test("Live negotiates audio, data and video with a local WebRTC peer", async ({
   expect(await stored(page, "micStarts")).toBeNull();
   if (video) {
     await press(page, "Turn on camera");
+    await page.getByRole("dialog").getByRole("button", { name: "Turn on camera" }).click();
     await expect(page.getByRole("button", { name: "Turn off camera" })).toBeVisible();
   } else await expect(page.getByRole("button", { name: "Turn on camera" })).toHaveCount(0);
-  await press(page, "Start speaking");
-  await press(page, "Send reply");
+  await press(page, "Record");
+  await press(page, "Send");
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible({ timeout: 10000 });
   for (const kind of video ? ["audio", "video"] : ["audio"]) {
     await expect
@@ -127,6 +129,7 @@ test("Live negotiates audio, data and video with a local WebRTC peer", async ({
   }
   expect(await stored(page, "heardTone")).toBe("yes");
   await hangUp(page);
+  await press(page, "Answers");
   const marker = page.getByRole("button", { name: /Possible block with visible movement/ });
   if (!video) {
     await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();

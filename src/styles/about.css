@@ -1,21 +1,40 @@
 .about {
-  display: grid;
+  @apply grid justify-items-center gap-3 py-6 text-center;
   grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  gap: 8px;
-  min-width: 14rem;
-  margin-block-start: 12px;
-  text-align: center;
-}
-.about .arabic-name {
-  color: var(--color-ink);
-  margin-block: -8px 0;
+  min-height: min(370px, 52dvh);
+  align-content: center;
 }
 .about-release {
-  display: grid;
-  gap: 12px;
+  @apply grid gap-3;
   text-align: start;
-  border-block-start: 1px solid var(--color-line);
-  padding-block-start: 16px;
-  margin-block-start: 8px;
+}
+.about-release > :is(.actions, summary) {
+  justify-content: center;
+}
+.about-release :is(h2, summary) {
+  text-align: center;
+}
+.shortcuts .setting {
+  min-height: 46px;
+}
+.shortcuts dd {
+  margin: 0;
+  flex: none;
+}
+.shortcuts kbd {
+  @apply rounded-small bg-subtle px-2 py-1 text-caption text-muted;
+  border: 1px solid var(--color-line);
+}
+@media (max-height: 640px) {
+  .about,
+  .about-release {
+    gap: 8px;
+    padding-block: 0;
+  }
+  .about .app-logo {
+    width: 56px;
+  }
+  .shortcuts .setting {
+    min-height: 40px;
+  }
 }

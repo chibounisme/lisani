@@ -117,10 +117,10 @@ pub fn prepare(builder: Builder<Wry>, mut context: Context<Wry>) -> Desktop {
                         }
                         wait_for(
                             &window,
-                            "!!document.querySelector('.today textarea')",
+                            "!!document.querySelector('.today .scenarios')",
                             "Setup did not persist.",
                         )?;
-                        breath::verify(&window).map_err(|e| format!("Quick breath · {e}"))?;
+                        breath::verify(&window).map_err(|e| format!("Breathing · {e}"))?;
                         Ok(())
                     });
                 let code = match result {

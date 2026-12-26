@@ -3,11 +3,11 @@ import { begin, hangUp, ready } from "./conversation";
 import { openDesktop, press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
 
-test("Escape closes Quick breath as soon as it opens from the menu", async ({ page }) => {
+test("Escape closes Breathing as soon as it opens from the menu", async ({ page }) => {
   await openDesktop(page);
   await page.evaluate(() => {
     const observer = new MutationObserver(() => {
-      if (!document.querySelector(".breath")) return;
+      if (!document.querySelector(".breath-setup")) return;
       observer.disconnect();
       window.dispatchEvent(
         new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
@@ -18,7 +18,7 @@ test("Escape closes Quick breath as soon as it opens from the menu", async ({ pa
   });
   await command(page, "breath");
   await expect.poll(() => stored(page, "escaped")).toBe("yes");
-  await expect(page.getByRole("button", { name: "Review scene" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
 });
 
 test("leaving a break cancels the timer without starting a practice", async ({ page }) => {
@@ -27,7 +27,7 @@ test("leaving a break cancels the timer without starting a practice", async ({ p
   await openDesktop(page, { denied: true, speech: "unavailable" });
   await page.clock.pauseAt(time + 10_000);
   for (const delay of [0, 2_000, 30_500]) {
-    await press(page, "Quick breath");
+    await press(page, "Breathing");
     await expect(page.getByRole("button", { name: "Start", exact: true })).toBeVisible();
     await expect(page.getByRole("timer")).toHaveCount(0);
     if (delay) {
@@ -35,10 +35,10 @@ test("leaving a break cancels the timer without starting a practice", async ({ p
       await page.clock.fastForward(delay);
       await page.keyboard.press("Escape");
     } else {
-      await press(page, "Done");
+      await page.keyboard.press("Escape");
     }
     await page.clock.fastForward(60_000);
-    await expect(page.getByRole("button", { name: "Quick breath" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Breathing" })).toBeVisible();
   }
   for (const key of ["micStarts", "studio", "conversationStarts", "preview", "speechPrompt"]) {
     expect(await stored(page, key), key).toBeNull();
@@ -51,7 +51,7 @@ test("the wave follows the chosen rhythm, pause and reduced motion", async ({ pa
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await openDesktop(page);
   await page.clock.pauseAt(time + 10_000);
-  await press(page, "Quick breath");
+  await press(page, "Breathing");
   const wave = page.locator(".breath-wave");
   const motion = () =>
     wave.evaluate((element) =>
@@ -65,12 +65,12 @@ test("the wave follows the chosen rhythm, pause and reduced motion", async ({ pa
   expect(await motion()).toEqual([]);
   await page.evaluate(() => document.activeViewTransition?.finished);
   const heading = page.getByRole("heading");
-  await page.getByRole("radio", { name: "3s in · 3s out" }).check();
+  await press(page, "3s");
   await press(page, "Start");
-  await expect(wave).toHaveCSS("visibility", "hidden");
+  await expect(wave).toBeVisible();
   expect(await motion()).toEqual([]);
   await page.clock.fastForward(3_600);
-  await expect(wave).toHaveCSS("visibility", "hidden");
+  await expect(wave).toBeVisible();
   expect(await motion()).toEqual([]);
   await page.clock.runFor(400);
   await expect(wave).toBeVisible();
@@ -95,10 +95,10 @@ test("the wave follows the chosen rhythm, pause and reduced motion", async ({ pa
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect.poll(motion).toContainEqual(moving);
   await page.clock.fastForward(57_000);
-  await expect(heading).toHaveText("A minute has passed.");
+  await expect(heading).toHaveText("All done");
   await expect.poll(motion).toEqual([]);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Quick breath" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Breathing" })).toBeVisible();
 });
 
 test("the tray opens the same full page and leaves a running guide alone", async ({ page }) => {
@@ -108,15 +108,14 @@ test("the tray opens the same full page and leaves a running guide alone", async
   await openDesktop(page, { mac: true });
   await page.clock.pauseAt(time + 10_000);
   await enlargeText(page);
-  const draft = page.locator(".today textarea");
-  const text = "أسأل عن الطلب A-42";
-  await draft.fill(text);
+  const draft = page.getByRole("radio").first();
+  await draft.check();
   await command(page, "breath");
   const guide = page.locator("main.breath");
-  await expect(guide.getByRole("heading", { name: "Quick breath" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Breathing" })).toBeFocused();
+  await press(page, "Start");
   expect(await guide.boundingBox()).toEqual({ x: 0, y: 0, width: 760, height: 580 });
   await expect(page.locator(".shell")).toHaveCount(0);
-  await press(page, "Start");
   await page.clock.fastForward(1_000);
   await command(page, "breath");
   await expect(page.getByRole("timer", { name: "Starts in" })).toHaveText("3");
@@ -133,21 +132,21 @@ test("the tray opens the same full page and leaves a running guide alone", async
   const remaining = page.getByRole("timer", { name: "الوقت المتبقي", exact: true });
   await expect(remaining).toHaveCSS("direction", "ltr");
   await expect(remaining).toHaveText("0:59");
-  await expect(guide.locator(".breath-clock")).toBeInViewport({ ratio: 1 });
-  await press(page, "إيقاف");
+  await expect(guide.locator(".actions")).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Escape");
   await expect(guide).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "استراحة تنفّس" })).toBeFocused();
-  await expect(draft).toHaveValue(text);
+  await expect(page.getByRole("button", { name: "التنفّس" })).toBeFocused();
+  await expect(draft).toBeChecked();
   expect(await stored(page, "micStarts")).toBeNull();
 });
 
-test("Quick breath cannot replace an active conversation or interrupt a recording", async ({
+test("Breathing cannot replace an active conversation or interrupt a recording", async ({
   page,
 }) => {
   await ready(page);
   await begin(page);
   await command(page, "breath");
-  await press(page, "Start speaking");
+  await press(page, "Record");
   const meter = page.getByRole("meter");
   await expect(meter).toBeVisible();
   await command(page, "breath");
@@ -155,5 +154,5 @@ test("Quick breath cannot replace an active conversation or interrupt a recordin
   await expect(meter).toBeVisible();
   await page.keyboard.press("Escape");
   await hangUp(page);
-  await expect(page.getByRole("button", { name: "Quick breath" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Breathing" })).toBeVisible();
 });

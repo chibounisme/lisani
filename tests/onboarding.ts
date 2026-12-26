@@ -7,7 +7,7 @@ export async function enterKey(page: Page) {
 
 export async function connect(page: Page) {
   await enterKey(page);
-  await press(page, "Continue");
+  await press(page, "Connect");
 }
 
 export async function checkLogoGap(page: Page) {

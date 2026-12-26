@@ -1,4 +1,4 @@
-import { Phone } from "lucide-react";
+import { PhoneOff, Trash2 } from "lucide-react";
 import {
   type ReactNode,
   type Ref,
@@ -9,57 +9,43 @@ import {
   useRef,
   useState,
 } from "react";
-import { flushSync } from "react-dom";
-import { review as reviewMessages } from "../i18n/review";
+import { callMessages } from "../i18n/conversation";
+import { recording } from "../i18n/Recording";
 import { useI18n } from "../i18n/useI18n";
 import { QuitRequest } from "../shell/useMenu";
+import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
-import { IconButton } from "../ui/IconButton";
 import { WindowDrag } from "../ui/WindowDrag";
 
-type CallEnd = "setup" | "review" | "feedback";
-type HangUp = CallEnd | "today";
-type Confirmation = "quit" | "end" | "blocked" | { hangUp: HangUp };
+type HangUp = "review" | "feedback" | "today";
+type Confirmation = "quit" | "end" | "blocked" | "retry" | { hangUp: HangUp };
 
 type Props = {
   busy: boolean;
-  children: (exit: ReactNode, paused: boolean) => ReactNode;
+  children: (exit: ReactNode, paused: boolean, leave: () => void) => ReactNode;
   ref?: Ref<HTMLDivElement>;
-  call?: HangUp | "waiting";
-  endCall: (destination: CallEnd) => void;
+  call?: HangUp | "waiting" | "failed" | "setup";
+  endCall: (destination: "setup" | "review" | "feedback") => void;
   hasAnswers: boolean;
   close: (quit: boolean) => Promise<void>;
 };
 
 export function PracticeSession({ ref, busy, hasAnswers, children, call, endCall, close }: Props) {
   const { language, actions, explain } = useI18n();
-  const copy = reviewMessages[language];
+  const copy = callMessages[language];
   const [confirm, ask] = useState<Confirmation | null>(null);
   const [error, report] = useState("");
   const [closing, setClosing] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const choice = useRef<HTMLFieldSetElement>(null);
-  const resume = useRef<HTMLButtonElement>(null);
 
+  const trigger = useRef<HTMLButtonElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
-    if (confirm !== "end" || closing) return;
-    resume.current?.focus({ preventScroll: true });
-    choice.current?.scrollIntoView({ block: "nearest" });
-    function leave(event: Event) {
-      if (event.target instanceof Node && !choice.current?.contains(event.target)) {
-        ask(null);
-        report("");
-      }
-    }
-    // Collapsing on focus can move the next button between pointer down and click.
-    document.addEventListener("click", leave, true);
-    return () => document.removeEventListener("click", leave, true);
-  }, [confirm, closing]);
+    if (error || confirm === "quit") cancelButton.current?.focus();
+  }, [confirm, error]);
 
   function cancel() {
     report("");
-    flushSync(() => ask(null));
-    if (confirm === "end" || hangUp) trigger.current?.focus();
+    ask(null);
   }
 
   async function discard() {
@@ -75,24 +61,33 @@ export function PracticeSession({ ref, busy, hasAnswers, children, call, endCall
     }
   }
 
+  function leave() {
+    if (busy || closing) return;
+    cancel();
+    if (hasAnswers) endCall("review");
+    else void discard();
+  }
+
   function end() {
     if (busy || closing) return;
     report("");
-    if (call === "waiting") endCall("review");
+    if (call === "waiting" || call === "setup" || call === "failed") leave();
     else if (call) ask({ hangUp: call });
     else if (!hasAnswers) void discard();
     else ask("end");
   }
 
   let hangUp: HangUp | undefined;
-  if (confirm && typeof confirm === "object" && call !== "waiting") {
+  if (confirm && typeof confirm === "object") {
     // A late reply or reconnect must never add a paid request to an open prompt.
-    hangUp = call === "feedback" ? confirm.hangUp : call;
+    if (call === "feedback") hangUp = confirm.hangUp;
+    else if (call === "review" || call === "today") hangUp = call;
+    else if (call === "failed") hangUp = hasAnswers ? "review" : "today";
   }
 
   function confirmHangUp() {
     if (!hangUp || busy || closing) return;
-    ask(null);
+    cancel();
     if (hangUp === "today") void discard();
     else endCall(hangUp);
   }
@@ -102,9 +97,10 @@ export function PracticeSession({ ref, busy, hasAnswers, children, call, endCall
       return;
     if (document.querySelector("dialog[open]")) return;
     event.preventDefault();
-    if (event.repeat) return;
-    if (confirm === "end") cancel();
-    else end();
+    if (!event.repeat) {
+      trigger.current?.focus();
+      end();
+    }
   });
   useEffect(() => {
     const keyDown = (event: KeyboardEvent) => handleEscape(event);
@@ -123,49 +119,42 @@ export function PracticeSession({ ref, busy, hasAnswers, children, call, endCall
   }, [acknowledgeQuit, busy, closing, confirm]);
 
   const exit =
-    confirm === "end" ? (
-      <fieldset
-        ref={choice}
-        className="actions justify-center py-1"
-        aria-labelledby="end-practice"
-        disabled={busy || closing}
-      >
-        <strong id="end-practice">{copy.discardPrompt}</strong>
-        <button type="button" className="primary danger" onClick={discard}>
-          {copy.discard}
-        </button>
-        <button type="button" className="secondary" ref={resume} onClick={cancel}>
-          {actions.continue}
-        </button>
-        {error && <p role="alert">{error}</p>}
-      </fieldset>
+    call === "failed" ? (
+      <>
+        <Button disabled={closing} onClick={leave}>
+          {hasAnswers ? copy.review : copy.back}
+        </Button>
+        <Button variant="primary" disabled={closing} onClick={() => ask("retry")}>
+          {recording[language].tryAgain}
+        </Button>
+      </>
     ) : call ? (
-      <IconButton
-        label={copy.endCall}
+      <Button
+        variant="danger"
         aria-haspopup="dialog"
+        ref={trigger}
         className="end-call"
-        ref={trigger}
         disabled={busy || closing}
         onClick={end}
       >
-        <Phone />
-      </IconButton>
+        <PhoneOff /> {copy.endCall}
+      </Button>
     ) : (
-      <button
-        type="button"
-        className="quiet"
+      <Button
+        variant="link"
         ref={trigger}
+        className="text-danger"
         disabled={busy || closing}
         onClick={end}
       >
-        {actions.end}
-      </button>
+        <Trash2 /> {copy.discard}
+      </Button>
     );
   return (
     <div className="session conversation">
       <WindowDrag />
       <div className="session-content" ref={ref}>
-        {children(exit, !!confirm || closing)}
+        {children(exit, !!acknowledgeQuit || !!confirm || closing, leave)}
       </div>
       {(confirm === "blocked" || (error && !confirm)) && (
         <p role="alert" className="error">
@@ -176,26 +165,47 @@ export function PracticeSession({ ref, busy, hasAnswers, children, call, endCall
         <Dialog title={copy.hangUpPrompt} onClose={cancel}>
           <p>{copy.hangUpDetail[hangUp]}</p>
           <div className="actions">
-            <button type="button" className="secondary" onClick={cancel}>
-              {actions.cancel}
-            </button>
-            <button type="button" className="primary danger" onClick={confirmHangUp}>
-              {copy.endCall}
-            </button>
+            <Button onClick={cancel}>{actions.cancel}</Button>
+            {hangUp === "feedback" && <Button onClick={leave}>{copy.skipFeedback}</Button>}
+            <Button variant={hangUp === "feedback" ? "primary" : "danger"} onClick={confirmHangUp}>
+              {hangUp === "feedback" ? copy.getFeedback : copy.endCall}
+            </Button>
           </div>
         </Dialog>
       )}
-      {confirm === "quit" && (
-        <Dialog title={copy.quitPrompt} locked={closing} onClose={cancel}>
-          <p>{copy.quitWarning}</p>
+      {confirm === "retry" && (
+        <Dialog title={copy.retryPrompt} onClose={cancel}>
+          <p>{hasAnswers ? copy.retryDetail : copy.mayHaveSent}</p>
+          <div className="actions">
+            <Button onClick={cancel}>{actions.cancel}</Button>
+            {hasAnswers && <Button onClick={leave}>{copy.review}</Button>}
+            <Button
+              variant="primary"
+              onClick={() => {
+                cancel();
+                endCall("setup");
+              }}
+            >
+              {copy.restart}
+            </Button>
+          </div>
+        </Dialog>
+      )}
+      {(confirm === "quit" || confirm === "end") && (
+        <Dialog
+          title={confirm === "quit" ? copy.quitPrompt : copy.discardPrompt}
+          locked={closing}
+          onClose={cancel}
+        >
+          <p>{confirm === "quit" ? copy.quitWarning : copy.discardDetail}</p>
           {error && <p role="alert">{error}</p>}
           <div className="actions">
-            <button type="button" className="secondary" disabled={closing} onClick={cancel}>
-              {actions.continue}
-            </button>
-            <button type="button" className="primary danger" disabled={closing} onClick={discard}>
-              {copy.discardQuit}
-            </button>
+            <Button ref={cancelButton} disabled={closing} onClick={cancel}>
+              {actions.cancel}
+            </Button>
+            <Button variant="danger" disabled={closing} onClick={discard}>
+              {confirm === "quit" ? copy.quit : copy.discard}
+            </Button>
           </div>
         </Dialog>
       )}

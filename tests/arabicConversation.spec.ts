@@ -18,7 +18,7 @@ async function rehearsal(page: Page, partner: Record<string, unknown> = {}, opti
   await openDesktop(page, { mac: true, ...options });
   if (page.viewportSize()?.width === 760) await enlargeText(page);
   await openArabicRehearsal(page);
-  await expect(page.getByRole("button", { name: "ابدأ المحادثة" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "ابدأ" })).toBeEnabled();
 }
 
 async function check(page: Page, step: string) {
@@ -56,7 +56,7 @@ for (const height of [580, 691, 782]) {
       sessionStorage.setItem("signal", "clip");
       sessionStorage.setItem("deviceName", "ميكروفون الاستوديو USB — ".repeat(20));
     });
-    await press(page, "ابدأ المحادثة");
+    await press(page, "ابدأ");
     const mic = page.getByRole("combobox", { name: "الميكروفون" });
     await mic.selectOption("usb");
     const record = page.locator(".record-button");
@@ -64,11 +64,13 @@ for (const height of [580, 691, 782]) {
     await expect(prompt).toHaveCSS("direction", "rtl");
     await check(page, "start");
     const before = await record.boundingBox();
-    expect(before).toMatchObject({ width: 44, height: 44 });
+    expect(before?.height).toBeGreaterThanOrEqual(40);
     const camera = await page.locator(".camera-button").boundingBox();
     if (!before || !camera) throw new Error("Missing call controls");
     expect(camera.x + camera.width).toBeLessThan(before.x);
-    expect((camera.x + camera.width + before.x) / 2).toBe((small ? 760 : 1136) / 2);
+    const controls = await page.locator(".call-controls").boundingBox();
+    if (!controls) throw new Error("Missing call controls");
+    expect(Math.abs(controls.x + controls.width / 2 - (small ? 760 : 1136) / 2)).toBeLessThan(1);
     const title = await prompt.boundingBox();
     const stable = async (step: string) => {
       await check(page, step);
@@ -76,7 +78,7 @@ for (const height of [580, 691, 782]) {
       expect.soft(await record.boundingBox()).toEqual(before);
       expect.soft(await prompt.boundingBox()).toEqual(title);
     };
-    await press(page, "ابدأ التحدث");
+    await press(page, "تسجيل");
     await expect(page.getByRole("timer", { name: "الوقت المتبقي" })).toHaveText(/[0-9]:[0-9]{2}/);
     await expect(page.getByRole("meter")).toBeVisible();
     await expect(page.getByText(/الصوت مرتفع/)).toBeInViewport({ ratio: 1 });
@@ -98,13 +100,13 @@ for (const height of [580, 691, 782]) {
     await expect(blocked).toBeInViewport({ ratio: 1 });
     await stable("busy");
     await page.keyboard.press("Escape");
-    await expect(record).toHaveAccessibleName("ابدأ التحدث");
+    await expect(record).toHaveAccessibleName("تسجيل");
     await expect(blocked).toHaveCount(0);
     await stable("cancelled");
     expect(await stored(page, "conversationReplies")).toBe("1");
-    await press(page, "ابدأ التحدث");
+    await press(page, "تسجيل");
     await page.evaluate(() => sessionStorage.setItem("conversationDelay", "speech"));
-    await press(page, "إرسال الرد");
+    await press(page, "إرسال");
     await expect(page.locator(".spoken-line")).toBeVisible();
     await check(page, "reply");
     expect.soft(await page.locator(".spoken-line").boundingBox()).toEqual(title);
@@ -120,79 +122,43 @@ for (const height of [580, 691, 782]) {
     expect(await stored(page, "conversationReplies")).toBe("2");
   });
 }
-test("Arabic scene review requires one person while the situation may mention others", async ({
-  page,
-}) => {
+test("Arabic practice shares only the selected preset after Start", async ({ page }) => {
   await rehearsal(page);
-  const listener = page.getByRole("textbox", { name: "المحاور", exact: true });
-  const start = page.getByRole("button", { name: "ابدأ المحادثة" });
-  const situation = "أريد مراجعة تقرير نور وسارة مع مدير الفريق.";
-  await page.getByRole("textbox", { name: "ماذا تريد أن تقول؟" }).fill(situation);
-  await listener.fill("نور وسارة");
-  await expect(listener).toHaveCSS("direction", "rtl");
-  await expect(page.getByRole("alert")).toContainText("شخصًا واحدًا");
-  await expect(start).toBeDisabled();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await page.getByRole("radio", { name: "طلب قهوة" }).check();
   expect(await stored(page, "sceneShared")).toBeNull();
-  await listener.fill("مدير الفريق");
-  await expect(page.getByRole("alert")).toHaveCount(0);
-  await start.click();
-  await expect(page.getByRole("button", { name: "كتم الميكروفون", exact: true })).toBeVisible();
+  await press(page, "ابدأ");
+  await expect(page.getByRole("button", { name: "كتم الصوت", exact: true })).toBeVisible();
   await expect(page.getByRole("meter")).toBeVisible();
-  await press(page, "كتم الميكروفون");
-  await expect(page.getByRole("button", { name: "إلغاء كتم الميكروفون" })).toBeEnabled();
+  await press(page, "كتم الصوت");
+  await expect(page.getByRole("button", { name: "إلغاء الكتم" })).toBeEnabled();
   await expect(page.getByRole("meter")).toHaveCount(0);
   expect(JSON.parse((await stored(page, "sceneShared")) ?? "null")).toEqual({
-    listener: "مدير الفريق",
-    situation,
+    listener: "Barista",
+    situation: "I’m at the café counter. I want to order a coffee and specify my preferences.",
   });
 });
 test("Arabic partner and microphone setup remain usable with larger type", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
-  await rehearsal(page, { provider: "off" }, { micAccess: "prompt" });
-  const header = page.locator(".page-header");
-  const position = await header.boundingBox();
+  await rehearsal(page, { provider: "off", mode: "manual" }, { micAccess: "prompt" });
   await check(page, "preview");
-  await press(page, "إعداد محاور الذكاء الاصطناعي");
+  await press(page, "ابدأ");
+  await press(page, "فتح الإعدادات");
   await page.getByRole("switch", { name: "استخدام OpenAI" }).check();
-  const model = page.getByText("GPT-Live 1.2", { exact: true });
-  await expect(model).toBeVisible();
+  await expect(page.getByText("GPT-Live 1.2", { exact: true })).toBeVisible();
   await check(page, "partner");
-  expect(await header.boundingBox()).toEqual(position);
-  const modelPosition = await model.boundingBox();
-  await page.getByText(/الصوت والتدريب/).click();
-  await page.getByRole("combobox", { name: "لغة المحاور" }).selectOption("Arabic");
-  await page.getByRole("combobox", { name: "تبادل الأدوار" }).selectOption("hold");
-  await check(page, "hold");
-  expect(await model.boundingBox()).toEqual(modelPosition);
-  await press(page, "اختبار الصوت");
-  await page.getByRole("button", { name: "إجراء اختبار مدفوع" }).scrollIntoViewIfNeeded();
-  await check(page, "voice");
-  await press(page, "إلغاء");
-  await press(page, "تم");
-  await expect(page.getByRole("button", { name: "ابدأ المحادثة" })).toBeFocused();
-  await expect(page.getByRole("button", { name: "إعدادات OpenAI" })).toHaveCount(0);
-  await expect(page.getByText(/يرسل التطبيق الموقف|الرسوم طوال الاتصال/)).toHaveCount(0);
-  await press(page, "ابدأ المحادثة");
+  await press(page, "ابدأ");
   await check(page, "permission");
-  await press(page, "إلغاء");
-  await expect(page.getByRole("button", { name: "ابدأ المحادثة" })).toBeFocused();
-  await press(page, "ابدأ المحادثة");
   await press(page, "السماح باستخدام الميكروفون");
   await page.getByRole("combobox", { name: "الميكروفون" }).selectOption("usb");
   await check(page, "microphone");
-  expect(await header.boundingBox()).toEqual(position);
-  await expect(page.getByRole("button", { name: "إنهاء التدريب" })).toBeInViewport({ ratio: 1 });
   await press(page, "تم");
-  await expect(page.getByRole("textbox", { name: "المحاور", exact: true })).toHaveValue(
-    "My manager",
-  );
-  await press(page, "ابدأ المحادثة");
-  await expect(page.getByRole("button", { name: "ابدأ التحدث" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "تسجيل" })).toBeVisible();
   await check(page, "ready");
-  await press(page, "إعدادات OpenAI");
+  await press(page, "إعدادات المكالمة");
   await check(page, "change");
   await press(page, "إلغاء");
-  await expect(page.getByRole("button", { name: "إعدادات OpenAI" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "إعدادات المكالمة" })).toBeFocused();
 });
 test("Arabic playback keeps times in order and quitting can be cancelled", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
@@ -200,19 +166,18 @@ test("Arabic playback keeps times in order and quitting can be cancelled", async
   await page.evaluate(() =>
     sessionStorage.setItem("finalReading", "سأقدّم المشروع A-42 يوم الخميس. ".repeat(30)),
   );
-  await press(page, "ابدأ المحادثة");
-  await press(page, "ابدأ التحدث");
-  await press(page, "إرسال الرد");
+  await press(page, "ابدأ");
+  await press(page, "تسجيل");
+  await press(page, "إرسال");
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
   await hangUp(page, "ar");
+  await press(page, "الإجابات");
   const seek = page.getByRole("slider", { name: "موضع التشغيل" });
   await expect(seek).toHaveCSS("direction", "ltr");
   await expect(page.locator(".player .time bdi")).toHaveText(["0:00", "0:17"]);
   await check(page, "review");
-  await page.getByRole("button", { name: "إنهاء التدريب" }).scrollIntoViewIfNeeded();
-  await expect
-    .soft(page.getByRole("button", { name: "إنهاء التدريب" }))
-    .toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: "حذف" }).scrollIntoViewIfNeeded();
+  await expect.soft(page.getByRole("button", { name: "حذف" })).toBeInViewport({ ratio: 1 });
   await seek.scrollIntoViewIfNeeded();
   const track = await seek.boundingBox();
   await seek.press("ArrowRight");

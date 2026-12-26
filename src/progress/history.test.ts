@@ -101,9 +101,9 @@ it("preserves labels for archived sessions and AI conversations", () => {
     ["conversation-discussion", "A difference of opinion · AI conversation"],
     ["conversation-plans", "Say what works for you · AI conversation"],
     ["conversation-boundary", "Say no to a friend · AI conversation"],
-    ["conversation-personal", "Your rehearsal · AI conversation"],
+    ["conversation-personal", "Saved practice"],
     ["conversation-introduction", "Your first call · AI conversation"],
-    ["retry-personal", "Your rehearsal · Solo retry"],
+    ["retry-personal", "Saved practice · Solo retry"],
   ] as const)
     expect(title({ ...entry, summary: { ...entry.summary, exercise } })).toBe(label);
   expect(title({ ...entry, summary: { ...entry.summary, exercise: "drill-audience" } })).toBe(

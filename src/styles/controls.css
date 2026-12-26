@@ -1,8 +1,8 @@
 .icon {
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   flex: none;
-  border-radius: 50%;
+  border-radius: var(--radius-small);
   color: var(--color-muted);
 }
 .icon:focus-visible {
@@ -20,17 +20,20 @@
 }
 .primary {
   background-color: var(--color-strong);
-  background-image: var(--action);
+  min-width: 94px;
   color: var(--color-on-action);
 }
 .primary.prominent {
-  @apply min-h-action gap-2 rounded-panel text-body;
-  box-shadow: var(--shadow-action);
+  gap: 8px;
 }
 .primary:enabled:hover {
-  filter: brightness(1.04);
+  filter: brightness(0.96);
 }
-.secondary,
+.secondary {
+  border: 1px solid var(--color-edge);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
 .play {
   background: var(--color-hover);
   color: var(--color-accent);
@@ -40,23 +43,30 @@
   background: var(--color-tint);
 }
 .primary.danger {
-  color: var(--color-danger);
-  background: var(--color-hover);
+  color: var(--color-on-danger);
+  background: var(--color-danger);
 }
 dialog {
   @apply rounded-panel bg-surface text-ink;
   border: 1px solid var(--color-line);
   box-shadow: var(--shadow-overlay);
   @apply p-6;
-  max-width: min(92vw, 430px);
+  width: min(92vw, 444px);
+  max-height: 90dvh;
+  overflow: auto;
 }
 dialog::backdrop {
   background: var(--scrim);
 }
+dialog h2 {
+  font-size: 1.33rem;
+  margin-block-end: 14px;
+}
 dialog > p {
   margin: 12px 0 24px;
 }
-dialog .actions {
+dialog > .actions {
+  margin-block-start: 20px;
   justify-content: flex-end;
 }
 fieldset {
@@ -96,17 +106,4 @@ summary {
 .error {
   max-width: 540px;
   margin: 12px auto;
-}
-
-.shortcuts .bar {
-  /* Let rows grow gradually so tall key glyphs still leave room for Back. */
-  padding-block: clamp(7px, 3dvh - 14px, 10px);
-}
-.shortcuts .bar + .bar {
-  border-block-start: 1px solid var(--color-line);
-}
-.shortcuts dd {
-  white-space: nowrap;
-  color: var(--color-muted);
-  margin-inline-start: 20px;
 }

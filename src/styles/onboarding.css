@@ -1,245 +1,82 @@
 .onboarding .content {
   grid-column: 1 / -1;
   position: relative;
-  padding-block-start: 48px;
+  padding-block: 56px;
   justify-content: center;
   overflow: clip;
-  padding-block-end: clamp(48px, 10dvh, 110px);
 }
 .intro-back,
-.welcome-language {
+.onboarding .content > .segments {
   position: absolute;
   inset-block-start: 12px;
 }
 .intro-back {
-  inset-inline-start: clamp(12px, 2vw, 32px);
+  inset-inline-start: var(--spacing-gutter);
 }
-.welcome-language {
-  @apply flex items-center gap-1 text-muted;
-  inset-inline-end: clamp(12px, 2vw, 32px);
-}
-.welcome-language button {
-  @apply px-2 py-1 text-control;
-  min-block-size: 32px;
-}
-.welcome-language button[aria-pressed="true"] {
-  color: var(--color-ink);
-  text-decoration: underline;
-  text-underline-offset: 5px;
-}
-.welcome-language button:hover {
-  color: var(--color-ink);
+.onboarding .content > .segments {
+  inset-inline-end: var(--spacing-gutter);
 }
 .intro-body {
   overflow: auto;
   scrollbar-gutter: stable both-edges;
   scroll-padding-block: 8px;
 }
-.onboarding .waves:not([data-still]) {
-  height: min(30dvh, 380px);
-  opacity: 0.7;
+.intro-step,
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 21px;
+  text-align: center;
 }
-.intro-step {
-  @apply flex flex-col items-center gap-4 text-center;
-  margin-block: 0;
-  padding-block: 20px 12px;
+.intro-body .intro-step {
+  margin-block: 18px calc(38px + var(--window-drag-height, 0px));
 }
 .intro-step .page-header {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  margin-block-end: 4px;
+  margin: 0;
+  text-align: center;
 }
-/* Keep the mark and question together when the form height changes. */
-.intro-step .app-logo {
-  margin-block: 0;
-  view-transition-name: none;
+.intro-step > .lucide,
+.today > .lucide {
+  color: var(--color-accent);
+  width: 44px;
+  height: 44px;
+  background: var(--color-tint);
+  border-radius: var(--radius-panel);
+  padding: 10px;
 }
-.intro-step .page-header h1 {
-  font-size: var(--text-prompt);
-  overflow-wrap: anywhere;
-  letter-spacing: -0.02em;
-}
-.welcome {
-  @apply flex flex-col items-center gap-7;
-}
-.welcome .page-header {
-  gap: 20px;
-}
-.welcome .page-header .app-logo {
-  width: clamp(96px, 16dvh, 128px);
-}
-.welcome .page-header h1 {
-  font-size: clamp(2.3rem, 2rem + 2vw, 4.2rem);
-  letter-spacing: -0.045em;
-  line-height: 1.6;
-}
-.intro-step .page-header h1:lang(ar) {
-  line-height: 1.6;
-  letter-spacing: normal;
-}
-.welcome p {
-  font-size: var(--text-section);
-}
-/* Keep the mark steady when a microphone or key check completes. */
-.intro-step:not(:has(.welcome)) {
-  min-block-size: max(348px, 24rem);
+.welcome .app-logo {
+  width: 76px;
+  margin: 0;
 }
 .intro-form {
-  @apply grid gap-4 text-start;
-  width: min(100%, 25rem);
-  grid-template-columns: minmax(0, 1fr);
+  width: min(100%, 360px);
+  display: grid;
+  gap: 18px;
+  justify-items: center;
 }
-.intro-next {
-  @apply min-h-control gap-2 px-2 text-body font-medium;
-  color: var(--color-ink);
+.intro-form > .bar,
+.intro-form > .microphone-setup {
+  width: 100%;
 }
-.intro-form > .intro-next {
-  justify-self: end;
-}
-.intro-next:hover:enabled {
-  background: var(--color-hover);
-}
-.intro-form .intro-field,
-.intro-draft .microphone-setting select {
-  background-color: transparent;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-.intro-form .intro-field {
-  min-height: 44px;
-  border-block-end: 1px solid var(--color-edge);
-  padding-inline-start: 2px;
-  font-size: var(--text-reading);
-}
-.intro-field:invalid,
-.intro-field::placeholder {
-  color: var(--color-muted);
-  opacity: 1;
-}
-.intro-form .intro-field:focus-visible {
-  color: var(--color-ink);
-  border-color: var(--color-ink);
-  outline: none;
-  box-shadow: 0 1px var(--color-ink);
-}
-input.intro-field[type="password"]:placeholder-shown {
-  direction: inherit;
-}
-@media (forced-colors: active) {
-  .intro-form .intro-field:focus-visible {
-    outline: 2px solid Highlight;
-  }
-}
-.key-setup .link {
-  color: var(--color-muted);
-  padding-inline-start: 0;
-  font-weight: normal;
-}
-.key-setup .hint {
-  margin-block-start: -6px;
-}
-.intro-form > .bar {
-  gap: 8px;
+.intro-form .bar {
   flex-wrap: wrap;
 }
-.intro-draft {
-  width: min(100%, 30rem);
+.intro-form .microphone-setup {
+  gap: 12px;
 }
-.intro-draft textarea {
-  field-sizing: content;
-  min-block-size: calc(2lh + 16px);
-  max-block-size: min(5lh, 22dvh);
-  resize: none;
+.intro-form .microphone-setup p[role="status"] {
+  justify-content: center;
 }
-.intro-draft .microphone-setting {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  border-block-end: 1px solid var(--color-edge);
+.intro-form .hint {
+  font-size: var(--text-control);
+  text-wrap: balance;
 }
-.intro-draft .microphone-setting select {
-  max-width: 100%;
-  color: var(--color-muted);
-  text-align: end;
+.onboarding .app-logo {
+  view-transition-name: none;
 }
-.microphone-setup {
-  width: min(100%, 496px);
-  margin-inline: auto;
-}
-.setup-panel .microphone-setup .surface {
-  background: transparent;
-  box-shadow: none;
-  border: 0;
-  padding: 0;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .onboarding .welcome-language {
-    view-transition-name: setup-language;
-  }
-  [data-opening] .welcome .app-logo {
-    transform-origin: 42% 41%;
-    animation: welcome-mark 720ms cubic-bezier(0.22, 0.8, 0.2, 1) both;
-  }
-  :where([data-opening]) .welcome :where(h1, p, button) {
-    animation: welcome-in 460ms 160ms cubic-bezier(0.22, 0.8, 0.2, 1) both;
-  }
-  :where([data-opening]) .welcome p {
-    animation-delay: 230ms;
-  }
-  [data-opening] .welcome button {
-    animation-delay: 300ms;
-  }
-  .intro-draft .microphone-setting,
-  .intro-draft > .intro-next {
-    animation: welcome-in 280ms cubic-bezier(0.22, 0.8, 0.2, 1) backwards;
-  }
-  :root:has(.conversation .focus)::view-transition-group(lisani) {
-    animation-duration: 460ms;
-    animation-timing-function: cubic-bezier(0.24, 0.8, 0.25, 1);
-  }
-  :root:has(.onboarding)::view-transition-old(page) {
-    animation-duration: 140ms;
-  }
-  :root:has(.onboarding .content)::view-transition-new(page),
-  :root:has(.conversation .focus)::view-transition-new(session) {
-    animation-duration: 300ms;
-    animation-delay: 125ms;
-  }
-}
-/* Reveal the tile from the gold star at (430, 420) in the 1024px artwork. */
-@keyframes welcome-mark {
-  0% {
-    clip-path: circle(9% at 42% 41%);
-    transform: translate(8%, 9%) scale(0.1);
-    opacity: 0;
-  }
-  30% {
-    clip-path: circle(9% at 42% 41%);
-    transform: translate(8%, 9%) scale(1.22);
-    opacity: 1;
-    animation-timing-function: cubic-bezier(0.5, 0, 0.22, 1);
-  }
-  76% {
-    clip-path: circle(80% at 42% 41%);
-    transform: scale(1.035);
-  }
-  100% {
-    clip-path: circle(80% at 42% 41%);
-    transform: none;
-  }
-}
-@keyframes welcome-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-}
-@media (max-height: 690px) {
-  .onboarding .content {
-    padding-block-end: 48px;
-  }
-  .intro-step {
-    gap: 10px;
-    padding-block: 12px 8px;
+@media (max-width: 425px) {
+  .onboarding .segments button {
+    padding-inline: 6px;
   }
 }
