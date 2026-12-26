@@ -26,11 +26,9 @@ test("the profile asks for a name only and saves it locally on completion", asyn
   await expect(page.getByRole("combobox")).toHaveCount(0);
   await next.click();
   await connect(page);
-  await expect(
-    page.getByRole("heading", { name: "What would you like to practise?" }),
-  ).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Check your microphone" })).toBeFocused();
   expect(await stored(page, "profile")).toBeNull();
-  await press(page, "Finish setup");
+  await press(page, "Done");
   await expect(page.locator(".today")).toBeVisible();
   expect(JSON.parse((await stored(page, "profile")) ?? "null")).toEqual({ name: "نور Mira" });
   for (const key of ["conversationSetup", "sceneShared"])
@@ -41,9 +39,9 @@ test("the profile asks for a name only and saves it locally on completion", asyn
 
 test("the language switch stays in its corner and preserves a masked key", async ({ page }) => {
   await openDesktop(page, { firstRun: true });
-  const languages = page.locator(".welcome-language");
-  const position = await languages.boundingBox();
+  const languages = page.locator(".onboarding .content > .segments");
   await introduce(page);
+  const position = await languages.boundingBox();
   await enterKey(page);
   const field = page.locator('input[type="password"]');
   const length = () => field.evaluate((input: HTMLInputElement) => input.value.length);
@@ -55,16 +53,16 @@ test("the language switch stays in its corner and preserves a masked key", async
   expect(await length()).toBe(filled);
   await press(page, "English");
   expect(await languages.boundingBox()).toEqual(position);
-  await press(page, "Continue");
-  await expect(page.getByRole("button", { name: "Finish setup" })).toBeEnabled();
+  await press(page, "Connect");
+  await expect(page.getByRole("button", { name: "Done" })).toBeEnabled();
   expect(await languages.boundingBox()).toEqual(position);
   expect(await stored(page, "save_onboarding_key")).toBe("1");
-  await press(page, "Finish setup");
+  await press(page, "Done");
   await expect(page.locator(".today")).toBeVisible();
   await expect(page.getByText("Key saved")).toHaveCount(0);
 });
 
-test("the opening plays once and setup reaches Today without a separate moving logo", async ({
+test("the opening plays once and setup reaches Practice without a separate moving logo", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -79,30 +77,30 @@ test("the opening plays once and setup reaches Today without a separate moving l
     });
   });
   await openDesktop(page, { firstRun: true });
-  await expect.poll(() => stored(page, "welcome-mark")).toBe("1");
+  await checkLogoGap(page);
   let count = 0;
   async function advance(action: string) {
     await press(page, action);
     count++;
     await expect.poll(() => stored(page, "page-in")).toBe(String(count));
-    if (action !== "Finish setup") await checkLogoGap(page);
+
     await page.evaluate(async () => {
       await document.activeViewTransition?.finished;
     });
-    await expect(page.locator(".app-logo")).toBeVisible();
+    await expect(page.locator(".app-logo")).toHaveCount(action === "Done" ? 1 : 0);
   }
   await advance("Get started");
-  await expect(page.getByRole("button", { name: "Back" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Back" })).toHaveCount(1);
   await expect(page.locator(".onboarding .surface")).toHaveCount(0);
   await page.getByRole("textbox", { name: "Name" }).fill("Mira");
   await advance("Continue");
   await advance("Back");
   await advance("Continue");
   await enterKey(page);
-  await advance("Continue");
-  await advance("Finish setup");
+  await advance("Connect");
+  await advance("Done");
   await expect(page.locator(".today")).toBeVisible();
-  expect(await stored(page, "welcome-mark")).toBe("1");
+  expect(await stored(page, "welcome-mark")).toBeNull();
   expect(await stored(page, "detour")).toBeNull();
   expect(await stored(page, "conversationStarts")).toBeNull();
   expect(await stored(page, "micStarts")).toBeNull();
@@ -119,23 +117,20 @@ test("a long name leaves the question and input accessible in a small high contr
   await introduce(page, name);
   const input = page.getByLabel("OpenAI API key");
   await expect(input).toBeInViewport({ ratio: 1 });
-  await expect(input).toHaveCSS("border-top-width", "0px");
+  await expect(input).toHaveCSS("border-top-width", "1px");
   await connect(page);
-  await expect(page.getByRole("heading")).toHaveText("What would you like to practise?");
-  const question = page.getByRole("textbox");
-  await expect(question).toBeInViewport({ ratio: 1 });
-  await question.fill("نور Mira Ask about the price. ".repeat(20));
-  await expect(question).toHaveCSS("direction", "rtl");
+  await expect(page.getByRole("heading")).toHaveText("Check your microphone");
+  await expect(page.getByRole("combobox")).toBeInViewport({ ratio: 1 });
   expect(await page.locator(".intro-body").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );
-  await expect(page.getByRole("button", { name: "Finish setup" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Done" })).toBeInViewport({ ratio: 1 });
   await page.locator("html").evaluate((root) => {
     root.style.fontSize = "28px";
   });
   for (const label of ["English", "العربية"]) {
     await press(page, label);
-    await checkLogoGap(page);
+
     const title = page.getByRole("heading");
     await expect(title).toBeInViewport({ ratio: 1 });
     expect(await title.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
@@ -152,7 +147,7 @@ test("setup replaces the legacy text model and requires no recognizer", async ({
   await openDesktop(page, { firstRun: true, speech: "unavailable" });
   await introduce(page);
   await connect(page);
-  await press(page, "Finish setup");
+  await press(page, "Done");
   await expect(page.locator(".today")).toBeVisible();
   expect(await stored(page, "conversationStarts")).toBeNull();
 });

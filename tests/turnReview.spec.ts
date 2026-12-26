@@ -5,20 +5,20 @@ import { stored } from "./features";
 
 async function record(page: Page, reading: string) {
   await page.evaluate((words) => sessionStorage.setItem("finalReading", words), reading);
-  await press(page, "Start speaking");
-  await press(page, "Send reply");
+  await press(page, "Record");
+  await press(page, "Send");
 }
 
 test("a stored legacy text preference uses only GPT-Live and skips transcript approval", async ({
   page,
 }) => {
   await ready(page, { openai: "gpt-6-luna" });
-  await press(page, "Start conversation");
+  await press(page, "Start");
+  await press(page, "Open settings");
   const enable = page.getByRole("switch", { name: "Use OpenAI" });
   await expect(enable).not.toBeChecked();
   expect(await stored(page, "conversationStarts")).toBeNull();
   await enable.check();
-  await press(page, "Done");
   await begin(page);
   await record(page, "Our risk-management plan");
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
@@ -26,6 +26,7 @@ test("a stored legacy text preference uses only GPT-Live and skips transcript ap
   expect(JSON.parse((await stored(page, "conversationSetup")) ?? "{}").model).toBe("gpt-live-1.2");
   expect(await stored(page, "conversationTurn")).toBe(JSON.stringify({ kind: "audio", id: 1 }));
   await hangUp(page);
+  await press(page, "Answers");
   await expect(page.getByText("Our risk-management plan")).toBeVisible();
   await expect(page.getByRole("group", { name: "Your answers" })).toHaveCount(0);
 });
@@ -35,14 +36,14 @@ test("a discarded pending audio check cannot update the next recording", async (
   await begin(page);
   await record(page, "This draft will be discarded");
   await expect(page.getByText("Checking audio…")).toBeVisible();
-  await press(page, "Discard recording");
-  await press(page, "Start speaking");
+  await press(page, "Discard");
+  await press(page, "Record");
   await page.evaluate(() => window.dispatchEvent(new Event("finish-analysis")));
   await expect(page.getByRole("meter")).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
   expect(await stored(page, "conversationReplies")).toBe("1");
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Record" })).toBeVisible();
 });
 
 test("hiding the review transcript leaves checkpoints and explicit save choices independent", async ({
@@ -53,22 +54,23 @@ test("hiding the review transcript leaves checkpoints and explicit save choices 
   await record(page, "I I would like to meet on Friday morning.");
   await expect(page.getByRole("heading", { name: /Thursday/ })).toBeVisible();
   await hangUp(page);
+  await press(page, "Answers");
   await expect(page.getByText("I I would like to meet on Friday morning.")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Repeated sound or word/ })).toBeVisible();
-  await press(page, "Timing and delivery");
+  await press(page, "Speech analysis");
   await expect(page.getByRole("button", { name: /Phrase 1/ })).toHaveCount(0);
   await press(page, "Finish");
-  await expect(page.getByLabel("Keep answer text")).not.toBeChecked();
+  await expect(page.getByLabel("Transcript")).not.toBeChecked();
   expect(await stored(page, "conversationReplies")).toBe("3");
 });
 
 test("discarding a recording never resends the same question", async ({ page }) => {
   await ready(page);
   await begin(page);
-  await press(page, "Start speaking");
+  await press(page, "Record");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { name: /Tuesday/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Record" })).toBeVisible();
   expect(await stored(page, "conversationReplies")).toBe("1");
 });
 
@@ -104,15 +106,17 @@ test("a new partner starts a distinct conversation and preserves only the select
   await ready(page);
   await begin(page);
   await reply(page);
-  await page.getByRole("button", { name: "OpenAI settings" }).click();
-  await begin(page);
+  await press(page, "Call settings");
+  await page.getByLabel("Voice", { exact: true }).selectOption("gleam");
+  await press(page, "Start again");
+  await expect(page.getByRole("heading", { name: /Tuesday/ })).toBeVisible();
   await reply(page);
   await hangUp(page);
   await press(page, "Finish");
-  await page.getByLabel("Keep this recording").check();
-  await page.getByLabel("Keep answer text").check();
-  await press(page, "Save and finish");
-  await expect(page.getByRole("button", { name: "Review scene" })).toBeVisible();
+  await page.getByRole("combobox", { name: "Recordings" }).selectOption("one");
+  await page.getByLabel("Transcript").check();
+  await press(page, "Save");
+  await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
   const saved = await page.evaluate(async () => {
     const bridge = Reflect.get(window, "__TAURI_INTERNALS__");
     return bridge.invoke("history", {});

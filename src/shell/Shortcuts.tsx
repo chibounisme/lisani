@@ -17,9 +17,9 @@ export function Shortcuts() {
   ];
 
   return (
-    <dl className="shortcuts surface m-0 px-5 py-3">
+    <dl className="settings-group shortcuts surface m-0">
       {shortcuts.map(([label, keys]) => (
-        <div key={label} className="bar">
+        <div key={label} className="setting">
           <dt>{label}</dt>
           <dd>
             <kbd>{keys}</kbd>

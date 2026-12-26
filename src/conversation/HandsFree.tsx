@@ -4,9 +4,10 @@ import type { Meter, Take } from "../desktop";
 import { recording } from "../i18n/Recording";
 import { useI18n } from "../i18n/useI18n";
 import { mac, recordKeys } from "../platform";
-import { IconButton } from "../ui/IconButton";
+import { Button } from "../ui/Button";
 import { Signal } from "../ui/LiveInput";
 import { MicrophonePicker } from "../ui/MicrophonePicker";
+import { SignalBars } from "../ui/SignalBars";
 import type { ConversationClient } from "./api";
 import { Listening } from "./listening";
 import type { useCallCamera } from "./useCallCamera";
@@ -17,6 +18,8 @@ type Props = {
   mute: (value: boolean) => void;
   waiting: boolean;
   paused: boolean;
+  speaking: boolean;
+  confirming: boolean;
   device: string | null;
   selectDevice: (device: string | null) => void;
   onTake: (take: Take) => void;
@@ -30,6 +33,8 @@ export function HandsFree({
   mute,
   waiting,
   paused,
+  speaking,
+  confirming,
   device,
   selectDevice,
   onTake,
@@ -42,7 +47,7 @@ export function HandsFree({
   const [error, report] = useState("");
   const [switching, setSwitching] = useState(false);
   const current = useRef<Listening | undefined>(undefined);
-  const disabled = waiting || paused || camera.pending || switching;
+  const disabled = waiting || paused || confirming || camera.pending || switching;
   function pause() {
     void current.current?.stop();
     setInput(undefined);
@@ -128,16 +133,22 @@ export function HandsFree({
   const label = muted ? copy.unmute : copy.mute;
   return (
     <div className="recorder">
-      {!waiting && input && (
+      {!waiting && input ? (
         <div className="live-input">
           <div className="signal-row">
             <Signal meter={input.meter} />
+            <p role="status">{copy.listening}</p>
           </div>
           {input.meter.clipping && (
             <p role="status" className="level-warning">
               {copy.loud}
             </p>
           )}
+        </div>
+      ) : (
+        <div className="signal-row">
+          <SignalBars speaking={speaking} />
+          {!waiting && <p role="status">{muted ? copy.muted : copy.opening}</p>}
         </div>
       )}
       {error && <p role="alert">{error}</p>}
@@ -154,16 +165,16 @@ export function HandsFree({
         }}
       />
       {children(
-        <IconButton
+        <Button
+          variant={muted ? "primary" : "secondary"}
           className="record-button"
-          label={label}
           title={`${label} · ${recordKeys}`}
           aria-keyshortcuts={mac ? "Meta+Enter" : "Control+Enter"}
           aria-pressed={muted}
           onClick={toggle}
         >
-          {muted ? <MicOff /> : <Mic />}
-        </IconButton>,
+          {muted ? <Mic /> : <MicOff />} {label}
+        </Button>,
         changeCamera,
         pause,
       )}

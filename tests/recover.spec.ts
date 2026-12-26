@@ -6,13 +6,13 @@ test("canceling a correction restores the GPT-Live transcript and phrase links",
   page,
 }) => {
   await review(page);
-  await press(page, "Edit transcript");
+  await press(page, "Answers");
+  await press(page, "Edit");
   const draft = page.getByLabel("What you said");
   await draft.fill("Please keep this draft.");
   await press(page, "Cancel");
-  await expect(page.getByRole("button", { name: "Edit transcript" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Edit" })).toBeFocused();
   await expect(page.getByText(/checkout is broken/)).toBeVisible();
-  await press(page, "Timing and delivery");
   await expect(page.getByRole("button", { name: /Phrase 1/ })).toBeVisible();
 });
 
@@ -42,18 +42,18 @@ test("a late input event cannot replace a correction after the peer closes", asy
   await begin(page);
   await reply(page);
   await hangUp(page);
-  await press(page, "Edit transcript");
+  await press(page, "Answers");
+  await press(page, "Edit");
   const sentence = "I need to check the return policy.";
   await page.getByLabel("What you said").fill(sentence);
-  await press(page, "Use correction");
+  await press(page, "Save changes");
   await page.evaluate(() => window.dispatchEvent(new Event("late-input")));
   await expect(page.getByText("Late words")).toHaveCount(0);
   await expect(page.getByText(sentence)).toBeVisible();
   await expect(page.getByText(/checkout is broken/)).toHaveCount(0);
-  await press(page, "Timing and delivery");
   await expect(page.getByRole("button", { name: /Phrase 1/ })).toHaveCount(0);
   await press(page, "Finish");
-  await expect(page.getByRole("button", { name: "Save and finish" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
 });
 
 for (const transcript of ["empty", "unavailable"] as const) {
@@ -61,12 +61,13 @@ for (const transcript of ["empty", "unavailable"] as const) {
     page,
   }) => {
     await review(page, { transcript });
+    await press(page, "Answers");
     await expect(page.getByText(/Couldn’t make out/)).toBeVisible();
     await press(page, "Play answer");
     await press(page, "Pause playback");
     await press(page, "Enter what you said");
     await page.getByLabel("What you said").fill("Thursday morning.");
-    await press(page, "Use correction");
+    await press(page, "Save changes");
     await expect(page.getByText("Thursday morning.")).toBeVisible();
     await expect(page.getByText(/Couldn’t make out/)).toHaveCount(0);
   });
@@ -74,6 +75,7 @@ for (const transcript of ["empty", "unavailable"] as const) {
 
 test("losing the output device keeps the answer available for replay", async ({ page }) => {
   await review(page, { outputLost: true });
+  await press(page, "Answers");
   await press(page, "Play answer");
   await expect(page.getByText(/Check your output device/)).toBeVisible();
   await press(page, "Play answer");

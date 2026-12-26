@@ -21,20 +21,22 @@ async function sample(page: Page, camera = false) {
   await begin(page);
   if (camera) {
     await press(page, "Turn on camera");
+    await page.getByRole("dialog").getByRole("button", { name: "Turn on camera" }).click();
     await expect(page.getByRole("button", { name: "Turn off camera" })).toBeVisible();
   }
   await reply(page);
   await hangUp(page);
-  await expect(page.getByRole("heading", { name: "Checkpoints" })).toBeVisible();
+  await press(page, "Answers");
+  await expect(page.getByRole("heading", { name: "Moments to review" })).toBeVisible();
   await expect(page.getByText("I have", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /visible movement/ })).toHaveCount(0);
 }
 
 async function reopen(page: Page) {
-  await press(page, "Save and finish");
+  await press(page, "Save");
   await press(page, "Progress");
   await page.context().setOffline(true);
-  await page.getByRole("button", { name: /Your rehearsal · AI conversation/ }).click();
+  await page.getByRole("button", { name: /Saved practice/ }).click();
   await expect(page.getByRole("button", { name: "Play answer" })).toBeVisible();
 }
 
@@ -50,9 +52,9 @@ test("an offline replay retains speaker decisions and the anchored suggestion", 
   await restart.getByRole("button", { name: "Dismiss" }).click();
   await expect(repeat.getByText("Confirmed")).toBeVisible();
   await press(page, "Finish");
-  await page.getByLabel("Keep this recording").check();
-  await expect(page.getByLabel(/Keep camera frames/)).toHaveCount(0);
-  await page.getByLabel("Keep answer text").check();
+  await page.getByRole("combobox", { name: "Recordings" }).selectOption("one");
+  await expect(page.getByLabel(/Camera frames/)).toHaveCount(0);
+  await page.getByLabel("Transcript").check();
   await reopen(page);
   await expect(repeat.getByText("Confirmed")).toBeVisible();
   await expect(restart).toHaveCount(0);
@@ -73,14 +75,14 @@ for (const camera of [false, true]) {
     const frame = page.getByRole("img", { name: "Frame from your answer" });
     await expect(frame).toBeVisible();
     await press(page, "Finish");
-    const audio = page.getByLabel("Keep this recording");
-    const keep = page.getByLabel(/Keep camera frames/);
+    const audio = page.getByRole("combobox", { name: "Recordings" });
+    const keep = page.getByLabel(/Camera frames/);
     await expect(keep).toHaveCount(0);
-    await audio.check();
+    await audio.selectOption("one");
     await expect(keep).not.toBeChecked();
     await keep.check();
-    await audio.uncheck();
-    await audio.check();
+    await audio.selectOption("none");
+    await audio.selectOption("one");
     await expect(keep).not.toBeChecked();
     if (camera) await keep.check();
     await reopen(page);
@@ -96,20 +98,20 @@ for (const camera of [false, true]) {
 
 test("editing an answer clears its word-based suggestions before saving", async ({ page }) => {
   await sample(page);
-  await press(page, "Edit transcript");
+  await press(page, "Edit");
   await page.getByLabel("What you said").fill("Thursday is confirmed.");
-  await press(page, "Use correction");
+  await press(page, "Save changes");
   await expect(page.getByText("I have", { exact: true })).toHaveCount(0);
   await press(page, "Finish");
-  await page.getByLabel("Keep this recording").check();
-  await page.getByLabel("Keep answer text").check();
+  await page.getByRole("combobox", { name: "Recordings" }).selectOption("one");
+  await page.getByLabel("Transcript").check();
   await reopen(page);
   await expect(page.getByText("Thursday is confirmed.")).toBeVisible();
   await expect(
     page.getByRole("button", { name: /Repeated sound or word|Grammar suggestion|Phrase 1/ }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("region", { name: "Checkpoints" }).getByRole("button", { name: /Pause/ }),
+    page.getByRole("region", { name: "Moments to review" }).getByRole("button", { name: /Pause/ }),
   ).toBeVisible();
 });
 
@@ -124,24 +126,26 @@ test("all retained answers share one run, preserve their own checkpoints and ope
   await reply(page);
   await hangUp(page);
   await press(page, "Finish");
-  await page.getByLabel("Keep the scene, partner and feedback").check();
-  await page.getByLabel("Keep answer text").check();
-  await page.getByLabel("Keep this recording").check();
-  const all = page.getByLabel(/Keep all available recordings/);
-  await expect(all).not.toBeChecked();
-  await all.check();
-  await press(page, "Save and finish");
+  await page.getByLabel("Scenario and feedback").check();
+  await page.getByLabel("Transcript").check();
+  await page.getByRole("combobox", { name: "Recordings" }).selectOption("one");
+  const all = page.getByRole("combobox", { name: "Recordings" });
+  await expect(all).toHaveValue("one");
+  await all.selectOption("all");
+  await press(page, "Save");
   await press(page, "Progress");
   const rows = page.locator(".history .list-row");
   await expect(rows).toHaveCount(1);
   await page.context().setOffline(true);
   await rows.click();
+  await press(page, "Answers");
   const first = page.getByRole("button", { name: "Answer 1", exact: true });
   const second = page.getByRole("button", { name: "Answer 2", exact: true });
   await expect(second).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("Please confirm by Thursday.")).toBeVisible();
   const repeat = page.getByRole("button", { name: /Repeated sound or word/ });
   await expect(repeat).toHaveCount(0);
+  await press(page, "Feedback");
   await page.getByRole("button", { name: /Go to answer 1/ }).click();
   await expect(first).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("I I need more time.")).toBeVisible();
@@ -160,11 +164,13 @@ test("a new partner cannot inherit recordings from an earlier run", async ({ pag
   await ready(page);
   await begin(page);
   await reply(page);
-  await press(page, "OpenAI settings");
-  await begin(page);
+  await press(page, "Call settings");
+  await page.getByLabel("Voice", { exact: true }).selectOption("gleam");
+  await press(page, "Start again");
+  await expect(page.getByRole("heading", { name: /Tuesday/ })).toBeVisible();
   await reply(page);
   await hangUp(page);
   await press(page, "Finish");
-  await page.getByLabel("Keep this recording").check();
-  await expect(page.getByLabel(/Keep all available recordings/)).toHaveCount(0);
+  await page.getByRole("combobox", { name: "Recordings" }).selectOption("one");
+  await expect(page.getByRole("option", { name: /All answers/ })).toHaveCount(0);
 });

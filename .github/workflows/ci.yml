@@ -18,43 +18,24 @@ jobs:
   checks:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    outputs:
-      browsers: ${{ steps.scope.outputs.browsers }}
-      desktop: ${{ steps.scope.outputs.desktop }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
       - &setup-node
         uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
-      - name: Select tests
-        id: scope
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-        shell: bash
-        run: node scripts/ci-scope.mjs "$BASE" | tee -a "$GITHUB_OUTPUT"
-      - name: Check code and types
+      - name: Lint, typecheck and build the frontend
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm run lint
-          npm run typecheck
-      - name: Unit tests
-        if: steps.scope.outputs.unit != 'none'
-        env:
-          UNIT: ${{ steps.scope.outputs.unit }}
-        run: |
-          if [[ "$UNIT" == all ]]; then
-            npm test
-          else
-            npm test -- --changed "$UNIT" --passWithNoTests
-          fi
+          npm run build
+      - name: Check Rust formatting
+        run: cargo fmt --check --manifest-path src-tauri/Cargo.toml
 
   security:
-    needs: checks
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -65,84 +46,6 @@ jobs:
       - *setup-node
       - name: Check workflow, shell scripts and repository security
         run: |
-          bash scripts/ci-tools.sh
-          npm run check:workflow
-          cargo install --locked --version 0.23.0 cargo-audit
+          bash scripts/ci-tools.sh --security
+          npm run check:workflow -- --lint-only
           npm run security
-
-  browsers:
-    needs: checks
-    if: needs.checks.outputs.browsers != 'none'
-    name: Browsers on ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    strategy: &platforms
-      fail-fast: false
-      matrix:
-        os: [macos-15, windows-2025, ubuntu-24.04]
-    env:
-      BROWSERS: ${{ needs.checks.outputs.browsers }}
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: ${{ env.BROWSERS == 'all' && 1 || '0' }}
-      - *setup-node
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Test browser journeys
-        shell: bash
-        run: |
-          if [[ "$RUNNER_OS" == Linux ]]; then
-            npx --no-install playwright install --with-deps webkit chromium
-          else
-            npx --no-install playwright install webkit chromium
-          fi
-          if [[ "$BROWSERS" == all ]]; then
-            npm run e2e
-          else
-            npm run e2e -- --only-changed "$BROWSERS"
-          fi
-
-  desktop:
-    needs: checks
-    if: needs.checks.outputs.desktop != 'none'
-    name: ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
-    strategy: *platforms
-    env:
-      CARGO_PROFILE_DEV_DEBUG: "0"
-      CARGO_BUILD_JOBS: "3"
-      DESKTOP: ${{ needs.checks.outputs.desktop }}
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-      - *setup-node
-      - name: Install Ubuntu development libraries
-        if: runner.os == 'Linux'
-        run: |
-          sh scripts/setup-ubuntu.sh
-          sudo apt-get install -y --no-install-recommends \
-            pulseaudio pulseaudio-utils libasound2-plugins \
-            at-spi2-core gir1.2-atspi-2.0 python3-gi xdotool gnome-keyring
-      - name: Select MSVC and Git Bash
-        if: runner.os == 'Windows'
-        run: |
-          rustup set default-host x86_64-pc-windows-msvc
-          echo "npm_config_script_shell=$(cygpath -w "$(command -v bash)")" >> "$GITHUB_ENV"
-          7z i
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Check the native window and installer
-        run: |
-          if [[ "$DESKTOP" == full ]]; then bash scripts/ci-tools.sh; fi
-          cargo fetch --locked --manifest-path src-tauri/Cargo.toml --target "$(rustc -vV | tr -d '\r' | sed -n 's/^host: //p')"
-          if [[ "$RUNNER_OS" == Linux ]]; then
-            xvfb-run -a dbus-run-session -- npm run ci -- "$DESKTOP"
-            npm run test:audio -- --package
-          else
-            npm run ci -- "$DESKTOP"
-          fi

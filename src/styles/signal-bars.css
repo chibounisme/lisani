@@ -1,19 +1,28 @@
 .signal-bars {
   display: flex;
-  flex: 1;
   align-items: center;
+  width: min(100%, 445px);
+  margin-inline: auto;
   justify-content: space-between;
-  height: 30px;
+  height: clamp(64px, 17dvh, 124px);
 }
 .signal-bars span {
-  width: 3px;
+  width: 4px;
+  max-height: 100%;
   border-radius: 3px;
-  background: currentColor;
+  background: linear-gradient(90deg, var(--sky), var(--blue) 42%, var(--gold) 72%, var(--amber));
+  background-size: min(445px, 60vw) 100%;
   transition: height 42ms ease-out;
 }
+.signal[data-clipping="true"] .signal-bars span {
+  background: var(--color-danger);
+}
 @media (prefers-reduced-motion: reduce) {
-  .signal-bars {
+  .signal .signal-bars {
     display: none;
+  }
+  .signal-bars span {
+    transition: none;
   }
 }
 @media (forced-colors: active) {

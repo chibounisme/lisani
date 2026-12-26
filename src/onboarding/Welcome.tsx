@@ -1,17 +1,21 @@
-import { ArrowRight } from "lucide-react";
+import type { ReactNode } from "react";
 import { containsKey } from "../conversation/api";
 import { onboarding } from "../i18n/Onboarding";
 import { useI18n } from "../i18n/useI18n";
+import { AppLogo } from "../ui/AppLogo";
+import { Button } from "../ui/Button";
 import { PageHeader } from "../ui/PageHeader";
 
-export function Welcome({ next }: { next: () => void }) {
+export function Welcome({ next, children }: { next: () => void; children: ReactNode }) {
   const copy = onboarding[useI18n().language];
   return (
     <div className="welcome">
-      <PageHeader step title={copy.welcome} subtitle={copy.subtitle} />
-      <button type="button" className="intro-next" onClick={next}>
-        {copy.getStarted} <ArrowRight />
-      </button>
+      <AppLogo />
+      <PageHeader step title={copy.welcome} />
+      {children}
+      <Button variant="primary" onClick={next}>
+        {copy.getStarted}
+      </Button>
     </div>
   );
 }
@@ -52,9 +56,9 @@ export function ProfileForm({ name, change, next }: Props) {
           onChange={(event) => change(event.target.value)}
         />
         {secret && <p role="alert">{copy.secret}</p>}
-        <button type="submit" className="intro-next" disabled={!valid}>
-          {actions.continue} <ArrowRight />
-        </button>
+        <Button type="submit" variant="primary" disabled={!valid}>
+          {actions.continue}
+        </Button>
       </form>
     </>
   );

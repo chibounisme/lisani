@@ -4,7 +4,7 @@ import { stored } from "./features";
 
 async function selectOpenAI(page: Page) {
   await press(page, "Settings");
-  await press(page, "Providers");
+  await press(page, "AI settings");
   await page.getByRole("switch", { name: "Use OpenAI" }).check();
 }
 
@@ -20,11 +20,11 @@ test("saving and deselecting a partner keeps its key without a conversation", as
   await page.getByRole("switch", { name: "Use OpenAI" }).uncheck();
   await page.reload();
   await press(page, "Settings");
-  await press(page, "Providers");
+  await press(page, "AI settings");
   await press(page, "Saved keys");
   await expect(page.getByRole("button", { name: "Replace OpenAI key" })).toBeVisible();
   expect(await stored(page, "openaiRestores")).toBe("1");
-  await press(page, "Saved keys");
+  await press(page, "Cancel");
   await page.getByRole("switch", { name: "Use OpenAI" }).check();
   await expect(page.getByText("Key saved", { exact: true })).toBeVisible();
   expect(await stored(page, "openaiRestores")).toBe("2");
@@ -41,7 +41,9 @@ test("opening Manage does not retry a locked partner key", async ({ page }) => {
   await selectOpenAI(page);
   await expect(page.getByRole("alert")).toContainText("Allow access");
   await press(page, "Manage");
-  await expect(page.getByRole("region", { name: "Saved keys" })).toBeFocused();
+  await expect(
+    page.getByRole("dialog", { name: "Saved keys" }).getByRole("button", { name: "Cancel" }),
+  ).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Manage" })).toBeFocused();
   await expect(page.getByRole("alert")).toContainText("Allow access");
@@ -85,8 +87,8 @@ test("cancelling or failing a replacement keeps the previous key usable", async 
   const original = await revision();
   expect(original).toBeDefined();
   await press(page, "Manage");
-  const keys = page.getByRole("region", { name: "Saved keys" });
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const keys = page.getByRole("dialog", { name: "Saved keys" });
+  await expect(keys).toBeVisible();
   await expect(keys.locator("input, textarea")).toHaveCount(0);
   await expect(keys.getByRole("button", { name: /show|copy|reveal/i })).toHaveCount(0);
   await page.evaluate(() => sessionStorage.setItem("cancelKey", "yes"));
@@ -102,7 +104,7 @@ test("cancelling or failing a replacement keeps the previous key usable", async 
   await expect(keys.getByRole("alert")).toContainText("Couldn’t update");
   await expect(page.locator("body")).not.toContainText("fictional-error");
   expect(await revision()).toBe(original);
-  await press(page, "Manage");
+  await press(page, "Cancel");
   await expect(page.getByRole("alert")).toHaveCount(0);
   await page.evaluate(() => sessionStorage.removeItem("keyError"));
   await press(page, "Manage");
@@ -112,7 +114,7 @@ test("cancelling or failing a replacement keeps the previous key usable", async 
   await expect(page.getByText("OpenAI key replaced.")).toBeVisible();
 });
 
-test("a disconnected key can be removed in Providers without loading it or enabling OpenAI", async ({
+test("a disconnected key can be removed in AI settings without loading it or enabling OpenAI", async ({
   page,
 }) => {
   await openDesktop(page, { mac: false });
@@ -130,15 +132,15 @@ test("a disconnected key can be removed in Providers without loading it or enabl
   await page.reload();
   await press(page, "Settings");
   await expect(page.getByRole("button", { name: "Saved keys" })).toHaveCount(0);
-  await press(page, "Providers");
+  await press(page, "AI settings");
   expect(await stored(page, "provider_status")).toBeNull();
   await press(page, "Saved keys");
-  const keys = page.getByRole("region", { name: "Saved keys" });
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const keys = page.getByRole("dialog", { name: "Saved keys" });
+  await expect(keys).toBeVisible();
   await expect(keys.getByRole("button", { name: "Replace OpenAI key" })).toBeVisible();
   expect(await stored(page, "provider_status")).toBe("1");
   await press(page, "Remove OpenAI key");
-  const removal = keys.getByRole("group", { name: /Remove the OpenAI key/ });
+  const removal = page.getByRole("dialog", { name: /Remove the OpenAI key/ });
   await expect(removal).toContainText("conversations with OpenAI");
   await expect(removal).toContainText("won’t affect other apps");
   await expect(removal.getByRole("button", { name: "Cancel" })).toBeFocused();
@@ -148,7 +150,7 @@ test("a disconnected key can be removed in Providers without loading it or enabl
   await press(page, "Remove OpenAI key");
   await page.evaluate(() => sessionStorage.setItem("refuseRemove", "yes"));
   await press(page, "Remove key");
-  await expect(keys.getByRole("alert")).toContainText("Couldn’t remove");
+  await expect(removal.getByRole("alert")).toContainText("Couldn’t remove");
   await expect(removal.getByRole("button", { name: "Cancel" })).toBeFocused();
   expect(await stored(page, "openaiSaved")).toBe("yes");
   await press(page, "Cancel");
@@ -173,7 +175,7 @@ test("an inspection failure is distinct from an empty list and can be retried", 
   await openDesktop(page);
   await page.evaluate(() => sessionStorage.setItem("keyCheckError", "yes"));
   await press(page, "Settings");
-  await press(page, "Providers");
+  await press(page, "AI settings");
   await press(page, "Saved keys");
   await expect(page.getByRole("alert")).toContainText("Couldn’t check");
   await expect(page.getByText("No saved keys")).toHaveCount(0);
@@ -181,12 +183,12 @@ test("an inspection failure is distinct from an empty list and can be retried", 
   await press(page, "Try again");
   await expect(page.getByText("No saved keys")).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
-  await press(page, "Saved keys");
+  await press(page, "Cancel");
   await page.evaluate(() => sessionStorage.setItem("openaiSaved", "yes"));
   await press(page, "Saved keys");
   await expect(page.getByRole("button", { name: "Replace OpenAI key" })).toBeVisible();
   expect(await stored(page, "openaiRestores")).toBeNull();
-  await press(page, "Saved keys");
+  await press(page, "Cancel");
   await page.evaluate(() => sessionStorage.removeItem("openaiSaved"));
   await press(page, "Saved keys");
   await expect(page.getByText("No saved keys")).toBeVisible();
@@ -195,7 +197,7 @@ test("an inspection failure is distinct from an empty list and can be retried", 
 test("a late key check cannot restore a key after switching OpenAI off", async ({ page }) => {
   await openDesktop(page);
   await press(page, "Settings");
-  await press(page, "Providers");
+  await press(page, "AI settings");
   await page.evaluate(() => {
     sessionStorage.setItem("openaiSaved", "yes");
     sessionStorage.setItem("delayKeyCheck", "yes");
@@ -214,13 +216,15 @@ test("a late key check cannot restore a key after switching OpenAI off", async (
   expect(await stored(page, "openaiRestores")).toBe("1");
 });
 
-test("Manage keeps Providers open when cancelling or confirming key removal", async ({ page }) => {
+test("Manage keeps AI settings open when cancelling or confirming key removal", async ({
+  page,
+}) => {
   await openDesktop(page);
-  const draft = page.getByRole("textbox", { name: "What do you want to say?" });
-  await draft.fill("Ask for a later call.");
+  const draft = page.getByRole("radio", { name: "Reschedule an appointment" });
+  await draft.check();
   await press(page, "Settings");
-  await press(page, "Providers");
-  const setup = page.getByRole("region", { name: "Providers", exact: true });
+  await press(page, "AI settings");
+  const setup = page.getByRole("region", { name: "AI settings", exact: true });
   await setup.getByRole("switch", { name: "Use OpenAI" }).check();
   await press(page, "Add key");
   await press(page, "Manage");
@@ -235,7 +239,7 @@ test("Manage keeps Providers open when cancelling or confirming key removal", as
   await press(page, "Remove key");
   await expect(setup.getByRole("button", { name: "Add key" })).toBeFocused();
   expect(await stored(page, "remove_provider_key")).toBe("1");
-  await press(page, "Today");
-  await expect(draft).toHaveValue("Ask for a later call.");
+  await press(page, "Practice");
+  await expect(draft).toBeChecked();
   expect(await stored(page, "conversationStarts")).toBeNull();
 });

@@ -13,6 +13,7 @@ import {
 import type { Language } from "../i18n/messages";
 import { shell } from "../i18n/shell";
 import { useI18n } from "../i18n/useI18n";
+import { Button } from "./Button";
 import { IconButton } from "./IconButton";
 
 type Notice = {
@@ -138,16 +139,15 @@ export function Notices({ viewProgress }: Props) {
             : explain(current.message))}
       </span>
       {current && action && (
-        <button
-          type="button"
-          className="link"
+        <Button
+          variant="link"
           onClick={() => {
             dispatch({ dismiss: current });
             action.run();
           }}
         >
           {action.label}
-        </button>
+        </Button>
       )}
       {current && (
         <IconButton label={copy.dismiss} onClick={() => dispatch({ dismiss: current })}>

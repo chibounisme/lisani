@@ -1,128 +1,27 @@
-.partner-settings {
-  min-width: 0;
+.focus dialog {
+  color: var(--color-ink);
+  text-align: start;
+}
+dialog[open]:has(> .call-options) {
+  display: flex;
+  flex-direction: column;
+}
+.call-options {
+  width: min(100%, 440px);
+  display: grid;
+  gap: 12px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scroll-padding-block: 6px;
+  padding-block: 4px;
   overflow-wrap: anywhere;
 }
-.partner-settings .setting > button {
-  flex-shrink: 0;
-}
-.setup-panel {
-  min-width: 0;
-  text-align: start;
-  scroll-margin-block: 12px;
-}
-.setup-panel h2 {
-  margin-block-end: 8px;
-  text-align: center;
-  font-size: var(--text-body);
-}
-.setup-panel .setting {
-  min-height: 40px;
-  padding-block: 6px;
-}
-.setup-panel > p {
-  margin-block-start: 8px;
+.call-options > .link {
+  justify-self: start;
 }
 .microphone-setup {
   gap: 16px;
 }
 .microphone-setup .surface {
   padding: 12px 20px;
-}
-.model-choice .setting {
-  gap: 8px;
-}
-.model-choice .setting select {
-  max-width: min(58%, 216px);
-}
-.partner-settings > .setting + .settings-group,
-.model-choice + .provider-key,
-.partner-settings .partner-options {
-  border-block-start: 1px solid var(--color-line);
-}
-.partner-options > summary {
-  border-block-end: 1px solid var(--color-line);
-}
-.partner-options > .scene-fields {
-  min-block-size: 3lh;
-  margin-block: 12px;
-}
-.partner-actions {
-  padding-block: 10px;
-}
-.partner-options .setting + .setting {
-  border-block-start: 1px solid var(--color-line);
-}
-.scene-preview,
-.conversation-words {
-  overflow-wrap: anywhere;
-}
-.scene-preview {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-.scene-preview > p {
-  margin-block: 12px;
-}
-.scene-preview .page-header,
-.focus:has(.turn) {
-  gap: 16px;
-}
-.scene-preview .app-logo,
-.focus .app-logo {
-  margin-block: 0;
-  view-transition-name: none;
-}
-.conversation-words .hint,
-.transcript-check {
-  margin-block-start: 12px;
-}
-.transcript-check {
-  padding: 16px;
-  border-radius: var(--radius-control);
-  background: var(--color-subtle);
-}
-.transcript-check .quotation {
-  font-size: var(--text-reading);
-  overflow: auto;
-  max-block-size: min(12lh, 35dvh - 32px);
-}
-@supports (height: round(down, 10px, 1px)) {
-  .transcript-check .quotation {
-    max-block-size: min(12lh, round(down, 35dvh - 32px, 1lh));
-  }
-}
-.conversation-words > .actions {
-  margin-block-start: 12px;
-}
-.conversation-words .surface > .actions {
-  margin-block-start: 16px;
-  justify-content: flex-end;
-}
-.partner-question {
-  overflow-wrap: anywhere;
-}
-.focus .app-logo {
-  width: 60px;
-  flex-shrink: 0;
-  filter: none;
-}
-@media (max-height: 690px) {
-  .scene-preview .composer > :is(.bar, .setup-panel) {
-    margin-block-start: 8px;
-  }
-  .scene-preview .microphone-setup {
-    gap: 8px;
-  }
-}
-.partner-feedback {
-  background: var(--color-tint);
-  border-radius: var(--radius-panel);
-  padding: 16px;
-  overflow-wrap: anywhere;
-}
-.partner-feedback h2 {
-  font-size: var(--text-control);
-  margin-block-end: 4px;
 }

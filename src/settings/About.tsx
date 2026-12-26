@@ -1,7 +1,11 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
+import { CircleCheck, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { shell } from "../i18n/shell";
 import { useI18n } from "../i18n/useI18n";
+
+import { AppLogo } from "../ui/AppLogo";
+import { Button } from "../ui/Button";
 
 type Build = { version: string; enabled: boolean };
 type Release = { version: string; notes: string };
@@ -75,10 +79,9 @@ export function About({ onInstall }: { onInstall: (installing: boolean) => void 
   }
 
   return (
-    <div className="about surface p-5">
-      <bdi lang="ar" dir="rtl" className="arabic-name">
-        لساني
-      </bdi>
+    <div className="about">
+      <AppLogo />
+      <h2>{copy.appName}</h2>
       {build && (
         <p>
           {copy.version} <bdi dir="ltr">{build.version}</bdi>
@@ -94,38 +97,32 @@ export function About({ onInstall }: { onInstall: (installing: boolean) => void 
         <div className="about-release">
           <h2>{copy.newVersion(update.release.version)}</h2>
           {update.release.notes && (
-            <p className="quotation" dir="auto">
-              {update.release.notes}
-            </p>
+            <details>
+              <summary>{copy.releaseNotes}</summary>
+              <p className="quotation" dir="auto">
+                {update.release.notes}
+              </p>
+            </details>
           )}
           <p>{copy.installHelp}</p>
           <div className="actions">
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => setUpdate({ phase: "ready" })}
-            >
-              {copy.later}
-            </button>
-            <button type="button" className="primary" onClick={install}>
+            <Button onClick={() => setUpdate({ phase: "ready" })}>{copy.later}</Button>
+            <Button variant="primary" onClick={install}>
               {copy.install}
-            </button>
+            </Button>
           </div>
         </div>
-      ) : build?.enabled ? (
+      ) : update.phase === "current" ? (
         <>
-          <p role="status" className="hint">
-            {update.phase === "current" ? copy.current : copy.updates}
+          <p role="status" className="actions">
+            <CircleCheck /> {copy.current}
           </p>
-          <button
-            type="button"
-            className="secondary"
-            onClick={check}
-            disabled={update.phase === "checking"}
-          >
-            {update.phase === "checking" ? copy.checking : copy.check}
-          </button>
+          <Button onClick={() => setUpdate({ phase: "ready" })}>{copy.done}</Button>
         </>
+      ) : build?.enabled ? (
+        <Button onClick={check} disabled={update.phase === "checking"}>
+          <RefreshCw /> {update.phase === "checking" ? copy.checking : copy.check}
+        </Button>
       ) : null}
     </div>
   );

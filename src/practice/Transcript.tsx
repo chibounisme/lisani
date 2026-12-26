@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { review } from "../i18n/review";
 import { useI18n } from "../i18n/useI18n";
+import { Button } from "../ui/Button";
 import { keyboardScroll } from "../ui/keyboardScroll";
 import { useEscape } from "../ui/useEscape";
 import type { Answer } from "./useAnswers";
@@ -76,18 +77,17 @@ export function Transcript({
         </>
       )}
       <div className="actions justify-end">
-        <button
+        <Button
           ref={opener}
-          className={editing ? "secondary" : "link"}
-          type="button"
+          variant={editing ? "secondary" : "link"}
           onClick={editing ? endEdit : begin}
         >
           {editing ? actions.cancel : answer.text ? copy.edit : copy.enter}
-        </button>
+        </Button>
         {editing && (
-          <button type="button" className="primary" onClick={save}>
+          <Button variant="primary" onClick={save}>
             {copy.correct}
-          </button>
+          </Button>
         )}
       </div>
     </section>

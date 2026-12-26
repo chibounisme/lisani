@@ -2,6 +2,7 @@ import { Play } from "lucide-react";
 import type { Delivery, Span } from "../desktop";
 import { review } from "../i18n/review";
 import { useI18n } from "../i18n/useI18n";
+import { Button } from "../ui/Button";
 
 export function DeliveryMoments({
   delivery,
@@ -17,9 +18,9 @@ export function DeliveryMoments({
     <>
       {movement && (
         <p>
-          <button type="button" className="link" onClick={() => play(movement)}>
+          <Button variant="link" onClick={() => play(movement)}>
             <Play /> {copy.pitchAt(format.duration(movement.startMs))}
-          </button>{" "}
+          </Button>{" "}
           {Math.abs(movement.semitones) < 1
             ? copy.pitchSame
             : copy.pitchChange(
@@ -30,10 +31,10 @@ export function DeliveryMoments({
       )}
       {ending && (
         <p>
-          <button type="button" className="link" onClick={() => play(ending)}>
+          <Button variant="link" onClick={() => play(ending)}>
             <Play />
             {copy.endingAt(format.duration(ending.startMs))}
-          </button>{" "}
+          </Button>{" "}
           {ending.differenceDb === 0
             ? copy.levelSame
             : copy.levelChange(
@@ -47,16 +48,11 @@ export function DeliveryMoments({
           <h3>{copy.gaps}</h3>
           <div className="chips">
             {delivery.gaps.map((gap) => (
-              <button
-                type="button"
-                key={gap.startMs}
-                className="secondary"
-                onClick={() => play(gap)}
-              >
+              <Button key={gap.startMs} variant="secondary" onClick={() => play(gap)}>
                 <Play />
                 <bdi dir="ltr">{format.duration(gap.startMs)}</bdi> ·{" "}
                 {timing.seconds(gap.endMs - gap.startMs)}
-              </button>
+              </Button>
             ))}
           </div>
         </>

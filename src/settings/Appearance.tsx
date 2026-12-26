@@ -1,4 +1,3 @@
-import { Monitor, Moon, Sun } from "lucide-react";
 import { shell } from "../i18n/shell";
 import { useI18n } from "../i18n/useI18n";
 import type { Preferences } from "../preferences";
@@ -13,9 +12,9 @@ export function Appearance({
 }) {
   const copy = shell[useI18n().language];
   const choices = [
-    { id: "system", label: copy.system, icon: Monitor },
-    { id: "light", label: copy.light, icon: Sun },
-    { id: "dark", label: copy.dark, icon: Moon },
+    { id: "system", label: copy.system },
+    { id: "light", label: copy.light },
+    { id: "dark", label: copy.dark },
   ] as const;
   return (
     <div className="setting">

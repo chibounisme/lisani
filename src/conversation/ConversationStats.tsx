@@ -75,7 +75,8 @@ export function ConversationStats({
   return (
     <section className="conversation-stats" aria-label={copy.whole}>
       <div className="bar">
-        <h2>{copy.whole}</h2>
+        <span>{copy.whole}</span>
+        <span aria-hidden="true">·</span>
         <span className="hint">
           {copy.answers(totals.answers)}
           {replayable != null &&
@@ -83,11 +84,13 @@ export function ConversationStats({
             ` · ${copy.replayable(format.count(replayable))}`}
         </span>
       </div>
-      <p className="hint">{copy.detection(current.share, totals.gaps)}</p>
+
       <details onToggle={(e) => expand(e.currentTarget.open)}>
-        <summary>{copy.benchmark}</summary>
+        <summary>{copy.compareAction}</summary>
         {open && (
           <div className="stats">
+            <h2>{copy.benchmark}</h2>
+            <p className="hint">{copy.detection(current.share, totals.gaps)}</p>
             <p className="hint">
               {languageName(language)} · <bdi>{names[totals.model]}</bdi> ·{" "}
               {difficultyName(totals.difficulty)} · {turnModes[totals.mode]}

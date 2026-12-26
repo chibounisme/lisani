@@ -3,7 +3,6 @@ import patterns from "./listener.json" with { type: "json" };
 
 export const situationLimit = 600;
 export const listenerLimit = 120;
-export const emptyScene: Scene = { situation: "", listener: "" };
 const group = new RegExp(patterns.group.join("|"), "u");
 const list = new RegExp(patterns.list.join("|"), "u");
 const role = new RegExp(patterns.role.join("|"), "u");

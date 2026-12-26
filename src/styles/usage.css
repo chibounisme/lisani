@@ -1,50 +1,40 @@
 .usage {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.usage-overview,
+.usage-detail {
+  @apply grid gap-5;
+  grid-template-columns: minmax(0, 1fr);
+}
+.usage-header {
+  @apply mb-6;
+}
+.usage-header .page-header {
+  margin-block-end: 0;
+  width: auto;
+}
+.usage-controls {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.usage-controls select {
+  max-width: 14rem;
 }
 .usage-empty {
-  @apply grid justify-items-center gap-2 px-6 py-8 text-center;
+  @apply grid justify-items-center gap-3 px-6 text-center;
+  min-height: min(370px, 52dvh);
+  align-content: center;
   text-wrap: balance;
 }
-.usage-empty .lucide {
-  @apply mb-1 size-8 text-accent;
-}
-.usage-metrics {
-  @apply mt-4 grid gap-2;
-  grid-template-columns: 1.2fr 1fr 1fr 1.2fr;
-}
-.usage-metrics button {
-  @apply min-w-0 flex-col gap-1 px-1 py-2 text-caption font-medium text-muted;
-}
-.usage-metrics button:hover {
-  background: var(--color-hover);
-}
-.usage-metrics [aria-pressed="true"] {
-  @apply bg-tint text-accent;
-}
-.usage-metrics bdi {
-  @apply text-page font-semibold text-ink;
-  letter-spacing: -0.035em;
-  line-height: var(--leading-heading);
-  max-inline-size: 100%;
-}
-.usage-metrics:lang(ar) {
-  grid-template-columns: 5fr 3fr 3fr 5fr;
-}
-.usage-metrics:lang(ar) button {
-  min-inline-size: min-content;
-  overflow-wrap: normal;
-  justify-content: start;
-}
-.usage-metrics:lang(ar) bdi {
-  font-size: 1.3rem;
-  letter-spacing: normal;
-  line-height: 1.35;
+.usage-empty > .lucide {
+  @apply size-11 rounded-panel bg-tint p-2.5 text-accent;
 }
 .usage-chart {
   @apply grid gap-x-3;
   grid-template-columns: auto minmax(0, 1fr);
-  margin-block: 16px 4px;
+  margin-block-start: 4px;
 }
 .usage-scale {
   @apply mb-2 flex flex-col items-end justify-between;
@@ -52,28 +42,22 @@
 }
 .usage-chart .bar {
   grid-column: 2;
+  min-block-size: 1.5lh;
+  text-align: center;
 }
 .usage-chart strong {
   @apply text-ink font-medium;
 }
-.usage-chart:lang(ar) .bar {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  /* Changing months can replace a wrapped date and cost with a single line. */
-  min-block-size: 2lh;
-  text-align: center;
-}
-.usage-chart:lang(ar) .bar > bdi:first-child {
+.usage-chart .bar > bdi:first-child {
   text-align: start;
 }
-.usage-chart:lang(ar) .bar > bdi:last-child {
+.usage-chart .bar > bdi:last-child {
   text-align: end;
 }
 .usage-bars {
   @apply flex mb-2;
-  block-size: 84px;
-  border-block: 1px solid var(--color-line);
-  background: linear-gradient(var(--color-line), var(--color-line)) center / 100% 1px no-repeat;
+  block-size: 112px;
+  border-block-end: 1px solid var(--color-line);
 }
 .usage-bars label {
   @apply flex flex-1 items-end justify-center rounded-small cursor-pointer;
@@ -84,42 +68,26 @@
   outline: 2px solid var(--color-accent);
   outline-offset: 1px;
 }
-.usage-bars span {
+.usage-bars .usage-bar {
   width: min(76%, 36px);
   border-start-start-radius: 5px;
   border-start-end-radius: 5px;
-  background: var(--blue);
+  background: color-mix(in srgb, var(--color-accent) 42%, var(--color-paper));
 }
 .usage-bars .measured {
   min-height: 2px;
 }
-.usage-bars [data-highlight] {
-  background: var(--color-hover);
-}
-.usage-bars [data-highlight] span {
-  background: var(--color-strong);
+.usage-bars [data-highlight] .usage-bar {
+  background: var(--color-accent);
 }
 .usage-bars .missing {
   background: none;
   border-block-end: 3px dotted var(--color-muted);
 }
-.usage-more {
-  @apply pb-1;
-}
-.usage-averages {
-  @apply my-2 grid grid-cols-3 gap-2 text-caption text-muted;
-}
-.usage-averages dd {
-  @apply m-0 text-body font-medium text-ink;
-  text-align: start;
-}
 .usage table {
   @apply w-full text-control;
   border-collapse: collapse;
   text-align: end;
-}
-.usage:lang(ar) :is(table, .usage-metrics, .usage-chart, .usage-averages) {
-  overflow-wrap: normal;
 }
 .usage :is(th, td) {
   padding-block: 8px;
@@ -136,22 +104,15 @@
 .usage thead {
   @apply text-caption text-muted;
 }
-.usage tbody tr,
-.usage-sessions details + details {
+.usage tbody tr {
   border-block-start: 1px solid var(--color-line);
 }
-.usage-models caption,
-.usage-sessions h2 {
+.usage-models caption {
   @apply mb-1 text-section font-semibold;
   text-align: start;
-  letter-spacing: -0.035em;
-}
-.usage:lang(ar) :is(caption, h2) {
-  letter-spacing: normal;
 }
 .usage-models tbody th {
   @apply text-body;
-  overflow-wrap: anywhere;
 }
 .usage-share {
   @apply mt-1 block rounded-small bg-hover;
@@ -160,44 +121,29 @@
 .usage-share span {
   @apply block h-1 rounded-small bg-accent;
 }
-.usage-sessions {
-  margin-block-start: 20px;
+.usage-sessions > .link {
+  margin-block-start: 4px;
 }
-.usage-sessions summary {
-  @apply flex items-center gap-3 rounded-small text-body text-ink;
-  list-style: none;
-}
-.usage-sessions summary::-webkit-details-marker {
-  display: none;
-}
-.usage-more summary:hover {
-  text-decoration: underline;
-}
-.usage-sessions summary:hover {
-  background: var(--color-hover);
-}
-.usage-sessions summary > span {
-  @apply grid flex-1 gap-0.5;
-}
-.usage-sessions summary .lucide {
-  @apply size-4 text-muted;
-}
-.usage-sessions details[open] .lucide {
-  transform: rotate(180deg);
-}
-.usage-sessions details[open] {
-  padding-block-end: 12px;
-}
-.usage footer {
-  @apply mt-3 grid gap-2 pt-4;
-  border-block-start: 1px solid var(--color-line);
+@container (max-width: 32rem) {
+  .usage-controls select {
+    max-width: 100%;
+  }
+  .usage :is(th, td) {
+    padding-inline-start: 5px;
+    font-size: var(--text-caption);
+  }
+  .usage-chart .bar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    min-block-size: 2lh;
+  }
 }
 @media (prefers-contrast: more), (forced-colors: active) {
-  .usage-metrics [aria-pressed="true"] {
-    outline: 1px solid currentColor;
-  }
   .usage-bars .measured,
   .usage-share span {
     border: 1px solid currentColor;
+  }
+  .usage-bars [data-highlight] {
+    outline: 1px solid currentColor;
   }
 }

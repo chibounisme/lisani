@@ -1,46 +1,79 @@
-import { ChartNoAxesCombined, ChartPie, House, Settings } from "lucide-react";
+import {
+  AudioLines,
+  ChartNoAxesCombined,
+  ChartPie,
+  CircleHelp,
+  PanelLeft,
+  Settings,
+  Wind,
+} from "lucide-react";
+import { shell } from "../i18n/shell";
 import { useI18n } from "../i18n/useI18n";
 import { mac } from "../platform";
+import { AppLogo } from "../ui/AppLogo";
+import { Button } from "../ui/Button";
+import { IconButton } from "../ui/IconButton";
 
 const destinations = {
-  today: House,
+  today: AudioLines,
+  breath: Wind,
   progress: ChartNoAxesCombined,
   usage: ChartPie,
   settings: Settings,
+  help: CircleHelp,
 };
 
-export type Page = keyof typeof destinations;
-
+export type Page = Exclude<keyof typeof destinations, "help">;
 type Props = {
-  page: Page;
+  page: keyof typeof destinations;
   disabled: boolean;
+  collapsed: boolean;
+  toggle: () => void;
   navigate: (page: Page) => void;
+  help: () => void;
 };
 
-export function Sidebar({ page, disabled, navigate }: Props) {
-  const { navigation, pages } = useI18n();
-  function item(name: Page) {
-    const Icon = destinations[name];
-    return (
-      <button
-        type="button"
-        disabled={disabled}
-        aria-current={name === page ? "page" : undefined}
-        aria-keyshortcuts={name === "usage" ? (mac ? "Meta+4" : "Control+4") : undefined}
-        onClick={() => navigate(name)}
-      >
-        <Icon />
-        {pages[name]}
-      </button>
-    );
-  }
+export function Sidebar({ page, disabled, collapsed, toggle, navigate, help }: Props) {
+  const { navigation, pages, language } = useI18n();
+  const copy = shell[language];
+  const control = (
+    <IconButton
+      className="sidebar-toggle"
+      label={collapsed ? copy.show : copy.hide}
+      aria-expanded={!collapsed}
+      onClick={toggle}
+    >
+      <PanelLeft />
+    </IconButton>
+  );
+  if (collapsed) return control;
   return (
     <aside className="sidebar" data-tauri-drag-region="">
+      {control}
+      <div className="brand" data-tauri-drag-region="">
+        <AppLogo />
+        <span aria-hidden="true">{copy.appName}</span>
+      </div>
       <nav aria-label={navigation.main} data-tauri-drag-region="">
-        {item("today")}
-        {item("progress")}
-        {item("usage")}
-        {item("settings")}
+        {Object.entries(destinations).map(([id, Icon]) => {
+          const name = id as keyof typeof destinations;
+          const label = name === "help" ? copy.help : pages[name];
+          return (
+            <Button
+              key={id}
+              variant="plain"
+              className={`nav-${id}`}
+              disabled={disabled}
+              aria-label={label}
+              aria-current={page === name ? "page" : undefined}
+              aria-keyshortcuts={name === "usage" ? (mac ? "Meta+4" : "Control+4") : undefined}
+              onClick={() => (name === "help" ? help() : navigate(name))}
+            >
+              <Icon />
+              <span>{label}</span>
+            </Button>
+          );
+        })}
       </nav>
     </aside>
   );

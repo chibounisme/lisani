@@ -21,7 +21,7 @@ async function begin(page: Page, mode: Turn["mode"], options: Options = {}) {
   if (mode === "natural") {
     await expect.poll(() => stored(page, "micStarts")).toBe("1");
     if (options.delayed !== "opening") await expect(page.getByRole("meter")).toBeVisible();
-  } else await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
+  } else await expect(page.getByRole("button", { name: "Record" })).toBeEnabled();
   const readyAt = await page.evaluate(() => Date.now());
   await page.clock.pauseAt(readyAt + (mode === "natural" ? 300 : 10_000));
 }
@@ -40,7 +40,7 @@ async function sentOnce(page: Page) {
 }
 
 async function muted(page: Page) {
-  await expect(page.getByRole("button", { name: "Unmute microphone" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Unmute" })).toBeEnabled();
   await expect(page.getByRole("meter")).toHaveCount(0);
   await expect(page.getByText(/Sending in/)).toHaveCount(0);
   expect(await stored(page, "finished")).toBeNull();
@@ -53,7 +53,7 @@ test("only a partner reply advances a live turn, even after long silence", async
   await page.clock.runFor(12_000);
   await expect(page.getByText(/Sending in/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Keep talking" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Send reply" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Send" })).toHaveCount(0);
   await expect(page.getByRole("meter")).toBeVisible();
   expect(await stored(page, "finished")).toBeNull();
   expect(await stored(page, "micStarts")).toBe("1");
@@ -81,7 +81,7 @@ test("repeated silent frames cannot finish a natural turn when the microphone st
     sessionStorage.removeItem("stalledAt");
     sessionStorage.removeItem("signal");
   });
-  await press(page, "Unmute microphone");
+  await press(page, "Unmute");
   await page.clock.runFor(200);
   await expect(page.getByRole("meter")).toBeVisible();
   expect(await stored(page, "micStarts")).toBe("2");
@@ -98,7 +98,7 @@ test("losing focus during startup mutes the late capture until explicit unmute",
   });
   await page.clock.runFor(4000);
   await muted(page);
-  await press(page, "Unmute microphone");
+  await press(page, "Unmute");
   await expect.poll(() => stored(page, "micStarts")).toBe("2");
   await page.evaluate(() => window.dispatchEvent(new Event("allow-opening")));
   await page.clock.runFor(200);
@@ -118,22 +118,22 @@ test("Escape mutes a silent live turn before a second Escape offers to hang up",
   await muted(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog", { name: "Hang up?" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "End this call?" })).toBeVisible();
   await press(page, "Cancel");
   await muted(page);
   await page.clock.resume();
   await hangUp(page);
-  await expect(page.getByRole("button", { name: "Review scene" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
   expect(await stored(page, "conversationReplies")).toBe("1");
 });
 
-test("Take your time waits for Send reply after fifteen seconds of silence", async ({ page }) => {
+test("Tap to record waits for Send after fifteen seconds of silence", async ({ page }) => {
   await begin(page, "manual");
-  await press(page, "Start speaking");
+  await press(page, "Record");
   await silence(page);
   await page.clock.runFor(15_000);
   expect(await stored(page, "conversationReplies")).toBe("1");
-  await press(page, "Send reply");
+  await press(page, "Send");
   await sentOnce(page);
 });
 
@@ -156,13 +156,13 @@ test("releasing the shortcut before the microphone opens discards the late captu
 }) => {
   await begin(page, "hold", { mac: false, delayed: "opening" });
   await page.keyboard.press("Control+Enter");
-  await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
-  await press(page, "Start speaking");
+  await expect(page.getByRole("button", { name: "Record" })).toBeEnabled();
+  await press(page, "Record");
   await expect(page.getByRole("button", { name: "Connecting…" })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("allow-opening")));
   await expect(page.getByRole("meter")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Record" })).toBeEnabled();
   expect(await stored(page, "finished")).toBeNull();
   expect(await stored(page, "conversationReplies")).toBe("1");
 });
@@ -186,8 +186,8 @@ test("a shortcut release delivered before start cancels only its own take", asyn
   await page.keyboard.press("Control+Enter");
   await expect(page.getByRole("button", { name: "Discarding…" })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("start-late")));
-  await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
-  await press(page, "Start speaking");
+  await expect(page.getByRole("button", { name: "Record" })).toBeEnabled();
+  await press(page, "Record");
   await expect(page.getByRole("meter")).toBeVisible();
   await page.keyboard.press("Escape");
   expect(await stored(page, "conversationReplies")).toBe("1");
@@ -201,7 +201,7 @@ test("losing focus during a hold discards the recording before key release", asy
   await page.evaluate(() => window.dispatchEvent(new Event("blur")));
   await page.keyboard.up("Enter");
   await page.keyboard.up("Meta");
-  await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Record" })).toBeEnabled();
   expect(await stored(page, "finished")).toBeNull();
   expect(await stored(page, "conversationReplies")).toBe("1");
 });
@@ -236,7 +236,7 @@ test("a hidden window mutes live audio and returning keeps it muted", async ({ p
 
 test("the two-minute limit never submits a partial reply", async ({ page }) => {
   await begin(page, "manual");
-  await press(page, "Start speaking");
+  await press(page, "Record");
   await expect(page.getByRole("meter")).toBeVisible();
   await page.clock.fastForward(121_000);
   await expect(page.getByRole("alert")).toContainText("Nothing was sent");

@@ -1,12 +1,13 @@
 import { Play } from "lucide-react";
 import type { Span } from "../desktop";
 import { useI18n } from "../i18n/useI18n";
+import { Button } from "../ui/Button";
 import type { Frame, Moment } from "./moments";
 
 const copy = {
   en: {
-    title: "Checkpoints",
-    hint: "Times are approximate. Replay to check what happened. You decide which moments matter.",
+    title: "Moments to review",
+    hint: "Times are approximate.",
     repetition: "Repeated sound or word",
     prolongation: "Possible prolonged sound",
     block: "Possible speech block",
@@ -73,10 +74,10 @@ export function MomentReview({ moments = [], frames, play, change }: Props) {
         return (
           <div className="checkpoint" key={[m.kind, m.startMs, m.original].join("-")}>
             <div className="actions">
-              <button type="button" className="link" onClick={() => play(m)}>
+              <Button variant="link" onClick={() => play(m)}>
                 <Play />
                 <bdi dir="ltr">{format.duration(m.startMs)}</bdi> {labels[m.kind]}
-              </button>
+              </Button>
               {m.status && (
                 <span className="hint">
                   {m.status === "confirmed" ? labels.accepted : labels.hidden}
@@ -84,19 +85,14 @@ export function MomentReview({ moments = [], frames, play, change }: Props) {
               )}
               {change &&
                 (m.status ? (
-                  <button type="button" className="quiet" onClick={() => mark(index)}>
+                  <Button variant="quiet" onClick={() => mark(index)}>
                     {labels.undo}
-                  </button>
+                  </Button>
                 ) : (
                   (["confirmed", "dismissed"] as const).map((status) => (
-                    <button
-                      type="button"
-                      key={status}
-                      className="quiet"
-                      onClick={() => mark(index, status)}
-                    >
+                    <Button key={status} variant="quiet" onClick={() => mark(index, status)}>
                       {labels[status]}
-                    </button>
+                    </Button>
                   ))
                 ))}
             </div>

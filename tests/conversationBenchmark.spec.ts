@@ -4,8 +4,8 @@ import { press } from "./desktop";
 import { command, enlargeText, stored } from "./features";
 
 async function benchmark(page: Page) {
-  await page.getByText("Conversation benchmark", { exact: true }).click();
-  const table = page.getByRole("table", { name: "Conversation benchmark" });
+  await page.getByText("Compare", { exact: true }).click();
+  const table = page.getByRole("table", { name: "Comparison" });
   await expect(table).toBeVisible();
   return table;
 }
@@ -19,7 +19,7 @@ function saved(page: Page) {
 
 async function finish(page: Page) {
   await press(page, "Finish");
-  await press(page, "Save and finish");
+  await press(page, "Save");
   await expect.poll(() => stored(page, "studio")).toBe("idle");
 }
 
@@ -32,11 +32,12 @@ test("seven completed answers count even after the first recording expires", asy
   const assessment = page.getByRole("region", { name: "Partner feedback" });
   await expect(assessment.getByText("Answer 1 · Replay expired")).toBeVisible();
   await expect(assessment.getByText("Go to answer 7").first()).toBeVisible();
+  const table = await benchmark(page);
   await expect(page.getByText("88% detected speech · 7 internal gaps")).toBeVisible();
+  await press(page, "Answers");
   await expect(page.getByRole("group", { name: "Your answers" }).getByRole("button")).toHaveCount(
     6,
   );
-  const table = await benchmark(page);
   const readings = [
     "Yes",
     "Yes",
@@ -56,7 +57,7 @@ test("seven completed answers count even after the first recording expires", asy
   await expect(table.getByRole("cell")).toHaveText(readings);
   await press(page, "Answer 2");
   await expect(table.getByRole("cell")).toHaveText(readings);
-  await press(page, "Timing and delivery");
+  await press(page, "Speech analysis");
   await expect(page.getByText(/Pitch fell about 2.4 semitones/)).toBeVisible();
   await press(page, "Pitch at 0:14");
   await expect(page.getByRole("button", { name: "Pause playback" })).toBeVisible();
@@ -74,7 +75,7 @@ test("seven completed answers count even after the first recording expires", asy
     /checkout|Thursday|specific time|confirmation|reason|evidence/,
   );
   await press(page, "Progress");
-  await page.getByRole("button", { name: /Your rehearsal · AI conversation/ }).click();
+  await page.getByRole("button", { name: /Saved practice/ }).click();
   await expect((await benchmark(page)).getByRole("cell")).toHaveText(readings);
   await press(page, "Back to Progress");
 
@@ -94,12 +95,14 @@ test("seven completed answers count even after the first recording expires", asy
     table.getByRole("row", { name: new RegExp(label) }).getByRole("cell");
   await expect(cells("Completed answers")).toHaveText(["2", "7"]);
   await expect(cells("Goal achieved")).toHaveText(["Partly", "Partly"]);
-  await press(page, "Edit transcript");
+  await press(page, "Edit");
   await page.getByLabel("What you said").fill("I tested the form.");
-  await press(page, "Use correction");
+  await press(page, "Save changes");
   await press(page, "Answer 2");
   await expect(assessment).toHaveCount(0);
-  await expect(page.getByText(/original assessment no longer applies/)).toBeVisible();
+  await expect(page.getByText(/original feedback was removed/)).toBeVisible();
+  await benchmark(page);
+  await page.getByRole("checkbox", { name: /Same task and goal/ }).check();
   await expect(cells("Goal achieved")).toHaveText(["Unavailable", "Partly"]);
   await expect(cells("Words per minute")).toHaveText(["32", "48"]);
   await expect(cells("Speech share")).toHaveText(["88%", "88%"]);
@@ -113,16 +116,13 @@ test("personal goals need evidence and a confirmed match, including without capt
 }) => {
   await page.setViewportSize({ width: 760, height: 580 });
   await ready(page, { language: "Arabic" });
-  await press(page, "End practice");
   await enlargeText(page);
   await page.locator("html").evaluate((root) => root.setAttribute("dir", "rtl"));
-  const topic = "اجتماع مع زميلي";
+  const topic = "Introduce yourself to a new coworker";
   await page.evaluate(() => sessionStorage.setItem("missingGoal", "yes"));
   for (let attempt = 0; attempt < 2; attempt++) {
     await command(page, "rehearsal");
-    await page.getByRole("textbox", { name: "What do you want to say?" }).fill(topic);
-    await press(page, "Review scene");
-    await page.getByRole("textbox", { name: "Conversation partner" }).fill("زميلي");
+    await page.getByRole("radio", { name: topic }).check();
     await begin(page);
     await reply(page);
     await hangUp(page);
@@ -159,7 +159,7 @@ test("missing input transcript preserves the exchange without word-rate estimate
   const table = await benchmark(page);
   await expect(table.getByRole("row", { name: /Completed answers/ })).toContainText("1");
   await press(page, "Finish");
-  await expect(page.getByRole("button", { name: "Save and finish" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
 });
 
 test("partial feedback leaves the local conversation intact without retrying", async ({ page }) => {
@@ -174,10 +174,10 @@ test("partial feedback leaves the local conversation intact without retrying", a
   });
   await begin(page);
   for (let i = 0; i < 2; i++) {
-    await press(page, "Start speaking");
-    await press(page, "Send reply");
+    await press(page, "Record");
+    await press(page, "Send");
   }
-  await expect(page.getByRole("button", { name: "Start speaking" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Record" })).toBeEnabled();
   await hangUp(page);
   await expect(page.getByRole("alert")).toContainText("couldn’t confirm the complete conversation");
   await expect(page.getByRole("region", { name: "Partner feedback" })).toHaveCount(0);
@@ -206,6 +206,6 @@ test("unmeasurable endings show coverage and keep timing available", async ({ pa
   const table = await benchmark(page);
   await expect(table.getByText("Unavailable (0/1)")).toHaveCount(2);
   await expect(table.getByText("4.0", { exact: true })).toBeVisible();
-  await press(page, "Timing and delivery");
+  await press(page, "Speech analysis");
   await expect(page.getByRole("button", { name: /Pitch at|Ending at/ })).toHaveCount(0);
 });

@@ -1,7 +1,9 @@
-import { Ellipsis, Settings, Video, VideoOff } from "lucide-react";
-import type { ComponentProps, ReactNode, Ref } from "react";
+import { Ellipsis, SlidersHorizontal, Video, VideoOff, X } from "lucide-react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 import { callMessages } from "../i18n/conversation";
 import { useI18n } from "../i18n/useI18n";
+import { Button } from "../ui/Button";
+import { Dialog } from "../ui/Dialog";
 import { IconButton } from "../ui/IconButton";
 import { Recorder } from "../ui/Recorder";
 import type { ConversationClient } from "./api";
@@ -14,7 +16,6 @@ type Props = Omit<ComponentProps<typeof Recorder>, "children" | "disabled"> & {
   muted: boolean;
   mute: (value: boolean) => void;
   paused: boolean;
-  settingsButton: Ref<HTMLButtonElement>;
   openSettings: () => void;
   exit: ReactNode;
   active: boolean;
@@ -28,51 +29,76 @@ export function TurnActions({
   muted,
   mute,
   paused,
-  settingsButton,
   openSettings,
   exit,
   active,
   waiting,
+  speaking,
   online,
   children,
   ...recorder
 }: Props) {
-  const { language } = useI18n();
+  const { language, actions } = useI18n();
   const copy = callMessages[language];
+  const [confirming, confirm] = useState(false);
   const locked = active || waiting;
   function controls(
     button: ReactNode,
+    discard?: () => void,
     toggleCamera: () => void = camera.toggle,
     pause?: () => void,
   ) {
     return (
-      <div className="call-controls" dir="ltr">
-        <IconButton
-          label={copy.settings}
-          ref={settingsButton}
-          disabled={locked}
-          onClick={() => {
-            pause?.();
-            openSettings();
-          }}
-        >
-          <Settings />
-        </IconButton>
-        {camera.available && (
-          <IconButton
-            className="camera-button"
-            label={camera.enabled ? copy.cameraOff : copy.cameraOn}
-            title={camera.enabled ? copy.cameraOff : copy.shareCamera}
-            aria-pressed={camera.enabled}
-            disabled={locked || camera.pending}
-            onClick={toggleCamera}
-          >
-            {camera.pending ? <Ellipsis /> : camera.enabled ? <Video /> : <VideoOff />}
-          </IconButton>
+      <>
+        <div className="call-controls" dir="ltr">
+          {discard ? (
+            <IconButton label={copy.discard} onClick={discard}>
+              <X />
+            </IconButton>
+          ) : (
+            <IconButton
+              label={copy.settings}
+              disabled={locked || camera.pending}
+              onClick={() => {
+                pause?.();
+                openSettings();
+              }}
+            >
+              <SlidersHorizontal />
+            </IconButton>
+          )}
+          {camera.available && (
+            <Button
+              className="camera-button"
+              aria-pressed={camera.enabled}
+              disabled={locked || camera.pending}
+              onClick={() => (camera.enabled ? toggleCamera() : confirm(true))}
+            >
+              {camera.pending ? <Ellipsis /> : camera.enabled ? <Video /> : <VideoOff />}
+              {camera.enabled ? copy.cameraOff : copy.cameraOn}
+            </Button>
+          )}
+          {button}
+          {exit}
+        </div>
+        {confirming && (
+          <Dialog title={copy.consent} onClose={() => confirm(false)}>
+            <p>{copy.shareCamera}</p>
+            <div className="actions">
+              <Button onClick={() => confirm(false)}>{actions.cancel}</Button>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  confirm(false);
+                  toggleCamera();
+                }}
+              >
+                {copy.cameraOn}
+              </Button>
+            </div>
+          </Dialog>
         )}
-        {button}
-        {exit}
-      </div>
+      </>
     );
   }
   return (
@@ -86,16 +112,23 @@ export function TurnActions({
           muted={muted}
           mute={mute}
           paused={paused || !online}
+          confirming={confirming}
           camera={camera}
           waiting={waiting}
+          speaking={speaking}
           device={recorder.device}
           selectDevice={recorder.selectDevice}
           onTake={recorder.onTake}
         >
-          {controls}
+          {(button, toggleCamera, pause) => controls(button, undefined, toggleCamera, pause)}
         </HandsFree>
       ) : (
-        <Recorder {...recorder} waiting={waiting || (!online && !active)} disabled={camera.pending}>
+        <Recorder
+          {...recorder}
+          speaking={speaking}
+          waiting={waiting || (!online && !active)}
+          disabled={camera.pending || confirming || paused}
+        >
           {controls}
         </Recorder>
       )}

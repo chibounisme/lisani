@@ -29,6 +29,12 @@ case "$(uname -sm)" in
     fetch github/gh-actions-lock/releases/download/v0.5.1/linux-amd64 \
       94009f287cfcc046ff371824824c203a8a44c981ca2dac344052744897c29c3a
     install -m 755 "$dir/download" .local/bin/gh-actions-lock
+    if [[ ${1:-} == --security ]]; then
+      audit=cargo-audit-x86_64-unknown-linux-gnu-v0.23.0
+      fetch "rustsec/rustsec/releases/download/cargo-audit/v0.23.0/$audit.tgz" \
+        b77993532b253fcbf550996d7716465ec3d734d4e74e7f87bfb65a19add0fb59
+      tar -xzf "$dir/download" -C .local/bin --strip-components=1 "$audit/cargo-audit"
+    fi
     ;;
   "Linux aarch64")
     asset=linux_arm64.tar.gz

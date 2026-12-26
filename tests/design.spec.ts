@@ -8,11 +8,12 @@ async function heading(page: Page, name: string) {
   const title = main.getByRole("heading", { level: 1, name });
   await expect(title).toBeInViewport({ ratio: 1 });
   const layout = await title.evaluate((element) => {
-    const header = element.closest("header");
+    const header = element.closest(".page");
     const content = element.closest("main");
     if (!header || !content) throw new Error("Missing page header");
     const { left, right, top } = element.getBoundingClientRect();
-    const { direction, fontSize, fontWeight, color } = getComputedStyle(element);
+    const { fontSize, fontWeight, color } = getComputedStyle(element);
+    const { direction } = getComputedStyle(content);
     return {
       start: direction === "rtl" ? right : left,
       top,
@@ -66,25 +67,30 @@ test("sidebar pages keep headings aligned and list titles consistent as appearan
   await page.locator("html").evaluate((root) => root.setAttribute("dir", "rtl"));
   await checkPages(page);
   await expect(settings).toBeInViewport({ ratio: 1 });
-  await press(page, "Today");
-  for (const name of ["Review scene", "Quick breath"]) {
+  await press(page, "Practice");
+  for (const name of ["Start", "Breathing"]) {
     await expect(page.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
   }
 });
 
-test("New rehearsal keeps its icon legible on empty Progress", async ({ page }) => {
+test("New practice on empty Progress uses the primary action and focuses a scenario", async ({
+  page,
+}) => {
   await openDesktop(page);
-  const arrow = () =>
+  const primary = () =>
     page
-      .getByRole("button", { name: "New rehearsal" })
-      .locator("svg")
-      .evaluate((icon) => {
-        const { color, width, height } = getComputedStyle(icon);
-        return { color, width, height };
+      .getByRole("main")
+      .locator("button.primary")
+      .evaluate((action) => {
+        const { backgroundColor, color, height, borderRadius } = getComputedStyle(action);
+        return { backgroundColor, color, height, borderRadius };
       });
+  const first = page.getByRole("radio").first();
+  await first.check();
+  const reference = await primary();
   await press(page, "Progress");
   await expect(page.getByText("No saved practices yet")).toBeVisible();
-  const reference = await arrow();
-  expect(Number.parseFloat(reference.width)).toBeGreaterThan(0);
-  expect(reference.width).toBe(reference.height);
+  expect(await primary()).toEqual(reference);
+  await press(page, "New practice");
+  await expect(first).toBeFocused();
 });

@@ -9,12 +9,12 @@ pub(super) fn request(main: &WebviewWindow, allowed: bool) -> Result<(), String>
     let tray = tray::menu(app, Language::current(app)).map_err(|e| e.to_string())?;
     let item = tray
         .get("tray-breath")
-        .ok_or("Missing Quick Breath tray item")?;
-    let button = item.as_menuitem().ok_or("Invalid Quick Breath tray item")?;
+        .ok_or("Missing Breathing tray item")?;
+    let button = item.as_menuitem().ok_or("Invalid Breathing tray item")?;
     if button.is_enabled().map_err(|e| e.to_string())?
         != crate::onboarding::onboarding_complete(app.clone())
     {
-        return Err("Quick Breath availability did not follow setup.".into());
+        return Err("Breathing availability did not follow setup.".into());
     }
     // Check native refusal independently of the main page's navigation guards.
     let (sent, received) = mpsc::channel();
@@ -31,9 +31,7 @@ pub(super) fn request(main: &WebviewWindow, allowed: bool) -> Result<(), String>
     );
     main.unlisten(listener);
     if received.try_recv().is_ok() != allowed {
-        return Err(format!(
-            "Expected Quick Breath navigation allowed={allowed}."
-        ));
+        return Err(format!("Expected Breathing navigation allowed={allowed}."));
     }
     Ok(())
 }
@@ -79,9 +77,9 @@ fn switch_language(main: &WebviewWindow, language: Language) -> Result<(), Strin
     if item
         .and_then(|item| item.as_menuitem()?.text().ok())
         .as_deref()
-        != Some(language.text("Today", "اليوم"))
+        != Some(language.text("Practice", "التدريب"))
     {
-        return Err("Today menu item did not switch language.".into());
+        return Err("Practice menu item did not switch language.".into());
     }
     Ok(())
 }
@@ -101,26 +99,32 @@ pub(super) fn verify(main: &WebviewWindow) -> Result<(), String> {
     )?;
     app.emit_to("main", "menu-command", "today")
         .map_err(|e| e.to_string())?;
+    // The sidebar is also present in Settings. Finish navigating before hiding the window.
     wait_for(
         main,
-        "!!document.querySelector('.breath-launcher')",
-        "Missing Quick breath on Today.",
+        "!!document.querySelector('main[data-page=today] .scenarios') && !document.activeViewTransition",
+        "The Practice page did not finish opening.",
     )?;
     main.hide().map_err(|e| e.to_string())?;
     request(main, true)?;
     // WebKit also reports a visible window as hidden when another window covers it.
     wait_for(
         main,
-        "document.activeElement?.matches('main.breath h1')",
+        "document.activeElement?.matches('main[data-page=breath] .breath-setup h1') && !document.activeViewTransition",
         "The tray did not reveal the guide in the main window with its heading focused.",
     )?;
     if !main.is_visible().map_err(|e| e.to_string())? || app.webview_windows().len() != 1 {
-        return Err("Quick breath needs only the main window.".into());
+        return Err("Breathing needs only the main window.".into());
     }
     wait_for(
         main,
-        "document.documentElement.matches('[lang=ar][dir=rtl]') && document.querySelector('.breath-start')?.textContent.trim() === 'ابدأ'",
-        "The guide opened in the wrong language.",
+        "document.documentElement.lang === 'ar' && document.documentElement.dir === 'rtl'",
+        "The guide did not keep the Arabic layout.",
+    )?;
+    wait_for(
+        main,
+        "document.querySelector('.breath-start')?.textContent.trim() === 'ابدأ'",
+        "The guide did not show the Arabic Start button.",
     )?;
     main.eval("document.querySelector('.breath-start').click()")
         .map_err(|e| e.to_string())?;
@@ -141,13 +145,13 @@ pub(super) fn verify(main: &WebviewWindow) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     wait_for(
         main,
-        "document.activeElement?.matches('.breath-launcher') && !!document.querySelector('.today textarea')",
-        "Escape did not restore the Quick breath button on Today.",
+        "document.activeElement?.matches('.nav-breath') && !!document.querySelector('.today .scenarios')",
+        "Escape did not restore the Breathing button on Practice.",
     )?;
     if app.webview_windows().len() != 1
         || !studio::lock(&app.state::<studio::SharedStudio>())?.idle()
     {
-        return Err("Quick breath opened another window or started practice.".into());
+        return Err("Breathing opened another window or started practice.".into());
     }
     switch_language(main, Language::En)
 }

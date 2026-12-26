@@ -7,8 +7,8 @@ import { command, enlargeText, stored } from "./features";
 
 async function finish(page: Page) {
   await press(page, "Finish");
-  await page.getByLabel("Save a summary on this device").uncheck();
-  await press(page, "Finish without saving");
+  await press(page, "Don’t save");
+  await page.getByRole("dialog").getByRole("button", { name: "Don’t save" }).click();
 }
 
 test("an unsaved Live practice and old usage still show their own costs after a reload", async ({
@@ -25,40 +25,45 @@ test("an unsaved Live practice and old usage still show their own costs after a 
   await expect(page.getByText("No saved practices yet")).toBeVisible();
   await page.reload();
   await command(page, "usage");
-  const totals = page.getByRole("group", { name: "Chart metric" });
-  await expect(totals.getByRole("button")).toHaveText([
+  const totals = page.locator(".usage-overview .statistics > div");
+  await expect(totals).toHaveText([
     "Estimated cost$0.054 (partial)",
     "Sessions2",
-    "Live time1:00",
-    "Video time0:00",
+    "Call time1:00",
+    "Camera time0:00",
   ]);
+  await press(page, "Activity by model");
   const models = page.getByRole("table", { name: "By model" });
   await expect(models.getByRole("row")).toHaveCount(3);
   await expect(models.getByRole("row").nth(1)).toContainText("$0.05");
   await expect(models.getByRole("row").nth(2)).toContainText("$0.004");
+  await press(page, "Back to overview");
+  await press(page, "Show more sessions");
   const sessions = page.getByRole("region", { name: "By session" });
-  await expect(sessions.locator("summary")).toHaveCount(2);
+  await expect(sessions.locator(".list-row")).toHaveCount(2);
   await page.getByLabel("Filter by model").selectOption("gpt-live-1.2");
   await expect(models).toHaveCount(0);
-  await expect(sessions.locator("summary")).toHaveCount(1);
-  await sessions.locator("summary").click();
+  await expect(sessions.locator(".list-row")).toHaveCount(1);
+  await sessions.locator(".list-row").click();
   // The isolated browser bridge sends 100 ms of PCM and the UI shows whole seconds.
-  await expect(sessions.getByRole("definition")).toHaveText(["1:00", "0:00", "0:00"]);
+  await expect(page.locator(".usage-detail dd")).toHaveText(["$0.05", "1:00", "0:00", "1", "0:00"]);
   const rows: UsageRecord[] = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("usage") ?? "[]"),
   );
   expect(rows.find((row) => row.kind === "live")).toMatchObject({ durationMs: 100, answers: 1 });
-  await page.getByText("Session activity").click();
+  await press(page, "Back to overview");
+  await press(page, "Activity by model");
   await expect(page.getByRole("table", { name: "By activity" }).getByRole("rowheader")).toHaveText([
     "Conversation",
   ]);
+  await press(page, "Back to overview");
   await page.getByLabel("Filter by model").selectOption("gpt-realtime-2.1-mini");
-  await expect(totals.getByRole("button").first()).toContainText("$0.004");
-  await sessions.locator("summary").click();
+  await expect(totals.first()).toContainText("$0.004");
+  await sessions.locator(".list-row").click();
   await expect(
-    sessions.getByRole("table", { name: "Session replies" }).getByRole("rowheader"),
+    page.getByRole("table", { name: "Session replies" }).getByRole("rowheader"),
   ).toHaveText(["Opening", "Answer 1"]);
-  await expect(sessions.getByText(/450 cached tokens/)).toBeVisible();
+  await expect(page.getByText(/450 cached tokens/)).toBeVisible();
   await press(page, "OpenAI usage");
   expect(await stored(page, "providerPage")).toBe("openaiUsage");
 });
@@ -69,12 +74,12 @@ test("a canceled review does not double charge a closed Live session", async ({ 
   await reply(page);
   await page.evaluate(() => sessionStorage.setItem("conversationDelay", "feedback"));
   await hangUp(page);
-  await press(page, "Stop waiting");
+  await press(page, "Skip");
   await finish(page);
   await page.evaluate(() => window.dispatchEvent(new Event("conversation-continue")));
   await press(page, "Usage");
-  await expect(page.getByRole("button", { name: /^Sessions/ })).toContainText("1");
-  await expect(page.getByRole("button", { name: /Estimated cost/ })).toContainText("$0.05");
+  await expect(page.locator(".statistics dd").nth(1)).toContainText("1");
+  await expect(page.locator(".statistics dd").first()).toContainText("$0.05");
 });
 
 test("voice tests count separately, and clearing usage keeps saved practices", async ({ page }) => {
@@ -83,13 +88,13 @@ test("voice tests count separately, and clearing usage keeps saved practices", a
   await reply(page);
   await hangUp(page);
   await press(page, "Finish");
-  await press(page, "Save and finish");
+  await press(page, "Save");
   await press(page, "Settings");
   await press(page, "Conversation");
   await press(page, "Test voice");
-  await press(page, "Run paid test");
+  await press(page, "Play sample");
   await expect(page.getByText(/Reply received in/)).toBeVisible();
-  await press(page, "Close sample");
+  await press(page, "Done");
   await press(page, "Usage");
   await expect(page.getByRole("region", { name: "By session" })).toContainText("Voice test");
   await expect(page.getByRole("combobox", { name: "Filter by model" })).toHaveCount(0);
@@ -100,16 +105,16 @@ test("voice tests count separately, and clearing usage keeps saved practices", a
   await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Clear usage" })).toBeFocused();
-  await expect(page.getByRole("button", { name: /^Sessions/ })).toContainText("2");
+  await expect(page.locator(".statistics dd").nth(1)).toContainText("2");
   await press(page, "Clear usage");
   await press(page, "Delete usage");
-  await expect(page.getByText("No usage yet")).toBeFocused();
+  await expect(page.getByText("No activity yet")).toBeFocused();
   await expect(estimate).toHaveCount(0);
   await expect(page.getByRole("button", { name: "OpenAI usage" })).toBeVisible();
   await press(page, "Progress");
-  await expect(page.getByText(/Your rehearsal · AI conversation/)).toBeVisible();
+  await expect(page.locator(".list-row")).toHaveCount(1);
   await press(page, "Usage");
-  await expect(page.getByText("No usage yet")).toBeVisible();
+  await expect(page.getByText("No activity yet")).toBeVisible();
 });
 
 async function seed(page: Page) {
@@ -166,10 +171,11 @@ test("filtered estimates show missing data and support keyboard use offline in a
   await expect(model).toBeInViewport({ ratio: 1 });
   const rangeEnd = await range.evaluate((el) => el.getBoundingClientRect().bottom);
   expect((await model.boundingBox())?.y).toBeGreaterThanOrEqual(rangeEnd);
-  const cost = page.getByRole("button", { name: /Estimated cost/ });
+  const cost = page.locator(".statistics dd").first();
   await expect(cost).toContainText("$0.004 (partial)");
-  await page.getByRole("region", { name: "By session" }).locator("summary").click();
+  await page.getByRole("region", { name: "By session" }).locator(".list-row").click();
   await expect(page.getByRole("table", { name: "Session replies" })).toContainText("Unavailable");
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: /^Tokens/ }).click();
   const chart = page.getByRole("group", { name: "Tokens by day" });
   await expect(chart.getByRole("radio")).toHaveCount(7);
@@ -193,6 +199,7 @@ test("filtered estimates show missing data and support keyboard use offline in a
   await expect(page.getByText(/interrupted requests/)).toHaveCount(0);
   await press(page, "Show all usage");
   await expect(page.getByRole("group", { name: "Tokens by month" })).toBeVisible();
+  await press(page, "Activity by model");
   await expect(page.getByRole("table", { name: "By model" })).toContainText("<$0.00001");
   expect(await stored(page, "conversationStarts")).toBeNull();
 });
@@ -230,9 +237,9 @@ test("usage can retry a failed load or deletion and waits for a pending clear af
   await expect(page.getByRole("alert")).toHaveText("Couldn’t clear usage.");
   await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
   await press(page, "Delete usage");
-  await press(page, "Today");
+  await command(page, "today");
   await press(page, "Usage");
   await expect(page.getByText("Loading usage…")).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("finish-clear")));
-  await expect(page.getByText("No usage yet")).toBeVisible();
+  await expect(page.getByText("No activity yet")).toBeVisible();
 });

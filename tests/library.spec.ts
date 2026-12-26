@@ -2,21 +2,23 @@ import { expect, test } from "@playwright/test";
 import { openDesktop, press } from "./desktop";
 import { command, stored } from "./features";
 
-test("retired scene commands cannot open a practice or submit an existing draft", async ({
+test("retired scene commands cannot open a practice or start a selected scenario", async ({
   page,
 }) => {
   await openDesktop(page);
-  const box = page.getByRole("textbox");
-  await box.fill("I need to reschedule.");
+  const box = page.getByRole("radio", { name: "Reschedule an appointment" });
+  await box.check();
   await expect(page.getByRole("navigation").getByRole("button")).toHaveText([
-    "Today",
+    "Practice",
+    "Breathing",
     "Progress",
     "Usage",
     "Settings",
+    "Help",
   ]);
   for (const id of ["practice", "call", "interview", "boundary", "introduction"])
     await command(page, id);
-  await expect(box).toHaveValue("I need to reschedule.");
+  await expect(box).toBeChecked();
   for (const key of ["sceneShared", "micStarts", "studio", "conversationStarts"])
     expect(await stored(page, key)).toBeNull();
 });
@@ -43,7 +45,7 @@ test("a saved recording remains playable after its exercise leaves the library",
     });
   });
   await command(page, "free");
-  await expect(page.getByRole("button", { name: "Review scene" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
   await press(page, "Progress");
   await page.getByRole("button", { name: /Job interview/ }).click();
   const entry = page.getByRole("region", { name: "Job interview · AI conversation" });

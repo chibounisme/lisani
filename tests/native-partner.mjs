@@ -1,15 +1,15 @@
 window.selectManualTurns = async ({ change, check, press }) => {
   window.lisaniCheck = "turn-taking";
   await press("Conversation");
-  const mode = document.querySelector('select[aria-label="Turn-taking"]');
+  const mode = document.querySelector('select[aria-label="How to speak"]');
   check(
-    mode?.value === "natural" && mode.selectedOptions[0]?.label === "Natural conversation",
-    "expected Natural conversation by default",
+    mode?.value === "natural" && mode.selectedOptions[0]?.label === "Hands-free",
+    "expected Hands-free by default",
   );
   change(mode, "manual");
   check(
-    mode.value === "manual" && mode.selectedOptions[0]?.label === "Take your time",
-    "could not select Take your time",
+    mode.value === "manual" && mode.selectedOptions[0]?.label === "Tap to record",
+    "could not select Tap to record",
   );
 };
 
@@ -65,7 +65,7 @@ window.verifyLiveInput = async ({ check, denied, invoke, key, scene }) => {
 };
 
 window.verifyOfflineBreak = async ({ button, check, press, pressEscape, waitFor }) => {
-  window.lisaniCheck = "offline Quick breath";
+  window.lisaniCheck = "offline Breathing";
   // The partner is local. Drive the webview's network events independently of the host.
   function connect(online) {
     Object.defineProperty(navigator, "onLine", { configurable: true, value: online });
@@ -74,48 +74,50 @@ window.verifyOfflineBreak = async ({ button, check, press, pressEscape, waitFor 
   const offline = () =>
     document.querySelector("main[data-page=today] h1")?.textContent === "You’re offline";
   connect(false);
-  await waitFor(offline, "Today did not switch offline");
+  await waitFor(offline, "Practice did not switch offline");
   await document.activeViewTransition?.finished;
-  check(!document.querySelector(".today textarea"), "offline rehearsal available");
-  await press("Quick breath");
+  check(!document.querySelector(".today .scenarios"), "offline rehearsal available");
+  await press("Try breathing");
   check(!button("Pace a sentence") && !button("AI practice call"), "offline handoff");
   await press("Start");
   await press("Pause");
   await press("Resume");
   await waitFor(() => button("Pause"), "guide did not resume");
   pressEscape();
-  await waitFor(offline, "Escape did not return to offline Today");
+  await waitFor(offline, "Escape did not return to offline Practice");
   window.lisaniCheck = "reconnect";
   connect(true);
-  await waitFor(() => button("Review scene"), "reconnection did not restore rehearsal");
+  await waitFor(() => button("Start"), "reconnection did not restore rehearsal");
 };
 
-window.reviewScene = async ({ button, check, press, waitFor }) => {
-  const situation = "Move my lesson to Thursday.";
-  const listener = "My tutor";
-  function fill(field, text) {
-    field.setRangeText(text, 0, field.value.length);
-    field.dispatchEvent(new Event("input", { bubbles: true }));
-  }
-  await waitFor(() => document.querySelector(".today textarea"), "missing situation field");
-  const draft = document.querySelector(".today textarea");
-  check(!draft.value, "unexpected starting situation");
-  fill(draft, situation);
-  await press("Review scene");
-  await waitFor(() => document.querySelector(".scene-fields input"), "missing partner field");
-  const role = document.querySelector(".scene-fields input");
-  check(!role.value && button("Start conversation")?.disabled, "missing partner accepted");
-  fill(role, "Noor and Mira");
-  await waitFor(() => role.getAttribute("aria-invalid") === "true", "group accepted");
-  check(button("Start conversation")?.disabled, "group enabled start");
-  fill(role, listener);
-  await waitFor(() => button("Start conversation")?.disabled === false, "single partner rejected");
-  return { situation, listener };
+window.selectScenario = async ({ button, check, waitFor }) => {
+  const title = "Reschedule an appointment";
+  const choice = (name) =>
+    [...document.querySelectorAll(".scenarios label")]
+      .find((label) => label.textContent.trim() === name)
+      ?.querySelector("input");
+  await waitFor(() => choice(title), "missing appointment scenario");
+  check(!document.querySelector(".today textarea, .today input[type=text]"), "custom scene fields");
+  choice("Order a coffee").click();
+  await waitFor(() => choice("Order a coffee").checked, "coffee not selected");
+  choice(title).click();
+  await waitFor(
+    () =>
+      choice(title).checked &&
+      !choice("Order a coffee").checked &&
+      button("Start")?.disabled === false,
+    "scenario selection failed",
+  );
+  return {
+    listener: "Receptionist",
+    situation:
+      "I’m calling the front desk. I want to move my Tuesday appointment to another day and confirm the new time.",
+  };
 };
 
-window.verifyPartner = async ({ button, check, denied, key, press, waitFor }) => {
+window.verifyPartner = async ({ button, check, denied, key, waitFor }) => {
   window.lisaniCheck = "isolated partner";
-  const enabled = document.querySelector('.partner-settings input[role="switch"]');
+  const enabled = document.querySelector('dialog[open] input[aria-label="Use OpenAI"]');
   check(enabled && !enabled.checked, "unexpected partner");
   enabled.click();
   await waitFor(() => button("Manage"), "missing key");
@@ -160,56 +162,51 @@ window.verifyPartner = async ({ button, check, denied, key, press, waitFor }) =>
     const scene = { situation: "Move my lesson to Thursday.", listener };
     await denied("begin_conversation", { setup, scene, confirmed: true });
   }
-  await press("Done");
 };
 
-window.hangUp = async ({ press, check }) => {
-  await press("Hang up");
+window.hangUp = async ({ press, check, feedback = false }) => {
+  await press("End call");
   check(document.querySelector("dialog[open]"), "no hang-up confirmation");
-  await press("Hang up");
+  await press(feedback ? "Get feedback" : "End call");
 };
 
 window.verifyReview = async ({ button, press, waitFor, check, invoke, scene }) => {
-  await window.hangUp({ press, check });
+  await window.hangUp({ press, check, feedback: true });
   await waitFor(
     () => document.querySelector(".partner-feedback")?.textContent.includes("specific time"),
     "missing partner feedback",
   );
-  await waitFor(
-    () => document.querySelector(".quotation")?.textContent.match(/Thursday/i),
-    "no review words",
-    15000,
-  );
-  await press("Timing and delivery");
-  check(document.querySelector(".stats")?.textContent.includes("Speech share"), "missing timing");
-
   check(
     document.querySelectorAll(".assessment dt").length === 3,
     "missing conversation assessment",
   );
+  await press("Answers");
+  await waitFor(
+    () => document.querySelector(".transcript .quotation")?.textContent.match(/Thursday/i),
+    "no review words",
+    15000,
+  );
+  await press("Speech analysis");
+  check(document.querySelector(".stats")?.textContent.includes("Speech share"), "missing timing");
+
   document.querySelector(".conversation-stats summary").click();
   await waitFor(
-    () =>
-      document
-        .querySelector('[aria-label="Conversation benchmark"]')
-        ?.textContent.includes("Time in gaps"),
+    () => document.querySelector('[aria-label="Comparison"]')?.textContent.includes("Time in gaps"),
     "missing conversation totals",
   );
   await press("Finish");
-  await waitFor(() => button("Save and finish"), "missing save options");
-  for (const name of [
-    "Keep the scene, partner and feedback",
-    "Keep this recording",
-    "Keep answer text",
-  ]) {
-    const option = Array.from(document.querySelectorAll(".finish-options label"))
-      .find((label) => label.textContent.trim() === name)
-      ?.querySelector("input");
+  await waitFor(() => button("Save"), "missing save options");
+  const recording = document.querySelector(".finish-options select");
+  check(recording?.value === "none", "recording opt-in missing");
+  recording.value = "one";
+  recording.dispatchEvent(new Event("change", { bubbles: true }));
+  for (const name of ["Scenario and feedback", "Transcript"]) {
+    const option = document.querySelector(`.finish-options input[aria-label="${name}"]`);
     check(option && !option.checked, `expected opt-in for ${name}`);
     option.click();
   }
-  await press("Save and finish");
-  await waitFor(() => document.querySelector(".today textarea"), "save did not finish");
+  await press("Save");
+  await waitFor(() => document.querySelector(".today .scenarios"), "save did not finish");
   const saved = (await invoke("history"))[0];
   check(saved?.hasAudio && saved.hasText && saved.hasReview, "wrong save options");
   check(saved.summary.exercise === "conversation-personal", "wrong saved exercise");

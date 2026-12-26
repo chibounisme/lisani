@@ -1,9 +1,9 @@
 import { Activity, useLayoutEffect, useRef, useState } from "react";
 import { Breath } from "../breath/Breath";
-import { BreathLauncher, changeBreathPage } from "../breath/BreathLauncher";
-import type { Scene } from "../conversation/api";
+import { BreathSetup } from "../breath/BreathSetup";
+import type { Rhythm } from "../breath/useGuide";
 import { Conversation } from "../conversation/Conversation";
-import { emptyScene } from "../conversation/scenes";
+import type { Scenario } from "../conversation/scenarios";
 import { useConversation } from "../conversation/useConversation";
 import { audio, explain } from "../desktop";
 import { LanguageProvider } from "../i18n/LanguageProvider";
@@ -17,9 +17,9 @@ import { useOnline } from "../ui/useOnline";
 import { WindowDrag } from "../ui/WindowDrag";
 import { Usage } from "../usage/Usage";
 import { useUsageWarning } from "../usage/useUsageWarning";
-import { Help, type Topic } from "./Help";
+import { Help, useHelp } from "./Help";
 import { type Page, Sidebar } from "./Sidebar";
-import { Offline, Today } from "./Today";
+import { focusScenario, Offline, Today } from "./Today";
 import { QuitRequest, useMenu } from "./useMenu";
 import { useSettings } from "./useSettings";
 import { Waves } from "./Waves";
@@ -49,74 +49,71 @@ type Props = ReturnType<typeof useSettings> & { complete: boolean; finish: () =>
 function Desktop({ settings, update, complete, finish }: Props) {
   const notify = useNotice();
   const [page, setPage] = useState<Page>("today");
-  const [draft, setDraft] = useState<Scene>(emptyScene);
+  const [selection, selectScenario] = useState<Scenario>();
   useUsageWarning();
   const content = useRef<HTMLElement>(null);
   const [collapsed, collapse] = useState(false);
   const [installing, setInstalling] = useState(false);
-  const opener = useRef<{ element: Element | null; scroll: number }>(null);
-  const [help, show] = useState<Topic | null>(null);
-  const [session, setSession] = useState<"review" | "breath" | null>(null);
+  const { help, openHelp, goBack, closeHelp } = useHelp(content);
+  const [session, setSession] = useState<"call" | "breath" | null>(null);
+  const [rhythm, setRhythm] = useState<Rhythm>({ minutes: 1, pace: 4 });
   const [quitRequested, requestQuit] = useState(false);
-  const returnToDraft = useRef(false);
+  const returnToScenario = useRef(false);
   useLayoutEffect(() => {
-    if (!session && returnToDraft.current) {
-      returnToDraft.current = false;
-      content.current?.querySelector("textarea")?.focus();
+    if (!session && returnToScenario.current) {
+      returnToScenario.current = false;
+      focusScenario();
     }
   }, [session]);
-  const conversation = useConversation((started) => {
-    returnToDraft.current = true;
-    if (started) setDraft(emptyScene);
+  const conversation = useConversation(() => {
+    returnToScenario.current = true;
     setSession(null);
   });
   const starting = useRef(false);
   const online = useOnline();
-  function openHelp(topic: Topic, from = document.activeElement) {
-    if (help === topic) return;
-    if (!help) opener.current = { element: from, scroll: content.current?.scrollTop ?? 0 };
-    changeView(() => {
-      show(topic);
-      content.current?.scrollTo(0, 0);
-    });
-  }
-  function goBack() {
-    changeView(() => show(null), restoreOpener);
-  }
-  function restoreOpener() {
-    const target = opener.current?.element;
-    content.current?.scrollTo(0, opener.current?.scroll ?? 0);
-    if (target instanceof HTMLElement && target.isConnected && target !== document.body)
-      target.focus({ preventScroll: true });
-    else content.current?.focus({ preventScroll: true });
-    opener.current = null;
-  }
   function navigate(to: Page, after?: () => void) {
+    if (to === "progress") notify({ id: "history", message: "" });
     if (!complete || session || starting.current || installing) return;
     if (!help && page === to && !document.activeViewTransition) {
       after?.();
       return;
     }
     changeView(() => {
-      show(null);
+      closeHelp();
       setPage(to);
     }, after);
   }
   function rehearse() {
-    navigate("today", () => content.current?.querySelector("textarea")?.focus());
+    navigate("today", focusScenario);
   }
-  function toggleBreath() {
-    if (starting.current || installing) return;
-    changeBreathPage(() => setSession(session === "breath" ? null : "breath"));
+  function toggleSidebar() {
+    const selector = collapsed ? ".sidebar .sidebar-toggle" : ".shell > .sidebar-toggle";
+    changeView(
+      () => collapse((hidden) => !hidden),
+      () => document.querySelector<HTMLButtonElement>(selector)?.focus(),
+    );
   }
-  async function reviewScene() {
-    if (starting.current || !online) return;
+  function focusBreathing() {
+    document.querySelector<HTMLButtonElement>(".nav-breath, .shell > .sidebar-toggle")?.focus();
+  }
+  function returnFromBreak() {
+    navigate("today", focusBreathing);
+  }
+  function breathe(next: Rhythm) {
+    if (starting.current || installing || session) return;
+    changeView(() => {
+      setRhythm(next);
+      setSession("breath");
+    });
+  }
+  async function startCall() {
+    if (!selection || starting.current || !online) return;
     starting.current = true;
     requestQuit(false);
     try {
       await audio.begin();
       notify({ id: "start", message: "" });
-      await changeView(() => setSession("review"));
+      await changeView(() => setSession("call"));
     } catch (e) {
       notify({ id: "start", error: true, message: explain(e) });
     } finally {
@@ -135,11 +132,10 @@ function Desktop({ settings, update, complete, finish }: Props) {
         navigate(action);
         break;
       case "breath":
-        toggleBreath();
+        navigate("breath");
         break;
       case "sidebar":
-        if (document.activeElement?.closest(".sidebar")) content.current?.focus();
-        changeView(() => collapse((hidden) => !hidden));
+        toggleSidebar();
         break;
       case "rehearsal":
         rehearse();
@@ -151,40 +147,60 @@ function Desktop({ settings, update, complete, finish }: Props) {
     }
   });
   if (!complete)
+    return <Onboarding settings={settings} update={update} finish={() => changeView(finish)} />;
+  const reviewing = conversation.phase.kind === "review";
+  const sidebar = (
+    <Sidebar
+      page={help ? "help" : page}
+      navigate={navigate}
+      disabled={installing || reviewing}
+      help={() => openHelp("shortcuts")}
+      collapsed={collapsed}
+      toggle={toggleSidebar}
+    />
+  );
+  if (session === "breath")
     return (
-      <Onboarding
-        settings={settings}
-        update={update}
-        finish={(situation) =>
-          changeView(() => {
-            setDraft({ ...emptyScene, situation });
-            finish();
-          })
+      <Breath
+        rhythm={rhythm}
+        onExit={(done) =>
+          changeView(
+            () => {
+              setSession(null);
+              if (done) setPage("today");
+            },
+            () => {
+              if (done) focusBreathing();
+            },
+          )
         }
       />
     );
-  if (session === "breath") return <Breath onExit={toggleBreath} />;
-  if (session)
+  if (session && selection)
     return (
-      <QuitRequest value={quitRequested ? () => requestQuit(false) : null}>
-        <Conversation
-          scene={draft}
-          change={setDraft}
-          conversation={conversation}
-          settings={settings}
-          update={update}
-        />
-      </QuitRequest>
+      <div className={reviewing ? "shell reviewing" : undefined}>
+        {reviewing && sidebar}
+        <QuitRequest value={quitRequested ? () => requestQuit(false) : null}>
+          <Conversation
+            scene={selection.scene}
+            title={selection[settings.appLanguage]}
+            conversation={conversation}
+            settings={settings}
+            update={update}
+          />
+        </QuitRequest>
+      </div>
     );
+  const sky = !help && (page === "today" || page === "breath");
   return (
-    <div className="shell">
-      <Waves still={page !== "today" || !!help} />
+    <div className="shell" data-sky={sky || undefined}>
+      {sky && <Waves still={false} />}
       <WindowDrag />
-      {!collapsed && <Sidebar page={page} navigate={navigate} disabled={installing} />}
+      {sidebar}
       <main className="content" ref={content} tabIndex={-1} key={page} data-page={help ?? page}>
         {help && (
           <Help
-            key={help}
+            onSelect={openHelp}
             topic={help}
             page={page}
             installing={installing}
@@ -194,28 +210,22 @@ function Desktop({ settings, update, complete, finish }: Props) {
         )}
         <Activity mode={help ? "hidden" : "visible"}>
           <div className="page">
-            {!online && page === "today" && <Offline />}
+            {!online && page === "today" && (
+              <Offline progress={() => navigate("progress")} breathe={() => navigate("breath")} />
+            )}
             {online && page === "today" && (
-              <Today
-                situation={draft.situation}
-                change={(situation) => setDraft({ ...draft, situation })}
-                review={reviewScene}
-              />
+              <Today selected={selection} change={selectScenario} start={startCall} />
+            )}
+            {page === "breath" && (
+              <BreathSetup previous={rhythm} start={breathe} back={returnFromBreak} />
             )}
             {page === "progress" && <Progress rehearse={online ? rehearse : undefined} />}
             {page === "usage" && <Usage />}
-            {page === "settings" && (
-              <Settings
-                about={(button) => openHelp("about", button)}
-                settings={settings}
-                update={update}
-              />
-            )}
+            {page === "settings" && <Settings settings={settings} update={update} />}
           </div>
         </Activity>
       </main>
       {!installing && <Notices viewProgress={() => navigate("progress")} />}
-      {!help && page === "today" && <BreathLauncher open={toggleBreath} disabled={installing} />}
     </div>
   );
 }

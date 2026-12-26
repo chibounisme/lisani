@@ -1,44 +1,18 @@
 .provider-key .setting {
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px;
+}
+.key-label {
+  flex: 1;
 }
 .key-label .link {
   display: flex;
   padding-inline: 0;
   min-height: 26px;
 }
-.setting .key-saved {
-  display: flex;
-  gap: 4px;
-  align-items: center;
+.provider-key .actions {
+  margin-block-end: 8px;
 }
-.key-saved .lucide {
-  width: 15px;
-  height: 15px;
-  color: var(--color-accent);
-}
-.saved-keys,
-.voice-test {
-  @apply grid flex-auto gap-2 rounded-control bg-hover p-3 text-control;
-  flex-basis: 100%;
-  text-align: start;
-  min-width: 0;
-}
-.saved-keys > .secondary,
-.voice-test > .quiet {
-  justify-self: start;
-}
-.saved-keys legend {
-  @apply mb-2 font-medium;
-  padding: 0;
-}
-.remove-key {
+.link.remove-key {
   color: var(--color-danger);
-}
-.saved-keys .actions,
-.voice-test .actions {
-  justify-content: flex-end;
-}
-.voice-test {
-  order: 1;
 }

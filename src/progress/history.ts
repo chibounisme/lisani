@@ -218,5 +218,5 @@ export function title(entry: HistoryItem, language: Language = "en") {
   if (exercise === "call") return copy.call;
   const name = previousTitle(exercise, language) ?? copy.personal;
   if (entry.summary.exercise.startsWith("retry-")) return copy.retry(name);
-  return exercise === entry.summary.exercise ? name : copy.ai(name);
+  return exercise === "personal" || exercise === entry.summary.exercise ? name : copy.ai(name);
 }

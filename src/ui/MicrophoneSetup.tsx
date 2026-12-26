@@ -6,6 +6,7 @@ import { useI18n } from "../i18n/useI18n";
 import { windows } from "../platform";
 import { MicWarning } from "../settings/MicCheck";
 import { useMicAccess } from "../settings/useMicAccess";
+import { Button } from "./Button";
 import { MicrophoneSelect, useMicrophones } from "./MicrophonePicker";
 
 export function useMicrophoneSetup(device: string | null, enabled: boolean) {
@@ -30,7 +31,7 @@ type Props = {
   verification?: { check: () => void; checked: boolean; busy: boolean };
 };
 
-function OpenSettings({ className = "link" }: { className?: string }) {
+function OpenSettings({ variant = "link" }: { variant?: "link" | "primary" }) {
   const { language, explain } = useI18n();
   const [error, report] = useState("");
   async function open() {
@@ -43,9 +44,9 @@ function OpenSettings({ className = "link" }: { className?: string }) {
   }
   return (
     <>
-      <button type="button" className={className} onClick={open}>
+      <Button type="button" variant={variant} onClick={open}>
         {recording[language].systemSettings} <ExternalLink />
-      </button>
+      </Button>
       {error && <p role="alert">{explain(error)}</p>}
     </>
   );
@@ -64,7 +65,7 @@ export function MicrophoneSetup({
   const { status, allowed, error, request, refresh } = access;
   const granted = status === "granted" || verification?.checked;
   const needsCheck = !granted && verification;
-  const action = verification ? "intro-next" : "primary prominent";
+
   return (
     <div className="microphone-setup grid justify-items-center text-center">
       {verification && needsCheck && status === "unknown" && <p>{copy.checkPrivacy}</p>}
@@ -82,10 +83,7 @@ export function MicrophoneSetup({
               required
             />
             {granted ? (
-              <p
-                className={verification ? "sr-only" : "flex items-center gap-2 text-control"}
-                role="status"
-              >
+              <p className="flex items-center gap-2 text-control" role="status">
                 <Check /> {copy.allowed}
               </p>
             ) : (
@@ -103,30 +101,30 @@ export function MicrophoneSetup({
       )}
       <div className="actions justify-center empty:hidden">
         {onCancel && (
-          <button type="button" className="secondary" onClick={onCancel}>
+          <Button type="button" onClick={onCancel}>
             {actions.cancel}
-          </button>
+          </Button>
         )}
         {error && (
-          <button type="button" className="secondary" onClick={refresh}>
+          <Button type="button" onClick={refresh}>
             {copy.tryAgain}
-          </button>
+          </Button>
         )}
         {status === "prompt" && (
-          <button type="button" className={action} onClick={request}>
+          <Button type="button" variant="primary" onClick={request}>
             <Mic /> {copy.allow}
-          </button>
+          </Button>
         )}
-        {status === "denied" && <OpenSettings className={action} />}
+        {status === "denied" && <OpenSettings variant="primary" />}
         {allowed && (needsCheck || !verification) && (
-          <button
+          <Button
             type="button"
-            className={action}
+            variant="primary"
             onClick={needsCheck ? verification.check : onContinue}
             disabled={!access.ready || verification?.busy || (!needsCheck && !onContinue)}
           >
             {verification?.busy ? copy.checking : needsCheck ? copy.check : copy.done}
-          </button>
+          </Button>
         )}
       </div>
     </div>

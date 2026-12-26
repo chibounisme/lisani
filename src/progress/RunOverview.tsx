@@ -5,6 +5,7 @@ import { runOverview } from "../i18n/runOverview";
 import { useI18n } from "../i18n/useI18n";
 import { rates } from "../practice/feedback";
 import { ListRow } from "../ui/ListRow";
+import { Statistics } from "../ui/Statistics";
 import { type HistoryItem, title } from "./history";
 
 function measurements(item: HistoryItem) {
@@ -48,7 +49,7 @@ export function RunOverview({ entries, onSelect }: Props) {
     if (!ms) return "—";
     return ms < 1000 ? copy.short : format.duration(ms);
   }
-  const metrics = [
+  const metrics: [string, string][] = [
     [copy.saved, total],
     [copy.measured, format.number(answers)],
     [stats.metrics.recording, time(recorded)],
@@ -57,16 +58,7 @@ export function RunOverview({ entries, onSelect }: Props) {
   return (
     <>
       <section className="run-overview" aria-label={copy.overview}>
-        <dl>
-          {metrics.map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>
-                <bdi>{value}</bdi>
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <Statistics items={metrics} />
         {measured < runs.length && (
           <p className="hint">
             {!timed
@@ -81,48 +73,54 @@ export function RunOverview({ entries, onSelect }: Props) {
         <h2>{copy.history}</h2>
         <span className="hint">{copy.newest}</span>
       </div>
-      {runs.map(({ item, answers, recordingMs }, index) => {
-        const { summary } = item;
-        const name = [
-          title(item, language),
-          !summary?.conversation && summary?.followUp && saved.followUp,
-          item.hasReview && item.listener && `\u2068${item.listener}\u2069`,
-        ];
-        const detail = [
-          format.stamp(item.createdMs),
-          summary?.language && languageName(summary.language),
-          answers && stats.answers(answers),
-          recordingMs && time(recordingMs),
-        ];
-        return (
-          <ListRow
-            key={item.id}
-            id={`practice-${item.id}`}
-            title={name.filter(Boolean).join(" · ")}
-            detail={detail.filter(Boolean).join(" · ")}
-            indicators={
-              <>
-                {item.hasReview && (
-                  <NotebookText aria-label={copy.scene}>
-                    <title>{copy.scene}</title>
-                  </NotebookText>
-                )}
-                {item.hasAudio && (
-                  <Volume2 aria-label={saved.audio}>
-                    <title>{saved.audio}</title>
-                  </Volume2>
-                )}
-                {item.hasText && (
-                  <FileText aria-label={saved.text}>
-                    <title>{saved.text}</title>
-                  </FileText>
-                )}
-              </>
-            }
-            onSelect={(button) => onSelect(item, index, button)}
-          />
-        );
-      })}
+      <div className="surface row-list">
+        {runs.map(({ item, answers, recordingMs }, index) => {
+          const { summary } = item;
+          const name = [
+            title(item, language),
+            !summary?.conversation && summary?.followUp && saved.followUp,
+            item.hasReview && item.listener && `\u2068${item.listener}\u2069`,
+          ];
+          const detail = [
+            format.stamp(item.createdMs),
+            summary?.language && languageName(summary.language),
+            answers && stats.answers(answers),
+          ];
+          return (
+            <ListRow
+              key={item.id}
+              id={`practice-${item.id}`}
+              title={name.filter(Boolean).join(" · ")}
+              detail={detail.filter(Boolean).join(" · ")}
+              indicators={
+                <>
+                  {!!recordingMs && (
+                    <span className="hint">
+                      <bdi>{time(recordingMs)}</bdi>
+                    </span>
+                  )}
+                  {item.hasReview && (
+                    <NotebookText aria-label={copy.scene}>
+                      <title>{copy.scene}</title>
+                    </NotebookText>
+                  )}
+                  {item.hasAudio && (
+                    <Volume2 aria-label={saved.audio}>
+                      <title>{saved.audio}</title>
+                    </Volume2>
+                  )}
+                  {item.hasText && (
+                    <FileText aria-label={saved.text}>
+                      <title>{saved.text}</title>
+                    </FileText>
+                  )}
+                </>
+              }
+              onSelect={(button) => onSelect(item, index, button)}
+            />
+          );
+        })}
+      </div>
     </>
   );
 }

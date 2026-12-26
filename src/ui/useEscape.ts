@@ -1,8 +1,8 @@
-import { useEffect, useEffectEvent } from "react";
+import { useEffectEvent, useLayoutEffect } from "react";
 
 export function useEscape(active: boolean, cancel: () => void) {
   const dismiss = useEffectEvent(cancel);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active) return;
     function onKey(event: KeyboardEvent) {
       if (event.key !== "Escape" || event.isComposing || event.defaultPrevented) return;
@@ -10,7 +10,7 @@ export function useEscape(active: boolean, cancel: () => void) {
       event.preventDefault();
       if (!event.repeat) dismiss();
     }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [active]);
 }

@@ -3,72 +3,64 @@ import { begin, ready, reply } from "./conversation";
 import { press } from "./desktop";
 import { stored } from "./features";
 
-test("a group cannot replace the active partner and a new role requires confirmation", async ({
+test("changing the voice requires confirmation and keeps the selected scenario", async ({
   page,
 }) => {
   await ready(page);
   await begin(page);
-  await press(page, "OpenAI settings");
-  await page.getByText("Review scene").click();
-  const listener = page.getByRole("textbox", { name: "Conversation partner" });
-  const start = page.getByRole("button", { name: "Start conversation" });
-  await expect(listener).toHaveValue("My manager");
-  await listener.fill("Mira and Noor");
-  await expect(listener).toHaveAttribute("aria-invalid", "true");
-  await expect(start).toBeDisabled();
+  const scene = await stored(page, "sceneShared");
+  await press(page, "Call settings");
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await expect(page.getByText("Review scene")).toHaveCount(0);
+  await page.getByLabel("Voice", { exact: true }).selectOption("gleam");
   await page.keyboard.press("ControlOrMeta+Enter");
-  await listener.fill("Team lead");
-  await expect(start).toBeEnabled();
+  await expect(page.getByText(/This change starts a new call/)).toBeVisible();
   expect(await stored(page, "conversationEnds")).toBeNull();
   expect(await stored(page, "conversationStarts")).toBe("1");
-  await begin(page);
+  expect(await stored(page, "micStarts")).toBeNull();
+  await press(page, "Start again");
+  await expect(page.getByRole("button", { name: "Record" })).toBeEnabled();
   expect(await stored(page, "conversationEnds")).toBe("1");
   expect(await stored(page, "conversationStarts")).toBe("2");
-  expect(JSON.parse((await stored(page, "sceneShared")) ?? "null")).toEqual({
-    listener: "Team lead",
-    situation: "Ask my manager for one more day.",
-  });
+  expect(await stored(page, "sceneShared")).toBe(scene);
+  expect(JSON.parse((await stored(page, "conversationSetup")) ?? "null").voice).toBe("gleam");
 });
 
-test("cancelling a partner change discards the selected Live voice", async ({ page }) => {
+test("cancel discards unsaved voice settings", async ({ page }) => {
   await ready(page);
   await begin(page);
-  async function chooseLiveVoice() {
-    await press(page, "OpenAI settings");
-    await page.getByText(/Voice and practice/).click();
-    return page.getByLabel("Partner voice");
-  }
-  const voice = await chooseLiveVoice();
+  await press(page, "Call settings");
+  const voice = page.getByLabel("Voice", { exact: true });
   await voice.selectOption("gleam");
   await press(page, "Cancel");
-  await expect(await chooseLiveVoice()).toHaveValue("marin");
+  await press(page, "Call settings");
+  await expect(voice).toHaveValue("marin");
 });
 
-test("closing a model change keeps the active conversation and its microphone state", async ({
-  page,
-}) => {
+test("closing settings keeps the current call and microphone state", async ({ page }) => {
   await ready(page, {}, { speech: "unavailable" });
   await begin(page);
-  const trigger = page.getByRole("button", { name: "OpenAI settings" });
+  const trigger = page.getByRole("button", { name: "Call settings" });
   await trigger.click();
-  const panel = page.getByRole("region", { name: "Change partner" });
-  const model = panel.getByText("GPT-Live 1.2", { exact: true });
-  await expect(model).toBeVisible();
+  const panel = page.getByRole("dialog", { name: "Call settings" });
+  await expect(panel).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
   await expect(panel).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Start speaking" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Record" })).toBeVisible();
   expect(await stored(page, "micStarts")).toBeNull();
   expect(await stored(page, "conversationEnds")).toBeNull();
   expect(await stored(page, "conversationStarts")).toBe("1");
   await trigger.click();
-  await expect(model).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Does Tuesday work for you?" })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await press(page, "AI settings");
+  await expect(page.getByText("GPT-Live 1.2", { exact: true })).toBeVisible();
+  await press(page, "Back");
   await expect(panel).toBeVisible();
-  await expect(page.getByRole("button", { name: "Start speaking" })).toHaveCount(0);
-  await press(page, "Cancel");
+  await panel.getByLabel("Microphone").selectOption("usb");
+  await panel.getByRole("switch", { name: "Show my transcript" }).uncheck();
+  await press(page, "Done");
   await expect(panel).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Microphone" })).toHaveValue("usb");
   await reply(page);
   expect(await stored(page, "conversationStarts")).toBe("1");
 });

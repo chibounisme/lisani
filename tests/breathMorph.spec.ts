@@ -6,38 +6,25 @@ async function start(page: Page, reducedMotion: "reduce" | "no-preference") {
   await page.clock.install({ time });
   await page.emulateMedia({ reducedMotion });
   await openDesktop(page);
-  await press(page, "Quick breath");
+  await press(page, "Breathing");
   await page.evaluate(() => document.activeViewTransition?.finished);
   await page.clock.pauseAt(time + 10_000);
   await press(page, "Start");
   await expect(page.getByRole("timer", { name: "Starts in" })).toHaveText("4");
-  return page.locator(".breath-thread path");
+  return page.locator(".breath-wave [role=timer][aria-label='Starts in']");
 }
 
-test("the countdown ring opens before the first full inhale", async ({ page }) => {
-  const thread = await start(page, "no-preference");
-  await expect(thread).toBeVisible();
-  const ring = await thread.evaluateHandle((path) => path);
-  const width = () => thread.evaluate((path) => path.getBoundingClientRect().width);
-  const diameter = await width();
-  const count = page.getByRole("timer", { name: "Breath remaining" });
-  const wave = page.locator(".breath-wave");
-  await page.clock.fastForward(3_600);
-  expect(await width()).toBeCloseTo(diameter, 1);
-  await page.clock.runFor(240);
-  expect(await thread.evaluate((path, before) => path === before, ring)).toBe(true);
-  expect(await width()).toBeGreaterThan(diameter);
-  await expect(count).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Pause" })).toHaveCount(0);
-  await page.clock.runFor(160);
+test("the ring remains in place between the countdown and first full inhale", async ({ page }) => {
+  const digits = await start(page, "no-preference");
+  const ring = page.locator(".breath-wave");
+  const before = await ring.boundingBox();
+  await page.clock.fastForward(3999);
+  await expect(digits).toHaveText("1");
+  await page.clock.runFor(1);
   await expect(page.getByRole("heading")).toHaveText("Breathe in");
-  await expect(thread).toBeHidden();
-  await expect(wave).toBeVisible();
-  // Sample once so a slow fade can't pass by finishing during an assertion retry.
-  const opacity = await page
-    .locator(".breath-cue, .breath-wave, .breath-clock")
-    .evaluateAll((elements) => elements.map((element) => getComputedStyle(element).opacity));
-  expect(opacity).toEqual(["1", "1", "1"]);
+  await expect(digits).toBeHidden();
+  expect((await ring.boundingBox())?.width).toBe(before?.width);
+  const count = page.getByRole("timer", { name: "Breath remaining" });
   await expect(count).toHaveText("4s");
   await expect(page.getByRole("timer", { name: "Time remaining" })).toHaveText("1:00");
   await page.clock.fastForward(999);
@@ -48,14 +35,14 @@ test("the countdown ring opens before the first full inhale", async ({ page }) =
   await expect(page.getByRole("heading")).toHaveText("Breathe out");
   await page.clock.fastForward(4_000);
   await expect(page.getByRole("heading")).toHaveText("Breathe in");
-  await expect(thread).toBeHidden();
+  await expect(digits).toBeHidden();
 });
 
 test("Escape as the ring opens cancels the first inhale", async ({ page }) => {
   await start(page, "no-preference");
   await page.clock.fastForward(3_850);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Quick breath" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Breathing" })).toBeFocused();
   await page.clock.fastForward(1_000);
   await expect(page.getByRole("timer")).toHaveCount(0);
 });
@@ -90,5 +77,5 @@ test("a covered guide crosses the countdown without replaying the ring on return
   await expect(page.getByRole("timer", { name: "Time remaining" })).toHaveText("0:58");
   await expect(thread).toBeHidden();
   await press(page, "Stop");
-  await expect(page.getByRole("button", { name: "Quick breath" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Breathing" })).toBeFocused();
 });

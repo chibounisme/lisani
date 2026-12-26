@@ -9,18 +9,18 @@ async function noSession(page: Page) {
   }
 }
 
-test("a first draft reaches Today without recording, sending or saving it", async ({ page }) => {
+test("first setup opens the preset list without sending or recording anything", async ({
+  page,
+}) => {
   await openDesktop(page, { firstRun: true, micAccess: "prompt", speech: "permission" });
   await introduce(page);
-  await expect(page.getByRole("heading", { name: "Set up OpenAI" })).toBeFocused();
-  await expect(
-    page.locator(".key-setup details, .onboarding .surface, .onboarding .primary"),
-  ).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Connect to OpenAI" })).toBeFocused();
+  await expect(page.locator(".key-setup details, .onboarding .surface")).toHaveCount(0);
   await press(page, "Get an API key");
   expect(await stored(page, "providerPage")).toBe("openai");
   const field = page.getByLabel("OpenAI API key", { exact: true });
   await expect(field).toHaveAttribute("type", "password");
-  await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Connect" })).toBeDisabled();
   await field.fill("invalid");
   await field.press("Enter");
   await expect(page.getByRole("alert")).toContainText("Enter the full API key");
@@ -32,22 +32,19 @@ test("a first draft reaches Today without recording, sending or saving it", asyn
   expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain(
     "sk-proj-",
   );
-  const question = page.getByRole("textbox", { name: "What would you like to practise?" });
-  await expect(question).toHaveValue("");
-  await expect(question).toHaveAttribute("maxlength", "600");
-  const draft = "I want to ask my manager\nfor more time.";
-  await question.fill(draft);
+  await expect(page.getByRole("textbox")).toHaveCount(0);
   expect(await stored(page, "micPrompt")).toBeNull();
   await press(page, "Allow microphone");
   await page.getByLabel("Microphone", { exact: true }).selectOption("usb");
   await expect(page.getByRole("combobox")).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Done" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Done" })).toBeEnabled();
   await expect(page.getByRole("button", { name: "Start call" })).toHaveCount(0);
-  await expect(question).toHaveValue(draft);
+
   await noSession(page);
-  await press(page, "Finish setup");
-  const today = page.getByRole("textbox", { name: "What do you want to say?" });
-  await expect(today).toHaveValue(draft);
+  await press(page, "Done");
+  const today = page.getByRole("radio");
+  await expect(today).toHaveCount(5);
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toBeDisabled();
   expect(await stored(page, "setupComplete")).toBe("yes");
   expect(await stored(page, "checkInput")).toBeNull();
   expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain(
@@ -55,7 +52,7 @@ test("a first draft reaches Today without recording, sending or saving it", asyn
   );
   await noSession(page);
   await page.reload();
-  await expect(today).toHaveValue("");
+  await expect(today).toHaveCount(5);
 });
 
 test("a saved key needs explicit activation and a locked key cannot reach permission setup", async ({
@@ -71,14 +68,14 @@ test("a saved key needs explicit activation and a locked key cannot reach permis
   await expect(page.getByText("Saved OpenAI key")).toBeVisible();
   expect(await stored(page, "openaiRestores")).toBeNull();
   await page.evaluate(() => sessionStorage.setItem("locked", "yes"));
-  await press(page, "Continue");
+  await press(page, "Connect");
   await expect(page.getByRole("alert")).toContainText("Allow access");
   await expect(page.getByRole("button", { name: "Allow microphone" })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("textbox", { name: "Name" })).toHaveValue("Mira");
   await press(page, "Continue");
   await page.evaluate(() => sessionStorage.removeItem("locked"));
-  await press(page, "Continue");
+  await press(page, "Connect");
   await expect(page.getByRole("button", { name: "Allow microphone" })).toBeVisible();
   await noSession(page);
 });
@@ -89,15 +86,15 @@ test("permission denial can be fixed in Settings without starting a session", as
   await connect(page);
   await page.evaluate(() => sessionStorage.setItem("refusePermission", "yes"));
   await press(page, "Allow microphone");
-  await expect(page.getByRole("button", { name: "Finish setup", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Done", exact: true })).toHaveCount(0);
   await press(page, "Open System Settings");
   expect(await stored(page, "openedPrivacy")).toBe("yes");
   await page.evaluate(() => {
     sessionStorage.setItem("granted", "yes");
     window.dispatchEvent(new Event("focus"));
   });
-  await press(page, "Finish setup");
-  await expect(page.getByRole("button", { name: "Review scene" })).toBeVisible();
+  await press(page, "Done");
+  await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
   await noSession(page);
 });
 
@@ -108,11 +105,11 @@ test("a restricted microphone prevents setup from finishing", async ({ page }) =
   await expect(page.getByRole("alert")).toContainText("restricted");
   await expect(
     page.getByRole("button", {
-      name: /Allow microphone|Open System Settings|Finish setup/,
+      name: /Allow microphone|Open System Settings|Done/,
     }),
   ).toHaveCount(0);
   await press(page, "Back");
-  await expect(page.getByRole("heading", { name: "Set up OpenAI" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Connect to OpenAI" })).toBeFocused();
   await noSession(page);
 });
 
@@ -125,38 +122,36 @@ test("an unknown permission requires a successful check for this input", async (
   await expect(page.getByText("Microphone access denied.")).toBeVisible();
   await page.evaluate(() => sessionStorage.removeItem("checkFails"));
   await press(page, "Check microphone");
-  await expect(page.getByRole("button", { name: "Finish setup", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Done", exact: true })).toBeEnabled();
   await page.getByLabel("Microphone", { exact: true }).selectOption("usb");
-  await expect(page.getByRole("button", { name: "Finish setup" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Done" })).toHaveCount(0);
   await press(page, "Check microphone");
   expect(await stored(page, "checkInput")).toBe("usb");
-  await press(page, "Finish setup");
+  await press(page, "Done");
   await expect(page.locator(".today")).toBeVisible();
   await noSession(page);
 });
 
-test("a local draft survives finishing offline without sending a scene", async ({
+test("finishing offline opens the scenario picker after reconnecting", async ({
   page,
   context,
 }) => {
   await openDesktop(page, { firstRun: true });
   await introduce(page);
   await connect(page);
-  const draft = "Check the date with my colleague.";
-  await page.getByRole("textbox", { name: "What would you like to practise?" }).fill(draft);
   await context.setOffline(true);
-  await press(page, "Finish setup");
+  await press(page, "Done");
   await expect(page.locator(".today")).toBeVisible();
   await context.setOffline(false);
-  await expect(page.getByRole("textbox", { name: "What do you want to say?" })).toHaveValue(draft);
+  await expect(page.getByRole("radio")).toHaveCount(5);
   await noSession(page);
 });
 
-test("revoked access hides Finish setup when the window regains focus", async ({ page }) => {
+test("revoked access hides Done when the window regains focus", async ({ page }) => {
   await openDesktop(page, { firstRun: true });
   await introduce(page);
   await connect(page);
-  const finish = page.getByRole("button", { name: "Finish setup" });
+  const finish = page.getByRole("button", { name: "Done" });
   await expect(finish).toBeEnabled();
   await page.evaluate(() => {
     sessionStorage.setItem("micDenied", "yes");
@@ -176,7 +171,7 @@ test("Back cancels a pending input check and ignores a late result", async ({ pa
   await press(page, "Back");
   expect(await stored(page, "cancelledCheck")).toBe("yes");
   await page.evaluate(() => window.dispatchEvent(new Event("finish-check")));
-  await expect(page.getByRole("heading", { name: "Set up OpenAI" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Connect to OpenAI" })).toBeFocused();
   expect(await stored(page, "setupComplete")).toBeNull();
   await noSession(page);
 });
@@ -198,7 +193,7 @@ test("Live needs no speech recognition permission after a legacy text preference
   await introduce(page);
   await connect(page);
   expect(await stored(page, "speechPrompt")).toBeNull();
-  await press(page, "Finish setup");
+  await press(page, "Done");
   await expect(page.locator(".today")).toBeVisible();
   expect(await stored(page, "conversationStarts")).toBeNull();
 });
@@ -212,7 +207,7 @@ test("going back during a microphone prompt ignores a late grant", async ({ page
   await press(page, "Back");
   await page.evaluate(() => window.dispatchEvent(new Event("answer-permission")));
   await expect.poll(() => stored(page, "granted")).toBe("yes");
-  await expect(page.getByRole("heading", { name: "Set up OpenAI" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Connect to OpenAI" })).toBeVisible();
   expect(await stored(page, "setupComplete")).toBeNull();
   await noSession(page);
 });
@@ -232,12 +227,12 @@ test("leaving key entry ignores a late save and keeps the profile step open", as
   });
   await connect(page);
   await expect(page.locator('input[type="password"]')).toHaveValue("");
-  await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Connect" })).toBeDisabled();
   await press(page, "Back");
   await page.evaluate(() => window.dispatchEvent(new Event("unlock-store")));
   await expect.poll(() => stored(page, "openaiSaved")).toBe("yes");
   await expect(page.getByRole("textbox", { name: "Name" })).toHaveValue("Mira");
-  await expect(page.getByRole("button", { name: "Finish setup" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Done" })).toHaveCount(0);
   expect(await stored(page, "setupComplete")).toBeNull();
   await noSession(page);
 });

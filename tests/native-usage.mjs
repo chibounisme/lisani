@@ -19,9 +19,9 @@ window.verifyUsage = async ({ check, denied, invoke, press, waitFor }) => {
   await press("Clear usage");
   await press("Delete usage");
   await waitFor(
-    () => document.querySelector("main")?.textContent.includes("No usage yet"),
+    () => document.querySelector("main")?.textContent.includes("No activity yet"),
     "usage did not clear",
   );
   check((await invoke("list_usage")).length === 0, "usage still stored");
-  await press("Today");
+  await press("Practice");
 };

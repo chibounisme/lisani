@@ -1,13 +1,14 @@
 .player {
   width: 100%;
-  padding-block: 6px;
+  @apply rounded-panel bg-subtle px-4 py-3;
   display: flex;
   gap: 12px;
   align-items: center;
   flex-wrap: wrap;
   min-width: 0;
 }
-.play {
+.player .play {
+  @apply rounded-full bg-strong text-on-action;
   width: var(--spacing-control);
   height: var(--spacing-control);
 }
@@ -23,7 +24,7 @@
 .scrubber {
   position: relative;
   flex: 1 1 64px;
-  height: 38px;
+  height: 52px;
 }
 .scrubber svg,
 .scrubber input {
@@ -55,6 +56,6 @@
 @media (max-width: 800px) {
   .player {
     gap: 8px;
-    padding-block: 4px;
+    padding: 8px;
   }
 }

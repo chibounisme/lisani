@@ -1,51 +1,21 @@
-.finish-options label,
 .saved-ratings > div {
-  @apply flex min-h-action items-center gap-2 text-control;
+  @apply flex min-h-row items-center justify-between gap-2 py-2 text-control;
 }
-.finish-options .check {
-  cursor: pointer;
-}
-.finish-options .check:first-child {
-  font-weight: var(--font-weight-semibold);
-}
-.finish-options .hint {
-  margin: -4px 0 12px;
-  margin-inline-start: 25px;
-}
-.finish-options [role="status"] {
-  margin-block: 8px;
-  font-size: var(--text-control);
-}
-.keep-take,
-.rating,
-.saved-ratings > div {
-  justify-content: space-between;
-  padding-block: 4px;
-}
-.keep-take,
-.finish-options .check:not(:first-child),
-.finish-options details,
 .saved-ratings > div + div {
   border-block-start: 1px solid var(--color-line);
 }
-.keep-take select {
-  width: min(70%, 300px);
+.saved-ratings {
+  @apply rounded-panel bg-surface px-4;
+  border: 1px solid var(--color-line);
 }
-.rating select {
-  width: 7.5rem;
-  flex-shrink: 0;
+.finish-options .list-row {
+  padding-inline: 0;
 }
-.finish-options .field {
-  display: grid;
-  margin-block: 8px;
+.rating {
+  flex-wrap: wrap;
 }
-.saved {
-  @apply grid gap-4 p-5;
-  grid-template-columns: minmax(0, 1fr);
-  overflow-wrap: anywhere;
-}
-.saved > .link {
-  justify-self: start;
+.rating .segments {
+  flex-wrap: wrap;
 }
 .saved h2 {
   font-size: var(--text-body);
@@ -74,42 +44,19 @@
   margin-block-start: 12px;
 }
 .run-overview {
-  @apply mx-3 py-3;
-  border-block-end: 1px solid var(--color-line);
+  @apply py-2;
   container-type: inline-size;
   overflow-wrap: anywhere;
 }
-.run-overview dl {
-  @apply m-0 grid grid-cols-4 gap-y-3 text-center text-caption text-muted;
-}
-.run-overview dl > div {
-  @apply flex flex-col-reverse justify-end gap-1 px-1;
-}
-.run-overview dl > div + div {
-  border-inline-start: 1px solid var(--color-line);
-}
-.run-overview dd {
-  @apply m-0 text-page font-semibold text-accent;
-  line-height: var(--leading-heading);
-  font-variant-numeric: tabular-nums;
-}
 .run-overview .hint {
-  @apply mt-3 text-center;
+  @apply mt-3;
   text-wrap: balance;
 }
 .run-heading {
-  @apply mx-3 mt-4 mb-1 flex-wrap;
+  @apply mt-4 mb-3 flex-wrap;
 }
 .run-heading h2 {
   @apply text-section font-semibold;
-}
-@container (width < 31rem) {
-  .run-overview dl {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .run-overview dl > div:nth-child(odd) {
-    border-inline-start: 0;
-  }
 }
 .saved-phrase {
   @apply flex flex-wrap items-baseline gap-x-3;
@@ -125,15 +72,21 @@
 }
 
 .checkpoints {
-  margin-block: 1rem;
+  margin-block: 4px;
   overflow-wrap: anywhere;
 }
 
 .checkpoint {
   padding-block: 0.5rem;
-  border-bottom: 1px solid var(--color-wave);
+  border-bottom: 1px solid var(--color-line);
 }
 
+.history > .review-actions {
+  margin-block-start: 20px;
+}
+.checkpoint .actions > :first-child {
+  margin-inline-end: auto;
+}
 .checkpoint .actions {
   flex-wrap: wrap;
 }

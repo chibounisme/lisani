@@ -8,7 +8,7 @@ const en = {
   unmeasured: "No speech measurements saved for this practice.",
   missing: "No timing or speech measurements available.",
   short: "Under 1 s",
-  scene: "Scene saved",
+  scene: "Scenario saved",
   history: "Practice history",
   newest: "Newest first",
 };

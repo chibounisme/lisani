@@ -9,8 +9,8 @@ const en = {
   systemSettings: "Open System Settings",
   checkPrivacy: "Lisani briefly opens your microphone to check access. No audio is saved or sent.",
   off: "Your microphone stays off during setup.",
-  mute: "Mute microphone",
-  unmute: "Unmute microphone",
+  mute: "Mute",
+  unmute: "Unmute",
   live: "When unmuted, your microphone streams live to OpenAI.",
   liveLimit: "Microphone muted after two minutes. Unmute to continue.",
   checkingAccess: "Checking microphone access…",
@@ -23,11 +23,21 @@ const en = {
   check: "Check microphone",
   done: "Done",
   tryAgain: "Try again",
-  ready: "Start speaking",
+  ready: "Record",
+  recording: "Recording",
+  camera: "Camera recording",
+  remaining: (time: string) => (
+    <>
+      <bdi dir="ltr">{time}</bdi> left
+    </>
+  ),
+  tap: "Record when you’re ready",
+  listening: "Listening",
+  muted: "Microphone off",
   opening: "Connecting…",
   stopping: "Finishing…",
   discarding: "Discarding…",
-  send: "Send reply",
+  send: "Send",
   shortcut: (keys: string) => keys,
   escape: "Esc to discard",
   micOn: (name: string) => (
@@ -62,8 +72,8 @@ const ar: typeof en = {
   systemSettings: "فتح إعدادات النظام",
   checkPrivacy: "يشغّل لساني الميكروفون للحظات للتحقق من إمكانية استخدامه. لن يُحفظ أي صوت أو يُرسل.",
   off: "يبقى الميكروفون مغلقًا أثناء الإعداد.",
-  mute: "كتم الميكروفون",
-  unmute: "إلغاء كتم الميكروفون",
+  mute: "كتم الصوت",
+  unmute: "إلغاء الكتم",
   live: "عند إلغاء الكتم، يُبث صوت الميكروفون مباشرةً إلى OpenAI.",
   liveLimit: "كُتم الميكروفون بعد دقيقتين. ألغِ الكتم للمتابعة.",
   checkingAccess: "جارٍ التحقق من إذن استخدام الميكروفون…",
@@ -76,11 +86,21 @@ const ar: typeof en = {
   check: "اختبار الميكروفون",
   done: "تم",
   tryAgain: "حاول مجددًا",
-  ready: "ابدأ التحدث",
+  ready: "تسجيل",
+  recording: "جارٍ التسجيل",
+  camera: "الكاميرا قيد التسجيل",
+  remaining: (time) => (
+    <>
+      تبقّى <bdi dir="ltr">{time}</bdi>
+    </>
+  ),
+  tap: "سجّل عندما تكون مستعدًا",
+  listening: "جارٍ الاستماع",
+  muted: "الميكروفون متوقف",
   opening: "جارٍ الاتصال…",
   stopping: "جارٍ إنهاء التسجيل…",
   discarding: "جارٍ حذف التسجيل…",
-  send: "إرسال الرد",
+  send: "إرسال",
   shortcut: (keys) => `\u2066${keys}\u2069`,
   escape: "اضغط على Esc لحذف التسجيل",
   micOn: (name) => (

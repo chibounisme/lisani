@@ -60,7 +60,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, language: Language) -> tauri::Resul
                 &[
                     &shortcut(
                         "rehearsal",
-                        label("New Rehearsal…", "تدريب جديد…"),
+                        label("New Practice…", "تدريب جديد…"),
                         "CmdOrCtrl+N",
                     )?,
                     &System::separator(app)?,
@@ -101,7 +101,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, language: Language) -> tauri::Resul
                         },
                     )?,
                     &System::separator(app)?,
-                    &shortcut("today", label("Today", "اليوم"), "CmdOrCtrl+1")?,
+                    &shortcut("today", label("Practice", "التدريب"), "CmdOrCtrl+1")?,
                     &shortcut("progress", label("Progress", "التقدّم"), "CmdOrCtrl+3")?,
                     &shortcut("usage", label("Usage", "الاستخدام"), "CmdOrCtrl+4")?,
                     #[cfg(target_os = "macos")]

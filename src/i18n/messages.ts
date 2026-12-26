@@ -3,7 +3,8 @@ import { formats } from "./format";
 const format = formats.en;
 
 const pages = {
-  today: "Today",
+  today: "Practice",
+  breath: "Breathing",
   progress: "Progress",
   usage: "Usage",
   settings: "Settings",
@@ -11,30 +12,30 @@ const pages = {
 
 const navigation = {
   main: "Main",
-  newRehearsal: "New rehearsal",
+  newRehearsal: "New practice",
 };
 
 const rehearsal = {
-  question: "What do you want to say?",
-  example: "Describe the situation and what you want to say.",
+  question: "What would you like to practise?",
+  start: "Start",
 };
 
 const actions = {
   cancel: "Cancel",
   continue: "Continue",
-  end: "End practice",
+  end: "Discard",
   finish: "Finish",
 };
 
 const turnModes = {
-  manual: "Take your time",
-  natural: "Natural conversation",
+  manual: "Tap to record",
+  natural: "Hands-free",
   hold: "Hold to talk",
 };
 
 const sharing = {
   voice:
-    "GPT-Live 1.2 receives your scene and audio. Natural conversation streams your mic while unmuted. Camera sharing is optional.",
+    "OpenAI receives your scenario and voice. Hands-free mode streams audio while unmuted. Camera sharing is optional. API charges may apply.",
 };
 
 const keyMessages = {
@@ -46,8 +47,8 @@ const keyMessages = {
   get: "Get an API key",
   manage: "Manage",
   retry: "Try again",
-  replace: "Replace",
-  remove: "Remove",
+  replace: "Replace key",
+  remove: "Remove key",
   confirm: "Remove key",
   label: "OpenAI API key",
   replaceLabel: "Replace OpenAI key",
@@ -66,7 +67,7 @@ function breathPace(count: number) {
 }
 
 const timing = {
-  title: "Answer timing",
+  title: "Speech analysis",
   measure: "Measure",
   current: "This answer",
   previous: "Previous",
@@ -83,7 +84,7 @@ const timing = {
     followUp
       ? `Previous saved follow-up · ${language} ·`
       : `Previous saved first answer · ${language} ·`,
-  personal: " · Your rehearsal topics may differ.",
+  personal: " · Practice topics may differ.",
   explanation: `Speech is estimated. Gaps last at least ${format.decimal(0.4)} seconds between speech. Rates include quiet time.`,
   paceHint: "Pace uses the English transcript.",
   loadError: "Couldn’t load saved answers for comparison.",
@@ -109,7 +110,8 @@ const en = {
 const arabic = formats.ar;
 const ar: typeof en = {
   pages: {
-    today: "اليوم",
+    today: "التدريب",
+    breath: "التنفّس",
     progress: "التقدّم",
     usage: "الاستخدام",
     settings: "الإعدادات",
@@ -119,14 +121,14 @@ const ar: typeof en = {
     newRehearsal: "تدريب جديد",
   },
   rehearsal: {
-    question: "ماذا تريد أن تقول؟",
-    example: "صِف الموقف وما تريد قوله.",
+    question: "على ماذا تودّ أن تتدرّب؟",
+    start: "ابدأ",
   },
-  actions: { cancel: "إلغاء", continue: "متابعة", end: "إنهاء التدريب", finish: "إنهاء" },
-  turnModes: { manual: "خذ وقتك", natural: "محادثة طبيعية", hold: "اضغط مطوّلًا للتحدث" },
+  actions: { cancel: "إلغاء", continue: "متابعة", end: "حذف", finish: "إنهاء" },
+  turnModes: { manual: "اضغط للتسجيل", natural: "دون استخدام اليدين", hold: "اضغط مطوّلًا للتحدث" },
   sharing: {
     voice:
-      "يتلقّى GPT-Live 1.2 الموقف وصوتك. في المحادثة الطبيعية، يُبثّ صوت الميكروفون عند إلغاء الكتم. مشاركة الكاميرا اختيارية.",
+      "تتلقى OpenAI الموقف وصوتك. في وضع التحدث دون استخدام اليدين يُبثّ الصوت عند إلغاء الكتم. مشاركة الكاميرا اختيارية وقد تُطبّق رسوم.",
   },
   keyMessages: {
     title: "المفاتيح المحفوظة",
@@ -137,8 +139,8 @@ const ar: typeof en = {
     get: "الحصول على مفتاح API",
     manage: "إدارة",
     retry: "حاول مجددًا",
-    replace: "استبدال",
-    remove: "إزالة",
+    replace: "استبدال المفتاح",
+    remove: "إزالة المفتاح",
     confirm: "إزالة المفتاح",
     label: "مفتاح OpenAI API",
     replaceLabel: "استبدال مفتاح OpenAI",

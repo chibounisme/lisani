@@ -1,18 +1,16 @@
-import { ArrowRight } from "lucide-react";
 import { useI18n } from "../i18n/useI18n";
-
+import { Button } from "./Button";
 export function NewRehearsal({ open }: { open: () => void }) {
   const { navigation } = useI18n();
   return (
-    <button
-      type="button"
-      className="primary prominent"
+    <Button
+      variant="primary"
       onClick={(event) => {
         event.currentTarget.focus({ preventScroll: true });
         open();
       }}
     >
-      {navigation.newRehearsal} <ArrowRight />
-    </button>
+      {navigation.newRehearsal}
+    </Button>
   );
 }

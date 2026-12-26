@@ -1,7 +1,7 @@
 /* Preserve native dialog, form and focus behavior in the desktop webviews. */
 :root {
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 15px;
 }
 
 *,

@@ -40,19 +40,17 @@ export function LiveInput({ turn, onEnd }: { turn: Turn; onEnd: (reason: End) =>
   return (
     <div className="live-input">
       <div className="signal-row">
+        {meter ? <Signal meter={meter} /> : <SignalBars />}
         <span role="timer" aria-label={copy.timeLeft} title={copy.timeLeft}>
-          <bdi dir="ltr">{format.duration(remaining * 1000)}</bdi>
+          {copy.recording} · {copy.remaining(format.duration(remaining * 1000))}
         </span>
-        {meter && <Signal meter={meter} />}
       </div>
       {meter?.clipping && (
         <p role="status" className="level-warning">
           {copy.loud}
         </p>
       )}
-      {turn.camera && (
-        <p role="status">{language === "ar" ? "الكاميرا قيد التسجيل" : "Camera recording"}</p>
-      )}
+      {turn.camera && <p role="status">{copy.camera}</p>}
     </div>
   );
 }

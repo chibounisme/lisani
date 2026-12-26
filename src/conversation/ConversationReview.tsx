@@ -1,15 +1,19 @@
+import { Play } from "lucide-react";
 import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { callMessages } from "../i18n/conversation";
 import { review } from "../i18n/review";
 import { useI18n } from "../i18n/useI18n";
 import { AnswerReview } from "../practice/AnswerReview";
+import { AnswerPicker, type ReviewSection, ReviewSections } from "../practice/ReviewControls";
 import { Finish } from "../progress/Finish";
+import { Button } from "../ui/Button";
 import { changeView } from "../ui/changeView";
 import { PageHeader } from "../ui/PageHeader";
+import type { Playback } from "../ui/Player";
 import { Assessment } from "./Assessment";
 import { conversationSummary, type Feedback } from "./benchmark";
 import { ConversationStats } from "./ConversationStats";
+import { scenarioTitle } from "./scenarios";
 import type { useConversation } from "./useConversation";
 
 export type ReviewStep = "review" | "edit" | "finish";
@@ -23,6 +27,7 @@ type Props = {
   step: ReviewStep;
   setStep: (step: ReviewStep) => void;
   children: ReactNode;
+  retry?: () => void;
 };
 
 export function ConversationReview({
@@ -34,6 +39,7 @@ export function ConversationReview({
   step,
   setStep,
   children,
+  retry,
 }: Props) {
   const { language, format, actions } = useI18n();
   const copy = review[language];
@@ -52,7 +58,12 @@ export function ConversationReview({
   }, [finish, reviewScroll, session]);
   const [index, select] = useState(responses.length - 1);
   const answers = responses.map((r) => r.answer);
-  const answerGroup = useRef<HTMLFieldSetElement>(null);
+  const player = useRef<Playback>(null);
+  const answerGroup = useRef<HTMLDivElement>(null);
+  const [section, setSection] = useState<ReviewSection>(
+    feedback && !("error" in feedback) ? "feedback" : "answers",
+  );
+  const editing = step === "edit";
   const answer = answers[index];
   const response = responses[index];
   const first = responses[0];
@@ -68,6 +79,7 @@ export function ConversationReview({
   const turns = responses.map((item) => {
     const group = summaries.get(item.offset);
     return {
+      title: item.scene ? scenarioTitle(item.scene, language) : undefined,
       label: copy.answer(format.count(item.number)),
       id: item.number,
       offset: item.offset,
@@ -84,39 +96,49 @@ export function ConversationReview({
       pending: item.completed && !!group?.pending,
     };
   });
+  const firstIndex = response.offset + 1 - first.number;
+  function replayFirst() {
+    const start = answers[firstIndex];
+    if (!start) return;
+    jump(firstIndex);
+    player.current?.listen({ startMs: 0, endMs: start.take.durationMs });
+  }
   function jump(i: number) {
-    flushSync(() => select(i));
+    flushSync(() => {
+      select(i);
+      setSection("answers");
+    });
     const tab = answerGroup.current?.querySelector<HTMLButtonElement>("[aria-pressed=true]");
-    tab?.focus({ preventScroll: true });
-    (tab ?? session.current?.querySelector(".player"))?.scrollIntoView({ block: "center" });
+    const target = tab ?? session.current?.querySelector<HTMLButtonElement>(".player .play");
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "center" });
   }
   return (
     <>
       <main className="page" hidden={finish}>
         {(!finish || reviewScroll !== undefined) && (
-          <PageHeader step title={copy.title} subtitle={callMessages[language].rehearsal} />
+          <PageHeader step title={copy.title} subtitle={scene && scenarioTitle(scene, language)} />
         )}
-        <div className="surface review">
-          {scene && (
-            <p className="reflection">
-              {copy.scene} · <bdi>{scene.situation}</bdi>
-              <br />
-              {callMessages[language].listener} · <bdi>{scene.listener}</bdi>
-            </p>
-          )}
-          {summary?.totals && (
-            <ConversationStats
-              key={`conversation-${response.offset}`}
-              totals={summary.totals}
-              exercise={exercise}
-              language={response.language}
-              replayable={summary.replayable}
+        <div className="review">
+          <ReviewSections section={section} select={setSection} editing={editing} />
+          {section !== "feedback" && (
+            <AnswerPicker
+              ref={answerGroup}
+              numbers={turns.map((t) => t.id)}
+              current={response.number}
+              editing={editing}
+              select={(number) => select(number - first.number)}
             />
           )}
+          {section === "feedback" && !feedback && <p>{copy.noFeedback}</p>}
+          {section === "feedback" && feedback && response.offset !== responses.at(-1)?.offset && (
+            <p>{copy.noFeedback}</p>
+          )}
+
           {feedback && "error" in feedback && response.offset === responses.at(-1)?.offset && (
             <p role="alert">{copy.errors[feedback.error]}</p>
           )}
-          {summary?.evaluation && (
+          {section === "feedback" && summary?.evaluation && (
             <Assessment
               evaluation={summary.evaluation}
               navigation={{
@@ -129,52 +151,61 @@ export function ConversationReview({
           )}
           {summary?.changed && <p role="status">{copy.changed}</p>}
           {!response.completed && <p className="hint">{copy.incomplete}</p>}
-          {turns.length > 1 && (
-            <fieldset
-              ref={answerGroup}
-              className="tabs"
-              aria-label={copy.answers}
-              disabled={step === "edit"}
-            >
-              {turns.map(({ id, label }, i) => (
-                <button key={id} type="button" aria-pressed={index === i} onClick={() => select(i)}>
-                  {label}
-                </button>
-              ))}
-            </fieldset>
+          {section === "answers" && response.prompt && (
+            <div className="grid gap-1">
+              <span className="hint">{copy.question}</span>
+              <h2 className="partner-question" dir="auto">
+                {response.prompt}
+              </h2>
+            </div>
           )}
-          {response.prompt && (
-            <p className="partner-question" dir="auto">
-              {response.prompt}
-            </p>
+          {section !== "feedback" && (
+            <AnswerReview
+              timing={section === "timing"}
+              key={`answer-${answer.take.id}`}
+              player={player}
+              answer={answer}
+              exercise={exercise}
+              language={response.language}
+              captions={captions}
+              editing={step === "edit"}
+              edit={(active) => setStep(active ? "edit" : "review")}
+              change={(patch) => patchAnswer(answer.take.id, patch)}
+            />
           )}
-          <AnswerReview
-            key={`answer-${answer.take.id}`}
-            answer={answer}
-            exercise={exercise}
-            language={response.language}
-            captions={captions}
-            editing={step === "edit"}
-            edit={(active) => setStep(active ? "edit" : "review")}
-            change={(patch) => patchAnswer(answer.take.id, patch)}
-          />
-          <div className="actions review-actions">
-            {children}
-            <button
-              type="button"
-              ref={finishButton}
-              className="primary prominent"
-              disabled={step === "edit"}
-              onClick={() =>
-                changeView(() => {
-                  rememberScroll(session.current?.scrollTop ?? 0);
-                  setStep("finish");
-                })
-              }
-            >
-              {actions.finish}
-            </button>
-          </div>
+          {!editing && section === "feedback" && firstIndex >= 0 && (
+            <Button variant="link" onClick={replayFirst}>
+              <Play />
+              {copy.listen}
+            </Button>
+          )}
+          {!editing && summary?.totals && (
+            <ConversationStats
+              key={`conversation-${response.offset}`}
+              totals={summary.totals}
+              exercise={exercise}
+              language={response.language}
+              replayable={summary.replayable}
+            />
+          )}
+          {!editing && (
+            <div className="actions review-actions">
+              {children}
+              {retry && <Button onClick={retry}>{copy.retry}</Button>}
+              <Button
+                ref={finishButton}
+                variant="primary"
+                onClick={() =>
+                  changeView(() => {
+                    rememberScroll(session.current?.scrollTop ?? 0);
+                    setStep("finish");
+                  })
+                }
+              >
+                {actions.finish}
+              </Button>
+            </div>
+          )}
         </div>
       </main>
       {finish && (

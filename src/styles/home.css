@@ -1,127 +1,95 @@
 .content > .page:has(.today) {
   margin-block: auto;
-  padding-block: 18px clamp(90px, 18dvh, 210px);
+  padding-block: 25px calc(58px + var(--window-drag-height, 0px));
 }
 .today {
   display: flex;
   align-items: center;
   flex-direction: column;
-  gap: 20px;
+  gap: 21px;
+  width: min(100%, 478px);
+  margin-inline: auto;
   text-align: center;
-  overflow-wrap: anywhere;
 }
 .today .page-header {
-  margin-block: 0;
-  gap: inherit;
-}
-.page .today .app-logo {
-  width: 76px;
-}
-.today .page-header h1 {
-  font-size: var(--text-display);
-}
-.rehearsal {
-  width: 100%;
-}
-.today .rehearsal {
-  margin-block-start: 8px;
-}
-.rehearsal > p {
-  max-width: 61ch;
-  font-size: var(--text-caption);
-  margin: 12px auto 0;
+  margin: 0;
   text-align: center;
-  text-wrap: balance;
 }
-.composer {
-  padding: 16px;
+.scenarios {
+  width: 100%;
+  padding: 6px;
+  box-shadow: var(--shadow);
 }
-.composer:has(> textarea:focus) {
-  border-color: var(--color-accent);
-  box-shadow:
-    0 0 0 3px var(--color-hover),
-    var(--shadow);
-}
-.scene-fields {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
+.scenarios label {
+  display: flex;
+  position: relative;
+  gap: 15px;
+  border-radius: 10px;
+  align-items: center;
+  min-height: 55px;
+  padding: 8px 15px;
+  font-size: 1.03rem;
+  font-weight: 480;
   text-align: start;
+  cursor: pointer;
 }
-.scene-fields label {
-  min-width: 0;
+.scenarios input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
 }
-.scene-fields input {
-  font-weight: normal;
+.scenarios label:has(:focus-visible) {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 1px;
 }
-.scene-fields textarea {
-  margin-block-start: 8px;
+.scenarios label:hover {
+  background: var(--color-hover);
 }
-.composer textarea,
-.scene-fields textarea {
-  display: block;
-  field-sizing: content;
-  max-block-size: min(7lh, 26dvh);
-  scrollbar-width: thin;
+.scenarios label:has(:checked) {
+  background: var(--color-tint);
+  color: var(--color-accent);
+  font-weight: 620;
 }
-.composer > textarea {
-  min-block-size: calc(2lh + 8px);
-  resize: none;
-  font-size: var(--text-reading);
-  line-height: var(--leading-reading);
-  padding: 4px 6px;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
+.scenarios label:not(:has(:checked)) + label:not(:has(:checked))::before {
+  content: "";
+  position: absolute;
+  inset-inline: 50px 14px;
+  inset-block-start: 0;
+  border-top: 1px solid var(--color-line);
 }
-.composer > textarea:focus-visible {
-  outline: none;
+.scenarios .lucide {
+  width: 20px;
+  height: 20px;
+  color: var(--color-muted);
 }
-.composer > textarea::placeholder {
-  color: var(--color-faint);
-  opacity: 1;
+.scenarios label:has(:checked) .lucide {
+  color: inherit;
 }
-.composer > .bar {
-  margin-block-start: 16px;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-}
-.composer > .bar > .quiet {
-  padding: 8px;
-}
-.composer > .bar > .quiet .lucide {
-  width: 16px;
-  height: 16px;
-}
-.composer > .bar > .primary {
+.scenarios label .lucide.selected {
   margin-inline-start: auto;
+  padding: 3px;
+  color: var(--color-on-action);
+  background: var(--color-strong);
+  border-radius: 50%;
+  stroke-width: 2.6;
 }
-@media (max-height: 650px) {
+@media (max-height: 615px) {
   .content > .page:has(.today) {
-    padding-block-start: 8px;
+    padding-block: 14px 24px;
   }
   .today {
-    gap: 12px;
+    gap: 15px;
   }
-  .page .today .app-logo {
-    width: 48px;
-  }
-  .today .rehearsal {
-    margin-block-start: 4px;
+  .scenarios label {
+    min-height: 47px;
   }
 }
 @media (forced-colors: active) {
-  .composer:has(> textarea:focus) {
-    outline: 3px solid Highlight;
+  .scenarios label:has(:checked) {
+    outline: 2px solid Highlight;
   }
-}
-
-.composer > .setup-panel {
-  margin-block-start: 14px;
-  padding: 12px 6px 0;
-  border-block-start: 1px solid var(--color-line);
-}
-
-.composer > .bar[hidden] {
-  display: none;
 }

@@ -4,7 +4,11 @@ body {
 .shell,
 .session,
 .breath {
-  background-color: var(--color-subtle);
+  background-color: var(--color-paper);
+}
+.shell[data-sky],
+.onboarding,
+.breath {
   background-image: var(--canvas);
 }
 :root[data-glass] body {
@@ -44,6 +48,5 @@ body {
 @media (prefers-contrast: more), (forced-colors: active) {
   :root[data-theme] {
     --canvas: none;
-    --action: none;
   }
 }
