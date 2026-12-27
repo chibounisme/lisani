@@ -2,6 +2,32 @@ import { expect, test } from "@playwright/test";
 import { openDesktop, press } from "../support/desktop";
 import { command } from "../support/features";
 
+test("first run uses the whole window before the sidebar exists", async ({ page }) => {
+  await openDesktop(page, { firstRun: true });
+  await expect(page.locator(".waves")).toBeVisible();
+  for (const dir of ["ltr", "rtl"]) {
+    await page.locator("html").evaluate((root, direction) => {
+      root.dir = direction;
+      root.removeAttribute("data-mac");
+    }, dir);
+    expect(await page.locator(".waves").boundingBox()).toMatchObject({
+      x: 0,
+      width: page.viewportSize()?.width,
+    });
+    expect((await page.getByRole("main").boundingBox())?.y).toBe(0);
+  }
+});
+
+test("closing Help after collapsing its opener returns focus to the page", async ({ page }) => {
+  await openDesktop(page);
+  await press(page, "Help");
+  await command(page, "sidebar");
+  await expect(page.getByRole("navigation")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("main")).toHaveAttribute("data-page", "today");
+  await expect(page.getByRole("main")).toBeFocused();
+});
+
 test("menu and keyboard toggles keep focus, scroll and the same button with reduced motion", async ({
   page,
 }) => {

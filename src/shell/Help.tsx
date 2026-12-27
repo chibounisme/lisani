@@ -69,7 +69,12 @@ export function useHelp(content: RefObject<HTMLElement | null>) {
   function restoreOpener() {
     const target = opener.current?.element;
     content.current?.scrollTo(0, opener.current?.scroll ?? 0);
-    if (target instanceof HTMLElement && target.isConnected && target !== document.body)
+    if (
+      target instanceof HTMLElement &&
+      target.isConnected &&
+      target !== document.body &&
+      !target.closest("[inert]")
+    )
       target.focus({ preventScroll: true });
     else content.current?.focus({ preventScroll: true });
     opener.current = null;

@@ -58,6 +58,6 @@
   }
 }
 
-.shell > .waves {
+.shell[data-sky] > .waves {
   grid-area: 2 / 2;
 }

@@ -5,11 +5,10 @@
 }
 .shell {
   --rail-width: max(194px, 12.5rem);
-  --window-drag-height: 36px;
   height: 100dvh;
   display: grid;
   grid-template-columns: calc(var(--rail-width) * var(--sidebar-open, 1)) minmax(0, 1fr);
-  grid-template-rows: var(--window-drag-height) minmax(0, 1fr);
+  grid-template-rows: var(--window-drag-height, 0px) minmax(0, 1fr);
   position: relative;
   isolation: isolate;
   overflow: clip;
@@ -122,7 +121,8 @@ html[data-mac] .sidebar-toggle {
 .content:focus-visible {
   outline-offset: -3px;
 }
-html[data-mac] {
+html[data-mac],
+.shell:not(.onboarding) {
   --window-drag-height: 36px;
 }
 html[dir="rtl"]
