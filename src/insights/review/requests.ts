@@ -3,12 +3,22 @@ import {
   type Assessment,
   astra,
   type Call,
+  knownReviewVersion,
   type Range,
   type Reviewer,
   type ReviewResult,
+  reviewVersion,
 } from "../../records/call";
 import { addRange, intersects, missingRanges } from "../../records/intervals";
-import { including, microphoneRanges, missingAudio, resume, windows } from "./coverage";
+import {
+  including,
+  microphoneRanges,
+  missingAudio,
+  resume,
+  reviewedAudio,
+  sourceGap,
+  windows,
+} from "./coverage";
 import { distinctFindings, supported, verdict } from "./evidence";
 
 export type Options = {
@@ -36,19 +46,30 @@ export function begin(call: Call, options: Selection): Assessment {
     prior &&
     prior.model === model &&
     prior.language === language &&
-    prior.video === video &&
-    prior.version === 1 &&
+    !!prior.video === video &&
+    knownReviewVersion(prior.version) &&
     prior.state !== "stale" &&
     prior.state !== "complete" &&
     (prior.missing.length || prior.audioMissing?.length)
   ) {
-    return resume(prior, call.durationMs);
+    const pending = resume(prior, call.durationMs);
+    const { findings, frames } = supported(call, pending, model, 0, call.durationMs, prior.version);
+    return {
+      ...pending,
+      version: reviewVersion,
+      video,
+      findings,
+      videoFrames: frames,
+      goal: undefined,
+      clarity: undefined,
+      relevance: undefined,
+    };
   }
   return {
     state: "pending",
     language,
     model,
-    version: 1,
+    version: reviewVersion,
     checked: [],
     missing: [[0, call.durationMs]],
     video,
@@ -62,7 +83,7 @@ export function canReview(call: Call, model: Reviewer) {
   return (
     call.durationMs > 0 &&
     (model !== astra || !!microphoneRanges(call).length) &&
-    call.turns.some((t) => t.speaker === "you" && (model === astra || !!t.text))
+    call.turns.some((t) => t.speaker === "you" && (model === astra || !!t.text.trim()))
   );
 }
 
@@ -75,12 +96,9 @@ export function request(
 ) {
   const [startMs, endMs] = range;
   const measurements = [
-    ...call.measures.map(({ kind, startMs, endMs }) => ({ kind, startMs, endMs })),
-    ...(call.playbackMatches ?? []).map(([startMs, endMs]) => ({
-      kind: "overlap",
-      startMs,
-      endMs,
-    })),
+    ...call.measures
+      .filter((m) => m.kind !== "pause")
+      .map(({ kind, startMs, endMs }) => ({ kind, startMs, endMs })),
     ...call.moments
       .filter((m) => ["pause", "filler", "repeat"].includes(m.kind))
       .map(({ kind, startMs, endMs }) => ({ kind, startMs, endMs })),
@@ -100,10 +118,7 @@ export function request(
     call.ranges.camera.some(([a, b]) => intersects({ startMs, endMs }, { startMs: a, endMs: b }));
   const checked = including(call, review, range);
   const complete =
-    call.status === "complete" &&
-    call.turns.some((t) => t.speaker === "partner") &&
-    call.turns.every((t) => !!t.text.trim()) &&
-    !call.gaps.some((g) => g.track !== "camera") &&
+    !sourceGap(call, review.model === astra ? microphoneRanges(call) : undefined) &&
     !missingRanges(0, call.durationMs, checked).length;
   return {
     jobId,
@@ -137,18 +152,25 @@ export function applyResult(
   result: ReviewResult,
   complete: boolean,
 ) {
-  const { findings, frames } = supported(call, result, review.model, ...range);
+  const active = { ...call, review };
+  const { findings, frames } = supported(active, result, review.model, ...range);
   const checked = including(call, review, range);
   const missing = missingRanges(0, call.durationMs, checked);
-  const audioRanges = review.audioRanges?.slice() ?? [];
+  const audio = review.audioRanges?.slice() ?? [];
   if (review.model === astra) {
     for (const [start, end] of result.audioRanges ?? []) {
-      addRange(audioRanges, Math.max(start, range[0]), Math.min(end, range[1]), 0);
+      addRange(audio, Math.max(start, range[0]), Math.min(end, range[1]), 0);
     }
   }
+  const audioRanges = review.model === astra ? reviewedAudio(call, audio) : [];
   const audioMissing = review.model === astra ? missingAudio(call, checked, audioRanges) : [];
   const blocked = audioMissing.length > 0 || (complete && result.complete !== true);
-  const conclude = complete && !blocked && !missing.length;
+  const conclude =
+    complete &&
+    !blocked &&
+    !review.issue &&
+    !missing.length &&
+    !sourceGap(call, review.model === astra ? microphoneRanges(call) : undefined);
   return {
     ...review,
     checked,
@@ -160,8 +182,8 @@ export function applyResult(
       (a, b) => a.startMs - b.startMs,
     ),
     videoFrames: [...new Set([...review.videoFrames, ...frames])].sort((a, b) => a - b),
-    goal: conclude ? verdict(call, result.goal) : undefined,
-    clarity: conclude ? verdict(call, result.clarity) : undefined,
-    relevance: conclude ? verdict(call, result.relevance) : undefined,
+    goal: conclude ? verdict(active, result.goal, "goal", reviewVersion) : undefined,
+    clarity: conclude ? verdict(active, result.clarity, "clarity", reviewVersion) : undefined,
+    relevance: conclude ? verdict(active, result.relevance, "relevance", reviewVersion) : undefined,
   };
 }

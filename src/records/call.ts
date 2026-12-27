@@ -4,6 +4,12 @@ import type { Delivery, Span } from "../desktop";
 import type { Language } from "../i18n/languages";
 import type { Caption, LiveChunk, LiveGap } from "../live/session";
 
+export const reviewVersion = 2;
+export const legacyReviewVersion = 1;
+export function knownReviewVersion(value: unknown) {
+  return value === legacyReviewVersion || value === reviewVersion;
+}
+
 export const astra = "gpt-6.3-astra";
 export const luna = "gpt-6-luna";
 export type Reviewer = typeof astra | typeof luna;
@@ -19,21 +25,34 @@ export type Chunk = Omit<LiveChunk, "track"> & { track: Track };
 export type Measurement = Span & {
   kind: "speech" | "pause" | "mute" | "clipping" | "quiet" | "overlap" | "gap" | "cameraOff";
 };
-export type Verdict = {
-  rating: "yes" | "partly" | "no" | "insufficient";
+export type Citation = {
   turnId: string;
+  quote?: string;
+  evidenceId?: string;
+  evidenceQuote?: string;
+};
+export type Verdict = Citation & {
+  rating: "yes" | "partly" | "no" | "insufficient";
   reason: string;
 };
-export type Finding = Span & {
-  kind: "success" | "clarity" | "wording" | "repeat" | "restart" | "stretch" | "start" | "movement";
-  turnId: string;
-  quote: string;
-  evidenceId: string;
-  explanation: string;
-  suggestion: string;
-  strategy?: "none" | "request" | "answer" | "detail" | "separate" | "check";
-  movement?: "none" | "lip_contact" | "lip_opening" | "jaw";
-};
+export type Finding = Span &
+  Citation & {
+    kind:
+      | "success"
+      | "clarity"
+      | "wording"
+      | "repeat"
+      | "restart"
+      | "stretch"
+      | "start"
+      | "movement";
+    quote: string;
+    evidenceId: string;
+    explanation: string;
+    suggestion: string;
+    strategy?: "none" | "request" | "answer" | "detail" | "separate" | "check";
+    movement?: "none" | "lip_contact" | "lip_opening" | "jaw";
+  };
 export type Moment = Span & {
   id: string;
   kind: Finding["kind"] | "manual" | "pause" | "filler" | "overlap" | "clipping" | "quiet" | "pace";
@@ -105,7 +124,7 @@ export type Outline = {
   excerpts?: Partial<Record<"goal" | "clarity" | "delivery" | "pace", string>>;
   kept?: Example;
   difficult?: Example;
-  result?: Pick<Assessment, "state" | "model" | "version">;
+  result?: Pick<Assessment, "state" | "model" | "version"> & { verifiedDurationMs?: number };
   goal?: Verdict["rating"];
   clarity?: Verdict["rating"];
   ease?: "easy" | "mixed" | "hard";

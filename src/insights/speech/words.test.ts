@@ -22,7 +22,7 @@ it.each([
 });
 
 it("finds spoken hesitation words without splitting normal words or guessing a cause", () => {
-  for (const word of ["Euh", "Um", "uhh", "erm", "أممم", "امم"]) {
+  for (const word of ["Euh", "Um", "uhh", "erm", "أممم", "اممم"]) {
     expect(wordMatches(utterance(`I said ${word}, maybe`))).toMatchObject([
       { kind: "filler", text: word },
     ]);
@@ -30,6 +30,9 @@ it("finds spoken hesitation words without splitting normal words or guessing a c
   for (const text of [
     "The theater is on a street.",
     "Umberto, أحسن أم أحلى؟",
+    "متى تبدأ كأس أمم إفريقيا؟",
+    "نحب نشوف كاس امم افريقيا.",
+    "توجد أمم كثيرة.",
     "2026 2026",
     "That. That is a good question.",
     "re-read",

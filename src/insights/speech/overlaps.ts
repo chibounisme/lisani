@@ -3,7 +3,13 @@ import type { Call, Measurement, Moment, Range, Turn } from "../../records/call"
 import { addRange, covers, intersects, missingRanges } from "../../records/intervals";
 
 export function overlaps(call: Call): Measurement[] {
-  return sharedActivity(call, "mask").map(([startMs, endMs]) => ({
+  const ranges = sharedActivity(call, "mask");
+  const recorded = call.partnerSpeech?.length ? call.ranges.partner : [];
+  for (const m of call.measures) {
+    if (m.kind !== "overlap") continue;
+    for (const [a, b] of missingRanges(m.startMs, m.endMs, recorded)) addRange(ranges, a, b, 0);
+  }
+  return ranges.map(([startMs, endMs]) => ({
     kind: "overlap",
     startMs,
     endMs,

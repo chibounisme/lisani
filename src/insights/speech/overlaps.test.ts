@@ -95,9 +95,9 @@ it("honours local signal quality and measured silence within a turn", () => {
   const sample = conversation().measured[0];
   if (!sample) throw new Error("Missing measurement");
   call.measured = [{ ...sample, turnId: "reply", startMs: 1000, endMs: 5100 }];
-  sample.delivery.signal = "noSpeech";
+  Object.assign(sample.delivery, { signal: "noSpeech", spanMs: 0, speechMs: 0 });
   expect(markers(call)).toEqual([]);
-  sample.delivery.signal = "usable";
+  Object.assign(sample.delivery, { signal: "usable", spanMs: 4100, speechMs: 3300 });
   sample.delivery.gaps = [{ startMs: 3200, endMs: 4000 }];
   expect(markers(call)).toEqual([]);
   sample.delivery.gaps = [];
@@ -122,10 +122,14 @@ it.each(["mute", "gap", "clipping"] as const)("masks %s even with aligned words"
   expect(markers(call)).toEqual([]);
 });
 
-it("honours a saved clipping marker even if the raw measurement was lost", () => {
+it("retains a lost clipping measurement as an exclusion and shows only independent mic clipping", () => {
   const call = spoken();
   call.status = "partial";
   call.moments.push({ kind: "clipping", id: "clipping-4550-4900", startMs: 4550, endMs: 4900 });
+  const reviewed = localMoments(call);
+  expect(reviewed.moments).toEqual([]);
+  expect(reviewed.measures).toContainEqual({ kind: "clipping", startMs: 4550, endMs: 4900 });
+  call.partnerSpeech = [];
   expect(localMoments(call).moments).toEqual(call.moments);
   call.measures.push({ kind: "clipping", startMs: 4500, endMs: 4800 });
   expect(localMoments(call).moments).toMatchObject([
@@ -133,14 +137,32 @@ it("honours a saved clipping marker even if the raw measurement was lost", () =>
   ]);
 });
 
+it("does not attribute leaked or muted clipping to the speaker", () => {
+  const call = spoken();
+  call.playbackMatches = [[1200, 1400]];
+  call.measures.push(
+    { kind: "mute", startMs: 2800, endMs: 3200 },
+    ...[1200, 2000, 2900, 4500].map((startMs) => ({
+      kind: "clipping" as const,
+      startMs,
+      endMs: startMs + 100,
+    })),
+  );
+  expect(localMoments(call).moments.filter((m) => m.kind === "clipping")).toMatchObject([
+    { startMs: 2000, endMs: 2100 },
+  ]);
+});
+
 it.each(["complete", "partial"] as const)(
-  "lets a fresh delivery sample replace an old pause on a %s call",
+  "excludes partner speech from pauses until a fresh reading resolves it on a %s call",
   (status) => {
     const call = conversation();
     call.status = status;
     call.partnerSpeech = [[11400, 12200]];
     Object.assign(call, localMoments(call));
-    expect(call.moments.some((m) => m.kind === "pause")).toBe(true);
+    expect(call.moments.some((m) => m.kind === "pause" || m.kind === "overlap")).toBe(false);
+    Object.assign(call, localMoments(call));
+    expect(call.moments.some((m) => m.kind === "pause" || m.kind === "overlap")).toBe(false);
     for (const sample of call.measured) sample.delivery.gaps = [];
     const { moments } = localMoments(call);
     expect(moments.some((m) => m.kind === "pause")).toBe(false);

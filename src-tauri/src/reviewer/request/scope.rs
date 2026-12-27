@@ -1,4 +1,4 @@
-mod intervals;
+pub(super) mod intervals;
 #[cfg(test)]
 mod tests;
 
@@ -68,6 +68,7 @@ impl Request {
             "/review/missing",
             "/gaps",
             "/measures",
+            "/playbackMatches",
             "/ranges/you",
             "/ranges/partner",
             "/recoveredRanges/you",
@@ -78,12 +79,13 @@ impl Request {
         .all(|path| original.pointer(path) == current.pointer(path))
     }
 
-    // A saved mute or media gap takes precedence over any timing hints sent by the UI.
+    // Saved exclusions take precedence over timing hints sent by the UI.
     pub(crate) fn protect_media(&mut self, meta: &Value) -> Result<Coverage, &'static str> {
         let duration = self.duration_ms;
         let review = &meta["review"];
         let mut checked = ranges(&review["checked"], duration)?;
         let previous = ranges(&review["audioRanges"], duration)?;
+        let playback = ranges(&meta["playbackMatches"], duration)?;
         let window = [self.start_ms, self.end_ms];
         if intersects(&checked, self.start_ms, self.end_ms)
             || !subtract(&previous, &checked).is_empty()
@@ -166,15 +168,16 @@ impl Request {
             };
             self.complete &= subtract(&target, &recovered).is_empty();
             if track == "you" {
-                expected = target;
+                // Mixed speech stays audible. Only verified playback is silent in the upload.
+                expected = subtract(&target, &playback);
             } else {
                 context = target;
             }
         }
         let unrequested = subtract(&[[0, duration]], &merge(checked));
         if !unrequested.is_empty() {
-            // Every window contains both transcripts. Only a verified mute or partner-only
-            // stretch can be covered without sending another microphone recording.
+            // Playback leakage can outlast the partner track. Both transcripts are already sent.
+            context.extend(playback);
             for m in meta["measures"].as_array().ok_or(STALE)? {
                 if m["kind"] == "mute" {
                     context.push(span(m)?);

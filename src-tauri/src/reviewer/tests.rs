@@ -124,11 +124,14 @@ fn duplicate_early_and_late_cancellation_do_not_start_another_paid_request() {
 }
 
 pub(super) fn response() -> Value {
-    let verdict = json!({"rating":"yes","turnId":"t1","reason":"The date was clear."});
+    let verdict = json!({"rating":"yes","turnId":"t1","quote":"Thursday","evidenceId":"","evidenceQuote":"","reason":"The date was clear."});
+    let mut clarity = verdict.clone();
+    clarity["evidenceId"] = json!("t2");
+    clarity["evidenceQuote"] = json!("See you then.");
     json!({
-        "goal":verdict,"clarity":verdict,"relevance":verdict,"language":"Mixed",
+        "goal":verdict,"clarity":clarity,"relevance":verdict,"language":"Mixed",
         "findings":[{
-            "kind":"success","turnId":"t1","evidenceId":"t2",
+            "kind":"success","turnId":"t1","evidenceId":"t2","evidenceQuote":"See you then.",
             "quote":"Thursday","explanation":"The date was clear.","suggestion":"",
             "strategy":"none","movement":"none",
             "startMs":100,"endMs":600
@@ -144,6 +147,7 @@ fn evidence_links_are_checked_and_uncertain_verdicts_withheld() {
         report::validate(req, &value.to_string(), &[[0, 1000]], &Video::default()).unwrap()
     };
     assert_eq!(check(&req, &data)["findings"], data["findings"]);
+    assert_eq!(check(&req, &data)["clarity"], data["clarity"]);
     for (key, value) in [
         ("turnId", json!("t2")),
         ("quote", json!("Tuesday")),
@@ -180,6 +184,8 @@ fn acoustic_and_visual_claims_need_compatible_verified_inputs() {
     video.times.extend([100, 200]);
     assert_eq!(count(&req, &response, &[[0, 900]], &video), 0);
     video.times.insert(500);
+    assert_eq!(count(&req, &response, &[[0, 900]], &video), 0);
+    let video = Video::changing([100, 200, 500]);
     assert_eq!(count(&req, &response, &[[0, 900]], &video), 1);
     assert_eq!(count(&req, &response, &[[0, 200], [300, 600]], &video), 0);
     req.measurements.clear();
@@ -210,6 +216,7 @@ fn mixed_quotes_stay_intact_and_advice_uses_the_interface_language() {
     assert_eq!(check(&data)["goal"]["rating"], "insufficient");
     data["findings"][0]["explanation"] = json!("حدّدت اليوم بوضوح.");
     data["goal"]["reason"] = json!("أجبت عن السؤال.");
+    data["goal"]["quote"] = json!("الخميس works");
     assert_eq!(check(&data)["findings"], data["findings"]);
     assert_eq!(check(&data)["goal"]["reason"], data["goal"]["reason"]);
     for (key, value) in [

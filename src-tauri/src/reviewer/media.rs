@@ -28,13 +28,7 @@ pub(super) async fn read(
             ranges: Vec::new(),
         });
     }
-    let mut audio = Audio::new(request);
-    for [a, b] in coverage.excluded(request) {
-        audio.excluded.push((
-            (a - request.start_ms) as usize,
-            (b - request.start_ms) as usize,
-        ));
-    }
+    let mut audio = Audio::for_review(request, coverage);
     for start in (request.start_ms..request.end_ms).step_by(30_000) {
         let end = (start + 30_000).min(request.end_ms);
         let rows = archive_media(
@@ -64,6 +58,16 @@ struct Audio {
 }
 
 impl Audio {
+    fn for_review(req: &Request, coverage: &Coverage) -> Self {
+        let mut audio = Self::new(req);
+        for [a, b] in coverage.excluded(req) {
+            audio
+                .excluded
+                .push(((a - req.start_ms) as usize, (b - req.start_ms) as usize));
+        }
+        audio
+    }
+
     fn new(req: &Request) -> Self {
         let length = (req.end_ms - req.start_ms) as usize;
         let excluded = req
@@ -156,6 +160,9 @@ impl Audio {
         })
     }
 }
+
+#[cfg(test)]
+mod playback;
 
 #[cfg(test)]
 mod tests {

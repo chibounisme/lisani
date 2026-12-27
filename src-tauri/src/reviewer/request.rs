@@ -2,6 +2,7 @@ mod captions;
 mod scope;
 
 pub(super) use scope::Coverage;
+pub(super) use scope::intervals::{merge, subtract};
 
 use super::INVALID;
 use crate::{conversation::Scene, openai::contains_credential};

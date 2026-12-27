@@ -81,6 +81,29 @@ fn only_whole_verified_microphone_intervals_count_and_luna_never_needs_audio() {
 }
 
 #[test]
+fn confirmed_playback_can_fill_a_context_window_but_never_a_missing_reply() {
+    let mut req = request();
+    req.end_ms = 1000;
+    let mut meta = complete_meta();
+    for key in ["ranges", "recoveredRanges"] {
+        meta[key]["you"] = json!([[0, 2000]]);
+    }
+    meta["playbackMatches"] = json!([[1100, 2000]]);
+    let coverage = req.protect_media(&meta).unwrap();
+    assert!(coverage.complete(&req, &[[0, 910]]));
+    let mut missing = meta.clone();
+    missing["recoveredRanges"]["you"] = json!([[0, 1900]]);
+    let mut truncated = request();
+    let coverage = truncated.protect_media(&missing).unwrap();
+    assert!(!coverage.complete(&truncated, &[[0, 910]]));
+    req.turns[0].end_ms = 1001;
+    req.protect_media(&meta).unwrap();
+    assert!(!req.complete);
+    meta["playbackMatches"] = json!([[1100, 2001]]);
+    assert!(matches!(request().protect_media(&meta), Err(STALE)));
+}
+
+#[test]
 fn resumed_analysis_needs_the_previously_reviewed_audio_not_just_a_checked_window() {
     let mut meta = complete_meta();
     meta["review"]["checked"] = json!([[0, 960]]);
@@ -160,6 +183,9 @@ fn private_notes_and_retry_tracks_cannot_change_coverage_but_new_mutes_and_trim_
     after["recoveredRanges"]["retry-1"] = json!([[0, 2000]]);
     assert!(req.unchanged(&before, &after));
     after["measures"] = json!([]);
+    assert!(!req.unchanged(&before, &after));
+    let mut after = before.clone();
+    after["playbackMatches"] = json!([[1100, 1200]]);
     assert!(!req.unchanged(&before, &after));
     let mut after = before.clone();
     after["ranges"]["camera"] = json!([]);

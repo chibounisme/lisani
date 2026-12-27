@@ -1,4 +1,9 @@
+mod clarification;
+mod exchange;
+#[cfg(test)]
+mod exchange_tests;
 mod language;
+mod signal;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -28,6 +33,7 @@ struct Finding {
     turn_id: String,
     quote: String,
     evidence_id: String,
+    evidence_quote: String,
     explanation: String,
     suggestion: String,
     strategy: String,
@@ -41,63 +47,13 @@ struct Finding {
 struct Verdict {
     rating: String,
     turn_id: String,
+    quote: String,
+    evidence_id: String,
+    evidence_quote: String,
     reason: String,
 }
 
-impl Verdict {
-    fn check(&mut self, req: &Request, complete: bool) {
-        if !complete
-            || !matches!(self.rating.as_str(), "yes" | "partly" | "no")
-            || !localized(&self.reason, &req.language)
-            || !transcript::figures_match(&self.reason, req.turns.iter())
-            || !req
-                .turns
-                .iter()
-                .any(|t| t.id == self.turn_id && t.speaker == "you" && !t.text.trim().is_empty())
-        {
-            self.rating = "insufficient".into();
-            self.turn_id.clear();
-            self.reason.clear();
-        }
-    }
-}
-
 impl Finding {
-    fn speech(&self, req: &Request, video: &Video) -> bool {
-        let (start, end) = (self.start_ms, self.end_ms);
-        let mut quiet = Vec::new();
-        let mut speech = Vec::new();
-        for m in &req.measurements {
-            if m.start_ms >= end || m.end_ms <= start {
-                continue;
-            }
-            match m.kind.as_str() {
-                "clipping" | "overlap" | "mute" | "gap" => return false,
-                "cameraOff" if self.kind == "movement" => return false,
-                "speech" => speech.push((m.start_ms.max(start), m.end_ms.min(end))),
-                "pause" | "silence" => quiet.push(m),
-                _ => {}
-            }
-        }
-        if self.kind != "movement" {
-            // A restart can straddle a pause. The pause alone carries no speech evidence.
-            return speech
-                .iter()
-                .any(|&(a, b)| !quiet.iter().any(|m| m.start_ms <= a && m.end_ms >= b));
-        }
-        let times: Vec<_> = video.times.range(start..end).copied().collect();
-        req.video
-            && matches!(
-                self.movement.as_str(),
-                "lip_contact" | "lip_opening" | "jaw"
-            )
-            && times.windows(3).any(|w| {
-                w[2] - w[0] <= 500
-                    && !quiet.iter().any(|m| m.start_ms <= w[2] && m.end_ms > w[0])
-                    && speech.iter().any(|&(a, b)| a <= w[0] && b > w[2])
-            })
-    }
-
     fn supported(&mut self, req: &Request, audio: &[[u64; 2]], video: &Video) -> bool {
         let Some(turn) = req
             .turns
@@ -152,6 +108,7 @@ impl Finding {
         // For playback the app describes the observed sound or movement in its own language.
         self.explanation.clear();
         self.evidence_id.clear();
+        self.evidence_quote.clear();
         req.model == Model::Astra
             && audio.iter().any(|[a, b]| *a <= start && *b >= end)
             && self.speech(req, video)
@@ -182,8 +139,12 @@ pub(super) fn validate(
         && req.turns.iter().all(|t| !t.text.trim().is_empty())
         && req.turns.iter().any(|t| t.speaker == "partner")
         && !req.measurements.iter().any(|m| m.kind == "gap");
-    for verdict in [&mut report.goal, &mut report.clarity, &mut report.relevance] {
-        verdict.check(req, complete);
+    for (kind, verdict) in [
+        ("goal", &mut report.goal),
+        ("clarity", &mut report.clarity),
+        ("relevance", &mut report.relevance),
+    ] {
+        verdict.check(req, complete, kind);
     }
     let mut seen = HashSet::new();
     report.findings.retain_mut(|f| {

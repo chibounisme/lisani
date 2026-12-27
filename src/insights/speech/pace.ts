@@ -1,4 +1,5 @@
-import type { Measured, Turn } from "../../records/call";
+import type { Call, Measured, Turn } from "../../records/call";
+import { intersects } from "../../records/intervals";
 
 const minimumRateMs = 5000;
 
@@ -38,19 +39,25 @@ export function scriptFor(language: string) {
   if (language === "English" || language === "French" || language === "Spanish") return "Latin";
 }
 
-export function replyRate(language: string, turn: Turn, m: Measured) {
-  const script = scriptFor(language);
+export function replyRate(call: Call, turn: Turn, samples: Measured[]) {
+  const script = scriptFor(call.language);
   if (
     !script ||
     turn.speaker !== "you" ||
     !turn.text.trim() ||
-    m.turnId !== turn.id ||
-    Math.abs(turn.startMs - m.startMs) > 20 ||
-    Math.abs(turn.endMs - m.endMs) > 20
+    !samples.length ||
+    call.turns.some((t) => t.speaker === "you" && t.id !== turn.id && intersects(t, turn))
   )
     return;
+  let spanMs = 0;
+  let through = turn.startMs;
+  for (const sample of samples) {
+    if (sample.turnId !== turn.id || sample.startMs !== through) return;
+    through = sample.endMs;
+    spanMs += sample.delivery.spanMs;
+  }
+  if (through !== turn.endMs) return;
   const words = countWords(turn.text, script);
-  const spanMs = m.delivery.spanMs;
   const rate = pace(words, spanMs);
   if (words && rate) return { words, spanMs, rate, atMs: turn.startMs };
 }

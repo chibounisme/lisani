@@ -101,7 +101,7 @@ pub(super) async fn review(
     let mut body = prompt::build(req, &mut mic)?;
     let mut video = Video::default();
     if cfg!(feature = "smoke") {
-        let verdict = json!({"rating":"insufficient","turnId":"","reason":""});
+        let verdict = json!({"rating":"insufficient","turnId":"","quote":"","evidenceId":"","evidenceQuote":"","reason":""});
         let sample = json!({"goal":verdict,"clarity":verdict,"relevance":verdict,
             "language":"Unknown","findings":[]});
         return result(req, &sample.to_string(), &mic, &video);

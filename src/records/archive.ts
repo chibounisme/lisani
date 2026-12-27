@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useSyncExternalStore } from "react";
-import type { Call, Chunk, Outline, Track } from "./call";
+import type { Assessment, Call, Chunk, Outline, Track } from "./call";
 import { readSummary } from "./decode/outline";
 import { readRecord } from "./decode/record";
 import { recover, withoutTracks } from "./recovery";
@@ -11,6 +11,7 @@ const current = new Map<string, Call>();
 const writes = new Map<string, Promise<void>>();
 const errors = new Set<string>();
 const trimmed = new Map<string, Set<string>>();
+const unverified = new Set<string>();
 let version = 0;
 let removal = 0;
 const readers = new Map<string, number>();
@@ -88,6 +89,7 @@ export function persist(call: Call, create = false) {
   function settle(failed: boolean) {
     if (writes.get(id) !== next) return;
     writes.delete(id);
+    if (!failed) unverified.delete(id);
     const unsaved = errors.has(id);
     if (failed && !create) errors.add(id);
     else errors.delete(id);
@@ -120,6 +122,26 @@ export async function saved(id: string) {
   if (errors.has(id)) throw new Error("Not saved");
 }
 
+function reviewChanged(before?: Assessment, after?: Assessment) {
+  if (before?.state !== after?.state || before?.findings.length !== after?.findings.length)
+    return true;
+  if (!before || after?.state !== "complete") return false;
+  return (["goal", "clarity", "relevance"] as const).some((key) => {
+    const claim = before[key];
+    return claim && (!after[key] || claim.quote !== after[key]?.quote);
+  });
+}
+
+function canRefresh(data: Call, record: Call) {
+  // A summary refresh must not discard personal fields the current decoder skipped.
+  return (
+    data.reflection === record.reflection &&
+    data.ease === record.ease &&
+    (!data.previousReview || !!record.previousReview) &&
+    Object.keys(data.decisions ?? {}).length === Object.keys(record.decisions).length
+  );
+}
+
 export async function openCall(id: string): Promise<Call> {
   const revision = removal;
   const prior = current.get(id);
@@ -134,13 +156,15 @@ export async function openCall(id: string): Promise<Call> {
   remember(call);
   if (
     !damaged &&
-    (data.status !== call.status ||
-      data.review?.state !== call.review?.state ||
+    canRefresh(data, record) &&
+    (unverified.has(id) ||
+      data.status !== call.status ||
+      reviewChanged(record.review, call.review) ||
+      reviewChanged(record.previousReview, call.previousReview) ||
       data.turns.length !== call.turns.length ||
       data.gaps.length !== call.gaps.length ||
       data.takes.length !== call.takes.length ||
-      data.video !== call.video ||
-      data.review?.findings.length !== call.review?.findings.length)
+      data.video !== call.video)
   )
     void persist(call);
   return call;
@@ -153,7 +177,11 @@ export async function listCalls(): Promise<Outline[]> {
   const all = new Map<string, Outline>();
   for (const item of items) {
     if (typeof item?.id !== "string" || !item.id) continue;
-    all.set(item.id, readSummary(item));
+    const summary = readSummary(item);
+    if (item.result?.state === "complete" && summary.result?.state === "partial")
+      unverified.add(item.id);
+    else unverified.delete(item.id);
+    all.set(item.id, summary);
   }
   for (const item of current.values()) all.set(item.id, outline(item));
   return [...all.values()].sort((a, b) => b.createdMs - a.createdMs);
@@ -187,6 +215,7 @@ export async function trim(id: string, track: Track) {
   tracks.add(track);
   trimmed.set(id, tracks);
   remember(call);
+  await persist(call);
 }
 export async function remove(id?: string) {
   const deleted = await invoke<string[] | undefined>(id ? "archive_remove" : "archive_clear", {
@@ -200,11 +229,12 @@ export async function remove(id?: string) {
     count = ids.size;
     for (const c of current.values()) if (c.parentId && ids.has(c.parentId)) ids.add(c.id);
   }
-  for (const key of new Set([...current.keys(), ...errors, ...writes.keys()])) {
+  for (const key of new Set([...current.keys(), ...errors, ...writes.keys(), ...unverified])) {
     if (id && !ids.has(key)) continue;
     writes.delete(key);
     current.delete(key);
     errors.delete(key);
+    unverified.delete(key);
     trimmed.delete(key);
   }
   protectPending();

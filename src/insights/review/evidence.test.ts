@@ -81,6 +81,8 @@ it("never calls a pause or the partner's voice a difficult start", () => {
 
 it("ties exchange feedback to an exact statement and the actual next reply", () => {
   const c = call();
+  const evidenceQuote = "Could you clarify what you want to keep?";
+  if (c.turns[1]) c.turns[1].text = evidenceQuote;
   const text: Finding = {
     ...event,
     kind: "clarity",
@@ -88,7 +90,8 @@ it("ties exchange feedback to an exact statement and the actual next reply", () 
     movement: "none",
     quote: "I don’t want to cancel",
     evidenceId: "reply",
-    explanation: "You mentioned cancelling.",
+    evidenceQuote,
+    explanation: evidenceQuote,
   };
   expect(check(c, text, undefined, luna).findings).toEqual([text]);
   for (const change of [
@@ -111,11 +114,17 @@ it("ties exchange feedback to an exact statement and the actual next reply", () 
 
 it("requires a real user quote for conclusions in Stats", () => {
   const c = call();
-  const rating = { turnId: "you", reason: "You kept the appointment.", rating: "yes" } as const;
-  expect(verdict(c, rating)).toEqual(rating);
-  expect(verdict(c, { ...rating, turnId: "reply" })).toBeUndefined();
-  expect(verdict(c, { ...rating, rating: "insufficient" })).toBeUndefined();
-  expect(verdict(c, { ...rating, reason: "  " })).toBeUndefined();
+  const rating = {
+    turnId: "you",
+    quote: "I don’t want to cancel",
+    reason: "You kept the appointment.",
+    rating: "yes",
+  } as const;
+  expect(verdict(c, rating, "goal", 2)).toEqual(rating);
+  expect(verdict(c, { ...rating, turnId: "reply" }, "goal", 2)).toBeUndefined();
+  expect(verdict(c, { ...rating, rating: "insufficient" }, "goal", 2)).toBeUndefined();
+  expect(verdict(c, { ...rating, reason: "  " }, "goal", 2)).toBeUndefined();
+  expect(verdict(c, { ...rating, quote: "want to cancel" }, "goal", 2)).toBeUndefined();
 });
 
 it("uses the quoted words' actual fragments and rejects an unrelated acoustic claim", () => {
@@ -141,7 +150,8 @@ it("uses the quoted words' actual fragments and rejects an unrelated acoustic cl
   const result = { findings: [detail], videoFrames: [] };
   expect(supported(c, result, luna, 0, 900).findings).toEqual([]);
   expect(supported(c, result, luna, 0, 1050).findings).toEqual([detail]);
-  expect(supported(c, result, luna, 0, 3000, true).findings).toEqual([detail]);
+  expect(supported(c, result, luna, 0, 3000, 2).findings).toEqual([detail]);
+  expect(supported(c, result, luna, 0, 3000, 9).findings).toEqual([]);
   you.original = "Old words";
   expect(check(c, detail).findings).toEqual([detail]);
 });

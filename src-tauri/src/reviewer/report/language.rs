@@ -48,15 +48,6 @@ pub(super) fn normalize(text: &str) -> String {
         .collect()
 }
 
-pub(super) fn mentions_listener(text: &str) -> bool {
-    static LISTENER: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(
-        r"(?i)\b(partner|listener|they|he|she|understood|agreed|accepted|declined|interviewer|receptionist|barista)\b|المستمع|المحاور|الشريك|الطرف الاخر|وافق على|رد عليك"
-    ).unwrap()
-    });
-    LISTENER.is_match(&normalize(text))
-}
-
 pub(super) fn localized(text: &str, language: &str) -> bool {
     static ARABIC: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[\p{Arabic}&&\p{L}]").unwrap());
     if !clean(text, 360) || text.contains(['"', '“', '”', '«', '»']) || unsupported(text) {

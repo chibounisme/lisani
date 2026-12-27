@@ -1,6 +1,7 @@
 import type { Meter } from "../desktop";
 import { LivePace } from "../insights/speech/faster";
 import type { Caption, LiveChunk, LiveGap } from "../live/session";
+import { alignTurns } from "./alignment";
 import { append, persist } from "./archive";
 import { blankCall, type Call, type Launch, type Measurement } from "./call";
 import { addRange } from "./intervals";
@@ -126,7 +127,8 @@ export class Journal {
     const { atMs, durationMs, track } = chunk;
     this.buffer.push(chunk);
     const end = atMs + Math.max(durationMs, 1);
-    addRange(this.call.ranges[track], atMs, end, track === "camera" ? 300 : 1);
+    // Audio coverage must match the archive byte ranges, including one-millisecond holes.
+    addRange(this.call.ranges[track], atMs, end, track === "camera" ? 300 : 0);
     if (track === "camera") {
       this.call.video = true;
       this.call.reviewVideo = this.videoReview;
@@ -203,6 +205,8 @@ export class Journal {
   async finish(elapsedMs: number, complete: boolean) {
     await this.seal();
     this.call.durationMs = Math.max(this.call.durationMs, Math.round(elapsedMs));
+    if (complete)
+      this.call.turns = alignTurns(this.silentAt === undefined ? this.call : this.snapshot());
     this.call.status =
       complete && !this.call.gaps.some((g) => g.track !== "camera") ? "complete" : "partial";
     this.failure = false;

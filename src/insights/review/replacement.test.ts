@@ -12,6 +12,12 @@ import { analyze, cancelReview } from "./run";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 const options = { model: luna, language: "ar", revision: 3, video: false } as const;
+const proposed = {
+  turnId: "second",
+  quote: "Friday morning",
+  rating: "yes",
+  reason: "اقترحت صباح الجمعة.",
+} as const;
 const invokeMock = vi.mocked(invoke);
 afterEach(() => vi.resetAllMocks());
 
@@ -20,6 +26,24 @@ function accepted() {
   call.decisions["verdict-goal"] = { state: "dismiss" };
   remember(call);
   return call;
+}
+function needsTime() {
+  const call = accepted();
+  const reply = call.turns.at(-1);
+  if (!reply) throw new Error("Missing reply");
+  const evidenceQuote = "I still need an exact time.";
+  reply.text = `Friday it is. ${evidenceQuote}`;
+  return {
+    call,
+    rating: {
+      turnId: "second",
+      quote: "Friday morning",
+      evidenceId: reply.id,
+      evidenceQuote,
+      rating: "partly",
+      reason: evidenceQuote,
+    },
+  };
 }
 it.each(["review_quota", "review_unsupported", "review_cancelled", "review_auth"])(
   "keeps verified outcomes and personal choices after %s",
@@ -69,8 +93,7 @@ it("keeps the earlier review across closing, manual cancellation and late respon
 });
 
 it("replaces a prior review only with usable new evidence and never sends it", async () => {
-  const call = accepted();
-  const rating = { turnId: "first", rating: "partly", reason: "حدّدت الوقت." };
+  const { call, rating } = needsTime();
   invokeMock.mockImplementation(async (name, args) => {
     if (name === "review_call") {
       expect(JSON.stringify(args)).not.toMatch(
@@ -78,9 +101,9 @@ it("replaces a prior review only with usable new evidence and never sends it", a
       );
       return {
         goal: rating,
-        clarity: rating,
-        relevance: rating,
-        language: "Arabic",
+        clarity: proposed,
+        relevance: proposed,
+        language: "English",
         findings: [],
         videoFrames: [],
         complete: true,
@@ -112,15 +135,14 @@ it("does not restore a claim invalidated by an edit or a camera deletion", () =>
 });
 
 it("keeps the accepted review and decisions if writing the replacement fails", async () => {
-  const call = accepted();
+  const { call, rating } = needsTime();
   invokeMock.mockImplementation(async (name, args) => {
     if (name === "review_call") {
-      const rating = { turnId: "first", rating: "partly", reason: "حدّدت الوقت." };
       return {
         goal: rating,
-        clarity: rating,
-        relevance: rating,
-        language: "Arabic",
+        clarity: proposed,
+        relevance: proposed,
+        language: "English",
         findings: [],
         videoFrames: [],
         complete: true,
@@ -168,7 +190,9 @@ it.each([
       return {
         ...call.review,
         complete: req.complete,
-        relevance: call.review?.clarity,
+        goal: proposed,
+        clarity: proposed,
+        relevance: proposed,
         language: req.startMs ? last : "Tunisian Arabic",
         audioRanges: [[req.startMs, req.endMs]],
       };
@@ -186,6 +210,7 @@ it.each([
     expect(requests).toEqual([0, 600_000, 600_000]);
     const saved = cached(call.id);
     expect(saved?.review?.state).toBe("complete");
+    expect(saved?.review?.goal).toEqual(proposed);
     expect(saved?.previousReview).toBeUndefined();
     expect(saved?.language).toBe(expected);
   },

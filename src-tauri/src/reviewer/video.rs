@@ -17,6 +17,7 @@ pub(super) const REFERENCE: &str = "camera";
 #[derive(Default)]
 pub(super) struct Video {
     pub times: BTreeSet<u64>,
+    pub changes: Vec<[u64; 2]>,
     sent: usize,
 }
 
@@ -179,21 +180,31 @@ impl Video {
                     tauri::async_runtime::spawn_blocking(move || frames::render(row.data, options))
                         .await
                         .map_err(|_| UNAVAILABLE)??;
-                samples.push((
-                    row.at_ms,
-                    json!({"timestamp_seconds":seconds,"image_url":image}),
-                ));
+                samples.push((row.at_ms, seconds, image));
             }
         }
+        self.record(samples)
+    }
+
+    fn record(
+        &mut self,
+        samples: Vec<(u64, f64, frames::Rendered)>,
+    ) -> Result<Value, &'static str> {
         if samples.is_empty() {
             return Err(UNAVAILABLE);
+        }
+        // Only compare adjacent images from the same successful read and crop.
+        for [(a, _, first), (b, _, middle), (c, _, last)] in samples.array_windows() {
+            if a < b && b < c && c - a <= 500 && first.changed(middle) && middle.changed(last) {
+                self.changes.push([*a, *c]);
+            }
         }
         self.sent += samples.len();
         let frames: Vec<_> = samples
             .into_iter()
-            .map(|(at, frame)| {
+            .map(|(at, seconds, image)| {
                 self.times.insert(at);
-                frame
+                json!({"timestamp_seconds":seconds,"image_url":image.url})
             })
             .collect();
         Ok(json!({"frames":frames}))

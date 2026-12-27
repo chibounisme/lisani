@@ -48,6 +48,34 @@ it.each(["mute", "gap", "clipping", "overlap"] as const)(
   },
 );
 
+it.each(["playback", "caption", "silent", "pause"] as const)(
+  "does not compare pace against uncertain %s audio in the earlier stretch",
+  (issue) => {
+    const { call, turn } = longAnswer();
+    const span = { startMs: 1700, endMs: 2700 };
+    if (issue === "playback") call.playbackMatches = [[1700, 2700]];
+    if (issue === "caption")
+      call.turns.push({ ...span, id: "other", speaker: "partner", text: "Right." });
+    if (issue === "silent" || issue === "pause") {
+      call.measured = [
+        {
+          ...span,
+          turnId: turn.id,
+          delivery: {
+            signal: issue === "silent" ? "noSpeech" : "usable",
+            speechMs: issue === "silent" ? 0 : 400,
+            spanMs: issue === "silent" ? 0 : 1000,
+            gaps: issue === "silent" ? [] : [{ startMs: 200, endMs: 800 }],
+            pitchChange: null,
+            ending: null,
+          },
+        },
+      ];
+    }
+    expect(paceMoments(call, turn)).toEqual([]);
+  },
+);
+
 it.each([
   "repeat",
   "phrase",

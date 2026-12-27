@@ -1,5 +1,7 @@
 import { expect, it } from "vitest";
+import { Captions } from "../live/captions";
 import type { Caption } from "../live/session";
+import { fragments } from "./fragments";
 import { captionLines, Transcript } from "./transcript";
 
 function part(
@@ -136,4 +138,107 @@ it("keeps new sentences and actual replies distinct across pauses", () => {
     "بعد غدوة؟",
     "إي.",
   ]);
+});
+
+function live(events: [number, string, "input" | "output"][]) {
+  const captions = new Captions();
+  const transcript = new Transcript();
+  for (const [start_ms, delta, direction] of events) {
+    const caption = captions.read({
+      type: `session.${direction}_transcript.delta`,
+      start_ms,
+      end_ms: start_ms + 200,
+      delta,
+    });
+    if (!caption) throw new Error("Invalid caption");
+    transcript.add(caption);
+    transcript.turns();
+  }
+  return transcript.turns();
+}
+
+it.each([8400, 8200])(
+  "keeps punctuation with the last word at %i despite the next reply",
+  (last) => {
+    const turns = live([
+      [7800, " Thursday", "input"],
+      [last, ", please", "input"],
+      [8400, "Sure", "output"],
+      [8600, ".", "output"],
+      [8800, ".", "input"],
+      [8800, " What time", "output"],
+      [9400, " on Thursday", "output"],
+      [9600, "?", "output"],
+      [13200, " Tomorrow", "input"],
+    ]);
+    expect(turns.map((turn) => turn.text)).toEqual([
+      "Thursday, please.",
+      "Sure. What time on Thursday?",
+      "Tomorrow",
+    ]);
+    expect(turns[0]?.fragments?.at(-1)).toMatchObject({ text: ".", endMs: last + 200 });
+    expect(turns[0]?.endMs).toBe(last + 200);
+    expect(turns[1]).toMatchObject({ id: "t3", startMs: 8400, endMs: 9800 });
+  },
+);
+
+it("removes the stray space before a comma without moving a single word", () => {
+  const [line] = live([
+    [13200, " Thursday", "input"],
+    [13400, " at", "input"],
+    [13600, " ten", "input"],
+    [13800, " in the", "input"],
+    [14200, " morning", "input"],
+    [14400, " ", "input"],
+    [15000, ", please", "input"],
+    [15200, ". Thanks.", "input"],
+  ]);
+  if (!line) throw new Error("Missing transcript");
+  expect(line.text).toBe("Thursday at ten in the morning, please. Thanks.");
+  expect(
+    line.fragments
+      ?.map((p) => p.text)
+      .join("")
+      .trim(),
+  ).toBe(line.text);
+  const time = fragments(line);
+  for (const [word, startMs] of [
+    ["morning", 14200],
+    ["please", 15000],
+    ["Thanks", 15200],
+  ] as const) {
+    const start = line.text.indexOf(word);
+    expect(time?.(start, start + word.length)).toEqual({ startMs, endMs: startMs + 200 });
+  }
+});
+
+it("does not publish orphan punctuation as a spoken turn", () => {
+  const transcript = new Transcript();
+  transcript.add(part(0, 200, "."));
+  transcript.add(part(300, 500, "All set.", "partner"));
+  transcript.add(part(4000, 4200, " ؟"));
+  expect(transcript.turns().map((t) => t.text)).toEqual(["All set."]);
+});
+
+it("does not let an orphan punctuation mark interrupt the other speaker", () => {
+  const turns = live([
+    [400, "Hello.", "output"],
+    [600, ".", "input"],
+    [600, " How can I help?", "output"],
+  ]);
+  expect(turns.map((t) => t.text)).toEqual(["Hello. How can I help?"]);
+});
+
+it.each([
+  ["نحبّ غدوة ", "، يعيشك.", "نحبّ غدوة، يعيشك."],
+  ["D’accord ", "? À 10 h !", "D’accord ? À 10 h !"],
+  ["10 ", ",50 €", "10 ,50 €"],
+  [".", "25", ".25"],
+  ["٣٠ ", "٫٥", "٣٠ ٫٥"],
+  ["I I ", "need this.", "I I need this."],
+])("preserves words, amounts and language-specific spacing in %s", (before, after, text) => {
+  const transcript = new Transcript();
+  transcript.add(part(0, 200, before));
+  transcript.add(part(200, 400, after));
+  expect(transcript.turns().map((t) => t.text)).toEqual([text]);
 });

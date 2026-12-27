@@ -7,7 +7,14 @@ import { analyze, cancelReview, cancelReviewsUsing, discard } from "./run";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 const options = { model: astra, language: "ar", video: true, revision: 4 } as const;
-const verdict = { rating: "yes", turnId: "a", reason: "اتفقتما على الموعد." } as const;
+const verdict = {
+  rating: "yes",
+  turnId: "a",
+  quote: "Je peux venir.",
+  evidenceId: "b",
+  evidenceQuote: "D'accord",
+  reason: "اتفقتما على الموعد.",
+} as const;
 const result: ReviewResult = {
   complete: true,
   audioRanges: [[0, 1_204_000]],

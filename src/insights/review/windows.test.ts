@@ -4,7 +4,12 @@ import { windows } from "./coverage";
 import { applyResult, begin } from "./requests";
 
 const choice = { model: astra, language: "en", video: false } as const;
-const answer = { rating: "yes", turnId: "day", reason: "You gave a day and time." } as const;
+const answer = {
+  rating: "yes",
+  turnId: "day",
+  quote: "Thursday morning",
+  reason: "You gave a day and time.",
+} as const;
 const call: Call = {
   ...blankCall({ title: "", scene: { situation: "Move my appointment", listener: "Host" } }),
   durationMs: 602_000,
@@ -31,6 +36,7 @@ const success: Finding = {
   turnId: "day",
   quote: "Thursday morning",
   evidenceId: "response",
+  evidenceQuote: "Booked.",
   startMs: 599_000,
   endMs: 600_000,
   explanation: answer.reason,
@@ -48,7 +54,13 @@ const result: ReviewResult = {
 };
 
 it("shows one annotation for the same quoted phrase across windows and keeps distinct sounds", () => {
-  const first = { ...success, kind: "restart" as const, evidenceId: "", explanation: "" };
+  const first = {
+    ...success,
+    kind: "restart" as const,
+    evidenceId: "",
+    evidenceQuote: "",
+    explanation: "",
+  };
   const later = { ...success, startMs: 600_000, endMs: 600_600 };
   const last = { ...first, startMs: 600_000, endMs: 600_600 };
   const part = applyResult(

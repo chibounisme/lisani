@@ -59,7 +59,8 @@ export function wordMatches(turn: Turn) {
       next = tokens[i + 1];
     }
     const kind = first !== last ? "repeat" : "filler";
-    if (kind === "filler" && !/^(?:um+|uh+|erm+|euh+|[أا]مم+)$/u.test(first.word)) continue;
+    // أمم also means nations. Only an elongated spelling is unambiguous here.
+    if (kind === "filler" && !/^(?:um+|uh+|erm+|euh+|[أا]م{3,})$/u.test(first.word)) continue;
     const span = at?.(first.start, last.end) ?? { startMs: turn.startMs, endMs: turn.endMs };
     const key = [kind, span.startMs, span.endMs].join("-");
     if (seen.has(key)) continue;

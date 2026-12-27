@@ -24,8 +24,45 @@ pub(super) fn dimensions(data: String) -> Result<(u32, u32), &'static str> {
     Ok(decode(data)?.dimensions())
 }
 
-pub(super) fn render(data: String, options: FrameOptions) -> Result<String, &'static str> {
+const SIDE: u32 = 32;
+const CONTRAST: i32 = 16;
+
+pub(super) struct Rendered {
+    pub url: String,
+    source: (u32, u32),
+    luma: Option<Vec<u8>>,
+}
+
+impl Rendered {
+    // Reject flat or frozen images and uniform lighting shifts. This cannot identify anatomy.
+    pub(super) fn changed(&self, other: &Self) -> bool {
+        let (Some(a), Some(b)) = (&self.luma, &other.luma) else {
+            return false;
+        };
+        if self.source != other.source || self.url == other.url {
+            return false;
+        }
+        let deltas = a.iter().zip(b).map(|(&x, &y)| i32::from(x) - i32::from(y));
+        let exposure = deltas.clone().sum::<i32>() / (SIDE * SIDE) as i32;
+        deltas
+            .filter(|d| (d - exposure).abs() >= CONTRAST)
+            .nth(2)
+            .is_some()
+    }
+}
+
+fn thumbnail(image: &image::DynamicImage) -> Option<Vec<u8>> {
+    if image.width().min(image.height()) < SIDE {
+        return None;
+    }
+    let pixels = image.thumbnail_exact(SIDE, SIDE).into_luma8().into_raw();
+    let range = pixels.iter().max()? - pixels.iter().min()?;
+    (i32::from(range) >= CONTRAST).then_some(pixels)
+}
+
+pub(super) fn render(data: String, options: FrameOptions) -> Result<Rendered, &'static str> {
     let mut image = decode(data)?;
+    let source = image.dimensions();
     if let Some(crop) = options.crop {
         if crop.width == 0
             || crop.height == 0
@@ -42,6 +79,7 @@ pub(super) fn render(data: String, options: FrameOptions) -> Result<String, &'st
         }
         image = image.crop_imm(crop.x, crop.y, crop.width, crop.height);
     }
+    let usable = image.width().min(image.height()) >= SIDE;
     if let Some(size) = options.size {
         if !(1..=2048).contains(&size.width)
             || !(1..=2048).contains(&size.height)
@@ -62,5 +100,6 @@ pub(super) fn render(data: String, options: FrameOptions) -> Result<String, &'st
     }
     let mut url = String::from("data:image/jpeg;base64,");
     STANDARD.encode_string(bytes, &mut url);
-    Ok(url)
+    let luma = if usable { thumbnail(&image) } else { None };
+    Ok(Rendered { url, source, luma })
 }

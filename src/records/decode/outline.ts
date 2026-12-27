@@ -1,14 +1,9 @@
-import type { Outline } from "../call";
+import { knownReviewVersion, type Outline } from "../call";
 import { created, knownReviewer, momentKinds, readable, type Stored, text, time } from "./checks";
 
 const emptyScene = { situation: "", listener: "" };
 function at(value?: number) {
   return value !== undefined && time(value) ? value : undefined;
-}
-function rating(value: Outline["goal"]) {
-  return value === "yes" || value === "no" || value === "partly" || value === "insufficient"
-    ? value
-    : undefined;
 }
 const title = (s?: string) => (text(s) ? s : undefined);
 const duration = (n?: number) => at(n) ?? 0;
@@ -34,9 +29,32 @@ export function readSummary(item: Stored<Outline>): Outline {
   };
   if (!readable(item)) return base;
   const { situation, listener } = item.scene;
+  const complete = item.status === "complete" && durationMs === item.durationMs;
+  const known = result && knownReviewer(result.model) && knownReviewVersion(result.version);
+  // Older summaries lack coverage. Opening the recording can verify them locally.
+  const verified =
+    known &&
+    complete &&
+    durationMs > 0 &&
+    result.state === "complete" &&
+    result.verifiedDurationMs === durationMs;
+  function outcome(value: Outline["goal"], start?: number, line?: string) {
+    if (
+      verified &&
+      (value === "yes" || value === "partly" || value === "no") &&
+      start !== undefined &&
+      time(start) &&
+      start < durationMs &&
+      text(line) &&
+      line.trim()
+    )
+      return { value, start, line };
+  }
+  const goal = outcome(item.goal, item.goalAt, excerpts?.goal);
+  const clarity = outcome(item.clarity, item.clarityAt, excerpts?.clarity);
   return {
     ...base,
-    status: item.status === "complete" && durationMs === item.durationMs ? "complete" : "partial",
+    status: complete ? "complete" : "partial",
     scene: { situation, listener },
     language: item.language,
     video: item.video === true,
@@ -45,27 +63,28 @@ export function readSummary(item: Stored<Outline>): Outline {
     parentAt: at(item.parentAt),
     firstLine: title(item.firstLine),
     excerpts: excerpts && {
-      goal: title(excerpts.goal),
-      clarity: title(excerpts.clarity),
+      goal: goal?.line,
+      clarity: clarity?.line,
       delivery: title(excerpts.delivery),
       pace: title(excerpts.pace),
     },
     kept: example(item.kept),
     difficult: example(item.difficult),
-    result:
-      result && knownReviewer(result.model) && result.version === 1
-        ? {
-            model: result.model,
-            version: 1,
-            state: ["complete", "failed", "cancelled", "stale"].includes(result.state)
+    result: known
+      ? {
+          model: result.model,
+          version: result.version,
+          state:
+            verified || ["failed", "cancelled", "stale"].includes(result.state)
               ? result.state
               : "partial",
-          }
-        : undefined,
-    goal: rating(item.goal),
-    clarity: rating(item.clarity),
-    goalAt: at(item.goalAt),
-    clarityAt: at(item.clarityAt),
+          verifiedDurationMs: verified ? durationMs : undefined,
+        }
+      : undefined,
+    goal: goal?.value,
+    clarity: clarity?.value,
+    goalAt: goal?.start,
+    clarityAt: clarity?.start,
     ease:
       item.ease === "easy" || item.ease === "mixed" || item.ease === "hard" ? item.ease : undefined,
     delivery:

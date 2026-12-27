@@ -9,6 +9,22 @@ fn schema_requires_typed_coaching_and_respects_camera_permission() {
     let mut req = request();
     let schema = prompt::schema(&req);
     let item = &schema["properties"]["findings"]["items"];
+    let schema = &schema["properties"];
+    for entry in [
+        &schema["goal"],
+        &schema["clarity"],
+        &schema["relevance"],
+        &schema["findings"]["items"],
+    ] {
+        for key in ["turnId", "quote", "evidenceId", "evidenceQuote"] {
+            assert!(
+                entry["required"].as_array().unwrap().contains(&json!(key)),
+                "{key}"
+            );
+            assert_eq!(entry["properties"][key]["type"], "string");
+        }
+    }
+
     let required = item["required"].as_array().unwrap();
     assert!(required.contains(&json!("strategy")));
     assert!(required.contains(&json!("movement")));
@@ -36,6 +52,7 @@ fn context_requires_the_immediate_reply_for_a_clarity_strategy() {
     data["findings"][0]["kind"] = json!("clarity");
     data["findings"][0]["strategy"] = json!("detail");
     req.turns[1].text = "Which Thursday?".into();
+    data["findings"][0]["evidenceQuote"] = json!(req.turns[1].text);
     assert_eq!(count(&req, &data), 1);
     data["findings"][0]["evidenceId"] = json!("");
     assert_eq!(count(&req, &data), 0);
@@ -204,8 +221,7 @@ fn movement_requires_video_and_three_frames_in_the_same_speech_interval() {
     let mut data = response();
     data["findings"][0]["kind"] = json!("movement");
     data["findings"][0]["movement"] = json!("lip_contact");
-    let mut video = Video::default();
-    video.times.extend([120, 200, 310]);
+    let video = Video::changing([120, 200, 310]);
     let check = |req: &Request, data: &Value| {
         validate(req, &data.to_string(), &[[0, 1000]], &video).unwrap()
     };

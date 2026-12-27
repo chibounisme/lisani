@@ -143,7 +143,7 @@ fn luna_receives_timings_but_no_video_hints_or_acoustic_analysis() {
 fn the_client_sets_coverage_after_validation_and_rejects_provider_claims_about_it() {
     let mut req = request();
     req.complete = false;
-    let verdict = json!({"turnId":"","reason":"","rating":"insufficient"});
+    let verdict = json!({"turnId":"","quote":"","evidenceId":"","evidenceQuote":"","reason":"","rating":"insufficient"});
     let mut response = json!({"language":"Mixed","findings":[],"goal":verdict,"relevance":verdict,"clarity":verdict});
     let video = Video::default();
     let out = result(&req, &response.to_string(), &microphone(), &video).unwrap();

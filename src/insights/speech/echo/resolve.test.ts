@@ -5,6 +5,7 @@ import { cached } from "../../../records/archive";
 import { astra, blankCall, type Call } from "../../../records/call";
 import { readRecord } from "../../../records/decode/record";
 import { recover } from "../../../records/recovery";
+import { correct } from "../../review/corrections";
 import { cancelReview, completeCall } from "../../review/run";
 import { possibleOverlap } from "../uncaptioned";
 
@@ -128,7 +129,7 @@ it("never drops a real caption that overlaps playback", async () => {
   expect(cached(call.id)?.turns).toEqual(call.turns);
   expect(cached(call.id)?.playbackMatches).toBeUndefined();
 });
-it("cancelling during a reference read prevents late publication or charge", async () => {
+it("stopping review during a reference read keeps local echo checks and skips the upload", async () => {
   const call = fixture();
   answer(call);
   const original = vi.mocked(invoke).getMockImplementation();
@@ -148,5 +149,37 @@ it("cancelling during a reference read prevents late publication or charge", asy
   await pending;
   expect(requests()).toHaveLength(0);
   expect(cached(call.id)?.review?.state).toBe("cancelled");
-  expect(cached(call.id)?.turns.find((t) => !t.text)).toBeDefined();
+  expect(cached(call.id)?.turns).toEqual(call.turns);
+  expect(cached(call.id)?.playbackMatches).toEqual([[500, 1500]]);
+  expect(cached(call.id)?.ranges).toEqual(call.ranges);
 });
+it.each(["archive_media", "measure_span"])(
+  "a correction during %s protects that reply from a pending playback exclusion",
+  async (step) => {
+    const call = fixture();
+    answer(call);
+    const original = vi.mocked(invoke).getMockImplementation();
+    const waiting = deferred<void>();
+    const resume = deferred<void>();
+    vi.mocked(invoke).mockImplementation(async (cmd, args) => {
+      if (cmd === step) {
+        waiting.resolve();
+        await resume.promise;
+      }
+      return original?.(cmd, args);
+    });
+    const task = completeCall(call, options);
+    await waiting.promise;
+    const blank = cached(call.id)?.turns.find((t) => !t.text);
+    if (!blank) throw new Error("Missing overlap");
+    await correct(call.id, blank, "Wait.");
+    resume.resolve();
+    await task;
+    const result = cached(call.id);
+    expect(requests()).toHaveLength(0);
+    expect(result?.review?.state).toBe("stale");
+    expect(result?.turns.find((t) => t.id === blank.id)?.text).toBe("Wait.");
+    expect(result?.playbackMatches).toBeUndefined();
+    expect(result?.speechMs).toBe(call.speechMs);
+  },
+);

@@ -3,6 +3,7 @@ import {
   type Assessment,
   astra,
   type Finding,
+  knownReviewVersion,
   luna,
   type Measured,
   type Outline,
@@ -81,6 +82,7 @@ export function finding(f: Finding) {
     text(f.turnId) &&
     text(f.quote) &&
     text(f.evidenceId) &&
+    (f.evidenceQuote === undefined || text(f.evidenceQuote)) &&
     text(f.suggestion) &&
     text(f.explanation) &&
     (f.strategy === undefined ||
@@ -91,7 +93,7 @@ export function finding(f: Finding) {
 
 export function assessment(value: Assessment, duration: number) {
   return (
-    value?.version === 1 &&
+    knownReviewVersion(value?.version) &&
     knownReviewer(value.model) &&
     ["ar", "en"].includes(value.language) &&
     ["pending", "partial", "complete", "cancelled", "failed", "stale"].includes(value.state) &&
@@ -121,6 +123,9 @@ export function assessment(value: Assessment, duration: number) {
         !v ||
         (text(v.reason) &&
           text(v.turnId) &&
+          (v.quote === undefined || text(v.quote)) &&
+          (v.evidenceId === undefined || text(v.evidenceId)) &&
+          (v.evidenceQuote === undefined || text(v.evidenceQuote)) &&
           ["yes", "partly", "no", "insufficient"].includes(v.rating)),
     )
   );

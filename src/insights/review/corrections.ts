@@ -1,5 +1,6 @@
 import { containsKey } from "../../conversation/api";
 import { cached, update } from "../../records/archive";
+import { bookmarks } from "../../records/bookmarks";
 import type { Call, Turn } from "../../records/call";
 import { localMoments } from "../speech/local";
 import { cancelReview } from "./run";
@@ -40,6 +41,7 @@ export function corrected(call: Call, turn: Turn, wording: string): Call {
       ),
     },
   };
+  after.moments = bookmarks(after, review, after.review);
   return { ...after, ...localMoments(after) };
 }
 

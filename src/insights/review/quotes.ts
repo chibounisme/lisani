@@ -1,8 +1,31 @@
+import { containsKey } from "../../conversation/api";
+
 const word = /[\p{L}\p{M}\p{N}'’‐‑-]/u;
 const numberStart = /^\p{N}/u,
   numberEnd = /\p{N}$/u;
 const numericLeft = /(?:\p{N}[.:,،٫٬/]|[\p{Sc}+−%٪-]\s*)$/u;
 const numericRight = /^(?:[.:,،٫٬/]\p{N}|\s*[\p{Sc}+−%٪-])/u;
+
+export function clean(text: string, max = 360) {
+  return (
+    typeof text === "string" &&
+    Array.from(text).length <= max &&
+    !containsKey(text) &&
+    !/[\p{Cc}\u200b-\u200f\u202a-\u202e\u2066-\u2069]/u.test(text)
+  );
+}
+
+export const normalize = (text: string) =>
+  text.replace(/[ـً-ٰٟ]/gu, "").replace(/[أإآ]/gu, (alef) => alef.normalize("NFD").slice(0, 1));
+
+const figure = /(?:[\p{Sc}+−-]\s*)?\p{N}+(?:[.,:،٫٬/-]\p{N}+)*(?:\s*[\p{Sc}%٪])?/gu;
+
+export function figuresMatch(text: string, line: string, reply = "") {
+  const figures = text.match(figure);
+  if (!figures) return true;
+  const available = new Set([...(line.match(figure) ?? []), ...(reply.match(figure) ?? [])]);
+  return figures.every((n) => available.has(n));
+}
 
 export function exactQuote(text: string, quote: string) {
   const at = text.indexOf(quote);
@@ -32,8 +55,7 @@ export function omitsNegation(text: string, quote: string) {
   const before = text.slice(0, at).split(boundary).at(-1);
   const after = text.slice(at + quote.length).split(boundary)[0];
   return [before, after].some((clause) =>
-    clause
-      ?.replace(/[ـً-ٰٟ]/gu, "")
+    normalize(clause ?? "")
       .split(/[^\p{L}'’]+/u)
       .some((word) => negative.test(word)),
   );

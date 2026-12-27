@@ -1,15 +1,13 @@
 import type { Span } from "../../desktop";
 import type { Caption } from "../../live/session";
 import type { Call, Range, Turn } from "../../records/call";
-import { addRange, covers, intersects, missingRanges, total } from "../../records/intervals";
+import { addRange, intersects, missingRanges, total } from "../../records/intervals";
 import { wordsPerMinute } from "./pace";
+import { audible } from "./signal";
 import { wordMatches } from "./words";
 
 type Sample = Span & { words: number; letters: number };
 function measured(call: Call, span: Span) {
-  if (!covers(call.ranges.you, span)) return false;
-  if (call.gaps.some((g) => g.track !== "camera" && intersects(g, span))) return false;
-  if (call.partnerSpeech?.some(([a, b]) => a < span.endMs && b > span.startMs)) return false;
   const speech: Range[] = [];
   for (const m of call.measures) {
     if (!intersects(m, span)) continue;
@@ -73,6 +71,17 @@ export function faster(call: Call, turn: Turn, through: number): Span | undefine
     Math.min(now.letters, recent.letters) < 1.25 * Math.max(before.letters, first.letters)
   )
     return;
+  const comparison = { startMs: first.startMs, endMs: now.endMs };
+  if (!audible(call, comparison)) return;
+  for (const m of call.measured) {
+    if (!intersects(comparison, m)) continue;
+    if (
+      m.delivery.gaps.some(
+        (g) => m.startMs + g.startMs < now.endMs && m.startMs + g.endMs > first.startMs,
+      )
+    )
+      return;
+  }
   if (!samples.every((s) => measured(call, s))) return;
   const text = parts
     .slice(startIndex, through)

@@ -2,19 +2,21 @@ import { invoke } from "@tauri-apps/api/core";
 import { spokenLanguage } from "../../conversation/spokenLanguage";
 import { errorCode } from "../../i18n/errors";
 import { cached, remember, remove, retain, saved, update } from "../../records/archive";
+import { bookmarks } from "../../records/bookmarks";
 import { type Assessment, astra, type Call, type ReviewResult } from "../../records/call";
 import { resolvePlayback } from "../speech/echo/resolve";
 import { addUntranscribed, localMoments, measure } from "../speech/local";
-import { windows } from "./coverage";
+import { wholeCall, windows } from "./coverage";
 import { previous, publish } from "./replacement";
 import { applyResult, begin, canReview, type Options, request } from "./requests";
 
-type Job = { token?: string };
+type Job = { token?: string; cancelled?: boolean };
 const running = new Map<string, Job>();
 
 export function cancelReview(id: string) {
   const job = running.get(id);
-  running.delete(id);
+  if (job?.cancelled) return;
+  if (job) job.cancelled = true;
   const review = cached(id)?.review;
   if (review?.state === "pending") void update(id, { review: { ...review, state: "cancelled" } });
   if (job?.token) return invoke<void>("cancel_review", { jobId: job.token }).catch(() => {});
@@ -36,7 +38,10 @@ export function cancelReviewsUsing(access: "provider" | "audio" | "video") {
 export async function discard(id?: string) {
   const cancellations = [];
   for (const key of running.keys()) {
-    if (!id || key === id || cached(key)?.parentId === id) cancellations.push(cancelReview(key));
+    if (!id || key === id || cached(key)?.parentId === id) {
+      cancellations.push(cancelReview(key));
+      running.delete(key);
+    }
   }
   await Promise.all(cancellations);
   await remove(id);
@@ -56,34 +61,52 @@ function issue(error: unknown): NonNullable<Assessment["issue"]> {
   return "unavailable";
 }
 
+async function measureLocally(id: string, superseded: () => boolean) {
+  while (!superseded()) {
+    const call = cached(id);
+    if (!call) return;
+    const changed = () => superseded() || cached(id)?.turns !== call.turns;
+    const playback = await resolvePlayback(call, changed);
+    if (changed()) continue;
+    const measured = await measure(playback ? { ...call, ...playback } : call, superseded);
+    const current = cached(id);
+    if (!current || superseded()) return;
+    // A correction keeps the recording and timing, but can turn an echo candidate into a real line.
+    if (playback && current.turns !== call.turns) continue;
+    const source = { ...current, ...playback, measured };
+    const local = { ...playback, measured, ...localMoments(source) };
+    const review = current.review;
+    if (review?.state === "pending" && !canReview(source, review.model))
+      return update(id, { ...local, review: undefined });
+    return update(id, local);
+  }
+}
+
 export async function analyze(id: string, options?: Options) {
   const first = cached(id);
-  if (!first || running.has(id)) return;
+  const active = running.get(id);
+  if (!first || (active && !active.cancelled)) return;
   const release = retain(id);
   const job: Job = {};
   running.set(id, job);
-  const stopped = () => running.get(id) !== job || !cached(id);
+  // Stopping a paid review leaves on-device measurements running for this recording.
+  const superseded = () => running.get(id) !== job || cached(id)?.createdMs !== first.createdMs;
+  const stopped = () => job.cancelled || superseded();
   let review = options && canReview(first, options.model) ? begin(first, options) : undefined;
   let beforePublish: Call | undefined;
   try {
     if (review) {
-      await update(id, { review, previousReview: previous(first, review) });
+      const previousReview = previous(first, review);
+      const moments = bookmarks(
+        first,
+        first.previousReview ?? first.review,
+        previousReview ?? review,
+      );
+      await update(id, { review, previousReview, moments });
     }
-    if (stopped()) return;
-    const playback = await resolvePlayback(first, stopped);
-    if (stopped()) return;
-    const source = playback ? { ...first, ...playback } : first;
-    const measured = source.measured.length ? source.measured : await measure(source, stopped);
-    const current = cached(id);
-    if (!current || stopped()) return;
-    const local = { ...playback, measured, ...localMoments({ ...current, ...playback, measured }) };
-    if (review && !canReview(source, review.model)) {
-      await update(id, { ...local, review: undefined });
-      return;
-    }
-    await update(id, local);
+    await measureLocally(id, superseded);
     const call = cached(id);
-    if (!call || stopped() || !review || !options) return;
+    if (call?.review?.state !== "pending" || stopped() || !review || !options) return;
     const ranges = windows(call, review);
     if (!ranges.length) review = { ...review, issue: "media" };
     // A replacement can be resumed while the earlier review's language stays visible.
@@ -91,7 +114,7 @@ export async function analyze(id: string, options?: Options) {
     let spoken = review.checked.length
       ? spokenLanguage(review.detectedLanguage ?? fallback)
       : "Unknown";
-    for (const range of ranges) {
+    for (const [index, range] of ranges.entries()) {
       await saved(id);
       if (stopped()) return;
       job.token = crypto.randomUUID();
@@ -120,25 +143,25 @@ export async function analyze(id: string, options?: Options) {
         spoken = spoken === "Unknown" || spoken === language ? language : "Mixed";
       }
       review = { ...review, detectedLanguage: spoken };
+      // Store the final window with its verdicts. A fully checked pending review cannot resume.
+      if (index + 1 === ranges.length) break;
       const saveLanguage = !call.previousReview && !cached(id)?.languageEdited;
       await update(id, { review, ...(saveLanguage ? { language: spoken } : {}) });
     }
     if (stopped()) return;
     const state = !review.checked.length
       ? "failed"
-      : review.issue ||
-          review.missing.length ||
-          call.status !== "complete" ||
-          call.turns.some((t) => !t.text.trim()) ||
-          !call.turns.some((t) => t.speaker === "partner") ||
-          call.gaps.some((g) => g.track !== "camera")
-        ? "partial"
-        : "complete";
+      : wholeCall(call, { ...review, state: "complete" })
+        ? "complete"
+        : "partial";
     const summary =
       state === "complete" ? {} : { goal: undefined, clarity: undefined, relevance: undefined };
     beforePublish = cached(id);
-    if (beforePublish)
-      await update(id, publish(beforePublish, { ...review, ...summary, state }, spoken));
+    if (beforePublish) {
+      const result = publish(beforePublish, { ...review, ...summary, state }, spoken);
+      // A queued edit also saves the result. Only roll back if the latest write failed.
+      await update(id, result)?.catch(() => saved(id));
+    }
   } catch {
     const current = cached(id);
     if (!current || stopped() || !review) return;
@@ -147,7 +170,12 @@ export async function analyze(id: string, options?: Options) {
       decisions: { ...beforePublish.decisions, ...current.decisions },
       language: current.languageEdited ? current.language : beforePublish.language,
     };
-    void update(id, { ...restore, review: { ...review, state: "failed", issue: "save" } });
+    const prior = beforePublish?.review;
+    const checkpoint =
+      prior?.checked.length && !review.missing.length && !review.audioMissing?.length
+        ? prior
+        : review;
+    void update(id, { ...restore, review: { ...checkpoint, state: "failed", issue: "save" } });
   } finally {
     if (running.get(id) === job) running.delete(id);
     release();

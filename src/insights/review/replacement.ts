@@ -1,3 +1,4 @@
+import { bookmarks } from "../../records/bookmarks";
 import type { Assessment, Call } from "../../records/call";
 
 function informative(review: Assessment) {
@@ -26,11 +27,20 @@ export function publish(call: Call, result: Assessment, language: string): Parti
   for (const key of ["goal", "clarity", "relevance"] as const) {
     const before = prior?.[key];
     const after = result[key];
-    if (!before || before.rating !== after?.rating || before.turnId !== after.turnId)
+    if (
+      !before ||
+      before.rating !== after?.rating ||
+      before.turnId !== after.turnId ||
+      before.reason !== after.reason ||
+      before.quote !== after.quote ||
+      before.evidenceId !== after.evidenceId ||
+      before.evidenceQuote !== after.evidenceQuote
+    )
       delete decisions[`verdict-${key}`];
   }
   return {
     previousReview: undefined,
+    moments: bookmarks(call, prior ?? call.review, result),
     review: result,
     decisions,
     ...(!call.languageEdited && result.checked.length ? { language } : {}),

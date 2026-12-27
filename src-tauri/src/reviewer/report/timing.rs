@@ -31,9 +31,7 @@ fn check(req: &Request, quote: &str, kind: &str, range: [u64; 2]) -> Value {
     let mut video = Video::default();
     if kind == "movement" {
         f["movement"] = json!("jaw");
-        video
-            .times
-            .extend([range[0], range[0] + 60, range[0] + 120]);
+        video = Video::changing([range[0], range[0] + 60, range[0] + 120]);
     }
     let result = validate(req, &report.to_string(), &[[0, 12000]], &video).unwrap();
     result["findings"].clone()

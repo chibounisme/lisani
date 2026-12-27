@@ -1,4 +1,4 @@
-use super::{Finding, Request, language, localized};
+use super::{Finding, Request, clarification, language, localized};
 use crate::reviewer::request::Turn;
 use regex::Regex;
 use std::sync::LazyLock;
@@ -46,7 +46,7 @@ pub(super) fn anchored(text: &str, quote: &str) -> bool {
     quote.chars().any(char::is_alphanumeric)
 }
 
-fn drops_negation(text: &str, quote: &str) -> bool {
+pub(super) fn drops_negation(text: &str, quote: &str) -> bool {
     static NEGATIVE: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"(?i)\b(not|no|never|cannot|without|\w+n['’]t|ne|pas|jamais|aucun\w*|n['’]\w+|sans|[وف]?(?:لن|ليس\w*|لست\w*|لم|لا|مش|موش|ما\w*ش|ما|بلا|ب?دون))\b").unwrap()
     });
@@ -61,18 +61,18 @@ fn drops_negation(text: &str, quote: &str) -> bool {
     ))
 }
 
-fn immediate_reply(req: &Request, turn: &Turn, evidence: &str) -> bool {
-    let Some(reply) = req.turns.iter().find(|t| t.id == evidence) else {
-        return false;
-    };
-    reply.speaker == "partner"
-        && reply.start_ms >= turn.end_ms
-        && !reply.text.trim().is_empty()
-        && !req.turns.iter().any(|t| {
-            t.id != turn.id
-                && t.id != reply.id
-                && (turn.start_ms..=reply.start_ms).contains(&t.start_ms)
-        })
+pub(super) fn reply<'a>(req: &'a Request, turn: &Turn) -> Option<&'a Turn> {
+    let index = req.turns.iter().position(|t| t.id == turn.id)?;
+    req.turns.get(index + 1).filter(|r| {
+        r.speaker == "partner"
+            && r.start_ms >= turn.end_ms
+            && !r.text.trim().is_empty()
+            && !req.turns.iter().any(|t| {
+                t.id != turn.id
+                    && t.id != r.id
+                    && (turn.start_ms..=r.start_ms).contains(&t.start_ms)
+            })
+    })
 }
 
 pub(super) fn figures_match<'a>(text: &str, turns: impl Iterator<Item = &'a Turn>) -> bool {
@@ -95,30 +95,34 @@ pub(super) fn figures_match<'a>(text: &str, turns: impl Iterator<Item = &'a Turn
 }
 
 impl Finding {
-    pub(super) fn supported_text(&self, req: &Request, turn: &Turn) -> bool {
+    pub(super) fn supported_text(&mut self, req: &Request, turn: &Turn) -> bool {
+        let proof = super::exchange::proof(req, turn, &self.evidence_id, &self.evidence_quote);
         if self.quote.is_empty()
             || drops_negation(&turn.text, &self.quote)
-            || !localized(&self.explanation, &req.language)
-            || self.evidence_id.is_empty() && language::mentions_listener(&self.explanation)
-            || !self.evidence_id.is_empty() && !immediate_reply(req, turn, &self.evidence_id)
-            || !figures_match(
-                &self.explanation,
-                req.turns
-                    .iter()
-                    .filter(|t| t.id == self.turn_id || t.id == self.evidence_id),
-            )
+            || (!self.evidence_id.is_empty() || !self.evidence_quote.is_empty()) && proof.is_none()
+        {
+            return false;
+        }
+        if self.kind == "clarity" {
+            if !proof.is_some_and(|r| {
+                clarification::unresolved("clarity", &turn.text, &self.evidence_quote, &r.text)
+            }) || !matches!(
+                self.strategy.as_str(),
+                "request" | "answer" | "detail" | "separate" | "check"
+            ) {
+                return false;
+            }
+            self.explanation.clone_from(&self.evidence_quote);
+            return true;
+        }
+        if !localized(&self.explanation, &req.language)
+            || proof.is_none() && clarification::mentions_listener(&self.explanation)
+            || !figures_match(&self.explanation, std::iter::once(turn).chain(proof))
         {
             return false;
         }
         match self.kind.as_str() {
-            "success" => true,
-            "clarity" => {
-                !self.evidence_id.is_empty()
-                    && matches!(
-                        self.strategy.as_str(),
-                        "request" | "answer" | "detail" | "separate" | "check"
-                    )
-            }
+            "success" => !super::clarification::criticism(&self.explanation),
             "wording" => {
                 self.evidence_id.is_empty()
                     && !self.suggestion.trim().is_empty()

@@ -4,7 +4,7 @@ use serde_json::Value;
 
 pub(super) type Span = [u64; 2];
 
-pub(super) fn merge(mut ranges: Vec<Span>) -> Vec<Span> {
+pub(in crate::reviewer) fn merge(mut ranges: Vec<Span>) -> Vec<Span> {
     ranges.sort_unstable();
     let mut result: Vec<Span> = Vec::new();
     for [a, b] in ranges {
@@ -31,7 +31,7 @@ pub(super) fn ranges(value: &Value, duration: u64) -> Result<Vec<Span>, &'static
 }
 
 // Inputs are disjoint and ordered. Do not bridge single-millisecond holes in the recording.
-pub(super) fn subtract(spans: &[Span], excluded: &[Span]) -> Vec<Span> {
+pub(in crate::reviewer) fn subtract(spans: &[Span], excluded: &[Span]) -> Vec<Span> {
     let mut result = Vec::new();
     let mut index = 0;
     for &[mut cursor, end] in spans {

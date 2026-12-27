@@ -1,6 +1,8 @@
+import { reconcileCoverage, wholeCall } from "../insights/review/coverage";
 import { supported, verdict } from "../insights/review/evidence";
 import { addUntranscribed, localMoments } from "../insights/speech/local";
-import type { Call, Range, Verdict } from "./call";
+import { bookmarks } from "./bookmarks";
+import type { Call, Range } from "./call";
 import { addRange, covers, missingRanges } from "./intervals";
 
 export function recover(record: Call): Call {
@@ -32,37 +34,41 @@ export function recover(record: Call): Call {
   }
   if (call.status === "live" || call.gaps.some((g) => g.track !== "camera"))
     call.status = "partial";
+  const turns = addUntranscribed(call);
+  if (turns.length !== call.turns.length) call.turns = turns;
+  Object.assign(call, localMoments(call));
+  const recorded = call.recoveredCameraMs && new Set(call.recoveredCameraMs);
   for (const key of ["review", "previousReview"] as const) {
-    const review = call[key];
-    if (!review) continue;
-    const incomplete =
-      call.status === "partial" ||
-      review.state === "pending" ||
-      call.turns.some((t) => !t.text) ||
-      review.missing.length > 0 ||
-      !!review.audioMissing?.length ||
-      missingRanges(0, call.durationMs, review.checked).length > 0;
+    const saved = call[key];
+    if (!saved) continue;
+    const review = reconcileCoverage(call, saved);
+    const source = { ...call, review };
+    const whole = wholeCall(source, review);
     const state =
-      incomplete && ["complete", "pending"].includes(review.state) ? "partial" : review.state;
-    const recorded = call.recoveredCameraMs && new Set(call.recoveredCameraMs);
+      review.state === "pending" || (review.state === "complete" && !whole)
+        ? "partial"
+        : review.state;
     const videoFrames = review.videoFrames.filter((t) => !recorded || recorded.has(t));
     const { findings, frames } = supported(
-      { ...call, review },
+      source,
       { ...review, videoFrames },
       review.model,
       0,
       call.durationMs,
-      true,
+      review.version,
     );
-    const outcome = (v?: Verdict) => (state === "complete" && v ? verdict(call, v) : undefined);
+    function outcome(kind: "goal" | "clarity" | "relevance") {
+      const value = review[kind];
+      if (whole && value) return verdict(source, value, kind, review.version);
+    }
     call[key] = {
       ...review,
       findings,
       videoFrames: frames,
       state,
-      goal: outcome(review.goal),
-      clarity: outcome(review.clarity),
-      relevance: outcome(review.relevance),
+      goal: outcome("goal"),
+      clarity: outcome("clarity"),
+      relevance: outcome("relevance"),
     };
   }
   if (call.recoveredRanges) {
@@ -71,10 +77,11 @@ export function recover(record: Call): Call {
       covers(audio[t.track] ?? [], { startMs: 0, endMs: t.durationMs }),
     );
   }
-  if (record.status === "live" || !record.review) {
-    call.turns = addUntranscribed(call);
-    Object.assign(call, localMoments(call));
-  }
+  call.moments = bookmarks(
+    call,
+    record.previousReview ?? record.review,
+    call.previousReview ?? call.review,
+  );
   delete call.recoveredRanges;
   delete call.recoveredCameraMs;
   delete call.recoveredDurationMs;
@@ -91,6 +98,9 @@ export function withoutTracks(record: Call, tracks?: Set<string>): Call {
     call.video = false;
     call.reviewVideo = false;
     call.gaps = call.gaps.filter((g) => g.track !== "camera");
+    call.moments = call.moments.filter(
+      (m) => m.kind !== "movement" && !m.id.includes("-movement-"),
+    );
     call.decisions = Object.fromEntries(
       Object.entries(call.decisions).filter(([id]) => !id.includes("-movement-")),
     );
