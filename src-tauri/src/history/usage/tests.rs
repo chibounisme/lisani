@@ -1,6 +1,8 @@
 use super::*;
 use serde_json::json;
 
+mod links;
+
 fn metrics(kind: Kind) -> Metrics {
     Metrics {
         model: "gpt-realtime-2.1".into(),

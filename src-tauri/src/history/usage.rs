@@ -1,6 +1,7 @@
-use super::{History, STORAGE, with_history};
+use super::{History, STORAGE, archive::valid_id, with_history};
 use crate::{conversation::MODEL, studio};
 use rusqlite::params;
+use std::collections::HashMap;
 use tauri::{AppHandle, Manager};
 
 mod entry;
@@ -57,25 +58,64 @@ impl History {
         Ok(())
     }
 
+    // Resolve links only while reading. Usage outlives deleted calls and never stores their IDs.
+    fn usage_links(&self) -> rusqlite::Result<HashMap<i64, String>> {
+        let mut query = self.0.prepare(
+            "SELECT json_extract(meta,'$.usageId') AS root, id FROM archive_calls
+             WHERE CASE WHEN json_valid(meta) THEN
+                 json_type(meta,'$.usageId')='integer'
+                 AND json_extract(meta,'$.usageId') BETWEEN 1 AND 9007199254740991
+                 AND json_type(meta,'$.id')='text' AND json_extract(meta,'$.id')=id
+                 AND json_type(meta,'$.version')='integer' AND json_extract(meta,'$.version')=1
+                 AND json_extract(meta,'$.status') IN ('complete','partial')
+                 AND json_type(meta,'$.createdMs')='integer'
+                 AND json_extract(meta,'$.createdMs')=created_ms
+                 AND created_ms BETWEEN 0 AND 253402300799999
+                 AND json_type(meta,'$.durationMs')='integer'
+                 AND json_extract(meta,'$.durationMs') BETWEEN 0 AND 4294967295
+                 AND json_extract(meta,'$.parentId') IS parent_id
+                 AND (parent_id IS NULL OR json_type(meta,'$.parentId')='text')
+             END
+             GROUP BY root HAVING count(*)=1",
+        )?;
+        let mut rows = query.query([])?;
+        let mut links = HashMap::new();
+        while let Some(row) = rows.next()? {
+            if let Ok(id) = row.get_ref(1)?.as_str()
+                && valid_id(id)
+            {
+                links.insert(row.get(0)?, id.to_owned());
+            }
+        }
+        Ok(links)
+    }
+
     fn list_usage(&self) -> Result<Vec<Entry>, &'static str> {
         self.usage_table()?;
         let mut query = self
             .0
-            .prepare(
-                "SELECT id,coalesce(session_id,id),created_ms,metrics FROM usage ORDER BY id DESC",
-            )
+            .prepare("SELECT id,session_id,created_ms,metrics FROM usage ORDER BY id DESC")
             .map_err(|_| STORAGE)?;
         let mut rows = query.query([]).map_err(|_| STORAGE)?;
         let mut entries = Vec::new();
+        let mut links = None;
         while let Some(row) = rows.next().map_err(|_| STORAGE)? {
+            let id = row.get(0).map_err(|_| INVALID)?;
+            let parent: Option<i64> = row.get(1).map_err(|_| INVALID)?;
             let json: String = row.get(3).map_err(|_| INVALID)?;
-            let entry = Entry {
-                id: row.get(0).map_err(|_| INVALID)?,
-                session_id: row.get(1).map_err(|_| INVALID)?,
+            let mut entry = Entry {
+                id,
+                session_id: parent.unwrap_or(id),
                 created_ms: row.get(2).map_err(|_| INVALID)?,
+                call_id: None,
                 metrics: serde_json::from_str(&json).map_err(|_| INVALID)?,
             };
             entry.validate()?;
+            if parent.is_none() && matches!(entry.metrics.kind, Kind::Live) {
+                entry.call_id = links
+                    .get_or_insert_with(|| self.usage_links().unwrap_or_default())
+                    .remove(&id);
+            }
             entries.push(entry);
         }
         Ok(entries)

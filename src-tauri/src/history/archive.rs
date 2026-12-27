@@ -39,7 +39,7 @@ pub(crate) fn deleted(id: &str, camera: bool) -> impl Future<Output = ()> + Send
     }
 }
 
-fn valid_id(id: &str) -> bool {
+pub(super) fn valid_id(id: &str) -> bool {
     (1..=96).contains(&id.len())
         && id.bytes().any(|b| b.is_ascii_alphanumeric())
         && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')

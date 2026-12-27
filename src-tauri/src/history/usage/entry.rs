@@ -65,6 +65,8 @@ pub struct Entry {
     pub(super) id: i64,
     pub(super) session_id: i64,
     pub(super) created_ms: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) call_id: Option<String>,
     #[serde(flatten)]
     pub(super) metrics: Metrics,
 }
@@ -139,6 +141,7 @@ fn reported_and_local_durations_are_independent_and_checked_before_display() {
         id: 1,
         session_id: 1,
         created_ms: 0,
+        call_id: None,
         metrics,
     };
     entry.validate().unwrap();
