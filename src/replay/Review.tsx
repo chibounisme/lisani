@@ -4,6 +4,7 @@ import { makeMoment } from "../insights/speech/local";
 import type { Preferences } from "../preferences";
 import { openCall, persist, update, useRecord } from "../records/archive";
 import type { Call, Launch, OpenReview, ReviewFocus } from "../records/call";
+import type { ReviewSource } from "../shell/useRoute";
 import { Button } from "../ui/Button";
 import { useEscape } from "../ui/useEscape";
 import { Details } from "./analysis/Details";
@@ -21,7 +22,7 @@ export type ReviewProps = {
   id: string;
   atMs?: number;
   focus?: ReviewFocus;
-  source: "progress" | "stats";
+  source: ReviewSource;
   settings: Preferences;
   open: OpenReview;
   back: () => void;
@@ -29,11 +30,17 @@ export type ReviewProps = {
   lock: (active: boolean) => void;
   retry: (launch: Launch) => void;
 };
+
 export function Review(props: ReviewProps) {
   const { id, back } = props;
   const { call, unsaved } = useRecord(id);
   const [error, failed] = useState(false);
+  const returnButton = useRef<HTMLButtonElement>(null);
   const copy = replay[useI18n().language];
+  useEscape(!call, back);
+  useLayoutEffect(() => {
+    if (error) returnButton.current?.focus();
+  }, [error]);
   useEffect(() => {
     if (!call) void openCall(id).catch(() => failed(true));
   }, [call, id]);
@@ -43,8 +50,8 @@ export function Review(props: ReviewProps) {
         {error ? (
           <>
             <p role="alert">{copy.loadError}</p>
-            <Button onClick={back}>
-              {props.source === "stats" ? copy.backStats : copy.backHistory}
+            <Button ref={returnButton} onClick={back}>
+              {copy.backTo[props.source]}
             </Button>
           </>
         ) : (
@@ -147,7 +154,7 @@ function Workspace(props: ReviewProps & { call: Call; unsaved: boolean }) {
       origin.current?.focus({ preventScroll: true });
     }
   }, [item]);
-  const label = item ? copy.back : source === "stats" ? copy.backStats : copy.backHistory;
+  const label = item ? copy.back : copy.backTo[source];
   function dialog(next: typeof panel) {
     player.pause();
     show(next);

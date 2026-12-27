@@ -1,114 +1,108 @@
 import { Statistics } from "../ui/Statistics";
 import { modelName, useMetrics } from "./metrics";
+import { TokenDetails } from "./TokenDetails";
 import { groupBy, type Report, type Totals, totals } from "./totals";
 
-export function TokenDetails({ stats }: { stats: Totals }) {
-  const { copy, format } = useMetrics();
-  if (stats.tokens === null) return null;
-  const { input, output, audioInput, audioOutput, cached, cacheWrite } = stats.counts;
-  // Responses aggregates media into the input count without a modality breakdown.
-  const split = !stats.reviews;
-  return (
-    <table>
-      <caption className="sr-only">{copy.reported}</caption>
-      <thead>
-        <tr>
-          <th>{copy.metrics.tokens}</th>
-          {split && <th>{copy.text}</th>}
-          {split && <th>{copy.audio}</th>}
-          <th>{copy.total}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <th scope="row">{copy.input}</th>
-          {split && <td>{format.number(input - audioInput)}</td>}
-          {split && <td>{format.number(audioInput)}</td>}
-          <td>{format.number(input)}</td>
-        </tr>
-        <tr>
-          <th scope="row">{copy.output}</th>
-          {split && <td>{format.number(output - audioOutput)}</td>}
-          {split && <td>{format.number(audioOutput)}</td>}
-          <td>{format.number(output)}</td>
-        </tr>
-      </tbody>
-      <tfoot>
-        <tr>
-          <td colSpan={split ? 4 : 2} className="hint">
-            {copy.cached(cached)} {cacheWrite > 0 && copy.cacheWrites(cacheWrite)}{" "}
-            {stats.counted < stats.requests && (split ? copy.missingCounts : copy.unknownTokens)}
-          </td>
-        </tr>
-      </tfoot>
-    </table>
-  );
-}
-
-function Values({ stats }: { stats: Totals }) {
-  const { reading, format } = useMetrics();
-  const counts = [];
-  const units = [];
-  if (stats.live) {
-    counts.push(format.number(stats.live));
-    units.push(reading(stats, "activeMs"));
-  }
-  if (stats.requests) {
-    counts.push(reading(stats, "requests"));
-    units.push(reading(stats, "tokens"));
-  }
+function UsageValues({ stats }: { stats: Totals }) {
+  const { copy, reading } = useMetrics();
+  const tokens = stats.tokens === null ? copy.unknownTokens : copy.tokens(stats.tokens);
   return (
     <>
       <td>
-        <bdi>{counts.join(" / ")}</bdi>
+        {stats.live > 0 && (
+          <div>
+            {copy.liveCount(stats.live)} · <bdi dir="ltr">{reading(stats, "activeMs")}</bdi>
+          </div>
+        )}
+        {stats.requests > 0 && (
+          <div>
+            {copy.requestCount(stats.requests)} ·{" "}
+            {stats.counted < stats.requests && stats.tokens !== null
+              ? copy.partial(tokens)
+              : tokens}
+          </div>
+        )}
       </td>
       <td>
-        <bdi>{units.join(" / ")}</bdi>
+        <bdi>{reading(stats, "cost")}</bdi>
       </td>
-      <td>{reading(stats, "cost")}</td>
     </>
   );
 }
 
-export function Breakdown({ report }: { report: Report }) {
-  const { copy, format, reading, unavailable } = useMetrics();
+export function Breakdown({
+  report,
+  range,
+  model,
+}: {
+  report: Pick<Report, "stats" | "rows" | "models">;
+  range: string;
+  model: string;
+}) {
+  const { copy, format, reading, unavailable, coverage } = useMetrics();
   const { stats, rows, models } = report;
-  const cost = stats.priced === stats.records ? stats.cost : null;
-  const live = stats.live > 0;
-  const activity = live
-    ? stats.requests
-      ? copy.quantity
-      : copy.calls
-    : stats.reviews
-      ? copy.metrics.requests
-      : copy.metrics.replies;
-  const units = live ? (stats.requests ? copy.units : copy.metrics.activeMs) : copy.metrics.tokens;
+  const cost = stats.sessions && stats.priced === stats.records ? stats.cost : null;
+  const note = coverage(stats);
   return (
     <>
-      <h2>{copy.activityByModel}</h2>
+      <div className="grid gap-1">
+        <h2>{copy.activityByModel}</h2>
+        <p className="hint">
+          <bdi>{range}</bdi>
+          {model && (
+            <>
+              {" "}
+              · <bdi>{modelName(model)}</bdi>
+            </>
+          )}
+        </p>
+      </div>
       <Statistics
         items={[
-          live
-            ? [copy.microphone, format.duration(stats.durationMs)]
-            : stats.reviews
-              ? [copy.metrics.requests, format.number(stats.requests)]
-              : [copy.duration, format.duration(stats.durationMs)],
+          [copy.metrics.cost, reading(stats, "cost")],
           [copy.perSession, cost !== null ? format.dollars(cost / stats.sessions) : unavailable],
-          live
-            ? [copy.calls, format.number(stats.live)]
+          stats.live
+            ? [copy.microphone, format.duration(stats.durationMs)]
             : [
                 stats.reviews ? copy.perRequest : copy.perReply,
                 cost !== null ? format.dollars(cost / stats.requests) : unavailable,
               ],
         ]}
       />
+      {note && <p className="hint">{note}</p>}
+      <table className="usage-models">
+        <caption className="sr-only">{copy.byModel}</caption>
+        <thead>
+          <tr>
+            <th>{copy.model}</th>
+            <th>{copy.metrics.sessions}</th>
+            <th>{copy.units}</th>
+            <th>{copy.cost}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {models.map(({ id, stats: item }) => (
+            <tr key={id}>
+              <th scope="row">
+                <bdi>{modelName(id)}</bdi>
+                {models.length > 1 && !!cost && item.cost !== null && (
+                  <span className="usage-share" aria-hidden="true">
+                    <span style={{ width: `${(100 * item.cost) / cost}%` }} />
+                  </span>
+                )}
+              </th>
+              <td>{reading(item, "sessions")}</td>
+              <UsageValues stats={item} />
+            </tr>
+          ))}
+        </tbody>
+      </table>
       <table>
-        <caption className="sr-only">{copy.byActivity}</caption>
+        <caption>{copy.byActivity}</caption>
         <thead>
           <tr>
             <th>{copy.activity}</th>
-            <th>{activity}</th>
-            <th>{units}</th>
+            <th>{copy.units}</th>
             <th>{copy.cost}</th>
           </tr>
         </thead>
@@ -118,43 +112,13 @@ export function Breakdown({ report }: { report: Report }) {
             ([kind, group]) => (
               <tr key={kind}>
                 <th scope="row">{copy.kinds[kind]}</th>
-                <Values stats={totals(group)} />
+                <UsageValues stats={totals(group)} />
               </tr>
             ),
           )}
         </tbody>
       </table>
       <TokenDetails stats={stats} />
-      {models.length > 0 && (
-        <table className="usage-models">
-          <caption>{copy.byModel}</caption>
-          <thead>
-            <tr>
-              <th>{copy.model}</th>
-              <th>{copy.metrics.sessions}</th>
-              <th>{activity}</th>
-              <th>{units}</th>
-              <th>{copy.cost}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {models.map(({ id, stats: item }) => (
-              <tr key={id}>
-                <th scope="row">
-                  <bdi>{modelName(id)}</bdi>
-                  {!!stats.cost && item.cost !== null && (
-                    <span className="usage-share" aria-hidden="true">
-                      <span style={{ width: `${(100 * item.cost) / stats.cost}%` }} />
-                    </span>
-                  )}
-                </th>
-                <td>{reading(item, "sessions")}</td>
-                <Values stats={item} />
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
     </>
   );
 }

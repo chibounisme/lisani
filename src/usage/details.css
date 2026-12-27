@@ -1,0 +1,68 @@
+.usage table {
+  @apply w-full text-control;
+  border-collapse: collapse;
+  text-align: end;
+}
+.usage :is(th, td) {
+  padding-block: 8px;
+  padding-inline-start: 12px;
+}
+.usage th {
+  text-align: inherit;
+  font-weight: var(--font-weight-medium);
+}
+.usage :is(th, td):first-child {
+  text-align: start;
+  padding-inline-start: 0;
+}
+.usage thead {
+  @apply text-caption text-muted;
+}
+.usage tbody tr {
+  border-block-start: 1px solid var(--color-line);
+}
+.usage-models tbody th {
+  @apply text-body;
+}
+.usage-share {
+  @apply mt-1 block rounded-small bg-hover;
+  max-width: 10rem;
+}
+.usage-share span {
+  @apply block h-1 rounded-small bg-accent;
+}
+.usage-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.usage-detail .bar {
+  flex-wrap: wrap;
+}
+.usage-detail .statistics {
+  margin-block: 5px;
+}
+.usage-detail .statistics dd {
+  font-size: var(--text-section);
+}
+.usage-detail table caption:not(.sr-only) {
+  text-align: start;
+  margin-block-end: 10px;
+  font-weight: var(--font-weight-heading);
+  font-size: var(--text-body);
+}
+.usage-tokens {
+  border-block-start: 1px solid var(--color-line);
+}
+.usage-tokens summary {
+  width: fit-content;
+}
+.usage-detail tbody td:last-child {
+  min-width: 8ch;
+}
+@container (max-width: 35rem) {
+  .usage :is(th, td) {
+    padding-inline-start: 5px;
+    font-size: var(--text-caption);
+  }
+}

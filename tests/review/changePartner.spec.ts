@@ -81,9 +81,9 @@ test("Luna reviews the transcript after Marin leaves and reports a separate pric
     ]),
   );
   await press(page, "Usage");
-  await expect(page.locator(".statistics dd").first()).toHaveText("$0.05057");
+  await expect(page.locator(".usage-spend dd")).toHaveText("$0.05057");
   await page.getByRole("combobox", { name: "Filter by model" }).selectOption("gpt-6-luna");
-  await expect(page.locator(".statistics dd")).toHaveText(["$0.00057", "1", "1", "3,700"]);
+  await expect(page.locator(".usage-summary dd")).toHaveText(["$0.00057", "1", "3,700"]);
   expect(await stored(page, "conversationStarts")).toBe("1");
 });
 
@@ -212,15 +212,14 @@ test("retrying the missing ten minutes after reload bills only that window and r
   expect(calls.map((c) => c.startMs)).toEqual([0, 600000, 1200000, 600000]);
   expect(calls.map((c) => c.complete)).toEqual([false, false, false, true]);
   await press(page, "Usage");
-  const total = page.locator(".statistics dd").first();
+  const total = page.locator(".usage-spend dd");
   await expect(total).toHaveText("$0.5112 (partial)");
   await page.evaluate(() => window.dispatchEvent(new Event("review-continue")));
   await expect(total).toHaveText("$0.5568 (partial)");
-  await expect(page.locator(".statistics dd").nth(1)).toHaveText("1");
+  await expect(page.locator(".usage-sessions h2 span")).toHaveText("1");
   await page.getByLabel("Filter by model").selectOption("gpt-6.3-astra");
-  await expect(page.locator(".statistics dd")).toHaveText([
+  await expect(page.locator(".usage-summary dd")).toHaveText([
     "$0.1368 (partial)",
-    "1",
     "4",
     "11,100 (partial)",
   ]);

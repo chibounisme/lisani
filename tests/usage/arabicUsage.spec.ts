@@ -33,7 +33,12 @@ test("Arabic monthly costs and token counts keep digits together and keyboard na
   await press(page, "النشاط حسب النموذج");
   await checkSizes(page);
   await page.keyboard.press("Escape");
-  await page.getByRole("region", { name: "حسب الجلسة" }).getByRole("button").first().click();
+  await page
+    .getByRole("region", { name: "حسب الجلسة" })
+    .getByRole("list")
+    .getByRole("button")
+    .first()
+    .click();
   await checkSizes(page);
   const split = await page.locator(".usage").evaluate((node) => {
     const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
@@ -71,9 +76,13 @@ test("Arabic monthly costs and token counts keep digits together and keyboard na
   await months.nth(15).press("ArrowLeft");
   await expect(months.last()).toBeChecked();
   await expect(months.last()).toBeFocused();
+  await expect(page.locator(".usage-sessions .library-open")).toHaveCount(1);
   await months.last().press("ArrowLeft");
   await expect(months.first()).toBeChecked();
   await expect(months.first()).toBeFocused();
+  await page.getByRole("button", { name: /عرض كل التواريخ/ }).click();
+  await expect(months.last()).toBeFocused();
+  await expect(page.locator(".usage-sessions .library-open")).toHaveCount(8);
 });
 
 test("Arabic separates caller and reviewer prices and keeps the model names readable", async ({
@@ -118,13 +127,19 @@ test("Arabic separates caller and reviewer prices and keeps the model names read
     localStorage.setItem("usage", JSON.stringify([call, review]));
   });
   await press(page, "الاستخدام");
-  const total = page.locator(".statistics dd").first();
+  const total = page.locator(".usage-spend dd");
   await expect(total).toContainText(/0\.0956.*USD/);
-  await expect(page.getByText(/للمراجعة تكلفة مستقلة/)).toBeVisible();
-  const session = page.getByRole("region", { name: "حسب الجلسة" }).getByRole("button");
-  await expect(session.locator("small")).toContainText(
-    /\u2066GPT-Live 1\.2 \+ GPT-6\.3 Astra\u2069/u,
+  await expect(page.locator(".usage-summary")).toContainText(
+    /المكالمات.*0\.05.*المراجعات.*0\.0456/,
   );
+  await page.getByText("كيف تُقدَّر التكلفة؟").click();
+  await expect(page.getByText(/للمراجعة تكلفة مستقلة/)).toBeVisible();
+  const session = page
+    .getByRole("region", { name: "حسب الجلسة" })
+    .getByRole("list")
+    .getByRole("button");
+  await expect(session.locator("small bdi")).toHaveAttribute("dir", "ltr");
+  await expect(session.locator("small bdi")).toHaveText("GPT-Live 1.2 + GPT-6.3 Astra");
   await session.click();
   const table = page.getByRole("table", { name: "تكاليف الجلسة" });
   await expect(table.getByRole("rowheader")).toHaveText([
@@ -135,6 +150,6 @@ test("Arabic separates caller and reviewer prices and keeps the model names read
   await page.keyboard.press("Escape");
   await page.getByRole("combobox", { name: "تصفية حسب النموذج" }).selectOption("gpt-6.3-astra");
   await expect(total).toContainText(/0\.0456.*USD/);
-  await expect(page.locator(".statistics dd").nth(1)).toHaveText("1");
+  await expect(page.locator(".usage-sessions h2 span")).toHaveText("1");
   await checkSizes(page);
 });

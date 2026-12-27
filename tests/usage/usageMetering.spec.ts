@@ -37,7 +37,10 @@ test("historic voice tests keep both Live seconds and token-priced requests in t
   await press(page, "Usage");
   await press(page, "Activity by model");
   const table = page.getByRole("table", { name: "By activity" });
-  await expect(table.getByRole("cell")).toHaveText(["1 / 1", "0:07 / 30", "$0.0126"]);
+  await expect(table.getByRole("cell")).toHaveText([
+    /1 live session · 0:07.*1 request · 30 tokens/,
+    "$0.0126",
+  ]);
 });
 
 for (const arabic of [false, true]) {
@@ -74,7 +77,9 @@ for (const arabic of [false, true]) {
       [first, partial],
     );
     await press(page, arabic ? "الاستخدام" : "Usage");
-    const sessions = page.getByRole("region", { name: arabic ? "حسب الجلسة" : "By session" });
+    const sessions = page
+      .getByRole("region", { name: arabic ? "حسب الجلسة" : "By session" })
+      .getByRole("list");
     await sessions.getByRole("button").first().click();
     const reported = page.getByText(arabic ? /احتسبت OpenAI مدة/ : /OpenAI reported/);
     await expect(reported).toContainText(/0:15.+0:04/);
@@ -82,7 +87,6 @@ for (const arabic of [false, true]) {
     await expect(page.locator(".usage-detail dd").nth(2)).toHaveText("0:03");
     await checkSizes(page);
     await page.keyboard.press("Escape");
-    await press(page, arabic ? "عرض المزيد من الجلسات" : "Show more sessions");
     await sessions.getByRole("button").nth(1).click();
     await expect(reported).toHaveCount(0);
     await expect(

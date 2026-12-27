@@ -13,7 +13,6 @@
 @import "./styles/waves.css" layer(components);
 @import "./styles/transition.css" layer(components);
 @import "./styles/settings.css" layer(components);
-@import "./styles/usage.css" layer(components);
 @import "./styles/provider.css" layer(components);
 @import "./styles/microphone.css" layer(components);
 @import "./styles/about.css" layer(components);
@@ -23,6 +22,7 @@
 @import "./room/controls.css" layer(components);
 @import "./room/signal.css" layer(components);
 @import "./library/library.css" layer(components);
+@import "./usage/usage.css" layer(components);
 @import "./replay/replay.css" layer(components);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 

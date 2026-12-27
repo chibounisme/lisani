@@ -24,20 +24,6 @@
   @apply rounded-panel bg-surface;
   border: 1px solid var(--color-line);
 }
-.row-list {
-  padding-block: 3px;
-}
-.list-row {
-  position: relative;
-  padding: 10px 17px;
-}
-.list-row + .list-row::before {
-  content: "";
-  position: absolute;
-  inset-inline: 17px;
-  inset-block-start: 0;
-  border-block-start: 1px solid var(--color-line);
-}
 .statistics {
   display: flex;
   flex-wrap: wrap;
@@ -68,11 +54,6 @@
   .page-header {
     margin-block-end: 16px;
   }
-}
-.list-row .lucide-chevron-right {
-  width: 15px;
-  height: 15px;
-  color: var(--color-muted);
 }
 .bar,
 .chips,

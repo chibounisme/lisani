@@ -8,12 +8,12 @@ import type { Page } from "./Sidebar";
 import { focusScenario } from "./Today";
 
 type Entry = { id: string; atMs?: number; focus?: ReviewFocus };
-type Source = "progress" | "stats";
+export type ReviewSource = "progress" | "stats" | "usage";
 export function useRoute() {
   const [page, show] = useState<Page>("today");
   const [entry, view] = useState<Entry>();
   const [call, connect] = useState<Launch>();
-  const [source, from] = useState<Source>("progress");
+  const [source, from] = useState<ReviewSource>("progress");
   const [used, visit] = useState(new Set<Page>());
   const starting = useRef(false);
   const opener = useRef<HTMLElement | null>(null);
@@ -41,7 +41,7 @@ export function useRoute() {
     if (!entry && document.activeElement instanceof HTMLElement)
       opener.current = document.activeElement;
     changeView(() => {
-      if (!entry) from(page === "stats" ? "stats" : "progress");
+      if (!entry) from(page === "stats" || page === "usage" ? page : "progress");
       view({ id, atMs, focus });
     });
   }

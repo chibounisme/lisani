@@ -48,8 +48,8 @@ async function checkPages(page: Page) {
   const row = await rowTitle(page, "Unreadable summary");
   expect(row.fontSize).toBeTruthy();
   expect.soft(await heading(page, "Stats")).toEqual(history);
-  const standard = await heading(page, "Usage");
-  expect.soft(await heading(page, "Settings")).toEqual(standard);
+  expect.soft(await heading(page, "Usage")).toEqual(history);
+  const standard = await heading(page, "Settings");
   expect(history).toMatchObject({
     fontSize: standard.fontSize,
     fontWeight: standard.fontWeight,
@@ -99,7 +99,7 @@ test("sidebar pages keep headings aligned and list titles consistent as appearan
   }
 });
 
-test("New practice in History and Stats uses the primary action and focuses the selected scenario", async ({
+test("New practice in History, Stats and Usage uses the primary action and focuses the selected scenario", async ({
   page,
 }) => {
   await openDesktop(page);
@@ -114,7 +114,7 @@ test("New practice in History and Stats uses the primary action and focuses the 
   const selected = page.getByRole("radio", { name: "Reschedule an appointment" });
   await selected.check();
   const reference = await primary();
-  for (const name of ["History", "Stats"]) {
+  for (const name of ["History", "Stats", "Usage"]) {
     await press(page, name);
     await expect(page.getByRole("button", { name: "New practice" })).toBeVisible();
     expect(await primary()).toEqual(reference);

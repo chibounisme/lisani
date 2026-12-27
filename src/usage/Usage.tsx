@@ -1,115 +1,19 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { ArrowLeft, ChartColumn, ChartPie, ListFilter, Trash2 } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ChartPie, Trash2 } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ProviderLink } from "../conversation/ProviderLink";
 import { errorValue } from "../i18n/errors";
 import { usage } from "../i18n/usage";
 import { useI18n } from "../i18n/useI18n";
+import type { OpenReview } from "../records/call";
 import { Button } from "../ui/Button";
 import { ConfirmDelete } from "../ui/ConfirmDelete";
+import { NewRehearsal } from "../ui/NewRehearsal";
 import { useNotice } from "../ui/Notices";
-import { PageHeader } from "../ui/PageHeader";
-import { SegmentedControl } from "../ui/SegmentedControl";
-import { useEscape } from "../ui/useEscape";
-import { Breakdown } from "./Breakdown";
-import { modelName } from "./metrics";
-import { SessionDetail, Sessions } from "./Sessions";
-import { Trend } from "./Trend";
-import { type Range, ranges, type UsageRecord, usageReport } from "./totals";
-
-function Dashboard({ records, cleared }: { records: UsageRecord[]; cleared: () => void }) {
-  const { language } = useI18n();
-  const copy = usage[language];
-  const [range, changeRange] = useState<Range>("week");
-  const [model, choose] = useState("");
-  const [detail, show] = useState<number | "activity">();
-  const back = useRef<HTMLButtonElement>(null);
-  const opener = useRef<HTMLButtonElement>(null);
-  const report = usageReport(records, range, model, Date.now());
-  const session = report.sessions.find((item) => item.id === detail);
-  const models = new Set(records.map((row) => row.model));
-  const open = (id: number | "activity", button: HTMLButtonElement) => {
-    opener.current = button;
-    show(id);
-  };
-  useEscape(detail !== undefined, () => show(undefined));
-  useLayoutEffect(() => {
-    if (detail !== undefined) back.current?.focus();
-    else opener.current?.focus();
-  }, [detail]);
-
-  return (
-    <>
-      {detail !== undefined && (
-        <div className="usage-detail">
-          <div className="actions">
-            <Button ref={back} variant="link" onClick={() => show(undefined)}>
-              <ArrowLeft /> {copy.back}
-            </Button>
-          </div>
-          {session ? <SessionDetail session={session} /> : <Breakdown report={report} />}
-        </div>
-      )}
-      <div hidden={detail !== undefined}>
-        <div className="usage-overview">
-          <div className="bar usage-controls">
-            <SegmentedControl
-              label={copy.dateRange}
-              options={ranges.map((id) => ({ id, label: copy.ranges[id] }))}
-              value={range}
-              onSelect={changeRange}
-            />
-            {models.size > 1 && (
-              <select
-                aria-label={copy.filter}
-                value={model}
-                onChange={(event) => choose(event.target.value)}
-              >
-                <option value="">{copy.all}</option>
-                {Array.from(models, (id) => (
-                  <option key={id} value={id}>
-                    {modelName(id)}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-          <Trend report={report} />
-          {report.sessions.length ? (
-            <Sessions key={range + model} sessions={report.sessions} onOpen={open} />
-          ) : (
-            <div className="usage-empty">
-              <ListFilter />
-              <p role="status">{copy.noMatches}</p>
-              <Button
-                variant="primary"
-                onClick={() => {
-                  changeRange("all");
-                  choose("");
-                }}
-              >
-                {copy.showAll}
-              </Button>
-            </div>
-          )}
-          <footer className="bar flex-wrap">
-            {!!report.sessions.length && (
-              <Button variant="link" onClick={(event) => open("activity", event.currentTarget)}>
-                <ChartColumn /> {copy.activityByModel}
-              </Button>
-            )}
-            <ClearUsage cleared={cleared} />
-          </footer>
-          {report.stats.priced > 0 && (!!report.stats.live || !report.stats.reviews) && (
-            <p className="hint">{report.stats.live ? copy.liveEstimate : copy.estimate}</p>
-          )}
-        </div>
-      </div>
-    </>
-  );
-}
+import { Dashboard } from "./Dashboard";
+import type { UsageRecord } from "./totals";
 
 // A speaker can leave and reopen Usage before SQLite finishes clearing the table.
 let clearing: Promise<void> | undefined;
@@ -145,8 +49,8 @@ function ClearUsage({ cleared }: { cleared: () => void }) {
   return (
     <>
       <Button
-        variant="link"
-        className="text-danger"
+        variant="quiet"
+        className="library-clear"
         ref={opener}
         onClick={() => set({ phase: "confirm" })}
       >
@@ -170,17 +74,22 @@ function ClearUsage({ cleared }: { cleared: () => void }) {
   );
 }
 
-type Result = { records: UsageRecord[] } | { error: string };
+type Result = { records?: UsageRecord[]; error?: string };
 
-export function Usage() {
+export function Usage({ open, practice }: { open: OpenReview; practice: () => void }) {
+  const panel = useRef<HTMLDivElement>(null);
   const { language, pages, explain } = useI18n();
   const copy = usage[language];
-  const [result, set] = useState<Result>();
+  const [result, set] = useState<Result>({});
+  const restore = useRef(false);
+  const [refreshing, refresh] = useState(true);
   const retry = useRef<() => void>(() => {});
   const generation = useRef(0);
   const empty = useRef<HTMLHeadingElement>(null);
   const notify = useNotice();
-  useEffect(() => {
+  useLayoutEffect(() => {
+    // Review can delete a saved conversation while this page is inactive.
+    refresh(true);
     let current = true;
     async function load() {
       if (!current) return;
@@ -191,11 +100,16 @@ export function Usage() {
         const records = await invoke<UsageRecord[]>("list_usage");
         if (current && request === generation.current) set({ records });
       } catch (error) {
-        if (current && request === generation.current) set({ error: errorValue(error) });
+        if (current && request === generation.current) {
+          set((prior) => ({ ...prior, error: errorValue(error) }));
+        }
+      } finally {
+        if (current && request === generation.current) refresh(false);
       }
     }
     retry.current = () => {
-      set(undefined);
+      restore.current = true;
+      refresh(true);
       void load();
     };
     const stop = isTauri() ? listen("usage-changed", load) : undefined;
@@ -209,42 +123,60 @@ export function Usage() {
       );
     };
   }, []);
+  useLayoutEffect(() => {
+    if (refreshing || !restore.current) return;
+    restore.current = false;
+    const root = panel.current;
+    if (!result.error && root && document.activeElement === document.body)
+      (
+        root.querySelector<HTMLButtonElement>(".usage-detail button") ?? root.querySelector("h1")
+      )?.focus();
+  }, [refreshing, result.error]);
   function cleared() {
     generation.current++;
+    refresh(false);
     flushSync(() => set({ records: [] }));
     empty.current?.focus();
     notify({ id: "usage", message: (language) => usage[language].cleared });
   }
   return (
-    <>
-      <div className="bar usage-header">
-        <PageHeader title={pages.usage} />
-        {(!result || "error" in result || result.records.length > 0) && (
-          <ProviderLink page="openaiUsage">{copy.openai}</ProviderLink>
-        )}
-      </div>
-      <div className="usage">
-        {!result ? (
-          <p role="status">{copy.loading}</p>
-        ) : "error" in result ? (
-          <div className="actions">
-            <p role="alert">{explain(result.error)}</p>
-            <Button onClick={() => retry.current()}>{copy.retry}</Button>
-            <ClearUsage cleared={cleared} />
-          </div>
-        ) : result.records.length ? (
-          <Dashboard records={result.records} cleared={cleared} />
+    <div className="library usage" ref={panel} aria-busy={refreshing}>
+      <header className="library-heading">
+        <h1 tabIndex={-1}>{pages.usage}</h1>
+        <ProviderLink page="openaiUsage">{copy.openai}</ProviderLink>
+      </header>
+      {result.error && (
+        <div className="library-alert">
+          <p role="alert">{explain(result.error)}</p>
+          <Button aria-disabled={refreshing} onClick={() => !refreshing && retry.current()}>
+            {copy.retry}
+          </Button>
+        </div>
+      )}
+      {!result.records ? (
+        result.error ? (
+          <ClearUsage cleared={cleared} />
         ) : (
-          <div className="usage-empty">
-            <ChartPie />
-            <h2 tabIndex={-1} ref={empty}>
-              {copy.empty}
-            </h2>
-            <p className="hint">{copy.emptyHint}</p>
-            <ProviderLink page="openaiUsage">{copy.openai}</ProviderLink>
-          </div>
-        )}
-      </div>
-    </>
+          <p role="status">{copy.loading}</p>
+        )
+      ) : result.records.length ? (
+        <Dashboard
+          records={result.records}
+          panel={panel}
+          open={refreshing || result.error ? undefined : open}
+        >
+          <ClearUsage cleared={cleared} />
+        </Dashboard>
+      ) : (
+        <div className="library-empty">
+          <ChartPie aria-hidden="true" />
+          <h2 tabIndex={-1} ref={empty}>
+            {copy.empty}
+          </h2>
+          <p>{copy.emptyHint}</p>
+          <NewRehearsal open={practice} />
+        </div>
+      )}
+    </div>
   );
 }

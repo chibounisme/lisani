@@ -176,6 +176,11 @@ function Desktop({ settings, update, complete, finish }: Props) {
                     </Activity>
                   ),
               )}
+              {page === "usage" && (
+                <Activity mode={entry ? "hidden" : "visible"}>
+                  <Usage open={route.open} practice={rehearse} />
+                </Activity>
+              )}
               {entry ? (
                 <Review
                   key={entry.id}
@@ -195,6 +200,7 @@ function Desktop({ settings, update, complete, finish }: Props) {
                 <Breath {...breathing} back={returnFromBreak} />
               ) : (
                 page !== "progress" &&
+                page !== "usage" &&
                 page !== "stats" && (
                   <div className="page" key={page}>
                     {!online && page === "today" && (
@@ -211,7 +217,6 @@ function Desktop({ settings, update, complete, finish }: Props) {
                         inform={settings.informed ? undefined : settings.reviewer}
                       />
                     )}
-                    {page === "usage" && <Usage />}
                     {page === "settings" && <Settings settings={settings} update={update} />}
                   </div>
                 )

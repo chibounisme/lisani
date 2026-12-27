@@ -8,6 +8,7 @@ export type Metering = {
 export type UsageRecord = {
   id: number;
   sessionId: number;
+  callId?: string;
   createdMs: number;
   model: string;
   kind: "live" | "opening" | "answer" | "feedback" | "review" | "test";
@@ -98,9 +99,38 @@ export type Totals = ReturnType<typeof totals>;
 export const ranges = ["week", "month", "current", "all"] as const;
 export type Range = (typeof ranges)[number];
 
-function day(ms: number, offset = 0) {
+const categories = ["calls", "reviews", "tests", "earlier"] as const;
+
+function charges(rows: UsageRecord[]) {
+  const groups = groupBy(rows, (row) => {
+    if (row.kind === "live") return "calls";
+    if (row.kind === "review") return "reviews";
+    if (row.kind === "test") return "tests";
+    return "earlier";
+  });
+  return categories.flatMap((id) => {
+    const group = groups.get(id);
+    return group ? [{ id, stats: totals(group) }] : [];
+  });
+}
+
+export function day(ms: number, offset = 0) {
   const date = new Date(ms);
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset).getTime();
+}
+
+function byModel(rows: UsageRecord[]) {
+  return Array.from(
+    groupBy(rows, (row) => row.model),
+    ([id, group]) => ({
+      id,
+      stats: totals(group),
+    }),
+  ).sort((a, b) => (b.stats.cost ?? -1) - (a.stats.cost ?? -1));
+}
+
+function newest(a: { first: UsageRecord; id: number }, b: { first: UsageRecord; id: number }) {
+  return b.first.createdMs - a.first.createdMs || b.id - a.id;
 }
 
 export function usageReport(records: UsageRecord[], range: Range, model: string, now: number) {
@@ -120,9 +150,9 @@ export function usageReport(records: UsageRecord[], range: Range, model: string,
     if (!anchor) continue;
     // Keep a call spanning midnight together. A later re-review belongs to
     // the date it was requested, even when the original call was months ago.
-    const endDay = day(anchor.createdMs + (anchor.activeMs ?? 0));
+    const end = anchor.createdMs + (anchor.activeMs ?? 0);
     const dateOf = (row: UsageRecord) =>
-      row.kind === "review" && day(row.createdMs) > endDay ? row.createdMs : anchor.createdMs;
+      row.kind === "review" && row.createdMs > end ? row.createdMs : anchor.createdMs;
     const replies = [];
     for (const row of group) {
       if (model && row.model !== model) continue;
@@ -133,17 +163,21 @@ export function usageReport(records: UsageRecord[], range: Range, model: string,
     }
     if (!replies[0]) continue;
     const first = { ...replies[0], createdMs: dateOf(replies[0]) };
-    sessions.push({ id, first, replies, stats: totals(replies) });
-  }
-  sessions.sort((a, b) => b.first.createdMs - a.first.createdMs || b.id - a.id);
-  const rows = sessions.flatMap((session) => session.replies);
-  const models = Array.from(
-    groupBy(rows, (row) => row.model),
-    ([id, group]) => ({
+    const callId =
+      anchor.kind === "live" && anchor.id === id && id > 0 && Number.isSafeInteger(id)
+        ? anchor.callId
+        : undefined;
+    sessions.push({
       id,
-      stats: totals(group),
-    }),
-  ).sort((a, b) => (b.stats.cost ?? -1) - (a.stats.cost ?? -1));
+      callId,
+      first,
+      replies,
+      stats: totals(replies),
+      filtered: replies.length < group.length,
+    });
+  }
+  sessions.sort(newest);
+  const rows = sessions.flatMap((session) => session.replies);
   const from = range === "all" ? day(sessions.at(-1)?.first.createdMs ?? now) : start;
   const monthly = from < day(now, -30);
   function bucket(ms: number) {
@@ -155,14 +189,38 @@ export function usageReport(records: UsageRecord[], range: Range, model: string,
   const cursor = new Date(bucket(from));
   while (cursor.getTime() < tomorrow) {
     const date = cursor.getTime();
-    trend.push({
-      date,
-      stats: totals(byDate.get(date)?.map((entry) => entry.row) ?? []),
-    });
+    const entries = byDate.get(date)?.map((entry) => entry.row) ?? [];
+    trend.push({ date, rows: entries, stats: totals(entries) });
     if (monthly) cursor.setMonth(cursor.getMonth() + 1);
     else cursor.setDate(cursor.getDate() + 1);
   }
-  return { rows, stats: totals(rows), sessions, models, trend, monthly };
+  return {
+    rows,
+    stats: totals(rows),
+    charges: charges(rows),
+    sessions,
+    models: byModel(rows),
+    trend,
+    monthly,
+  };
 }
 
 export type Report = ReturnType<typeof usageReport>;
+export type Session = Report["sessions"][number];
+
+export function periodReport(report: Report, date?: number) {
+  const point = report.trend.find((entry) => entry.date === date);
+  if (!point) return { ...report, date: undefined };
+  const groups = groupBy(point.rows, (row) => row.sessionId);
+  const sessions: Session[] = [];
+  for (const item of report.sessions) {
+    const replies = groups.get(item.id);
+    if (!replies?.[0]) continue;
+    if (replies.length === item.replies.length) sessions.push(item);
+    else {
+      const first = replies[0].id === item.first.id ? item.first : replies[0];
+      sessions.push({ ...item, first, replies, stats: totals(replies), filtered: true });
+    }
+  }
+  return { ...point, sessions: sessions.sort(newest), models: byModel(point.rows) };
+}

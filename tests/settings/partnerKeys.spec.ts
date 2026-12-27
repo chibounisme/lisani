@@ -154,7 +154,7 @@ test("replacing the key during an independent review stops the request without a
   await expect.poll(() => stored(page, "reviewState")).toBe("cancelled");
   await page.evaluate(() => window.dispatchEvent(new Event("review-continue")));
   await press(page, "Usage");
-  await expect(page.locator(".statistics dd").first()).toHaveText("$0.05 (partial)");
+  await expect(page.locator(".usage-spend dd")).toHaveText("$0.05 (partial)");
   expect(await stored(page, "review_call")).toBe("1");
   expect(await stored(page, "conversationStarts")).toBe("1");
   expect(await stored(page, "conversationEnds")).toBe("1");

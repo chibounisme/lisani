@@ -1,18 +1,24 @@
 import { names } from "../conversation/partners";
 import { usage } from "../i18n/usage";
 import { useI18n } from "../i18n/useI18n";
-import type { Totals } from "./totals";
+import type { Totals, UsageRecord } from "./totals";
 
 // Older usage can outlive a model in the partner picker.
 export function modelName(id: string) {
   return Object.entries(names).find(([model]) => model === id)?.[1] ?? id;
 }
 
+export function models(rows: UsageRecord[]) {
+  return [...new Set(rows.map((row) => modelName(row.model)))].join(" + ");
+}
+
 const legacy = ["cost", "sessions", "replies", "tokens"] as const;
 const live = ["cost", "sessions", "activeMs", "videoMs"] as const;
 const reviews = ["cost", "sessions", "requests", "tokens"] as const;
+const mixed = [...live, "requests", "tokens"] as const;
 export function metrics(stats: Totals) {
-  return stats.live ? live : stats.reviews ? reviews : legacy;
+  if (stats.live) return stats.requests ? mixed : live;
+  return stats.reviews ? reviews : legacy;
 }
 export type Metric = ReturnType<typeof metrics>[number];
 
@@ -21,6 +27,7 @@ export function useMetrics() {
   const copy = usage[language];
 
   function reading(stats: Totals, metric: Metric) {
+    if (metric === "tokens" && !stats.requests) return format.number(0);
     const value = stats[metric];
     if (value === null) return timing.missing;
     if (metric === "activeMs" || metric === "videoMs") return format.duration(value);
@@ -33,18 +40,12 @@ export function useMetrics() {
 
   function coverage({ priced, counted, replies, records, live, reviews, requests }: Totals) {
     if (reviews) {
-      return [
-        copy.reviewCosts,
-        priced < records && copy.unknownCharges,
-        counted < requests && copy.unknownTokens,
-      ]
+      return [priced < records && copy.unknownCharges, counted < requests && copy.unknownTokens]
         .filter(Boolean)
         .join(" ");
     }
     if (live) {
-      return [live < records && copy.mixed, priced < records && copy.missingCost]
-        .filter(Boolean)
-        .join(" ");
+      return priced < records ? copy.unknownCharges : "";
     }
     if (priced === counted) {
       if (priced === replies) return "";

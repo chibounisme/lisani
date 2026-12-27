@@ -17,6 +17,7 @@ export const usage = localize((language) => {
     byPeriod: (metric: string, monthly: boolean) =>
       message(language, monthly ? copy.byMonth : copy.byDay, { metric }),
     reading: (date: string, value: string) => message(language, copy.reading, { date, value }),
+    clearDate: (date: string) => message(language, copy.clearDate, { date }),
     partial: (text: string) => message(language, copy.partial, { text }),
     coverage: coverage(copy.coverage),
     priced: coverage(copy.priced),
@@ -25,6 +26,9 @@ export const usage = localize((language) => {
     cacheWrites: quantity(copy.cacheWrites),
     answer: (index: number) => message(language, copy.answer, { index }),
     replies: quantity(copy.replies),
+    reviewCount: quantity(copy.reviewCount),
+    requestCount: quantity(copy.requestCount),
+    liveCount: quantity(copy.liveCount),
     tokens: quantity(copy.tokens),
     example: {
       ...copy.example,

@@ -140,6 +140,10 @@ export function archiveBridge() {
       return;
     }
     if (command === "archive_remove") return remove(id);
+    if (command === "usage_links")
+      return Array.from(calls.values())
+        .filter(({ meta }) => meta.status !== "live" && meta.usageId)
+        .map(({ meta }) => ({ root: meta.usageId, id: meta.id }));
     if (command === "archive_list")
       return [...calls.values()]
         .reverse()

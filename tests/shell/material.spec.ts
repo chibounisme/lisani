@@ -131,7 +131,7 @@ test("page surfaces and heading alignment stay consistent in both appearances", 
       const heading = main.getByRole("heading", { name, exact: true });
       await expect(heading).toHaveCSS("text-align", "start");
       const x = await heading.evaluate((title) => title.getBoundingClientRect().x);
-      const layout = name === "History" || name === "Stats" ? "wide" : "standard";
+      const layout = ["History", "Stats", "Usage"].includes(name) ? "wide" : "standard";
       const start = starts.get(layout) ?? x;
       starts.set(layout, start);
       expect(x).toBeCloseTo(start);

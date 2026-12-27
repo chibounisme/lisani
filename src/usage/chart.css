@@ -1,0 +1,107 @@
+.usage-plot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.usage-plot select {
+  width: auto;
+  max-width: 100%;
+  min-block-size: 32px;
+  padding-inline-start: 0;
+  background-color: transparent;
+  border-color: transparent;
+  font-size: var(--text-control);
+  font-weight: var(--font-weight-medium);
+}
+.usage-plot select:hover {
+  border-color: var(--color-edge);
+}
+.usage-cursor {
+  color: var(--color-muted);
+  font-size: var(--text-caption);
+  text-align: end;
+}
+.usage-cursor strong {
+  color: var(--color-ink);
+  font-weight: var(--font-weight-medium);
+}
+.usage-chart {
+  display: grid;
+  grid-column: 1 / -1;
+  column-gap: 12px;
+  grid-template-columns: auto minmax(0, 1fr);
+  font-size: var(--text-caption);
+}
+.usage-scale {
+  @apply mb-2 flex flex-col items-end justify-between;
+  line-height: 1;
+}
+.usage-chart .bar {
+  grid-column: 2;
+}
+.usage-chart .bar bdi:only-child {
+  margin-inline: auto;
+}
+.usage-bars {
+  @apply flex mb-2;
+  height: clamp(92px, 14dvh, 136px);
+  border-block: 1px solid var(--color-line);
+  background: linear-gradient(var(--color-line), var(--color-line)) center / 100% 1px no-repeat;
+}
+.usage-bars label {
+  @apply flex flex-1 items-end justify-center rounded-small cursor-pointer;
+  position: relative;
+  min-width: 0;
+}
+.usage-bars label:focus-within {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.usage-bars label[data-selected] {
+  background-color: var(--color-hover);
+  box-shadow: 0 2px var(--color-accent);
+}
+.usage-bar {
+  width: min(72%, 36px);
+  border-start-start-radius: 4px;
+  border-start-end-radius: 4px;
+  background: color-mix(in srgb, var(--color-accent) 63%, var(--color-paper));
+}
+.usage-bars .measured {
+  min-height: 2px;
+}
+.usage-bars [data-highlight] .usage-bar {
+  background: var(--color-accent);
+}
+.usage-bars .missing {
+  background: none;
+  border-block-end: 3px dotted var(--color-muted);
+}
+@container (width < 32rem) {
+  .usage-plot {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    justify-items: start;
+  }
+  .usage-chart {
+    width: 100%;
+    margin-block-start: 8px;
+  }
+  .usage-cursor {
+    text-align: start;
+    min-block-size: 1.5lh;
+  }
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  .usage-bars .measured,
+  .usage-share span {
+    border: 1px solid currentColor;
+  }
+  .usage-bars [data-highlight] {
+    outline: 1px solid currentColor;
+  }
+  .usage-plot select {
+    border-color: currentColor;
+  }
+}

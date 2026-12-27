@@ -98,8 +98,20 @@ export function conversationBridge() {
       throw "Unexpected key data.";
     count(command);
     switch (command) {
-      case "list_usage":
-        return usage();
+      case "list_usage": {
+        const rows = usage();
+        if (!rows.some((row) => row.kind === "live")) return rows;
+        const links = (await window.archiveNative("usage_links", {})) as {
+          root: number;
+          id: string;
+        }[];
+        for (const row of rows) {
+          if (row.kind !== "live" || row.id !== row.sessionId) continue;
+          const matches = links.filter((link) => link.root === row.id);
+          if (matches.length === 1) row.callId = matches[0]?.id;
+        }
+        return rows;
+      }
       case "clear_usage":
         if (args.confirmed !== true) throw "error.confirmUsage";
         if (active) throw "error.finishCall";
@@ -124,7 +136,10 @@ export function conversationBridge() {
         if (!active || active.id !== args.id || active.usageId || !args.sdp)
           throw "Unexpected offer.";
         verify(active.setup);
-        active.usageId = usage().reduce((n, row) => Math.max(n, row.id), 0) + 1;
+        active.usageId =
+          usage().reduce((n, row) => Math.max(n, row.id), Number(storage.getItem("lastUsageId"))) +
+          1;
+        storage.setItem("lastUsageId", String(active.usageId));
         return { sdp: "lisani-smoke", video: !!args.camera, usageId: active.usageId };
       }
       case "end_conversation": {

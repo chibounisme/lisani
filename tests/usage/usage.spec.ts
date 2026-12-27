@@ -19,27 +19,28 @@ test("a discarded Live call and old usage still show their own costs after a rel
   await expect(page.getByText("No saved practices yet")).toBeVisible();
   await page.reload();
   await command(page, "usage");
-  const totals = page.locator(".usage-overview .statistics > div");
+  const totals = page.locator(".usage-summary > div");
   await expect(totals).toHaveText([
     "Estimated cost$0.054 (partial)",
-    "Sessions2",
-    "Call time1:00",
-    "Camera time0:00",
+    "Calls$0.05",
+    "Earlier replies$0.004 (partial)",
   ]);
+  await expect(page.locator(".usage-sessions h2 span")).toHaveText("2");
   await press(page, "Activity by model");
   const models = page.getByRole("table", { name: "By model" });
   await expect(models.getByRole("row")).toHaveCount(3);
   await expect(models.getByRole("row").nth(1)).toContainText("$0.05");
   await expect(models.getByRole("row").nth(2)).toContainText("$0.004");
+  await expect(models.locator(".usage-share")).toHaveCount(0);
   await press(page, "Back to overview");
-  await press(page, "Show more sessions");
   const sessions = page.getByRole("region", { name: "By session" });
-  await expect(sessions.locator(".list-row")).toHaveCount(2);
+  await expect(sessions.locator(".library-open")).toHaveCount(2);
   await page.getByLabel("Filter by model").selectOption("gpt-live-1.2");
   await expect(models).toHaveCount(0);
-  await expect(sessions.locator(".list-row")).toHaveCount(1);
-  await sessions.locator(".list-row").click();
+  await expect(sessions.locator(".library-open")).toHaveCount(1);
+  await sessions.locator(".library-open").click();
   await expect(page.locator(".usage-detail dd")).toHaveText(["$0.05", "1:00", "0:00", /^0:\d{2}$/]);
+  await expect(page.getByRole("button", { name: "Open saved conversation" })).toHaveCount(0);
   const rows: UsageRecord[] = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("usage") ?? "[]"),
   );
@@ -53,10 +54,11 @@ test("a discarded Live call and old usage still show their own costs after a rel
   await press(page, "Back to overview");
   await page.getByLabel("Filter by model").selectOption("gpt-realtime-2.1-mini");
   await expect(totals.first()).toContainText("$0.004");
-  await sessions.locator(".list-row").click();
+  await sessions.locator(".library-open").click();
   await expect(
     page.getByRole("table", { name: "Session replies" }).getByRole("rowheader"),
   ).toHaveText(["Opening", "Answer 1"]);
+  await page.getByText("Reported tokens", { exact: true }).first().click();
   await expect(page.getByText(/450 cached tokens/)).toBeVisible();
   await press(page, "OpenAI usage");
   expect(await stored(page, "providerPage")).toBe("openaiUsage");
@@ -73,9 +75,9 @@ test("a canceled review does not double charge a closed Live session", async ({ 
   await expect.poll(() => stored(page, "reviewState")).toBe("cancelled");
   await page.evaluate(() => window.dispatchEvent(new Event("review-continue")));
   await press(page, "Usage");
-  await expect(page.locator(".statistics dd").nth(1)).toContainText("1");
-  await expect(page.locator(".statistics dd").first()).toHaveText("$0.05 (partial)");
-  await expect(page.getByText(/Some charges are unknown/)).toBeVisible();
+  await expect(page.locator(".usage-sessions h2 span")).toContainText("1");
+  await expect(page.locator(".usage-spend dd")).toHaveText("$0.05 (partial)");
+  await expect(page.getByText(/Some costs are unavailable/)).toBeVisible();
 });
 
 test("clearing usage keeps saved practices", async ({ page }) => {
@@ -86,23 +88,24 @@ test("clearing usage keeps saved practices", async ({ page }) => {
   await expect.poll(() => stored(page, "reviewState")).toBe("done");
   await press(page, "Usage");
   const model = page.getByRole("combobox", { name: "Filter by model" });
-  await expect(page.locator(".statistics dd").first()).toHaveText("$0.0956");
-  await page.getByRole("region", { name: "By session" }).locator(".list-row").click();
+  await expect(page.locator(".usage-spend dd")).toHaveText("$0.0956");
+  await page.getByRole("region", { name: "By session" }).locator(".library-open").click();
   const charges = page.getByRole("table", { name: "Session charges" });
   await expect(charges.getByRole("row").nth(1)).toContainText(/GPT-Live 1.2.*\$0.05/);
   await expect(charges.getByRole("row").nth(2)).toContainText(/GPT-6.3 Astra.*\$0.0456/);
   await press(page, "Back to overview");
   await model.selectOption("gpt-6.3-astra");
-  await expect(page.locator(".statistics dd")).toHaveText(["$0.0456", "1", "1", "3,700"]);
+  await expect(page.locator(".usage-summary dd")).toHaveText(["$0.0456", "1", "3,700"]);
   await model.selectOption("");
   await expect(page.getByRole("table", { name: "By model" })).toHaveCount(0);
   const estimate = page.getByText(/interrupted requests/);
+  await page.getByText("How costs are estimated").click();
   await expect(estimate).toBeVisible();
   await press(page, "Clear usage");
   await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Clear usage" })).toBeFocused();
-  await expect(page.locator(".statistics dd").nth(1)).toContainText("1");
+  await expect(page.locator(".usage-sessions h2 span")).toContainText("1");
   await press(page, "Clear usage");
   await press(page, "Delete usage");
   await expect(page.getByText("No activity yet")).toBeFocused();
@@ -169,12 +172,12 @@ test("filtered estimates show missing data and support keyboard use offline in a
   await expect(model).toBeInViewport({ ratio: 1 });
   const rangeEnd = await range.evaluate((el) => el.getBoundingClientRect().bottom);
   expect((await model.boundingBox())?.y).toBeGreaterThanOrEqual(rangeEnd);
-  const cost = page.locator(".statistics dd").first();
+  const cost = page.locator(".usage-spend dd");
   await expect(cost).toContainText("$0.004 (partial)");
-  await page.getByRole("region", { name: "By session" }).locator(".list-row").click();
+  await page.getByRole("region", { name: "By session" }).locator(".library-open").click();
   await expect(page.getByRole("table", { name: "Session replies" })).toContainText("Unavailable");
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: /^Tokens/ }).click();
+  await page.getByRole("combobox", { name: "Chart metric" }).selectOption("tokens");
   const chart = page.getByRole("group", { name: "Tokens by day" });
   await expect(chart.getByRole("radio")).toHaveCount(7);
   await chart.getByRole("radio", { checked: true }).press("ArrowUp");
@@ -197,7 +200,6 @@ test("filtered estimates show missing data and support keyboard use offline in a
   await expect(page.getByText(/interrupted requests/)).toHaveCount(0);
   await press(page, "Show all usage");
   await expect(page.getByRole("group", { name: "Tokens by month" })).toBeVisible();
-  await press(page, "Show more sessions");
   await expect(page.getByRole("region", { name: "By session" })).toContainText("Voice test");
   await press(page, "Activity by model");
   await expect(page.getByRole("table", { name: "By model" })).toContainText("<$0.00001");
