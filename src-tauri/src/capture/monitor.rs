@@ -8,7 +8,7 @@ use rubato::{Fft, FixedSync, Resampler, audioadapter_buffers::direct::Interleave
 use serde::Serialize;
 use std::collections::VecDeque;
 
-const UNAVAILABLE: &str = "Live speech detection is unavailable. Finish to review the recording.";
+const UNAVAILABLE: &str = "error.speechDetection";
 // A stalled webview must not build up a second, ever-growing copy of the recording.
 const LIVE_FRAMES: usize = 500 / FRAME_MS;
 

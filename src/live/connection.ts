@@ -1,3 +1,4 @@
+import { errorCode } from "../i18n/errors";
 import { Captions, type LiveMessage, PartnerCaptions } from "./captions";
 import { ClipStream } from "./media";
 import { createConnection, offer } from "./offer";
@@ -6,8 +7,8 @@ import type { LiveEvents } from "./session";
 import { snapshot } from "./usage";
 import { videoCodecs } from "./video";
 
-const failed = "OpenAI could not reply.";
-const ended = "This conversation has ended.";
+const failed = errorCode("noReply");
+const ended = errorCode("callEnded");
 
 export class Connection {
   private rtc = createConnection();
@@ -64,7 +65,7 @@ export class Connection {
 
   private leave = () => this.disconnect(ended);
 
-  private disconnect(reason = failed) {
+  private disconnect(reason: string = failed) {
     if (this.finished !== undefined) {
       this.closed?.();
       return;

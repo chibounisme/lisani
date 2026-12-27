@@ -1,3 +1,4 @@
+import { errorCode } from "../i18n/errors";
 import { Feed } from "./feed";
 
 // Only native capture supplies live audio.
@@ -16,7 +17,7 @@ export class ClipStream {
 
   async resume() {
     if (this.context.state !== "running") await this.context.resume();
-    if (this.context.state !== "running") throw "Can’t play audio. Check your output device.";
+    if (this.context.state !== "running") throw errorCode("output");
   }
 
   feed() {

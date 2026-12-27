@@ -8,7 +8,10 @@ mod tests;
 mod video;
 mod wire;
 
-use crate::{history::archive, openai};
+use crate::{
+    history::archive,
+    openai::{self, REJECTED},
+};
 use request::Request;
 use serde_json::Value;
 use std::{
@@ -25,11 +28,10 @@ const MEDIA: &str = "review_media";
 const LIMIT: &str = "review_limit";
 const UNSUPPORTED: &str = "review_unsupported";
 const QUOTA: &str = "review_quota";
-const REJECTED: &str = "OpenAI rejected the key. Check your key in Settings.";
-const INVALID: &str = "This call is unavailable for that review.";
-const CANCELLED: &str = "Review cancelled.";
-const FAILED: &str = "OpenAI couldn’t complete this review. Check usage before retrying.";
-const UNUSABLE: &str = "OpenAI didn’t return a usable review.";
+const INVALID: &str = "review_invalid";
+const CANCELLED: &str = "review_cancelled";
+const FAILED: &str = "review_unavailable";
+const UNUSABLE: &str = "review_unusable";
 
 #[derive(Default)]
 pub struct Reviews(Mutex<Jobs>);

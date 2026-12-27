@@ -1,3 +1,7 @@
+import ar from "./locales/ar/common.json" with { type: "json" };
+import en from "./locales/en/common.json" with { type: "json" };
+import { locales, localize, message } from "./translate";
+
 export function regionalFormats(region?: string) {
   // Use 0–9 for every display value, including dates and times in Arabic.
   const locale = new Intl.Locale(region ?? new Intl.DateTimeFormat().resolvedOptions().locale, {
@@ -27,7 +31,10 @@ export function regionalFormats(region?: string) {
   const cents = currency(2);
   function dollars(value: number) {
     if (value >= 1) return cents(value);
-    if (value > 0 && value < 0.00001) return arabic ? `أقل من ${usd(0.00001)}` : `<${usd(0.00001)}`;
+    if (value > 0 && value < 0.00001) {
+      const language = arabic ? "ar" : "en";
+      return message(language, { en, ar }[language].lessThan, { amount: usd(0.00001) });
+    }
     return usd(value);
   }
 
@@ -45,9 +52,4 @@ export function regionalFormats(region?: string) {
   return { count, number, decimal, percent, stamp, day, month, dollars, duration, precise };
 }
 
-// Preserve regional conventions within English without falling through to a third UI language.
-const system = new Intl.Locale(new Intl.DateTimeFormat().resolvedOptions().locale);
-export const formats = {
-  en: regionalFormats(system.language === "en" ? system.toString() : "en"),
-  ar: regionalFormats("ar-EG"),
-};
+export const formats = localize((language) => regionalFormats(locales[language]));

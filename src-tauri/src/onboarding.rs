@@ -4,7 +4,7 @@ use std::{fs, io::Write, path::Path};
 use tauri::{AppHandle, Manager, Runtime};
 use tempfile::NamedTempFile;
 
-const STORAGE: &str = "Couldn’t save setup. Check the available disk space and try again.";
+const STORAGE: &str = "error.setupSpace";
 const FILE: &str = "profile.json";
 
 const COMPLETED: &str = r#"{"complete":true}"#;
@@ -57,9 +57,7 @@ fn save(directory: &Path) -> Result<(), &'static str> {
     match file.persist_noclobber(&path) {
         Ok(_) => Ok(()),
         Err(_) if complete(&path) => Ok(()),
-        Err(_) if path.symlink_metadata().is_ok() => {
-            Err("Move the unreadable profile.json out of Lisani’s data folder and try again.")
-        }
+        Err(_) if path.symlink_metadata().is_ok() => Err("error.profile"),
         Err(_) => Err(STORAGE),
     }
 }

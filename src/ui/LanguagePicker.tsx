@@ -1,12 +1,13 @@
-import { appLanguage, type Language } from "../i18n/messages";
+import { appLanguage, directions, type Language, languages } from "../i18n/languages";
 import { shell } from "../i18n/shell";
 import { useI18n } from "../i18n/useI18n";
 import { SegmentedControl } from "./SegmentedControl";
 
-const choices = [
-  { id: "en", name: "English", dir: "ltr" },
-  { id: "ar", name: "العربية", dir: "rtl" },
-] as const;
+const choices = (Object.keys(languages) as Language[]).map((id) => ({
+  id,
+  name: languages[id].name,
+  dir: directions[id],
+}));
 
 export function LanguagePicker({
   change,

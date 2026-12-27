@@ -36,8 +36,7 @@ export function TokenDetails({ stats }: { stats: Totals }) {
       <tfoot>
         <tr>
           <td colSpan={split ? 4 : 2} className="hint">
-            {copy.cached(format.number(cached))}{" "}
-            {cacheWrite > 0 && copy.cacheWrites(format.number(cacheWrite))}{" "}
+            {copy.cached(cached)} {cacheWrite > 0 && copy.cacheWrites(cacheWrite)}{" "}
             {stats.counted < stats.requests && (split ? copy.missingCounts : copy.unknownTokens)}
           </td>
         </tr>

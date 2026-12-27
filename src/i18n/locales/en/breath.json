@@ -1,0 +1,22 @@
+{
+  "title": "Breathing",
+  "cues": {
+    "ready": "Get ready",
+    "in": "Breathe in",
+    "out": "Breathe out"
+  },
+  "paused": "Paused",
+  "starts": "Starts in",
+  "remaining": "Breath remaining",
+  "time": "Time remaining",
+  "resume": "Resume",
+  "pause": "Pause",
+  "stop": "Stop",
+  "rhythm": "Each inhale and exhale",
+  "duration": "Duration",
+  "unit": "s",
+  "one": "1 minute",
+  "five": "5 minutes",
+  "restart": "Again",
+  "start": "Start"
+}

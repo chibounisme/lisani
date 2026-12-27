@@ -57,10 +57,7 @@ impl Detector {
             power += sample * sample;
         }
         let rms = (power / FRAME as f32).sqrt();
-        let detected = self
-            .0
-            .is_voice_segment(&pcm)
-            .map_err(|_| "Speech timing unavailable.")?;
+        let detected = self.0.is_voice_segment(&pcm).map_err(|_| "error.timing")?;
         Ok(Frame {
             voiced: detected && rms >= 0.0005,
             rms,
@@ -89,7 +86,7 @@ pub struct Take {
 }
 
 pub fn resample(input: &[f32], rate: usize, target: usize) -> Result<Vec<f32>, &'static str> {
-    let error = "Unable to convert this audio. Try another input.";
+    let error = "error.convertAudio";
     let mut converter =
         Fft::<f32>::new(rate, target, 1024, 1, FixedSync::Both).map_err(|_| error)?;
     let source = InterleavedSlice::new(input, 1, input.len()).map_err(|_| error)?;
@@ -108,7 +105,7 @@ impl Clip {
         interrupted: bool,
     ) -> Result<Self, &'static str> {
         if !(8000..=384_000).contains(&rate) || input.len() < rate / 5 {
-            return Err("No usable audio yet. Check the microphone and try again.");
+            return Err("error.retryAudio");
         }
         let samples = if rate == RATE {
             input
@@ -152,7 +149,7 @@ impl Clip {
 
     pub fn slice(&self, start_ms: usize, end_ms: usize) -> Result<&[f32], &'static str> {
         if start_ms >= end_ms || end_ms > self.duration_ms() {
-            return Err("The playback range is outside this take.");
+            return Err("error.outsideTake");
         }
         Ok(&self.samples[start_ms * PER_MS..(end_ms * PER_MS).min(self.samples.len())])
     }

@@ -6,10 +6,9 @@ use std::time::Duration;
 use tauri::AppHandle;
 
 const OPENAI: &str = "https://api.openai.com/v1/live/sessions";
-const PREPARE: &str = "Couldn’t prepare the request. Check your connection settings.";
-const FAILED: &str =
-    "Couldn’t start GPT Live. Check your connection and OpenAI usage before retrying.";
-const INVALID: &str = "This device couldn’t establish a GPT Live connection.";
+const PREPARE: &str = "error.prepareRequest";
+const FAILED: &str = "error.startLive";
+const INVALID: &str = "error.liveConnection";
 const LIMIT: usize = 256 * 1024;
 
 pub(super) fn validate_sdp(sdp: &str, camera: bool) -> Result<(), &'static str> {
@@ -66,7 +65,7 @@ fn check_tracks(sdp: &str, camera: bool, kind: Description) -> Result<bool, &'st
         return Err(INVALID);
     }
     if camera && !h264 && matches!(kind, Description::Offer) {
-        return Err("This device can’t send H.264 video.");
+        return Err("error.videoCodec");
     }
     Ok(camera && !rejected && h264)
 }
@@ -116,9 +115,9 @@ async fn answer(
 ) -> Result<(String, bool), &'static str> {
     match response.status().as_u16() {
         201 => (),
-        401 => return Err("OpenAI rejected the key. Check your key in Settings."),
-        402 | 429 => return Err("Check your OpenAI balance and request limits before retrying."),
-        403 | 404 => return Err("Check that your OpenAI project has access to this model."),
+        401 => return Err(openai::REJECTED),
+        402 | 429 => return Err("error.checkBalance"),
+        403 | 404 => return Err("error.modelAccess"),
         _ => return Err(FAILED),
     }
     let mut bytes = Vec::new();

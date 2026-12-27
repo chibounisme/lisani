@@ -20,7 +20,8 @@
     "build": "npm run typecheck && vite build",
     "hooks": "sh scripts/install-hooks.sh",
     "format": "biome check --write . && cargo fmt --manifest-path src-tauri/Cargo.toml",
-    "lint": "biome check --error-on-warnings . && node scripts/conventions.mjs && node scripts/version.mjs",
+    "lint": "biome check --error-on-warnings . && node scripts/conventions.mjs && node scripts/version.mjs && npm run check:i18n",
+    "check:i18n": "node scripts/check-i18n.mjs",
     "test": "vitest run",
     "e2e": "playwright test",
     "check:workflow": "sh scripts/check-workflow.sh",
@@ -42,6 +43,7 @@
   },
   "dependencies": {
     "@tauri-apps/api": "2.13.0",
+    "intl-messageformat": "13.0.0",
     "lucide-react": "1.91.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
@@ -49,6 +51,7 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@biomejs/biome": "2.6.11",
+    "@formatjs/icu-messageformat-parser": "3.5.23",
     "@playwright/test": "1.66.1",
     "@tailwindcss/vite": "4.3.5",
     "@tauri-apps/cli": "2.13.0",

@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { spokenLanguage } from "../../conversation/spokenLanguage";
-import { rejectedKey } from "../../i18n/providerErrors";
+import { errorCode } from "../../i18n/errors";
 import { cached, remember, remove, retain, saved, update } from "../../records/archive";
 import { type Assessment, astra, type Call, type ReviewResult } from "../../records/call";
 import { resolvePlayback } from "../speech/echo/resolve";
@@ -51,9 +51,8 @@ export function completeCall(input: Call, options?: Options) {
 function issue(error: unknown): NonNullable<Assessment["issue"]> {
   for (const code of ["auth", "limit", "stale", "media", "unsupported", "quota"] as const)
     if (error === `review_${code}`) return code;
-  if (error === rejectedKey) return "rejected";
-  if (typeof error === "string" && /unusable|usable review|unavailable for that/.test(error))
-    return "invalid";
+  if (error === errorCode("rejectedKey")) return "rejected";
+  if (error === "review_unusable" || error === "review_invalid") return "invalid";
   return "unavailable";
 }
 
@@ -102,7 +101,7 @@ export async function analyze(id: string, options?: Options) {
         response = await invoke<ReviewResult>("review_call", { request: body });
       } catch (error) {
         if (stopped()) return;
-        if (error === "Review cancelled.") {
+        if (error === "review_cancelled") {
           await update(id, { review: { ...review, state: "cancelled" } });
           return;
         }

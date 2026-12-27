@@ -125,7 +125,7 @@ impl Store for SystemStore {
         )
         .map_err(|_| SAVE_FAILED)?;
         if self.read()?.as_slice() != key.as_bytes() {
-            return Err("Couldn’t verify the saved key. Try again.");
+            return Err("error.verifyKey");
         }
         Ok(())
     }

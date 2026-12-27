@@ -7,6 +7,8 @@ use crate::{
 use serde::Serialize;
 use std::sync::atomic::Ordering;
 
+const DISCARDED: &str = "error.discarded";
+
 #[derive(Serialize, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub enum Signal {
@@ -94,7 +96,7 @@ pub fn measure(clip: &Clip) -> Result<Delivery, &'static str> {
     let mut levels = Vec::new();
     for samples in clip.samples.as_chunks::<FRAME>().0 {
         if clip.cancelled.load(Ordering::Acquire) {
-            return Err("Take discarded.");
+            return Err(DISCARDED);
         }
         let Frame {
             voiced,
@@ -122,7 +124,7 @@ pub fn measure(clip: &Clip) -> Result<Delivery, &'static str> {
         (pitch::change(&clip.samples, &levels), ending(&levels))
     };
     if clip.cancelled.load(Ordering::Acquire) {
-        return Err("Take discarded.");
+        return Err(DISCARDED);
     }
     Ok(Delivery {
         signal: Signal::Usable,
@@ -170,7 +172,7 @@ pub async fn delivery(
         Ok(result)
     })
     .await
-    .map_err(|_| "Speech timing unavailable.")?
+    .map_err(|_| "error.timing")?
 }
 
 #[cfg(test)]

@@ -69,7 +69,7 @@ export async function installLive(page: Page, settings: Options) {
             return Promise.resolve(camera);
           }
           if (seq !== attempt || !camera || storage.getItem("cameraAccess") === "lost") {
-            return Promise.reject("Camera unavailable.");
+            return Promise.reject("error.cameraUnavailable");
           }
           const tick = Math.max(0, Math.floor(((performance.now() - origin) * 60) / 1000));
           if (tick === last || storage.getItem("freezeCamera"))

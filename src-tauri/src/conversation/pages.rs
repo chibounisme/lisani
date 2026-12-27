@@ -24,7 +24,7 @@ pub async fn open_provider_page(page: Page) -> Result<(), &'static str> {
         .await
         .ok()
         .and_then(Result::ok)
-        .ok_or("Can’t open the OpenAI page. Check your default browser.")
+        .ok_or("error.providerLink")
 }
 
 #[test]

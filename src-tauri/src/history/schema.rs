@@ -119,7 +119,7 @@ impl History {
                 )
                 .map_err(|_| STORAGE)?,
             3 | 4 => {}
-            _ => return Err("This history needs a newer version of Lisani."),
+            _ => return Err("error.newerHistory"),
         }
         if previous < 4 {
             db.execute_batch(ARCHIVE).map_err(|_| STORAGE)?;

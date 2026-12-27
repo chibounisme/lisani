@@ -1,8 +1,9 @@
 import { ExternalLink, Mic } from "lucide-react";
 import { useState } from "react";
-import { audio, explain as errorText } from "../desktop";
+import { audio } from "../desktop";
 import { callMessages } from "../i18n/conversation";
-import { recording } from "../i18n/Recording";
+import { errorValue } from "../i18n/errors";
+import { recording } from "../i18n/setup";
 import { useI18n } from "../i18n/useI18n";
 import { windows } from "../platform";
 import { MicWarning } from "../settings/MicCheck";
@@ -10,16 +11,19 @@ import { useMicAccess } from "../settings/useMicAccess";
 import { Button } from "./Button";
 import { MicrophoneSelect, useMicrophones } from "./MicrophonePicker";
 
-export function useMicrophoneSetup(device: string | null, enabled: boolean) {
+export function useMicrophoneSetup(device: string | null, enabled: boolean, foreground = true) {
   const access = useMicAccess(enabled);
   const allowed = access.status === "granted" || access.status === "unknown";
-  const devices = useMicrophones(device, enabled && allowed);
+  // Keep a pending system prompt alive, but never reuse an input list from before it took focus.
+  const devices = useMicrophones(device, enabled && allowed && foreground);
+  const checking =
+    !!access.checking || (allowed ? devices.checking : !access.status && !access.error);
   return {
     ...access,
     allowed,
     devices,
-    ready: allowed && devices.available,
-    checking: allowed ? devices.checking : !access.status && !access.error,
+    ready: !checking && allowed && devices.available,
+    checking,
   };
 }
 
@@ -39,7 +43,7 @@ function OpenSettings({ variant = "link" }: { variant?: "link" | "primary" }) {
     try {
       await audio.openMicrophoneSettings();
     } catch (cause) {
-      report(errorText(cause));
+      report(errorValue(cause));
     }
   }
   return (
@@ -75,7 +79,7 @@ export function MicrophoneSetup({ access, select, onStart, onCancel, verificatio
           {status === "unknown" && (
             <>
               <p className="hint">
-                {!verification && `${copy.whenSpeaking} `}
+                {!verification && `${copy.onOpen} `}
                 {windows ? copy.windows : copy.inputSettings}
               </p>
               {windows && <OpenSettings />}

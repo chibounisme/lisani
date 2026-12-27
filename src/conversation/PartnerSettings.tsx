@@ -1,7 +1,7 @@
 import { Check, KeyRound } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import { callMessages } from "../i18n/conversation";
-import { partnerMessages } from "../i18n/Partner";
+import { partnerMessages } from "../i18n/setup";
 import { useI18n } from "../i18n/useI18n";
 import { Button } from "../ui/Button";
 import { SavedKeys } from "../ui/SavedKeys";

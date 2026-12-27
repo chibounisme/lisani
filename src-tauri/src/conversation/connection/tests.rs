@@ -82,11 +82,20 @@ async fn only_the_webrtc_answer_reaches_the_webview() {
         let body = json!({"transport":{"type":"webrtc","sdp":sdp}}).to_string();
         assert_eq!(answer(response(201, body), true).await, Ok((sdp, accepted)));
     }
-    for status in [301, 400, 401, 403, 429, 500] {
+    for (status, expected) in [
+        (301, "error.startLive"),
+        (400, "error.startLive"),
+        (401, "error.rejectedKey"),
+        (402, "error.checkBalance"),
+        (403, "error.modelAccess"),
+        (404, "error.modelAccess"),
+        (429, "error.checkBalance"),
+        (500, "error.startLive"),
+    ] {
         let error = answer(response(status, "private text".to_string()), false)
             .await
             .unwrap_err();
-        assert!(!error.contains("private"));
+        assert_eq!(error, expected, "HTTP {status}");
     }
     for invalid in [
         "{}".to_string(),

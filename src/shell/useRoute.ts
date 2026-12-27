@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { audio, explain } from "../desktop";
+import { audio } from "../desktop";
+import { errorValue } from "../i18n/errors";
 import type { Launch, ReviewFocus } from "../records/call";
 import { changeView } from "../ui/changeView";
 import { useNotice } from "../ui/Notices";
@@ -52,7 +53,7 @@ export function useRoute() {
       notify({ id: "start", message: "" });
       await changeView(() => connect(launch));
     } catch (error) {
-      notify({ id: "start", message: explain(error), error: true });
+      notify({ id: "start", message: errorValue(error), error: true });
     } finally {
       starting.current = false;
     }

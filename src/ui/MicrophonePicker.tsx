@@ -1,7 +1,8 @@
 import { ChevronDown } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { audio, explain as errorText, type Microphone } from "../desktop";
-import { recording } from "../i18n/Recording";
+import { audio, type Microphone } from "../desktop";
+import { errorValue } from "../i18n/errors";
+import { recording } from "../i18n/setup";
 import { useI18n } from "../i18n/useI18n";
 import { Button } from "./Button";
 
@@ -15,15 +16,18 @@ type Props = {
 };
 
 export function useMicrophones(device: string | null, enabled = true) {
-  const [list, setList] = useState<{ inputs?: Microphone[]; error?: string }>({});
+  const [list, setList] = useState<{ inputs?: Microphone[]; error?: string; checking?: boolean }>(
+    {},
+  );
   const latest = useRef(0);
   const refresh = useCallback(async () => {
     const id = ++latest.current;
+    setList((old) => ({ ...old, checking: true }));
     try {
       const inputs = await audio.inputs();
       if (id === latest.current) setList({ inputs });
     } catch (error) {
-      if (id === latest.current) setList((old) => ({ ...old, error: errorText(error) }));
+      if (id === latest.current) setList(({ inputs }) => ({ inputs, error: errorValue(error) }));
     }
   }, []);
   useEffect(() => {
@@ -44,7 +48,7 @@ export function useMicrophones(device: string | null, enabled = true) {
   const current = inputs.find((input) => input.id === device);
   const fallback = inputs.find((input) => input.isDefault);
   const available = !error && !!(device ? current : fallback);
-  const checking = !list.inputs && !error;
+  const checking = !!list.checking || (!list.inputs && !error);
   return { device, inputs, current, fallback, error, available, checking, refresh };
 }
 

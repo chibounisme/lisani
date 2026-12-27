@@ -9,6 +9,7 @@ function picker(page: Page, name = "App language") {
 }
 
 async function direction(page: Page, language: "en" | "ar") {
+  await expect(page).toHaveTitle(language === "ar" ? "لساني" : "Lisani");
   await expect(page.locator("html")).toHaveAttribute("lang", language);
   await expect(page.locator("html")).toHaveAttribute("dir", language === "ar" ? "rtl" : "ltr");
   await expect.poll(() => stored(page, "nativeLanguage")).toBe(language);

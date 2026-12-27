@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { onboarding } from "../i18n/Onboarding";
+import { onboarding } from "../i18n/setup";
 import { useI18n } from "../i18n/useI18n";
 import { AppLogo } from "../ui/AppLogo";
 import { Button } from "../ui/Button";

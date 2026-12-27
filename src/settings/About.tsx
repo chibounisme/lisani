@@ -1,6 +1,7 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { CircleCheck, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { errorValue } from "../i18n/errors";
 import { shell } from "../i18n/shell";
 import { useI18n } from "../i18n/useI18n";
 
@@ -35,14 +36,14 @@ export function About({ onInstall }: { onInstall: (installing: boolean) => void 
           if (active.current) setBuild(info);
         },
         (error) => {
-          if (active.current) setUpdate({ phase: "failed", message: explain(error) });
+          if (active.current) setUpdate({ phase: "failed", message: errorValue(error) });
         },
       );
     }
     return () => {
       active.current = false;
     };
-  }, [explain]);
+  }, []);
 
   async function check() {
     if (!build?.enabled || update.phase === "checking" || installer.current) return;
@@ -55,7 +56,7 @@ export function About({ onInstall }: { onInstall: (installing: boolean) => void 
       if (active.current)
         setUpdate(release ? { phase: "available", release } : { phase: "current" });
     } catch (error) {
-      if (active.current) setUpdate({ phase: "failed", message: explain(error) });
+      if (active.current) setUpdate({ phase: "failed", message: errorValue(error) });
     }
   }
 
@@ -74,7 +75,7 @@ export function About({ onInstall }: { onInstall: (installing: boolean) => void 
     } catch (error) {
       installer.current = null;
       onInstall(false);
-      if (active.current) setUpdate({ phase: "failed", message: explain(error) });
+      if (active.current) setUpdate({ phase: "failed", message: errorValue(error) });
     }
   }
 
@@ -87,7 +88,7 @@ export function About({ onInstall }: { onInstall: (installing: boolean) => void 
           {copy.version} <bdi dir="ltr">{build.version}</bdi>
         </p>
       )}
-      {update.phase === "failed" && <p role="alert">{update.message}</p>}
+      {update.phase === "failed" && <p role="alert">{explain(update.message)}</p>}
       {update.phase === "installing" ? (
         <>
           <progress aria-label={copy.installing} />

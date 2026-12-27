@@ -1,79 +1,13 @@
-const en = {
-  prompts: {
-    introduction: "Your first call",
-    interview: "Job interview",
-    boundary: "Say no to a friend",
-    discussion: "A difference of opinion",
-    release: "Ship or wait?",
-    tool: "One thing you’d miss",
-    turn: "A change of plan",
-    describe: "Find another word",
-    review: "Defend a fix",
-    plans: "Say what works for you",
-    train: "A useful voice note",
-    outage: "Hand over an incident",
-    quote: "Change the emphasis",
-    directions: "Room between ideas",
-    deadline: "Land the last words",
-  },
-  modes: {
-    call: "Practice call",
-    booking: "Correct a booking",
-    presentation: "Present and take questions",
-    directions: "Give directions",
-    retell: "Retell a message",
-    emphasis: "Change emphasis",
-    audience: "Switch audiences",
-    pacing: "Pace a sentence",
-    verse: "Read a verse",
-  },
-  unreadable: "Unreadable summary",
-  free: "Voice recording",
-  call: "Move an appointment",
-  personal: "Saved practice",
-  test: (name: string) => `${name} · Without cues`,
-  incomplete: (name: string) => `${name} · Incomplete`,
-  retry: (name: string) => `${name} · Solo retry`,
-  ai: (name: string) => `${name} · AI conversation`,
-};
+import { localize, message } from "../../../i18n/translate";
+import { catalog } from "./catalog";
 
-const ar: typeof en = {
-  prompts: {
-    introduction: "مكالمتك الأولى",
-    interview: "مقابلة عمل",
-    boundary: "رفض طلب صديق",
-    discussion: "اختلاف في الرأي",
-    release: "هل نُطلق المنتج أم ننتظر؟",
-    tool: "شيء ستفتقده",
-    turn: "تغيير الخطة",
-    describe: "ابحث عن كلمة أخرى",
-    review: "دافع عن حلّك",
-    plans: "قل ما يناسبك",
-    train: "رسالة صوتية مفيدة",
-    outage: "سلّم متابعة العطل إلى زميل",
-    quote: "غيّر موضع التشديد",
-    directions: "اترك فاصلًا بين الأفكار",
-    deadline: "اختم كلماتك بوضوح",
-  },
-  modes: {
-    call: "مكالمة تدريبية",
-    booking: "تصحيح حجز",
-    presentation: "تقديم عرض وتلقّي الأسئلة",
-    directions: "إعطاء إرشادات",
-    retell: "نقل رسالة",
-    emphasis: "تغيير موضع التشديد",
-    audience: "تغيير الجمهور",
-    pacing: "ضبط سرعة نطق الجملة",
-    verse: "قراءة بيت من الشعر",
-  },
-  unreadable: "ملخّص غير مقروء",
-  free: "تسجيل صوتي",
-  call: "تغيير موعد",
-  personal: "تدريب محفوظ",
-  test: (name) => `${name} · دون تلميحات`,
-  incomplete: (name) => `${name} · غير مكتمل`,
-  retry: (name) => `${name} · إعادة المحاولة بمفردك`,
-  ai: (name) => `${name} · محادثة مع الذكاء الاصطناعي`,
-};
-
-export const historyTitles = { en, ar };
+export const historyTitles = localize((language) => {
+  const copy = catalog[language].history;
+  return {
+    ...copy,
+    test: (name: string) => message(language, copy.test, { name }),
+    incomplete: (name: string) => message(language, copy.incomplete, { name }),
+    retry: (name: string) => message(language, copy.retry, { name }),
+    ai: (name: string) => message(language, copy.ai, { name }),
+  };
+});

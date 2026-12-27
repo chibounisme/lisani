@@ -26,8 +26,7 @@ export function providerBridge() {
   window.providerKey = async (command, args) => {
     if (command === "save_onboarding_key") {
       if (storage.getItem("setupComplete")) throw "Setup already finished.";
-      if (!/^sk-(?!admin-|or-)[a-zA-Z0-9_-]{9,509}$/.test(args.key ?? ""))
-        throw "Enter the full API key from your OpenAI project.";
+      if (!/^sk-(?!admin-|or-)[a-zA-Z0-9_-]{9,509}$/.test(args.key ?? "")) throw "error.enterKey";
       args = { provider: "openai", revision: args.revision, action: "add" };
     }
     const { action } = args;
@@ -44,21 +43,19 @@ export function providerBridge() {
           window.addEventListener("finish-key-check", () => resolve(), { once: true }),
         );
       }
-      if (storage.getItem("keyCheckError")) throw "Couldn’t check for a saved key. Try again.";
+      if (storage.getItem("keyCheckError")) throw "error.checkSavedKey";
       return previous;
     }
     if (args.revision !== previous.revision) throw "Key changed.";
     const updated: Status = { state: "missing", revision: previous.revision + 1 };
     if (command === "remove_provider_key") {
-      if (!args.confirmed) throw "Confirm removal first.";
-      if (storage.getItem("refuseRemove"))
-        throw "Couldn’t remove your key from this device. Try again.";
+      if (!args.confirmed) throw "error.confirmRemoval";
+      if (storage.getItem("refuseRemove")) throw "error.removeKey";
       storage.removeItem(saved);
     } else {
       if (action === "restore") {
         count("openaiRestores");
-        if (storage.getItem("locked") || !storage.getItem(saved))
-          throw "Couldn’t access your saved key. Allow access and try again.";
+        if (storage.getItem("locked") || !storage.getItem(saved)) throw "error.keyAccess";
       } else {
         if (action !== "add" && action !== "replace") throw "Unknown action.";
         if (storage.getItem("cancelKey")) return null;

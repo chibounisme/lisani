@@ -3,8 +3,8 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, sync::LazyLock};
 
-const DESCRIPTION: &str = "Use a short description of the conversation.";
-const LISTENER: &str = "Choose one person or role to speak with.";
+const DESCRIPTION: &str = "error.shortScene";
+const LISTENER: &str = "error.onePerson";
 
 #[derive(Deserialize, Serialize)]
 #[serde(try_from = "BTreeMap<String, String>")]
@@ -53,7 +53,7 @@ fn one_listener(text: &str) -> bool {
 impl Scene {
     pub(crate) fn validate(&self) -> Result<(), &'static str> {
         if contains_credential(&self.situation) || contains_credential(&self.listener) {
-            return Err("Remove API keys from the scene before starting.");
+            return Err("error.sceneKey");
         }
         if self.situation.is_empty()
             || self.situation.chars().count() > 600
@@ -181,10 +181,7 @@ mod tests {
             json!({"situation":"Use sk-fictional-key", "listener":"A manager"}),
             json!({"situation":"Meeting", "listener":"sk-fictional-key"}),
         ] {
-            assert_eq!(
-                describe(fields),
-                Err("Remove API keys from the scene before starting.")
-            );
+            assert_eq!(describe(fields), Err("error.sceneKey"));
         }
         assert!(describe(json!({"situation":"a".repeat(600), "listener":"ع".repeat(120)})).is_ok());
     }

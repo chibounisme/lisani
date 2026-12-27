@@ -11,7 +11,7 @@ use std::{
 };
 use tauri::State;
 
-pub(crate) const OUTPUT_ERROR: &str = "Can’t play audio. Check your output device.";
+pub(crate) const OUTPUT_ERROR: &str = "error.output";
 
 pub(super) struct Playback {
     pub(super) clip_id: u32,
@@ -87,7 +87,7 @@ pub async fn play_clip(
     end_ms: usize,
 ) -> Result<(), &'static str> {
     if owner.is_empty() || owner.len() > 128 {
-        return Err("Choose an available player.");
+        return Err("error.player");
     }
     let mut studio = lock(&state)?;
     if studio.capturing() || studio.partner_speaking() {

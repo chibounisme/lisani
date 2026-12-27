@@ -148,7 +148,7 @@ export function reviewBridge(options: Options) {
   async function review(req: Request) {
     const { jobId, callId, model, video, startMs, endMs } = req;
     const call = (await window.archiveNative("archive_open", { id: callId })) as Call;
-    if (cancelled.has(jobId)) throw "Review cancelled.";
+    if (cancelled.has(jobId)) throw "review_cancelled";
     if (
       !req.confirmed ||
       req.revision !== window.openaiRevision() ||
@@ -165,7 +165,7 @@ export function reviewBridge(options: Options) {
       req.turns.some((t, i) => t.id !== call.turns[i]?.id || t.text !== call.turns[i]?.text) ||
       /"(reflection|decisions|original|notes|key|data|takes|audio)"\s*:/.test(JSON.stringify(req))
     )
-      throw "This call is unavailable for that review.";
+      throw "review_invalid";
     const matches = (name: string) => ["yes", String(startMs)].includes(store.getItem(name) ?? "");
     const requests: Request[] = JSON.parse(store.getItem("reviewRequests") ?? "[]");
     store.setItem("reviewRequests", JSON.stringify([...requests, req]));
@@ -188,25 +188,24 @@ export function reviewBridge(options: Options) {
             cancel() {
               window.clearInterval(check);
               window.removeEventListener("review-continue", resume);
-              reject("Review cancelled.");
+              reject("review_cancelled");
             },
           });
           window.addEventListener("review-continue", resume, { once: true });
         });
       }
       if (cancelled.has(jobId) || req.revision !== window.openaiRevision())
-        throw "Review cancelled.";
+        throw "review_cancelled";
       for (const issue of ["quota", "limit", "unsupported", "stale", "auth", "media"])
         if (matches(`review_${issue}`)) throw `review_${issue}`;
-      if (matches("reviewFailure"))
-        throw "OpenAI couldn’t complete this review. Check usage before retrying.";
-      if (matches("reviewRejected")) throw "OpenAI rejected the key. Check your key in Settings.";
+      if (matches("reviewFailure")) throw "review_unavailable";
+      if (matches("reviewRejected")) throw "error.rejectedKey";
       finish();
-      if (matches("reviewInvalid")) throw "OpenAI didn’t return a usable review.";
+      if (matches("reviewInvalid")) throw "review_unusable";
       store.setItem("reviewState", "done");
       return report(req, call);
     } catch (error) {
-      store.setItem("reviewState", error === "Review cancelled." ? "cancelled" : "failed");
+      store.setItem("reviewState", error === "review_cancelled" ? "cancelled" : "failed");
       throw error;
     } finally {
       jobs.delete(jobId);
@@ -222,7 +221,7 @@ export function reviewBridge(options: Options) {
       store.getItem("archiveFailure") === command ||
       (command === "measure_span" && store.getItem("measureFailure") === "yes")
     )
-      throw "Check your available disk space.";
+      throw "error.disk";
     const result = await window.archiveNative(command, args);
     if (["archive_remove", "archive_clear", "archive_trim"].includes(command)) {
       for (const [jobId, { id, video }] of jobs) {

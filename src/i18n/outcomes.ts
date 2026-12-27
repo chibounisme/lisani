@@ -1,13 +1,4 @@
-const en = {
-  goal: { yes: "Goal met", partly: "Partly met", no: "Goal not met" },
-  clarity: { yes: "Clear", partly: "Partly clear", no: "Unclear" },
-  relevance: { yes: "On topic", partly: "Partly on topic", no: "Off topic" },
-};
-
-const ar: typeof en = {
-  goal: { yes: "تحقّق الهدف", partly: "تحقّق جزئيًا", no: "لم يتحقّق الهدف" },
-  clarity: { yes: "واضح", partly: "واضح جزئيًا", no: "غير واضح" },
-  relevance: { yes: "مرتبط بالموضوع", partly: "مرتبط جزئيًا بالموضوع", no: "خارج الموضوع" },
-};
+import ar from "./locales/ar/outcomes.json" with { type: "json" };
+import en from "./locales/en/outcomes.json" with { type: "json" };
 
 export const outcomes = { en, ar };

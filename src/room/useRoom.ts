@@ -1,4 +1,4 @@
-import { use, useEffect, useEffectEvent, useRef, useState } from "react";
+import { use, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import type { Setup } from "../conversation/api";
 import type { Options } from "../conversation/partners";
 import type { Selection } from "../conversation/usePartnerSetup";
@@ -138,13 +138,19 @@ export function useRoom({ settings, update, launch, leave }: RoomProps) {
     }
   }
 
+  const quitting = !!quit;
   const stop = useEffectEvent(() => {
+    if (closing.current) {
+      ending.current.quitAfterSave();
+      quit?.();
+      return;
+    }
     devices.pause();
     setConfirmDiscard(false);
   });
-  useEffect(() => {
-    if (quit) stop();
-  }, [quit]);
+  useLayoutEffect(() => {
+    if (quitting) stop();
+  }, [quitting]);
   const timeout = useEffectEvent(() => {
     quit?.();
     interrupted.current = true;

@@ -149,7 +149,7 @@ impl Recording {
     }
 
     pub fn start(&self) -> Result<Arc<Meter>, &'static str> {
-        match self.source.as_ref().ok_or("Recording has ended.")? {
+        match self.source.as_ref().ok_or("error.recordingDone")? {
             Source::Microphone(stream) => stream.play().map_err(input_error)?,
             #[cfg(any(feature = "smoke", test))]
             Source::Synthetic(..) => {}
@@ -166,7 +166,7 @@ impl Recording {
         let raw = self
             .worker
             .join()
-            .map_err(|_| "Recording interrupted. Please try again.")?;
+            .map_err(|_| "error.recordingInterrupted")?;
         Clip::from_input(
             raw,
             self.rate,

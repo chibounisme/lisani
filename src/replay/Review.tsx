@@ -43,7 +43,9 @@ export function Review(props: ReviewProps) {
         {error ? (
           <>
             <p role="alert">{copy.loadError}</p>
-            <Button onClick={back}>{copy.backHistory}</Button>
+            <Button onClick={back}>
+              {props.source === "stats" ? copy.backStats : copy.backHistory}
+            </Button>
           </>
         ) : (
           <p role="status">{copy.opening}</p>

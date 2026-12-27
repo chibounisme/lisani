@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { errorCode } from "../i18n/errors";
 
 export function createConnection() {
   // Fail before allocating a peer or sending an offer on webviews without live audio.
@@ -10,7 +11,7 @@ export function createConnection() {
     typeof AudioContext.prototype.createConstantSource !== "function" ||
     typeof AudioContext.prototype.createMediaStreamDestination !== "function"
   )
-    throw "Live audio is unavailable. Check for system updates.";
+    throw errorCode("liveAudio");
   return new RTCPeerConnection();
 }
 

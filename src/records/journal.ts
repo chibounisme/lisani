@@ -140,7 +140,7 @@ export class Journal {
   partnerAudio(startMs: number, endMs: number) {
     if (this.sealed) return;
     this.call.partnerSpeech ??= [];
-    addRange(this.call.partnerSpeech, startMs, endMs, 120);
+    addRange(this.call.partnerSpeech, startMs, endMs, 0);
     this.schedule();
   }
   level(meter: Meter) {

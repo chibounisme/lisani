@@ -1,33 +1,11 @@
-const en = {
-  you: "Your audio is missing here.",
-  partner: "Your partner’s audio is missing here.",
-  take: "This part of your take is missing.",
-  frame: "Video unavailable here",
-  enlarge: "Enlarge video",
-  firstVideo: "Go to video",
-  previous: "Previous frame",
-  next: "Next frame",
-  inReview: "Seen in review",
-  privateTake: (number: string) => (number ? `Private take ${number}` : "Private take"),
-  playTake: "Play private take",
-  pauseTake: "Pause private take",
-  seekTake: "Private take position",
-  back: "Back to conversation",
-};
-const ar: typeof en = {
-  you: "صوتك مفقود في هذا المقطع.",
-  partner: "صوت محاورك مفقود في هذا المقطع.",
-  take: "هذا الجزء من محاولتك مفقود.",
-  frame: "الفيديو غير متاح هنا",
-  enlarge: "تكبير الفيديو",
-  firstVideo: "الانتقال إلى الفيديو",
-  previous: "اللقطة السابقة",
-  next: "اللقطة التالية",
-  inReview: "شملتها المراجعة",
-  privateTake: (number) => (number ? `المحاولة الخاصة ${number}` : "محاولة خاصة"),
-  playTake: "تشغيل المحاولة الخاصة",
-  pauseTake: "إيقاف المحاولة الخاصة مؤقتًا",
-  seekTake: "موضع تشغيل المحاولة الخاصة",
-  back: "العودة إلى المحادثة",
-};
-export const messages = { en, ar };
+import { localize, message } from "../../i18n/translate";
+import { catalog } from "../catalog";
+
+export const messages = localize((language) => {
+  const copy = catalog[language].playback;
+  return {
+    ...copy,
+    privateTake: (number: string) =>
+      number ? message(language, copy.numberedPrivateTake, { number }) : copy.privateTake,
+  };
+});

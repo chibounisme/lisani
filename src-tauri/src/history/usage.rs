@@ -10,8 +10,8 @@ pub(crate) use review::begin_review;
 #[cfg(test)]
 mod tests;
 
-const INVALID: &str = "Can’t read the local usage records.";
-const BUSY: &str = "Finish the conversation before clearing usage.";
+const INVALID: &str = "error.usage";
+const BUSY: &str = "error.finishCall";
 
 impl History {
     fn usage_table(&self) -> Result<(), &'static str> {
@@ -113,7 +113,7 @@ pub async fn list_usage(app: AppHandle) -> Result<Vec<Entry>, &'static str> {
 #[tauri::command]
 pub async fn clear_usage(app: AppHandle, confirmed: bool) -> Result<(), &'static str> {
     if !confirmed {
-        return Err("Confirm before clearing usage.");
+        return Err("error.confirmUsage");
     }
     let handle = app.clone();
     with_history(app, move |db| {

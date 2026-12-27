@@ -13,20 +13,14 @@ use std::{
 pub(super) fn input_error(error: cpal::Error) -> &'static str {
     use cpal::ErrorKind;
     match error.kind() {
-        ErrorKind::DeviceBusy => {
-            "The microphone is busy. Close the other app using it or choose another input."
-        }
+        ErrorKind::DeviceBusy => "error.closeMic",
         ErrorKind::UnsupportedConfig => FORMAT,
         #[cfg(target_os = "macos")]
         ErrorKind::PermissionDenied => super::permission::DENIED,
         #[cfg(target_os = "linux")]
-        ErrorKind::PermissionDenied => {
-            "Microphone access was denied. Check your sound settings or use another input."
-        }
+        ErrorKind::PermissionDenied => "error.deniedMic",
         #[cfg(windows)]
-        ErrorKind::PermissionDenied | ErrorKind::BackendError => {
-            "Check your input and allow desktop apps in Settings → Privacy & security → Microphone."
-        }
+        ErrorKind::PermissionDenied | ErrorKind::BackendError => "error.allowWindows",
         _ => NO_DEVICE,
     }
 }

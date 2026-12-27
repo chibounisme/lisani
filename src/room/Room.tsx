@@ -3,8 +3,9 @@ import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CallAccess } from "../conversation/CallAccess";
 import { callMessages } from "../i18n/conversation";
 import { practice } from "../i18n/practice";
-import { recording } from "../i18n/Recording";
+import { recording } from "../i18n/setup";
 import { useI18n } from "../i18n/useI18n";
+import { replay } from "../replay/messages";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { IconButton } from "../ui/IconButton";
@@ -48,7 +49,9 @@ export function Room(props: RoomProps) {
               <>
                 <p role="alert">{error}</p>
                 {stage === "failed" ? (
-                  <Button onClick={close}>{copy.leave}</Button>
+                  <Button onClick={close}>
+                    {launch.parentId ? replay[language].backReview : copy.leave}
+                  </Button>
                 ) : (
                   <div className="actions">
                     {!exit.removal && <Button onClick={room.askDiscard}>{actions.end}</Button>}

@@ -189,7 +189,7 @@ test("a stalled microphone pauses once while partner captions remain available",
 
 test("an unexpected session configuration never opens the microphone", async () => {
   const { session, recordings, close } = call("high");
-  await expect(session.start(null)).rejects.toBe("OpenAI could not reply.");
+  await expect(session.start(null)).rejects.toBe("error.noReply");
   expect(recordings.id).toBe(0);
   expect(close).toHaveBeenCalledOnce();
 });
@@ -201,7 +201,7 @@ test.each(["timeout", "disconnect"])(
     await session.start(null);
     await vi.advanceTimersByTimeAsync(100);
     channel.send.mockImplementation(() => {});
-    const closing = expect(session.close()).rejects.toBe("This conversation has ended.");
+    const closing = expect(session.close()).rejects.toBe("error.callEnded");
     await vi.advanceTimersByTimeAsync(1800);
     emit("session.input_transcript.delta", { delta: " later", start_ms: 0, end_ms: 100 });
     if (fault === "disconnect") channel.onclose();
@@ -225,7 +225,7 @@ test("an acknowledged connection loss during hangup still interrupts the review"
   const { session, emit, channel, close } = call();
   await session.start(null);
   channel.send.mockImplementation(() => emit("session.closed", { reason: "connection_lost" }));
-  await expect(session.close()).rejects.toBe("This conversation has ended.");
+  await expect(session.close()).rejects.toBe("error.callEnded");
   expect(close).toHaveBeenCalledOnce();
 });
 
@@ -243,6 +243,6 @@ test("a cancelled permission request does not keep hangup waiting", async () => 
   await session.close();
   expect(invokeNative).toHaveBeenCalledWith("cancel_recording");
   finish("late");
-  await expect(opening).rejects.toBe("This conversation has ended.");
+  await expect(opening).rejects.toBe("error.callEnded");
   expect(invokeNative.mock.calls.some(([cmd]) => cmd === "meter")).toBe(false);
 });

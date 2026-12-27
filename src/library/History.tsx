@@ -8,7 +8,7 @@ import {
   Video,
   X,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { spokenTag } from "../conversation/spokenLanguage";
 import { useI18n } from "../i18n/useI18n";
 import { Button } from "../ui/Button";
@@ -66,13 +66,13 @@ function Row({
             ? copy.incomplete
             : undefined;
   const snippet = excerpts && excerpt(row);
-  const details = [
-    snippet && row.name,
-    row.stamp,
-    row.language,
-    call?.parentId && copy.attempt,
+  const details = {
+    name: snippet && row.name,
+    time: row.stamp,
+    language: row.language,
+    attempt: call?.parentId && copy.attempt,
     status,
-  ].filter(Boolean);
+  };
   return (
     <li className="library-row">
       <Button
@@ -85,10 +85,19 @@ function Row({
         <span className="library-description">
           <strong>
             <bdi lang={snippet && call ? spokenTag(call.language, snippet) : undefined}>
-              {snippet ? `“${snippet}”` : row.name}
+              {snippet ? copy.quote(snippet) : row.name}
             </bdi>
           </strong>
-          <small>{details.join(" · ")}</small>
+          <small>
+            {Object.entries(details)
+              .filter(([, value]) => value)
+              .map(([key, value], index) => (
+                <Fragment key={key}>
+                  {index > 0 && " · "}
+                  <bdi>{value}</bdi>
+                </Fragment>
+              ))}
+          </small>
         </span>
         {row.durationMs > 0 && (
           <bdi className="library-time">{format.duration(row.durationMs)}</bdi>
@@ -97,7 +106,7 @@ function Row({
       </Button>
       <IconButton
         className="library-remove"
-        label={`${copy.delete} ${row.name} · ${row.stamp}`}
+        label={copy.deleteEntry(row.name, row.stamp)}
         onClick={() => remove(row)}
       >
         <Trash2 />

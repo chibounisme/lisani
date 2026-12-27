@@ -1,80 +1,15 @@
-const en = {
-  openHistory: "View history",
-  openStats: "View stats",
-  showExcerpts: "Show excerpts",
-  hideExcerpts: "Hide excerpts",
-  empty: "No saved practices yet",
-  local: "Lisani saves a copy of each call on this device until you delete it.",
-  search: "Search calls and practices",
-  noMatch: "No matching practices",
-  reset: "Clear search",
-  loading: "Opening history…",
-  loadingStats: "Comparing calls…",
-  retry: "Try again",
-  back: "Back to history",
-  recovered: "Recovered call",
-  interrupted: "Partial call",
-  reviewing: "Review in progress",
-  reviewed: "Reviewed",
-  incomplete: "Review incomplete",
-  linked: "Practice call",
-  attempt: "Retry",
-  delete: "Delete",
-  deleteCall: "Delete call",
-  legacyTitle: "Delete this practice?",
-  deleteLegacy: "Delete practice",
-  legacyDetail:
-    "This permanently deletes everything saved with this practice. Usage history stays here.",
-  deleteTitle: "Delete this call?",
-  clear: "Clear history",
-  clearTitle: "Clear your entire history?",
-  clearLabel: "Delete all practices",
-  clearDetail:
-    "This permanently deletes all practices, calls, recordings, transcripts, reviews and notes on this device. Usage history stays here.",
-  deleteDetail:
-    "This also permanently deletes its recordings, transcript, review, notes and any linked retries. Usage history stays here.",
-  cleared: "History cleared.",
-  deleted: "Practice deleted.",
-  offline: "You can open saved calls while offline.",
-};
+import ar from "../i18n/locales/ar/library.json" with { type: "json" };
+import en from "../i18n/locales/en/library.json" with { type: "json" };
+import { localize, message } from "../i18n/translate";
 
-const ar: typeof en = {
-  openHistory: "عرض السجلّ",
-  openStats: "عرض الإحصاءات",
-  showExcerpts: "عرض مقتطفات",
-  hideExcerpts: "إخفاء المقتطفات",
-  empty: "لا توجد تدريبات محفوظة بعد",
-  local: "يحفظ لساني نسخة من كل مكالمة على هذا الجهاز إلى أن تحذفها.",
-  search: "ابحث في المكالمات والتدريبات",
-  noMatch: "لا توجد تدريبات مطابقة",
-  reset: "مسح البحث",
-  loading: "جارٍ فتح السجلّ…",
-  loadingStats: "جارٍ مقارنة المكالمات…",
-  retry: "إعادة المحاولة",
-  back: "العودة إلى السجلّ",
-  recovered: "مكالمة مستردّة",
-  interrupted: "مكالمة غير مكتملة",
-  reviewing: "المراجعة جارية",
-  reviewed: "تمّت المراجعة",
-  incomplete: "مراجعة غير مكتملة",
-  linked: "مكالمة تدريبية",
-  attempt: "محاولة أخرى",
-  delete: "حذف",
-  deleteCall: "حذف المكالمة",
-  legacyTitle: "هل تريد حذف هذا التدريب؟",
-  deleteLegacy: "حذف التدريب",
-  legacyDetail: "سيُحذف كل ما حُفظ مع هذا التدريب نهائيًا. سيبقى سجلّ الاستخدام.",
-  deleteTitle: "هل تريد حذف هذه المكالمة؟",
-  clear: "مسح السجلّ",
-  clearTitle: "هل تريد مسح السجلّ بالكامل؟",
-  clearLabel: "حذف كل التدريبات",
-  clearDetail:
-    "سيُحذف نهائيًا كل ما على هذا الجهاز من تدريبات ومكالمات وتسجيلات ونصوص ومراجعات وملاحظات. سيبقى سجلّ الاستخدام.",
-  deleteDetail:
-    "ستُحذف أيضًا تسجيلات المكالمة ونصّها ومراجعتها وملاحظاتها وكل المحاولات المرتبطة بها نهائيًا. سيبقى سجلّ الاستخدام.",
-  cleared: "مُسح السجلّ.",
-  deleted: "حُذف التدريب.",
-  offline: "يمكنك فتح المكالمات المحفوظة دون اتصال بالإنترنت.",
-};
+const catalog = { en, ar };
 
-export const messages = { en, ar };
+export const messages = localize((language) => {
+  const copy = catalog[language];
+  return {
+    ...copy,
+    deleteEntry: (name: string, time: string) =>
+      message(language, copy.deleteEntry, { name, time }),
+    quote: (text: string) => message(language, copy.quote, { text }),
+  };
+});

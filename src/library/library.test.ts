@@ -7,6 +7,7 @@ import { astra, type Outline } from "../records/call";
 import { entries, search } from "./entries";
 import { History } from "./History";
 import type { HistoryItem } from "./legacy/history";
+import { review } from "./legacy/messages/review";
 import { messages } from "./messages";
 import { Stats } from "./Stats";
 import { statsCopy } from "./stats/messages";
@@ -92,12 +93,23 @@ it("labels retries in the current language and keeps the retry prompt out of sea
 
 it("uses the matching call count to choose Arabic singular, dual and plural forms", () => {
   const { coverage, insight } = statsCopy.ar;
-  expect(coverage("1", "1")).toBe("مكالمة واحدة مطابقة");
-  expect(coverage("1", "2")).toBe("1 من أصل مكالمتين مطابقتين");
-  expect(coverage("3", "4")).toBe("3 من أصل 4 مكالمات مطابقة");
-  expect(insight.goal("2", "11")).toBe("حقّقت هدفك في 2 من أصل 11 مكالمة.");
-  expect(insight.clarity("2", "1,003")).toContain("1,003 مكالمات");
-  expect(statsCopy.en.coverage("1", "1")).toBe("One matching call");
+  expect(coverage(0, 0)).toBe("0 من أصل 0 مكالمة مطابقة");
+  expect(coverage(1, 1)).toBe("مكالمة واحدة مطابقة");
+  expect(coverage(1, 2)).toBe("1 من أصل مكالمتين مطابقتين");
+  expect(coverage(3, 4)).toBe("3 من أصل 4 مكالمات مطابقة");
+  expect(insight.goal(2, 11)).toBe("حقّقت هدفك في 2 من أصل 11 مكالمة.");
+  expect(insight.ease(0, 100)).toBe("كان الكلام مريحًا لك في 0 من أصل 100 مكالمة.");
+  expect(insight.clarity(2, 1003)).toContain("1,003 مكالمات");
+  expect(statsCopy.en.coverage(1, 1)).toBe("One matching call");
+});
+
+it("keeps the direction of pitch and level changes in saved reviews", () => {
+  expect(review.en.pitchChange(true, "2.4")).toBe("Pitch rose about 2.4 semitones.");
+  expect(review.ar.pitchChange(false, "2.4")).toBe("انخفضت طبقة الصوت بنحو 2.4 من أنصاف النغمات.");
+  expect(review.en.levelChange(false, "3")).toBe("About 3 dB quieter than earlier speech.");
+  expect(review.ar.levelChange(true, "3")).toBe(
+    "مستوى الصوت أعلى بنحو 3 ديسيبل مقارنة بما سبق من الكلام.",
+  );
 });
 
 it("renders a localized, offline history without exposing transcript text or English preset titles", () => {

@@ -2,7 +2,7 @@ use crate::audio::{Clip, RATE};
 #[cfg(any(test, feature = "smoke"))]
 use std::io::Cursor;
 
-const INVALID: &str = "Couldn’t read or write this recording.";
+const INVALID: &str = "error.recordingAccess";
 
 #[cfg(any(test, feature = "smoke"))]
 pub fn as_wav(samples: &[f32]) -> Result<Vec<u8>, &'static str> {

@@ -1,37 +1,4 @@
-const en = {
-  title: "Breathing",
-  cues: { ready: "Get ready", in: "Breathe in", out: "Breathe out" },
-  paused: "Paused",
-  starts: "Starts in",
-  remaining: "Breath remaining",
-  time: "Time remaining",
-  resume: "Resume",
-  pause: "Pause",
-  stop: "Stop",
-  rhythm: "Each inhale and exhale",
-  duration: "Duration",
-  unit: "s",
-  one: "1 minute",
-  five: "5 minutes",
-  restart: "Again",
-  start: "Start",
-};
-const ar: typeof en = {
-  title: "التنفّس",
-  cues: { ready: "استعدّ", in: "شهيق", out: "زفير" },
-  paused: "متوقف مؤقتًا",
-  starts: "يبدأ بعد",
-  remaining: "الوقت المتبقي لهذا النفَس",
-  time: "الوقت المتبقي",
-  resume: "استئناف",
-  pause: "إيقاف مؤقت",
-  stop: "إيقاف",
-  rhythm: "مدة كل شهيق وزفير",
-  duration: "المدة",
-  unit: "ث",
-  one: "دقيقة",
-  five: "5 دقائق",
-  restart: "ابدأ من جديد",
-  start: "ابدأ",
-};
+import ar from "./locales/ar/breath.json" with { type: "json" };
+import en from "./locales/en/breath.json" with { type: "json" };
+
 export const breath = { en, ar };

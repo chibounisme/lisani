@@ -5,7 +5,6 @@ import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
 import { ReviewStatus } from "./analysis/ReviewStatus";
 import { replay } from "./messages";
-import { searchCopy } from "./timeline/FindMoment";
 
 export type Panel = "search" | "details" | "reflection";
 type Props = {
@@ -38,11 +37,7 @@ export function Toolbar({ call, label, busy, searchable, open, close, dialog }: 
       <div className="review-access">
         <ReviewStatus call={call} details={() => dialog("details")} />
         {searchable && (
-          <IconButton
-            label={searchCopy[language].name}
-            disabled={busy}
-            onClick={() => dialog("search")}
-          >
+          <IconButton label={copy.search.name} disabled={busy} onClick={() => dialog("search")}>
             <Search />
           </IconButton>
         )}

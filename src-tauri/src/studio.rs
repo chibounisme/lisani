@@ -18,9 +18,10 @@ use std::{
 };
 use tauri::State;
 
-const BUSY: &str = "Finish your current recording first.";
-const INSTALLING: &str = "An update is being installed.";
-const GONE: &str = "This take is no longer available.";
+const BUSY: &str = "error.finishRecording";
+const INSTALLING: &str = "error.updateInstalling";
+const GONE: &str = "error.missingTake";
+const RESTART_RECORDING: &str = "error.restartRecording";
 
 #[derive(Clone, Default)]
 pub struct Session(Arc<AtomicBool>);
@@ -105,12 +106,9 @@ impl Studio {
             return Err(INSTALLING);
         }
         if self.clips.len() >= 6 {
-            return Err("Finish this practice before starting another take.");
+            return Err("error.finishTake");
         }
-        self.next_id = self
-            .next_id
-            .checked_add(1)
-            .ok_or("Restart Lisani to make more recordings.")?;
+        self.next_id = self.next_id.checked_add(1).ok_or(RESTART_RECORDING)?;
         let take = clip.summary(self.next_id);
         self.clips.insert(self.next_id, Arc::new(clip));
         Ok(take)
@@ -130,7 +128,7 @@ impl Studio {
 
     pub(crate) fn prepare_capture(&mut self) -> Result<Session, &'static str> {
         if !self.in_practice {
-            return Err("Start a practice before recording.");
+            return Err("error.beginPractice");
         }
         self.session.check()?;
         if self.capturing() {
@@ -141,12 +139,9 @@ impl Studio {
             .as_ref()
             .is_some_and(|call| !call.can_record())
         {
-            return Err("Wait for the call to connect.");
+            return Err("error.waitCall");
         }
-        self.recording_id = self
-            .recording_id
-            .checked_add(1)
-            .ok_or("Restart Lisani to make more recordings.")?;
+        self.recording_id = self.recording_id.checked_add(1).ok_or(RESTART_RECORDING)?;
         self.playback = None;
         self.pending = Some(Pending::Opening);
         Ok(self.session.clone())
@@ -154,7 +149,7 @@ impl Studio {
 
     fn check_opening(&self, id: u32) -> Result<(), &'static str> {
         if self.recording_id != id || self.pending != Some(Pending::Opening) {
-            return Err("Recording cancelled.");
+            return Err("error.recordingCancelled");
         }
         self.session.check()
     }
@@ -195,9 +190,7 @@ impl Studio {
 pub type SharedStudio = Mutex<Studio>;
 
 pub fn lock(state: &SharedStudio) -> Result<MutexGuard<'_, Studio>, &'static str> {
-    state
-        .lock()
-        .map_err(|_| "Audio is unavailable. Restart Lisani.")
+    state.lock().map_err(|_| "error.audioUnavailable")
 }
 
 #[tauri::command]

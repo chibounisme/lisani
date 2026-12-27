@@ -1,7 +1,8 @@
 import { Check, WifiOff } from "lucide-react";
 import { useState } from "react";
 import { choices, type Scenario } from "../conversation/scenarios";
-import { situation, YourSituation } from "../conversation/YourSituation";
+import { YourSituation } from "../conversation/YourSituation";
+import { situation } from "../i18n/conversation";
 import { practice } from "../i18n/practice";
 import { shell } from "../i18n/shell";
 import { useI18n } from "../i18n/useI18n";

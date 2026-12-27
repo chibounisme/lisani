@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { ExternalLink } from "lucide-react";
 import { useState } from "react";
-import { explain as errorText } from "../desktop";
+import { errorValue } from "../i18n/errors";
 import { useI18n } from "../i18n/useI18n";
 import { Button } from "../ui/Button";
 
@@ -16,7 +16,7 @@ export function ProviderLink({ page, children }: { page: Page; children: string 
         variant="link"
         onClick={() => {
           report("");
-          invoke("open_provider_page", { page }).catch((cause) => report(errorText(cause)));
+          invoke("open_provider_page", { page }).catch((cause) => report(errorValue(cause)));
         }}
       >
         {children} <ExternalLink />

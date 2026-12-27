@@ -12,8 +12,7 @@ mod tests;
 pub const MAX_FRAMES: usize = 600;
 pub const MAX_FRAME_BYTES: usize = 32 * 1024;
 pub const MAX_CLIP_BYTES: usize = 8 * 1024 * 1024;
-pub(crate) const UNAVAILABLE: &str =
-    "Camera unavailable. Check access or turn the camera off and try again.";
+pub(crate) const UNAVAILABLE: &str = "error.checkCamera";
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]

@@ -8,6 +8,8 @@ pub use live::*;
 mod access;
 pub use access::*;
 
+const START_FAILED: &str = "error.startRecording";
+
 #[tauri::command]
 pub async fn start_recording<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
@@ -17,12 +19,9 @@ pub async fn start_recording<R: tauri::Runtime>(
 ) -> Result<String, &'static str> {
     let id = {
         let mut studio = lock(&state)?;
-        let partner = studio
-            .conversation
-            .as_ref()
-            .ok_or("Start an AI conversation before recording.")?;
+        let partner = studio.conversation.as_ref().ok_or("error.beginCall")?;
         if live_id != partner.id {
-            return Err("This conversation has ended.");
+            return Err(crate::conversation::CLOSED);
         }
         studio.prepare_capture()?;
         studio.recording_id
@@ -47,16 +46,13 @@ pub(super) async fn capture_input<R: tauri::Runtime>(
     let (meter, name) = {
         let mut studio = lock(&state)?;
         studio.check_opening(id)?;
-        activate(
-            &mut studio,
-            prepared.unwrap_or(Err("Could not start recording.")),
-        )?
+        activate(&mut studio, prepared.unwrap_or(Err(START_FAILED)))?
     };
     let ready = tauri::async_runtime::spawn_blocking(move || meter.wait_for_audio()).await;
     let mut studio = lock(&state)?;
     studio.check_opening(id)?;
     studio.pending = None;
-    let result = ready.unwrap_or(Err("Could not start recording."));
+    let result = ready.unwrap_or(Err(START_FAILED));
     if result.is_err() {
         studio.end_capture();
     } else {
@@ -92,7 +88,7 @@ pub fn meter(
         return live::poll(&mut studio, call, recording, playback);
     }
     if live_id.is_some() || recording_id.is_some() || confirmed.is_some() || playback.is_some() {
-        return Err("This recording has ended.");
+        return Err(capture::ENDED);
     }
     if studio.conversation.is_none() && studio.watchdog.is_some() {
         super::takes::renew(&mut studio)?;
@@ -100,7 +96,7 @@ pub fn meter(
     studio
         .recording
         .as_ref()
-        .ok_or("Microphone is off.")?
+        .ok_or("error.micOff")?
         .meter
         .status(studio.recording_id)
 }
@@ -118,7 +114,7 @@ pub async fn cancel_recording(state: State<'_, SharedStudio>) -> Result<(), &'st
     if studio.pending.is_some() {
         return Err(BUSY);
     }
-    studio.end_capture().ok_or("There’s no active recording.")?;
+    studio.end_capture().ok_or("error.noRecording")?;
     Ok(())
 }
 

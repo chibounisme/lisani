@@ -1,4 +1,4 @@
-import type { Language } from "../../i18n/messages";
+import type { Language } from "../../i18n/languages";
 import { historyTitles } from "./messages/history";
 
 // Saved summaries contain identifiers, not copies of the original titles.

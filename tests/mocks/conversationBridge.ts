@@ -72,10 +72,10 @@ export function conversationBridge() {
         window.addEventListener("conversation-continue", () => resolve(), { once: true }),
       );
     }
-    if (active !== call) throw "This conversation has ended.";
+    if (active !== call) throw "error.callEnded";
     if (matches("conversationFailure")) {
       storage.setItem("conversationState", "failed");
-      throw "OpenAI could not reply.";
+      throw "error.noReply";
     }
     verify(call.setup);
     const opening = phase === "opening";
@@ -101,8 +101,8 @@ export function conversationBridge() {
       case "list_usage":
         return usage();
       case "clear_usage":
-        if (args.confirmed !== true) throw "Confirm before clearing usage.";
-        if (active) throw "Finish the conversation before clearing usage.";
+        if (args.confirmed !== true) throw "error.confirmUsage";
+        if (active) throw "error.finishCall";
         localStorage.removeItem("usage");
         return;
       case "open_provider_page":

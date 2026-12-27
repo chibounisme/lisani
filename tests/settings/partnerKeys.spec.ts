@@ -77,7 +77,7 @@ async function rejectNextKey(page: Page) {
     window.conversation = (cmd, args) => {
       if (cmd !== "live_offer") return invoke(cmd, args);
       window.conversation = invoke;
-      return Promise.reject("OpenAI rejected the key. Check your key in Settings.");
+      return Promise.reject("error.rejectedKey");
     };
   });
 }

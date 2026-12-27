@@ -1,53 +1,11 @@
-const en = {
-  private: "Try it privately",
-  privateHelp: "Use your microphone for a new take. It stays with this call on your device.",
-  start: "Start take",
-  stop: "Finish take",
-  cancel: "Cancel take",
-  mic: "Opening microphone…",
-  saving: "Saving take…",
-  error: "Couldn’t save this take. Check your microphone and available storage.",
-  breathe: "Breathing",
-  pause: "Choose a place to pause",
-  comfort: "Choose a word to pause after. You can take a breath there if it feels comfortable.",
-  here: "Pause after",
-  undo: "Clear pause",
-  take: (n: string) => `Take ${n}`,
-  original: "Original",
-  remove: "Delete take",
-  confirm: "Delete this take?",
-  removeHelp: "The original conversation and your other takes will stay.",
-  live: "Try a different reply",
-  liveTitle: "Start a new call from this point?",
-  liveHelp:
-    "Live gets the situation and any nearby lines before your reply. The new call and its review are billed separately. Your original stays in History.",
-  quit: "Discard this take and quit?",
-  limit: "Up to two minutes.",
-};
-const ar: typeof en = {
-  private: "جرّب بمفردك",
-  privateHelp: "استخدم الميكروفون لتسجيل محاولة جديدة تُحفظ مع هذه المكالمة على جهازك فقط.",
-  start: "بدء المحاولة",
-  stop: "إنهاء المحاولة",
-  cancel: "إلغاء المحاولة",
-  mic: "جارٍ فتح الميكروفون…",
-  saving: "جارٍ حفظ المحاولة…",
-  error: "تعذّر حفظ هذه المحاولة. تحقّق من الميكروفون ومساحة التخزين.",
-  breathe: "التنفّس",
-  pause: "اختر موضع الوقفة",
-  comfort: "اختر كلمة تتوقّف بعدها. يمكنك أخذ نفس في هذه الوقفة إن رغبت.",
-  here: "توقّف بعد",
-  undo: "إزالة الوقفة",
-  take: (n) => `المحاولة ${n}`,
-  original: "الأصل",
-  remove: "حذف المحاولة",
-  confirm: "حذف هذه المحاولة؟",
-  removeHelp: "ستبقى المحادثة الأصلية ومحاولاتك الأخرى.",
-  live: "تجربة ردّ مختلف",
-  liveTitle: "هل تبدأ مكالمة جديدة من هذه اللحظة؟",
-  liveHelp:
-    "يتلقّى Live وصف الموقف وما سبق ردّك مباشرةً من الحوار. تُحتسب تكلفة المكالمة الجديدة ومراجعتها كلًّا على حدة. تبقى المكالمة الأصلية في السجل.",
-  quit: "هل تريد حذف هذه المحاولة والخروج؟",
-  limit: "دقيقتان على الأكثر.",
-};
-export const messages = { en, ar };
+import { localize, message } from "../../i18n/translate";
+import { catalog } from "../catalog";
+
+export const messages = localize((language) => {
+  const copy = catalog[language].retry;
+  return {
+    ...copy,
+    pauseAfter: (word: string) => message(language, copy.pauseAfter, { word }),
+    take: (number: string) => message(language, copy.take, { number }),
+  };
+});

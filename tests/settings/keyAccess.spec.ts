@@ -60,7 +60,7 @@ test("a cancelled or failed add leaves no key and the form keeps secrets out of 
   await expect(page.getByRole("alert")).toHaveCount(0);
   await page.evaluate(() => {
     sessionStorage.removeItem("cancelKey");
-    sessionStorage.setItem("keyError", "Couldn’t save your key on this device. Try again.");
+    sessionStorage.setItem("keyError", "error.saveKey");
   });
   await add.click();
   await expect(page.getByRole("alert")).toContainText("Couldn’t save");

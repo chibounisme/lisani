@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Scene } from "../../conversation/api";
 import type { Segment, Take } from "../../desktop";
-import type { Language } from "../../i18n/messages";
+import type { Language } from "../../i18n/languages";
 import type { Frame, Moment } from "./answers/moments";
 import type { Assessment, Benchmark } from "./comparison/benchmark";
 import type { Summary } from "./comparison/summary";

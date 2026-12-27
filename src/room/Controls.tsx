@@ -1,9 +1,9 @@
 import { Mic, MicOff, PhoneOff, Video, VideoOff, X } from "lucide-react";
 import { callMessages } from "../i18n/conversation";
 import { practice } from "../i18n/practice";
-import { recording } from "../i18n/Recording";
+import { recording } from "../i18n/setup";
 import { useI18n } from "../i18n/useI18n";
-import { mac, recordKeys } from "../platform";
+import { keys, mac } from "../platform";
 import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
 import { MicrophonePicker } from "../ui/MicrophonePicker";
@@ -21,9 +21,8 @@ export function Controls({ room, ref }: { room: State; ref: React.Ref<HTMLDivEle
   const { camera, muted, pause, resume, switching, meter, error, cue } = devices;
   const available = current.current?.session.cameraAvailable;
   const micLabel = muted ? sound.unmute : sound.mute;
-  const shortcut = language === "ar" ? `\u2066${recordKeys}\u2069` : recordKeys;
   const cameraLabel = camera ? copy.cameraOff : copy.cameraOn;
-  const cameraHint = `${text.camera} ${room.videoReview ? text.cameraReview : text.cameraPrivate}`;
+  const cameraHint = room.videoReview ? text.cameraReview : text.cameraPrivate;
   return (
     <div className="turn" ref={ref}>
       <div className="signal-row">
@@ -43,6 +42,11 @@ export function Controls({ room, ref }: { room: State; ref: React.Ref<HTMLDivEle
               </IconButton>
             </>
           ) : null}
+          {!camera && available && !error && !muted && !(cue && settings.liveCue) && (
+            <p className="camera-privacy" aria-hidden="true">
+              {cameraHint}
+            </p>
+          )}
         </div>
       </div>
       <MicrophonePicker
@@ -70,7 +74,7 @@ export function Controls({ room, ref }: { room: State; ref: React.Ref<HTMLDivEle
         <Button
           className="record-button"
           variant={muted ? "primary" : "secondary"}
-          title={`${micLabel} · ${shortcut}`}
+          title={sound.shortcut(micLabel, keys.record)}
           aria-pressed={muted}
           aria-keyshortcuts={mac ? "Meta+Enter" : "Control+Enter"}
           onClick={muted ? resume : pause}

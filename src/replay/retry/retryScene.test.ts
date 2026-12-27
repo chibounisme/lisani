@@ -15,3 +15,15 @@ it("uses only the lead-up to the response for a linked retry", () => {
   if (call.turns[2]) call.turns[2].text = "";
   expect(retryScene(call, answer, "en")).toBeUndefined();
 });
+
+it("does not send a partially heard partner reply as context for a paid retry", () => {
+  const call = conversation();
+  const answer = call.turns[1];
+  const question = call.turns[0];
+  if (!answer || !question) throw new Error("Missing opening exchange");
+  expect(retryScene(call, answer, "en")?.prior).toEqual([
+    { speaker: "partner", text: question.text },
+  ]);
+  question.endMs = answer.startMs + 20;
+  expect(retryScene(call, answer, "en")).toBeUndefined();
+});

@@ -191,7 +191,7 @@ impl History {
 
     pub(super) fn clear_calls(&mut self, confirmed: bool) -> Result<(), &'static str> {
         if !confirmed {
-            return Err("Confirm before clearing history.");
+            return Err("error.confirmHistory");
         }
         let tx = self.0.transaction().map_err(|_| STORAGE)?;
         tx.execute("DELETE FROM archive_calls", [])

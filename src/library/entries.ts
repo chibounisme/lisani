@@ -1,7 +1,7 @@
 import { scenarioTitle } from "../conversation/scenarios";
 import { languageName, spokenLanguage } from "../conversation/spokenLanguage";
 import { formats } from "../i18n/format";
-import type { Language } from "../i18n/messages";
+import type { Language } from "../i18n/languages";
 import { matches } from "../i18n/search";
 import type { Outline } from "../records/call";
 import { type HistoryItem, title } from "./legacy/history";

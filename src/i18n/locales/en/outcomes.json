@@ -1,0 +1,17 @@
+{
+  "goal": {
+    "yes": "Goal met",
+    "partly": "Partly met",
+    "no": "Goal not met"
+  },
+  "clarity": {
+    "yes": "Clear",
+    "partly": "Partly clear",
+    "no": "Unclear"
+  },
+  "relevance": {
+    "yes": "On topic",
+    "partly": "Partly on topic",
+    "no": "Off topic"
+  }
+}

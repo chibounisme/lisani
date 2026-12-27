@@ -1,4 +1,4 @@
-import { possibleOverlap } from "../../insights/speech/uncaptioned";
+import { blankMask } from "../../insights/speech/uncaptioned";
 import type { Call, Range, Turn } from "../../records/call";
 import { addRange, missingRanges, total } from "../../records/intervals";
 import type { Note } from "./notes";
@@ -7,10 +7,11 @@ export type AudioGroup = { id: string; clips: [Turn, ...Turn[]] };
 
 // A brief intersection at either end must not bury a longer independent mic segment.
 export function blankSource(call: Call, turn?: Turn) {
-  if (!turn || !possibleOverlap(call, turn)) return;
+  const mask = blankMask(call, turn);
+  if (!turn || !mask) return;
   if (!call.partnerSpeech?.length) return "uncaptioned";
   const independent: Range[] = [];
-  for (const [a, b] of missingRanges(turn.startMs, turn.endMs, call.partnerSpeech)) {
+  for (const [a, b] of missingRanges(turn.startMs, turn.endMs, mask)) {
     for (const m of call.measures) {
       if (m.kind !== "speech" || m.endMs <= a || m.startMs >= b) continue;
       addRange(independent, Math.max(a, m.startMs), Math.min(b, m.endMs), 0);

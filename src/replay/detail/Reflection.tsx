@@ -5,23 +5,13 @@ import type { Call } from "../../records/call";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
 import { replay } from "../messages";
+import { detail } from "./messages";
 
 const options = ["easy", "mixed", "hard"] as const;
-const words = {
-  en: {
-    prompt: "How did speaking feel?",
-    note: "Private note",
-    private: "Optional. This stays on your device and is never sent for review.",
-  },
-  ar: {
-    prompt: "كيف كان الكلام هذه المرّة؟",
-    note: "ملاحظة خاصة",
-    private: "الإجابة اختيارية. تبقى إجابتك وملاحظتك على جهازك ولا تُرسلان للمراجعة.",
-  },
-};
+
 export function Reflection({ call, close }: { call: Call; close: () => void }) {
   const { language, actions, fieldDirection, ease: labels } = useI18n();
-  const copy = words[language];
+  const copy = detail[language].reflection;
   const [ease, choose] = useState(call.ease);
   const [reflection, edit] = useState(call.reflection ?? "");
   return (

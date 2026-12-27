@@ -21,7 +21,7 @@ function accepted() {
   remember(call);
   return call;
 }
-it.each(["review_quota", "review_unsupported", "Review cancelled.", "review_auth"])(
+it.each(["review_quota", "review_unsupported", "review_cancelled", "review_auth"])(
   "keeps verified outcomes and personal choices after %s",
   async (error) => {
     const call = accepted();

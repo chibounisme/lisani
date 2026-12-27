@@ -29,9 +29,13 @@ fn distinguish_busy_disconnected_and_denied_inputs() {
     use cpal::{Error, ErrorKind};
     let message = |kind| input_error(Error::new(kind));
     assert_eq!(message(ErrorKind::DeviceNotAvailable), NO_DEVICE);
-    assert!(message(ErrorKind::DeviceBusy).contains("busy"));
+    assert_eq!(message(ErrorKind::DeviceBusy), "error.closeMic");
     #[cfg(target_os = "macos")]
-    assert!(message(ErrorKind::PermissionDenied).contains("System Settings"));
+    assert_eq!(message(ErrorKind::PermissionDenied), "error.allowMac");
+    #[cfg(target_os = "linux")]
+    assert_eq!(message(ErrorKind::PermissionDenied), "error.deniedMic");
+    #[cfg(windows)]
+    assert_eq!(message(ErrorKind::PermissionDenied), "error.allowWindows");
 }
 
 use crate::audio::{FRAME, RATE};

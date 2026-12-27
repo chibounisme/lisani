@@ -217,7 +217,8 @@ function Annotation({
       )}
       {example ? (
         <span className="option">
-          {replay[language].earlier} <bdi lang={spokenTag(spoken, example)}>“{example}”</bdi>
+          {replay[language].earlier}{" "}
+          <bdi lang={spokenTag(spoken, example)}>{replay[language].quote(example)}</bdi>
         </span>
       ) : (
         advice && <span className="option">{advice}</span>

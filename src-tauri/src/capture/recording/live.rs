@@ -1,10 +1,8 @@
 use super::{NO_DEVICE, Ordering, Recording};
 use crate::{
     audio::RATE,
-    capture::{Pcm, Status},
+    capture::{ENDED, Pcm, Status},
 };
-
-const ENDED: &str = "This recording has ended.";
 
 fn microphone_origin(origin: u64, elapsed: u64, host: impl FnOnce() -> u64) -> u64 {
     if origin != 0 {

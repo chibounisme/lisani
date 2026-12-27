@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { errorValue } from "../i18n/errors";
 import { useI18n } from "../i18n/useI18n";
 import { discard } from "../insights/review/run";
 import { ConfirmDelete } from "../ui/ConfirmDelete";
@@ -32,7 +33,7 @@ export function ConfirmRemoval({
       else await discard(clear ? undefined : row.call.id);
     } catch (e) {
       setBusy(false);
-      setError(explain(e));
+      setError(errorValue(e));
       return;
     }
     notify({ message: (l) => (clear ? messages[l].cleared : messages[l].deleted) });
@@ -43,7 +44,7 @@ export function ConfirmRemoval({
       title={clear ? copy.clearTitle : legacy ? copy.legacyTitle : copy.deleteTitle}
       label={clear ? copy.clearLabel : legacy ? copy.deleteLegacy : copy.deleteCall}
       busy={busy}
-      error={error}
+      error={explain(error)}
       cancel={cancel}
       confirm={remove}
     >

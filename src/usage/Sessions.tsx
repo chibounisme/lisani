@@ -35,9 +35,7 @@ function Replies({ rows }: { rows: UsageRecord[] }) {
         {rows.map(({ id, kind, model, durationMs, tokens, costUsd, createdMs }, index) => (
           <tr key={id}>
             <th scope="row">
-              {kind === "answer"
-                ? copy.answer(format.number(index - firstAnswer + 1))
-                : copy.kinds[kind]}
+              {kind === "answer" ? copy.answer(index - firstAnswer + 1) : copy.kinds[kind]}
               {charges && (
                 <div className="hint">
                   <bdi>{modelName(model)}</bdi>

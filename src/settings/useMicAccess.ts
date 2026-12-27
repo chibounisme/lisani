@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { audio, explain, type MicAccess } from "../desktop";
+import { audio, type MicAccess } from "../desktop";
+import { errorValue } from "../i18n/errors";
 
-type State = { status?: MicAccess; error?: string };
+type State = { status?: MicAccess; error?: string; checking?: boolean };
 
 export function useMicAccess(enabled = true) {
   const [state, set] = useState<State>({});
@@ -12,12 +13,12 @@ export function useMicAccess(enabled = true) {
     if (asking.current) return;
     const id = ++latest.current;
     asking.current = ask;
-    if (ask) set({});
+    set((previous) => (ask ? {} : { ...previous, checking: true }));
     try {
       const status = await (ask ? audio.requestAccess() : audio.access());
       if (latest.current === id) set({ status });
     } catch (error) {
-      if (latest.current === id) set({ error: explain(error) });
+      if (latest.current === id) set({ error: errorValue(error) });
     } finally {
       if (latest.current === id) asking.current = false;
     }
@@ -26,12 +27,17 @@ export function useMicAccess(enabled = true) {
   const refresh = useCallback(() => void check(false), [check]);
   useEffect(() => {
     if (!enabled) return;
+    const visible = () => {
+      if (!document.hidden && document.hasFocus()) refresh();
+    };
     refresh();
     window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", visible);
     return () => {
       latest.current++;
       asking.current = false;
       window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", visible);
     };
   }, [enabled, refresh]);
 

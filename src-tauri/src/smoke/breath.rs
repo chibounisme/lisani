@@ -45,7 +45,10 @@ fn switch_language(main: &WebviewWindow, language: Language) -> Result<(), Strin
         "!!document.querySelector('select[name=appLanguage]')",
         "Missing app language setting.",
     )?;
-    let code = language.text("en", "ar");
+    let code = match language {
+        Language::En => "en",
+        Language::Ar => "ar",
+    };
     main.eval(format!(
         r#"(() => {{
             const control = document.querySelector('select[name=appLanguage]');
@@ -74,7 +77,7 @@ fn switch_language(main: &WebviewWindow, language: Language) -> Result<(), Strin
     if item
         .and_then(|item| item.as_menuitem()?.text().ok())
         .as_deref()
-        != Some(language.text("Practice", "التدريب"))
+        != Some(language.labels().menu.practice.as_str())
     {
         return Err("Practice menu item did not switch language.".into());
     }

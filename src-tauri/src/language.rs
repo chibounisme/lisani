@@ -3,6 +3,8 @@ use serde::Deserialize;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Manager, Runtime};
 
+mod labels;
+
 #[derive(Clone, Copy, Deserialize, Eq, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Language {
@@ -24,13 +26,6 @@ impl Language {
             Self::En
         }
     }
-
-    pub fn text(self, en: &'static str, ar: &'static str) -> &'static str {
-        match self {
-            Self::En => en,
-            Self::Ar => ar,
-        }
-    }
 }
 
 fn refresh_main_menu<R: Runtime>(app: &AppHandle<R>, language: Language) -> tauri::Result<()> {
@@ -48,6 +43,8 @@ pub fn refresh_menus<R: Runtime>(app: &AppHandle<R>, language: Language) -> taur
     let main = refresh_main_menu(app, language);
     if let Some(tray) = app.tray_by_id("lisani") {
         tray.set_menu(Some(tray::menu(app, language)?))?;
+        #[cfg(not(target_os = "linux"))]
+        tray.set_tooltip(Some(&language.labels().app_name))?;
     }
     main
 }

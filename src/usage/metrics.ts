@@ -5,7 +5,6 @@ import type { Totals } from "./totals";
 
 // Older usage can outlive a model in the partner picker.
 export function modelName(id: string) {
-  if (id === "gpt-6.3-astra") return "GPT-6.3 Astra";
   return Object.entries(names).find(([model]) => model === id)?.[1] ?? id;
 }
 
@@ -47,14 +46,13 @@ export function useMetrics() {
         .filter(Boolean)
         .join(" ");
     }
-    const total = format.number(replies);
     if (priced === counted) {
       if (priced === replies) return "";
       if (!priced) return copy.missing;
-      return copy.coverage(format.number(priced), total);
+      return copy.coverage(priced, replies);
     }
-    const cost = priced === 0 ? copy.noCost : copy.priced(format.number(priced), total);
-    return counted === replies ? cost : `${cost} ${copy.counted(format.number(counted), total)}`;
+    const cost = priced === 0 ? copy.noCost : copy.priced(priced, replies);
+    return counted === replies ? cost : `${cost} ${copy.counted(counted, replies)}`;
   }
 
   return { format, copy, reading, coverage, unavailable: timing.missing };

@@ -4,7 +4,7 @@ import { ArrowLeft, ChartColumn, ChartPie, ListFilter, Trash2 } from "lucide-rea
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ProviderLink } from "../conversation/ProviderLink";
-import { explain as nativeError } from "../desktop";
+import { errorValue } from "../i18n/errors";
 import { usage } from "../i18n/usage";
 import { useI18n } from "../i18n/useI18n";
 import { Button } from "../ui/Button";
@@ -134,7 +134,7 @@ function ClearUsage({ cleared }: { cleared: () => void }) {
       await invoke("clear_usage", { confirmed: true });
       cleared();
     } catch (cause) {
-      const error = nativeError(cause);
+      const error = errorValue(cause);
       set({ phase: "confirm", error });
       if (!opener.current) notify({ id: "usage", message: error, error: true });
     } finally {
@@ -191,7 +191,7 @@ export function Usage() {
         const records = await invoke<UsageRecord[]>("list_usage");
         if (current && request === generation.current) set({ records });
       } catch (error) {
-        if (current && request === generation.current) set({ error: nativeError(error) });
+        if (current && request === generation.current) set({ error: errorValue(error) });
       }
     }
     retry.current = () => {

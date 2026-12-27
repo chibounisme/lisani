@@ -15,11 +15,7 @@ export function Evidence({ call, turn, play, expanded }: Props & { expanded?: bo
   return (
     <details className="delivery-evidence" open={expanded}>
       <summary>{copy.evidence}</summary>
-      {!!frames?.length && (
-        <p>
-          {copy.frames} · {format.count(frames.length)}
-        </p>
-      )}
+      {!!frames?.length && <p>{copy.frames(format.count(frames.length))}</p>}
       {!measures.length && <p>{copy.noReading}</p>}
       {measures.map((m) => (
         <Reading key={m.startMs} {...{ call, turn, play }} m={m} single={measures.length === 1} />
@@ -41,14 +37,8 @@ function Reading({ call, turn, play, m, single }: Props & { m: Measured; single:
   }
   return (
     <>
-      <p>
-        {copy.speech} · <bdi>{timing.seconds(d.speechMs)}</bdi>
-      </p>
-      {pace !== undefined && (
-        <p>
-          {copy.pace} · {format.count(pace)}
-        </p>
-      )}
+      <p>{copy.speech(timing.seconds(d.speechMs))}</p>
+      {pace !== undefined && <p>{copy.pace(format.count(pace))}</p>}
       {!!d.gaps.length && (
         <>
           <p>{copy.pause}</p>
@@ -63,18 +53,12 @@ function Reading({ call, turn, play, m, single }: Props & { m: Measured; single:
       )}
       {d.pitchChange && (
         <Button variant="link" onClick={() => d.pitchChange && play(absolute(d.pitchChange))}>
-          <span>
-            {copy.pitch} · <bdi>{format.decimal(d.pitchChange.semitones)}</bdi>&nbsp;
-            {copy.semitones}
-          </span>
+          <span>{copy.pitch(format.decimal(d.pitchChange.semitones))}</span>
         </Button>
       )}
       {d.ending && (
         <Button variant="link" onClick={() => d.ending && play(absolute(d.ending))}>
-          <span>
-            {copy.ending} · <bdi dir="ltr">{format.decimal(d.ending.differenceDb)}&nbsp;dB</bdi>{" "}
-            {copy.change}
-          </span>
+          <span>{copy.ending(format.decimal(d.ending.differenceDb))}</span>
         </Button>
       )}
     </>

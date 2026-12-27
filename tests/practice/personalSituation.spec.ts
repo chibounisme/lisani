@@ -20,6 +20,13 @@ for (const lang of ["en", "ar"] as const) {
     const listener = page.getByRole("textbox").first();
     const situation = page.getByRole("textbox").last();
     await expect(listener).toBeFocused();
+    for (const input of [listener, situation]) {
+      await expect(input).toHaveCSS("direction", ar ? "rtl" : "ltr");
+      await input.fill(ar ? "Client" : "العميل");
+      await expect(input).toHaveCSS("direction", ar ? "ltr" : "rtl");
+      await input.clear();
+      await expect(input).toHaveCSS("direction", ar ? "rtl" : "ltr");
+    }
     await expect(page.getByRole("button", { name: start, exact: true })).toBeInViewport();
     expect(await stored(page, "sceneShared")).toBeNull();
     await press(page, ar ? "اختر من القائمة" : "Choose from the list");

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { scenarios } from "../../src/conversation/scenarios";
-import type { Language } from "../../src/i18n/messages";
+import type { Language } from "../../src/i18n/languages";
 import { astra, blankCall, type Call } from "../../src/records/call";
 import { outline } from "../../src/records/summary";
 import { openDesktop } from "../support/desktop";

@@ -2,7 +2,7 @@ import { Check } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ProviderLink } from "../conversation/ProviderLink";
 import { messages } from "../i18n/messages";
-import { onboarding } from "../i18n/Onboarding";
+import { onboarding } from "../i18n/setup";
 import { useI18n } from "../i18n/useI18n";
 import { useProviderAccess } from "../openai/Access";
 import { Button } from "../ui/Button";

@@ -54,7 +54,7 @@ async fn start_and_poll_require_the_matching_call_mode_and_id() {
     let app = app();
     let state = app.state::<SharedStudio>();
     let start = input::start_recording(app.handle().clone(), state.clone(), None, 2);
-    assert_eq!(start.await, Err("This conversation has ended."));
+    assert_eq!(start.await, Err("error.callEnded"));
     assert!(!lock(&state).unwrap().capturing());
     let id = record(&state);
     let plain = input::meter(state.clone(), None, None, None, None).unwrap();

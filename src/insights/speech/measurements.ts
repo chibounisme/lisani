@@ -11,10 +11,11 @@ export function quality(call: Call, m: Measured) {
     d.spanMs > m.endMs - m.startMs ||
     !covers(call.ranges.you, m) ||
     call.gaps.some((g) => g.track !== "camera" && intersects(g, m)) ||
-    call.measures.some((s) => ["mute", "gap", "clipping"].includes(s.kind) && intersects(s, m))
+    call.measures.some(
+      (s) => ["mute", "gap", "clipping", "overlap"].includes(s.kind) && intersects(s, m),
+    )
   )
     return "signal";
-  if (call.measures.some((s) => s.kind === "overlap" && intersects(m, s))) return "overlap";
   return "usable";
 }
 

@@ -1,5 +1,6 @@
-import type { Language } from "../i18n/messages";
+import type { Language } from "../i18n/languages";
 import type { Preferences } from "../preferences";
+import brands from "./brands.json" with { type: "json" };
 
 export type Options = {
   settings: Preferences;
@@ -8,7 +9,7 @@ export type Options = {
 
 export const openAI = {
   id: "openai",
-  name: "OpenAI",
+  name: brands.openai,
   model: "gpt-live-1.2",
   voice: "marin",
   keysPage: "openai",
@@ -16,12 +17,8 @@ export const openAI = {
 
 // Old labels are only used for saved reviews and usage.
 export type Model = keyof typeof names;
-export const names = {
-  "gpt-live-1.2": "GPT-Live 1.2",
-  "gpt-realtime-2.1-mini": "GPT-Realtime 2.1 mini",
-  "gpt-realtime-2.1": "GPT-Realtime 2.1",
-  "gpt-6-luna": "GPT-6 Luna",
-};
+export const names = brands.models;
+export const voiceName = brands.voices[openAI.voice];
 
 export type Partner = {
   provider: typeof openAI.id | "off";

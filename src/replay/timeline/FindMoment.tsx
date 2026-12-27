@@ -12,30 +12,6 @@ import { labels } from "./labels";
 import { locate, type Note, type Selection } from "./notes";
 import { blankSource } from "./rows";
 
-const en = {
-  name: "Find a moment",
-  query: "Search the conversation",
-  show: "Show",
-  transcript: "Both speakers",
-  speech: "How you spoke",
-  meaning: "What you said",
-  kept: "Moments you kept",
-  hidden: "Dismissed",
-  none: "No matching moments.",
-};
-const ar: typeof en = {
-  name: "البحث عن لحظة",
-  query: "ابحث في المحادثة",
-  show: "عرض",
-  transcript: "كلا المتحدّثين",
-  speech: "كيف تكلّمت",
-  meaning: "ماذا قلت",
-  kept: "لحظات احتفظت بها",
-  hidden: "ما تجاهلته",
-  none: "لا توجد لحظات مطابقة.",
-};
-export const searchCopy = { en, ar };
-
 const filters = ["transcript", "speech", "meaning", "kept", "hidden"] as const;
 type View = (typeof filters)[number];
 type Props = { call: Call; notes: Note[]; close: () => void; choose: (item: Selection) => void };
@@ -50,7 +26,7 @@ function selected(call: Call, note: Note, view: View) {
 
 export function FindMoment({ call, notes, close, choose }: Props) {
   const { language, format, actions, fieldDirection } = useI18n();
-  const copy = searchCopy[language];
+  const copy = replay[language].search;
   const [query, write] = useState("");
   const [view, show] = useState<View>("transcript");
   const speaker = practice[language];

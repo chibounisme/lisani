@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { scenarioTitle } from "../../conversation/scenarios";
-import { audio, explain as nativeError } from "../../desktop";
+import { audio } from "../../desktop";
+import { errorValue } from "../../i18n/errors";
 import { useI18n } from "../../i18n/useI18n";
 import { StepTitle } from "../../ui/StepTitle";
 import { SavedAnswer } from "./answers/SavedAnswer";
@@ -54,7 +55,7 @@ export function SavedPractice({ entry, entries }: { entry: HistoryItem; entries:
           } else if (takeId !== undefined) release(takeId);
         })
         .catch((e) => {
-          if (current) report(nativeError(e));
+          if (current) report(errorValue(e));
         });
     }
     return () => {

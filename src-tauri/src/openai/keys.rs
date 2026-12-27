@@ -39,43 +39,33 @@ pub(super) struct Prompt {
     #[cfg(target_os = "macos")]
     pub placeholder: &'static str,
     #[cfg(windows)]
+    pub app_name: &'static str,
+    #[cfg(windows)]
     pub instruction: &'static str,
 }
 
 impl Prompt {
     fn new(language: Language, replacing: bool) -> Self {
+        let labels = language.labels();
+        let prompt = &labels.key_prompt;
+        let action = if replacing {
+            &prompt.replace
+        } else {
+            &prompt.add
+        };
         Self {
-            title: if replacing {
-                language.text("Replace OpenAI API key", "استبدال مفتاح OpenAI API")
-            } else {
-                language.text("Add OpenAI API key", "إضافة مفتاح OpenAI API")
-            },
-            detail: if replacing {
-                language.text(
-                    "This replaces your saved key for conversations.",
-                    "سيحلّ هذا المفتاح محلّ المفتاح المحفوظ للمحادثات.",
-                )
-            } else {
-                language.text(
-                    "Lisani saves this key on this device.",
-                    "يحفظ لساني هذا المفتاح على هذا الجهاز.",
-                )
-            },
+            title: &action.title,
+            detail: &action.detail,
             #[cfg(not(windows))]
-            confirm: if replacing {
-                language.text("Replace key", "استبدال المفتاح")
-            } else {
-                language.text("Save key", "حفظ المفتاح")
-            },
+            confirm: &action.confirm,
             #[cfg(not(windows))]
-            cancel: language.text("Cancel", "إلغاء"),
+            cancel: &prompt.cancel,
             #[cfg(target_os = "macos")]
-            placeholder: language.text(ACCOUNT, "مفتاح مشروع OpenAI"),
+            placeholder: &prompt.placeholder,
             #[cfg(windows)]
-            instruction: language.text(
-                "Paste your API key in Password.",
-                "ألصق مفتاح API في حقل كلمة المرور.",
-            ),
+            app_name: &labels.app_name,
+            #[cfg(windows)]
+            instruction: &prompt.instruction,
         }
     }
 }
@@ -87,7 +77,7 @@ impl Provider {
     ) -> Result<&ProviderKeys, &'static str> {
         app.try_state::<ProviderKeys>()
             .map(|state| state.inner())
-            .ok_or("Restart Lisani to use your OpenAI key.")
+            .ok_or(super::RESTART_KEY)
     }
 
     pub(super) fn unload<R: Runtime>(self, app: &AppHandle<R>) -> Result<Status, &'static str> {
@@ -107,10 +97,7 @@ impl Provider {
         revision: u32,
     ) -> Result<Secret, &'static str> {
         let keys = self.credentials(app)?;
-        let _prompt = keys
-            .prompt
-            .try_lock()
-            .map_err(|_| "Finish entering the current key first.")?;
+        let _prompt = keys.prompt.try_lock().map_err(|_| super::ENTERING_KEY)?;
         if keys.lock()?.revision != revision {
             return Err(CHANGED);
         }
@@ -148,7 +135,7 @@ pub fn conversation_key<R: Runtime>(
     confirmed: bool,
 ) -> Result<Secret, &'static str> {
     if !confirmed {
-        return Err("Confirm OpenAI before starting a conversation.");
+        return Err("error.confirmProvider");
     }
     let credentials = Provider::Openai.credentials(app)?;
     let vault = credentials.lock()?;

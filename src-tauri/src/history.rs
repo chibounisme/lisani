@@ -21,9 +21,9 @@ use rusqlite::{Connection, Row};
 use std::sync::atomic::Ordering;
 use tauri::Manager;
 
-const STORAGE: &str = "Can’t access local history. Check the available disk space and try again.";
-const CORRUPT: &str = "This saved practice can’t be opened.";
-const INVALID: &str = "Check the practice details and try again.";
+const STORAGE: &str = "error.history";
+const CORRUPT: &str = "error.openPractice";
+const INVALID: &str = "error.practice";
 
 struct History(Connection);
 

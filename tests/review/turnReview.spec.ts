@@ -15,6 +15,29 @@ async function recordTake(page: Page) {
   await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 
+test("a failed retry returns to the original review without making another call", async ({
+  page,
+}) => {
+  await ready(page);
+  await begin(page);
+  await page.clock.runFor(1200);
+  await reply(page);
+  await hangUp(page);
+  const original = await settle(page);
+  await yourTurn(page);
+  await press(page, "Try a different reply");
+  await set(page, "archiveFailure", "archive_create");
+  await press(page, "Start");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await press(page, "Back to review");
+  await expect(page.locator(".moment-notes h2")).toContainText("checkout");
+  await press(page, "Conversation");
+  await expect(page.locator(".conversation-timeline")).toBeVisible();
+  expect((await latest(page)).id).toBe(original.id);
+  expect(await stored(page, "conversationStarts")).toBe("1");
+  expect(await requests(page)).toHaveLength(1);
+});
+
 test("breathing follows your own words, and private practice keeps the original take", async ({
   page,
 }) => {

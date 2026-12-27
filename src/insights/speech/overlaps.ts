@@ -1,25 +1,48 @@
 import type { Span } from "../../desktop";
 import type { Call, Measurement, Moment, Range, Turn } from "../../records/call";
-import { addRange, covers, intersects } from "../../records/intervals";
+import { addRange, covers, intersects, missingRanges } from "../../records/intervals";
 
 export function overlaps(call: Call): Measurement[] {
-  return sharedActivity(call, call.turns).map(([startMs, endMs]) => ({
+  return sharedActivity(call, "mask").map(([startMs, endMs]) => ({
     kind: "overlap",
     startMs,
     endMs,
   }));
 }
 
-function sharedActivity(call: Call, captions: Turn[]) {
-  const user: Range[] = [];
-  const partner: Range[] = [];
-  for (const t of captions) {
-    if (t.speaker === "you") addRange(user, t.startMs, t.endMs, 0);
-    else if (!call.partnerSpeech?.length) addRange(partner, t.startMs, t.endMs, 0);
+export function partnerMask(call: Call, span?: Span) {
+  const start = span?.startMs ?? 0;
+  const end = span?.endMs ?? call.durationMs;
+  const mask: Range[] = [];
+  // Bridge brief silences only when excluding uncertain audio from analysis.
+  const tolerance = 120;
+  for (const [a, b] of call.partnerSpeech ?? []) {
+    if (a < end + tolerance && b > start - tolerance) addRange(mask, a, b, tolerance);
   }
-  // Captions are approximate. Prefer when the partner's audio actually played,
-  // including speech that never got a caption.
-  for (const [a, b] of call.partnerSpeech ?? []) addRange(partner, a, b, 0);
+
+  // A partial recording can have playout for one reply and only captions for another.
+  const gaps = missingRanges(start, end, call.partnerSpeech?.length ? call.ranges.partner : []);
+  for (const gap of call.gaps) {
+    if (gap.track === "partner")
+      addRange(gaps, Math.max(start, gap.startMs), Math.min(end, gap.endMs), 0);
+  }
+  if (gaps.length) {
+    for (const t of call.turns) {
+      if (t.speaker !== "partner" || t.endMs <= start || t.startMs >= end) continue;
+      for (const [a, b] of gaps) addRange(mask, Math.max(a, t.startMs), Math.min(b, t.endMs), 0);
+    }
+  }
+  return mask;
+}
+
+function sharedActivity(call: Call, purpose: "mask" | "moment") {
+  const user: Range[] = [];
+  const partner = purpose === "mask" ? partnerMask(call) : [];
+  if (purpose === "mask") {
+    for (const t of call.turns) if (t.speaker === "you") addRange(user, t.startMs, t.endMs, 0);
+  } else {
+    for (const [a, b] of call.partnerSpeech ?? []) addRange(partner, a, b, 0);
+  }
   for (const m of call.measures) if (m.kind === "speech") addRange(user, m.startMs, m.endMs, 0);
   return simultaneous(user, partner, call.durationMs);
 }
@@ -81,7 +104,7 @@ export function overlapMoments(call: Call): Moment[] {
 
   // A mask can include estimates from either caption. An observation needs
   // actual mic activity during playout, independently backed by timed words.
-  const active = sharedActivity(call, []).filter(([a, b]) => b - a >= minimumMs);
+  const active = sharedActivity(call, "moment").filter(([a, b]) => b - a >= minimumMs);
   if (!active.length) return moments;
 
   const blocked = uncertain(call);

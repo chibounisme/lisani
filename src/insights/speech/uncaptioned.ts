@@ -1,11 +1,15 @@
 import type { Call, Range, Turn } from "../../records/call";
-import { addRange, intersects, missingRanges } from "../../records/intervals";
+import { addRange, missingRanges } from "../../records/intervals";
+import { partnerMask } from "./overlaps";
+
+export function blankMask(call: Call, turn?: Turn) {
+  if (turn?.speaker !== "you" || turn.text) return;
+  const mask = partnerMask(call, turn);
+  if (mask.some(([a, b]) => a < turn.endMs && b > turn.startMs)) return mask;
+}
 
 export function possibleOverlap(call: Call, turn?: Turn) {
-  if (turn?.speaker !== "you" || turn.text) return false;
-  return call.partnerSpeech?.length
-    ? call.partnerSpeech.some(([a, b]) => a < turn.endMs && b > turn.startMs)
-    : call.turns.some((t) => t.speaker === "partner" && intersects(t, turn));
+  return !!blankMask(call, turn);
 }
 
 function activity(call: Call, speaker: Turn["speaker"]) {

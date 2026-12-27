@@ -16,9 +16,10 @@ export function useReadings(metric: Metric) {
   function headline(points: Series["points"]) {
     if (!points.length) return copy.none;
     if (points.length === 1) return copy.single;
+    if (metric !== "pace" && metric !== "delivery")
+      return copy.insight[metric](positive(points), points.length);
     const middle = median(points);
-    if (middle === undefined)
-      return copy.insight[metric](format.number(positive(points)), format.number(points.length));
+    if (middle === undefined) return copy.none;
     return metric === "pace"
       ? copy.insight.pace(format.count(Math.round(middle)))
       : copy.insight.delivery(format.decimal(middle));
@@ -30,5 +31,5 @@ export function useReadings(metric: Metric) {
     goal: copy.reviews,
     clarity: copy.reviews,
   }[metric];
-  return { language, format, copy, reading, headline, method };
+  return { format, copy, reading, headline, method };
 }

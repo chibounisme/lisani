@@ -18,7 +18,7 @@ pub async fn request_microphone_access() -> Result<&'static str, &'static str> {
     {
         tauri::async_runtime::spawn_blocking(capture::permission::request)
             .await
-            .map_err(|_| "Couldn’t request microphone access.")?
+            .map_err(|_| "error.requestMic")?
     }
     #[cfg(not(target_os = "macos"))]
     Ok(microphone_access())
@@ -39,10 +39,10 @@ pub async fn open_microphone_settings() -> Result<(), &'static str> {
             .await
             .ok()
             .and_then(Result::ok)
-            .ok_or("Couldn’t open your microphone settings.")
+            .ok_or("error.micSettings")
     }
     #[cfg(not(any(target_os = "macos", windows)))]
-    Err("Check your microphone in your sound settings.")
+    Err("error.checkInput")
 }
 
 #[tauri::command]

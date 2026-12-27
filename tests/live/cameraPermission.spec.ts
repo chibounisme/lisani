@@ -4,6 +4,39 @@ import { press } from "../support/desktop";
 import { command, stored } from "../support/features";
 import { latest } from "../support/sessions";
 
+test("keyboard focus explains camera use and cost before enabling video", async ({ page }) => {
+  await ready(page);
+  await page.evaluate(() => sessionStorage.setItem("cameraAccess", "yes"));
+  await begin(page);
+  const toggle = page.locator(".camera-button");
+  await page.getByRole("button", { name: "Mute", exact: true }).focus();
+  await page.keyboard.press("Alt+Shift+Tab");
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAccessibleDescription(/OpenAI.*Astra.*audio/);
+  const note = page.locator(".camera-privacy");
+  await expect(note).toBeVisible();
+  await expect(note).toContainText(/Astra.*audio/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("img", { name: "Your camera preview" })).toHaveCount(0);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("img", { name: "Your camera preview" })).toBeVisible();
+  await expect(note).toBeHidden();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("Arabic camera help follows the video review setting without asking twice", async ({
+  page,
+}) => {
+  await ready(page, {}, {}, { appLanguage: "ar", reviewVideo: false });
+  await page.evaluate(() => sessionStorage.setItem("cameraAccess", "yes"));
+  await press(page, "ابدأ");
+  const toggle = page.getByRole("button", { name: "تشغيل الكاميرا" });
+  await expect(toggle).toHaveAccessibleDescription(/OpenAI.*لن يُرسَل الفيديو/);
+  await toggle.click();
+  await expect(page.locator(".camera-preview")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 async function openWithPrompt(page: Page, ar = false) {
   await ready(page, {}, {}, ar ? { appLanguage: "ar" } : {});
   if (ar) await press(page, "ابدأ");

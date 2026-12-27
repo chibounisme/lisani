@@ -2,6 +2,7 @@ import { Mic, Trash2, Wind } from "lucide-react";
 import { useState } from "react";
 import type { Span } from "../../desktop";
 import { callMessages } from "../../i18n/conversation";
+import { errorValue } from "../../i18n/errors";
 import { useI18n } from "../../i18n/useI18n";
 import { trim, update } from "../../records/archive";
 import type { Take, Turn } from "../../records/call";
@@ -51,7 +52,7 @@ export function Practice({
       await update(call.id, { takes: call.takes.filter((t) => t.track !== take.track) });
       remove(undefined);
     } catch (error) {
-      report(explain(error));
+      report(errorValue(error));
     } finally {
       wait(false);
     }
@@ -150,7 +151,7 @@ export function Practice({
           cancel={() => remove(undefined)}
           confirm={() => erase(target)}
           busy={busy}
-          error={error}
+          error={explain(error)}
         >
           {copy.removeHelp}
         </ConfirmDelete>
@@ -186,7 +187,7 @@ function Phrasing({
               key={offset}
               variant="plain"
               aria-pressed={at === offset}
-              aria-label={`${copy.here} ${word}`}
+              aria-label={copy.pauseAfter(word)}
               onClick={() => place(offset === at ? undefined : offset)}
             >
               {word}

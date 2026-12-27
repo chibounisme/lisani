@@ -1,6 +1,6 @@
 import { type Partner, readPartner } from "./conversation/partners";
 
-import { appLanguage, type Language } from "./i18n/messages";
+import { appLanguage, type Language } from "./i18n/languages";
 import { astra, luna, type Reviewer } from "./records/call";
 
 export type Preferences = {

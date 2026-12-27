@@ -94,8 +94,8 @@ export async function openDesktop(page: Page, options: Options = {}) {
               return !config.firstRun || sessionStorage.getItem("setupComplete") === "yes";
             case "finish_onboarding":
               if (args.revision === undefined || args.revision !== window.openaiRevision())
-                throw "Check your OpenAI key.";
-              if (sessionStorage.getItem("refuseSetup")) throw "Couldn’t save setup.";
+                throw "error.checkKey";
+              if (sessionStorage.getItem("refuseSetup")) throw "error.setup";
               if ("profile" in args) throw "Unexpected profile data.";
               sessionStorage.setItem("setupComplete", "yes");
               return;
@@ -103,7 +103,7 @@ export async function openDesktop(page: Page, options: Options = {}) {
               return Array.from(entries.values()).reverse();
             case "session_details": {
               const entry = entries.get(Number(args.id));
-              if (!entry) throw "No saved entry.";
+              if (!entry) throw "error.missingEntry";
               const answers = entry.answers as Record<number, Record<string, unknown>> | undefined;
               const saved = { ...entry, ...answers?.[Number(args.answerNumber)] };
               return {
@@ -120,7 +120,7 @@ export async function openDesktop(page: Page, options: Options = {}) {
               clearLegacy();
               return;
             case "begin_session":
-              if (sessionStorage.getItem("refuseBegin")) throw "Audio is busy.";
+              if (sessionStorage.getItem("refuseBegin")) throw "error.audioBusy";
               sessionStorage.setItem("studio", "busy");
               return;
             case "play_clip":
@@ -131,7 +131,7 @@ export async function openDesktop(page: Page, options: Options = {}) {
               if (config.outputLost && playing?.owner === args.owner) {
                 config.outputLost = false;
                 playing = undefined;
-                throw "Can’t play audio. Check your output device.";
+                throw "error.output";
               }
               return playing && playing.owner === args.owner ? playhead : null;
             case "stop_playback":
@@ -157,7 +157,7 @@ export async function openDesktop(page: Page, options: Options = {}) {
               if (playing?.id === args.id) playing = undefined;
               return;
             case "clear_session":
-              if (sessionStorage.getItem("refuseClear")) throw "Couldn’t release audio.";
+              if (sessionStorage.getItem("refuseClear")) throw "error.releaseAudio";
               sessionStorage.setItem("studio", args.quit ? "quit" : "idle");
               window.features.release();
               playing = undefined;

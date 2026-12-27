@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Meter } from "../desktop";
+import { overlapMoments, overlaps } from "../insights/speech/overlaps";
 import type { LiveChunk } from "../live/session";
 import { append, persist } from "./archive";
+import { readRecord } from "./decode/record";
 import { Journal } from "./journal";
+import { recover } from "./recovery";
 
 vi.mock("./archive", () => ({ append: vi.fn(), persist: vi.fn() }));
 
@@ -198,6 +201,25 @@ it("maps fade observations to archived samples and never bridges silence or inte
     { kind: "quiet", startMs: 100, endMs: 1000 },
     { kind: "speech", startMs: 1020, endMs: 1040 },
   ]);
+});
+
+it("keeps playout gaps for overlap detection while masking short breaks in the partner's audio", async () => {
+  const { journal } = start();
+  journal.chunk(chunk(0, 1000, "partner"));
+  for (const start of [0, 120, 240, 600, 640, 680, 720, 760, 800])
+    journal.partnerAudio(start, start + 40);
+  for (let start = 0; start < 1000; start += 20) {
+    journal.chunk(chunk(start, 20));
+    journal.level(speaking);
+  }
+  journal.caption({ speaker: "you", startMs: 0, endMs: 1000, text: "Yes" });
+  const saved = await journal.finish(1000, true);
+  const call = recover(readRecord(saved, saved.id).call);
+  expect(overlaps(call)).toEqual([
+    { kind: "overlap", startMs: 0, endMs: 280 },
+    { kind: "overlap", startMs: 600, endMs: 840 },
+  ]);
+  expect(overlapMoments(call)).toMatchObject([{ startMs: 600, endMs: 840 }]);
 });
 
 it("retains camera gaps separately and marks missing sound as partial", async () => {

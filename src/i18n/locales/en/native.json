@@ -1,0 +1,50 @@
+{
+  "appName": "Lisani",
+  "menu": {
+    "open": "Open Lisani",
+    "about": "About Lisani",
+    "settings": "Settings…",
+    "services": "Services",
+    "hide": "Hide Lisani",
+    "hideOthers": "Hide Others",
+    "quit": "Quit Lisani",
+    "file": "File",
+    "newPractice": "New Practice…",
+    "closeWindow": "Close Window",
+    "edit": "Edit",
+    "undo": "Undo",
+    "redo": "Redo",
+    "cut": "Cut",
+    "copy": "Copy",
+    "paste": "Paste",
+    "selectAll": "Select All",
+    "view": "View",
+    "toggleSidebar": "Toggle Sidebar",
+    "practice": "Practice",
+    "breathing": "Breathing",
+    "history": "History",
+    "stats": "Stats",
+    "usage": "Usage",
+    "fullscreen": "Toggle Full Screen",
+    "window": "Window",
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "help": "Help",
+    "shortcuts": "Keyboard Shortcuts"
+  },
+  "keyPrompt": {
+    "add": {
+      "title": "Add OpenAI API key",
+      "detail": "Lisani saves this key on this device.",
+      "confirm": "Save key"
+    },
+    "replace": {
+      "title": "Replace OpenAI API key",
+      "detail": "This replaces your saved key for conversations.",
+      "confirm": "Replace key"
+    },
+    "cancel": "Cancel",
+    "placeholder": "OpenAI project key",
+    "instruction": "Paste your API key in Password."
+  }
+}

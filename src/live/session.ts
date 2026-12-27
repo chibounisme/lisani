@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Scene, Setup } from "../conversation/api";
 import type { Meter } from "../desktop";
+import { errorCode } from "../i18n/errors";
 import { Camera } from "./camera";
 import { Connection } from "./connection";
 import { Microphone } from "./microphone";
@@ -39,7 +40,7 @@ export type LiveEvents = {
   partnerAudio?(startMs: number, endMs: number): void;
 };
 
-const ended = "This conversation has ended.";
+const ended = errorCode("callEnded");
 
 export class LiveSession {
   private setup: Setup;

@@ -10,10 +10,10 @@ mod tests;
 
 pub(super) struct SystemStore;
 
-pub(super) const CHECK_FAILED: &str = "Couldn’t check for a saved key. Try again.";
-pub(super) const READ_FAILED: &str = "Couldn’t access your saved key. Allow access and try again.";
-pub(super) const SAVE_FAILED: &str = "Couldn’t save your key on this device. Try again.";
-pub(super) const REMOVE_FAILED: &str = "Couldn’t remove your key from this device. Try again.";
+pub(super) const CHECK_FAILED: &str = "error.checkSavedKey";
+pub(super) const READ_FAILED: &str = "error.keyAccess";
+pub(super) const SAVE_FAILED: &str = "error.saveKey";
+pub(super) const REMOVE_FAILED: &str = "error.removeKey";
 
 pub(super) trait Store {
     fn exists(&self) -> Result<bool, &'static str>;
@@ -50,7 +50,7 @@ impl Edit {
             self.apply(state, revision, &SystemStore)
         })
         .await
-        .map_err(|_| "Couldn’t complete the key change. Check your saved key.")?
+        .map_err(|_| "error.keyChange")?
     }
 
     fn apply(
@@ -72,7 +72,7 @@ impl Edit {
                     store.replace(&secret)?;
                 } else {
                     if active || store.exists()? {
-                        return Err("A key is already saved. Open Saved keys to replace it.");
+                        return Err("error.keyExists");
                     }
                     drop(state.at(revision)?);
                     store.save(&secret)?;
@@ -125,9 +125,7 @@ impl Vault {
 
 impl ProviderKeys {
     pub(super) fn lock(&self) -> Result<MutexGuard<'_, Vault>, &'static str> {
-        self.vault
-            .lock()
-            .map_err(|_| "Restart Lisani to use your OpenAI key.")
+        self.vault.lock().map_err(|_| super::RESTART_KEY)
     }
 
     fn at(&self, revision: u32) -> Result<MutexGuard<'_, Vault>, &'static str> {
@@ -141,7 +139,7 @@ impl ProviderKeys {
     pub(super) fn start_edit(&self, revision: u32) -> Result<Guard<'_>, &'static str> {
         let _vault = self.at(revision)?;
         if self.editing.swap(true, Ordering::AcqRel) {
-            return Err("Finish entering the current key first.");
+            return Err(super::ENTERING_KEY);
         }
         Ok(Guard(&self.editing))
     }
@@ -168,7 +166,7 @@ impl ProviderKeys {
         }
         let secret = vault.key.as_ref().ok_or(MISSING)?;
         if self.editing.load(Ordering::Acquire) {
-            return Err("Finish changing the key first.");
+            return Err("error.changingKey");
         }
         Ok(secret)
     }

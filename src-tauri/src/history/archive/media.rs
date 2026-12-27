@@ -178,7 +178,7 @@ impl History {
                 continue;
             }
             if items.len() >= 32_768 || bytes.len() > remaining {
-                return Err("Choose a shorter playback range.");
+                return Err("error.playbackRange");
             }
             remaining -= bytes.len();
             items.push(Chunk {

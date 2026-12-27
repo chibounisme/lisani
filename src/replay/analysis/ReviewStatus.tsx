@@ -13,8 +13,9 @@ export function ReviewStatus({ call, details }: { call: Call; details: () => voi
     return (
       <>
         <span className="hint" role="status">
-          {copy.pending}
-          {!!review.checked.length && ` ${format.percent(total(review.checked) / call.durationMs)}`}
+          {review.checked.length
+            ? copy.progress(format.percent(total(review.checked) / call.durationMs))
+            : copy.pending}
         </span>
         <Button variant="link" onClick={() => cancelReview(call.id)}>
           {copy.stop}

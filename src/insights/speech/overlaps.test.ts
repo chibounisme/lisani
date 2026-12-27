@@ -134,6 +134,18 @@ it("never attributes an identified copy of playback to the speaker", () => {
   expect(markers(call)).toEqual([]);
 });
 
+it("falls back to caption timing in a playback gap for masking alone", () => {
+  const call = spoken();
+  call.partnerSpeech = [[0, 500]];
+  call.turns.push({ id: "p", speaker: "partner", text: "Okay", startMs: 4300, endMs: 5000 });
+  call.gaps.push({ track: "partner", startMs: 4500, endMs: 5100, reason: "playback" });
+  const { measures, moments } = localMoments(call);
+  expect(measures.filter((m) => m.kind === "overlap")).toEqual([
+    { kind: "overlap", startMs: 4500, endMs: 5000 },
+  ]);
+  expect(moments.filter((m) => m.kind === "overlap")).toEqual([]);
+});
+
 it.each([{ state: "keep" }, { state: "dismiss" }, { difficulty: "yes" }] as const)(
   "preserves an earlier decision %j without a replacement note",
   (decision) => {

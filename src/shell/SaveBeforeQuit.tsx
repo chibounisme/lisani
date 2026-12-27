@@ -1,28 +1,14 @@
 import { useEffect, useState } from "react";
 import { audio } from "../desktop";
+import { shell } from "../i18n/shell";
 import { useI18n } from "../i18n/useI18n";
 import { drainWrites } from "../records/archive";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 
-const words = {
-  en: {
-    saving: "Saving your changes…",
-    failed: "Some changes haven’t been saved",
-    help: "Stay in Lisani and try saving again, or quit and lose the unsaved changes.",
-    leave: "Quit without saving",
-  },
-  ar: {
-    saving: "جارٍ حفظ تغييراتك…",
-    failed: "تعذّر حفظ بعض التغييرات",
-    help: "ابقَ في لساني وحاول الحفظ مجدّدًا، أو اخرج وستفقد التغييرات التي لم تُحفظ.",
-    leave: "الخروج دون حفظ",
-  },
-};
-
 export function SaveBeforeQuit({ stay }: { stay: () => void }) {
   const { language, actions } = useI18n();
-  const copy = words[language];
+  const copy = shell[language].quitChanges;
   const [failed, fail] = useState(false);
   const [waiting, show] = useState(false);
   useEffect(() => {

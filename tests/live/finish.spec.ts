@@ -80,7 +80,7 @@ test("a failed connection cannot silently leave a scenario in History when clean
   await page.evaluate(() => {
     const invoke = window.conversation;
     window.conversation = (command, args) =>
-      command === "live_offer" ? Promise.reject("OpenAI could not reply.") : invoke(command, args);
+      command === "live_offer" ? Promise.reject("error.noReply") : invoke(command, args);
   });
   await press(page, "Start");
   await expect(page.getByRole("alert")).toContainText("Couldn’t delete this call");
@@ -138,6 +138,33 @@ test("quitting saves the exchange for local replay without billing a review", as
   await press(page, "Quit");
   await expect.poll(() => stored(page, "studio")).toBe("quit");
   expect((await latest(page)).turns.length).toBeGreaterThanOrEqual(3);
+  expect(await requests(page)).toEqual([]);
+});
+
+test("quitting during hangup keeps the saved call and skips the paid review", async ({ page }) => {
+  await ready(page);
+  await begin(page);
+  await reply(page);
+  await page.evaluate(() => {
+    const bridge = Reflect.get(window, "__TAURI_INTERNALS__");
+    const invoke = bridge.invoke.bind(bridge);
+    bridge.invoke = async (command: string, args: Record<string, unknown>) => {
+      if (command === "clear_session" && !args.quit) {
+        sessionStorage.setItem("releasing", "yes");
+        await new Promise<void>((resolve) =>
+          window.addEventListener("allow-release", () => resolve(), { once: true }),
+        );
+      }
+      return invoke(command, args);
+    };
+  });
+  await hangUp(page);
+  await expect.poll(() => stored(page, "releasing")).toBe("yes");
+  await command(page, "quit");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.evaluate(() => window.dispatchEvent(new Event("allow-release")));
+  await expect.poll(() => stored(page, "studio")).toBe("quit");
+  expect(await list(page)).toHaveLength(1);
   expect(await requests(page)).toEqual([]);
 });
 

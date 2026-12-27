@@ -50,7 +50,3 @@ export const audio = {
   discard: (id: number) => invoke<void>("discard_clip", { id }),
   clear: (quit = false) => invoke<void>("clear_session", { quit }),
 };
-
-export function explain(error: unknown) {
-  return typeof error === "string" ? error : "That didn’t work. Please try again.";
-}

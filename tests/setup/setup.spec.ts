@@ -91,6 +91,12 @@ test("finishing requires a confirmed key and successful save, then survives a re
   expect(await stored(page, "studio")).toBeNull();
   expect(await stored(page, "setupComplete")).toBeNull();
   await page.evaluate(() => sessionStorage.removeItem("refuseSetup"));
+  await press(page, "العربية");
+  await expect(page.getByRole("alert")).toHaveText("تعذّر حفظ الإعداد.");
+  await expect(page.getByRole("button", { name: "حاول مجددًا" })).toBeEnabled();
+  expect(await stored(page, "setupComplete")).toBeNull();
+  await press(page, "English");
+  await expect(page.getByRole("alert")).toHaveText("Couldn’t save setup.");
   await press(page, "Try again");
   const today = page.getByRole("heading", { name: "What would you like to practise?" });
   await expect(today).toBeVisible();

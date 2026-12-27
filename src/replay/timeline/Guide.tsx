@@ -45,14 +45,14 @@ export function Guide({ call, strength, practice, listen, inspect }: Props) {
     if (n === practice) {
       const suggestion = n.finding?.suggestion;
       if (suggestion)
-        return jump(label, `“${suggestion}”`, selection, spokenTag(call.language, suggestion));
+        return jump(label, copy.quote(suggestion), selection, spokenTag(call.language, suggestion));
       const advice = strategy(n.finding, language, call.decisions[n.id]?.difficulty === "yes");
       if (advice) return jump(label, advice, selection);
       label = copy.listenAgain;
     }
     const words = n.finding?.quote || n.text;
     if (words && words.length <= 90)
-      return jump(label, `“${words}”`, selection, spokenTag(call.language, words));
+      return jump(label, copy.quote(words), selection, spokenTag(call.language, words));
     const text = observation(n, language);
     return jump(
       label,

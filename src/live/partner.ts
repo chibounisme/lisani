@@ -1,9 +1,10 @@
+import { errorCode } from "../i18n/errors";
 import captureUrl from "./partner-capture.mjs?url&no-inline";
 import type { LiveEvents } from "./session";
 
 type AudioPart = { pcm: ArrayBuffer; atMs: number };
 type AudioMessage = AudioPart | { done: true };
-const unavailable = "Can’t play audio. Check your output device.";
+const unavailable = errorCode("output");
 
 function audible(raw: Uint8Array) {
   const samples = new DataView(raw.buffer, raw.byteOffset, raw.length);

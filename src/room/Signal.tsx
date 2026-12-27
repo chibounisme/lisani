@@ -1,5 +1,5 @@
 import type { Meter } from "../desktop";
-import { recording } from "../i18n/Recording";
+import { recording } from "../i18n/setup";
 import { useI18n } from "../i18n/useI18n";
 
 export function Signal({ meter, speaking }: { meter?: Meter; speaking: boolean }) {

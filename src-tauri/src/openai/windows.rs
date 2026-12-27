@@ -20,7 +20,7 @@ fn wide(value: &str) -> Vec<u16> {
 }
 
 pub(super) fn prompt(window: &tauri::WebviewWindow, copy: Prompt) -> Result<Secret, &'static str> {
-    let caption = wide(&format!("Lisani · {}", copy.title));
+    let caption = wide(&format!("{} · {}", copy.app_name, copy.title));
     let message = wide(&format!("{} {}", copy.instruction, copy.detail));
     let target = wide(&format!("{SERVICE}.entry"));
     let info = CREDUI_INFOW {

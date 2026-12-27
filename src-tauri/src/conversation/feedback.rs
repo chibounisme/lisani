@@ -4,8 +4,8 @@ mod wording;
 
 use serde::{Deserialize, Serialize};
 
-const COVERAGE: &str = "The partner couldn’t confirm the complete conversation.";
-const INVALID: &str = "Your partner didn’t return a usable assessment.";
+const COVERAGE: &str = "error.incompleteCall";
+const INVALID: &str = "error.invalidAssessment";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase", try_from = "String")]

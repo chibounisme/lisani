@@ -1,10 +1,11 @@
 use super::{Pending, SharedStudio, Studio, input, lock};
-use crate::{audio::RATE, capture::Pcm};
+use crate::{
+    audio::RATE,
+    capture::{ENDED, Pcm},
+};
 use serde::Serialize;
 use std::time::Instant;
 use tauri::{AppHandle, Runtime, State};
-
-const ENDED: &str = "This recording has ended.";
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

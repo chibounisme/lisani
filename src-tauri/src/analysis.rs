@@ -5,7 +5,7 @@ use crate::{
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
 
-const INVALID: &str = "Speech timing unavailable.";
+const INVALID: &str = "error.timing";
 const SAMPLES_PER_MS: usize = RATE / 1000;
 const WINDOW: u64 = 120_000;
 

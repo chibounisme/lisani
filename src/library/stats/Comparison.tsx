@@ -61,10 +61,10 @@ export function Comparison({ group, metric, open, selected, changeReviewer }: Pr
                     ({ reviewer: other }) =>
                       other.model === item.model && other.version !== item.version,
                   );
+                  const name = reviewerName(item.model);
                   return (
                     <option key={reviewerKey(item)} value={reviewerKey(item)}>
-                      {reviewerName(item.model)}
-                      {versions && ` · v${format.number(item.version)}`}
+                      {versions ? copy.reviewerVersion(name, format.number(item.version)) : name}
                     </option>
                   );
                 })}
@@ -72,7 +72,7 @@ export function Comparison({ group, metric, open, selected, changeReviewer }: Pr
             ) : (
               <bdi>{source}</bdi>
             )}
-            <span>{copy.coverage(format.number(count), format.number(group.count))}</span>
+            <span>{copy.coverage(count, group.count)}</span>
           </p>
         )}
       </div>
@@ -103,7 +103,7 @@ export function Comparison({ group, metric, open, selected, changeReviewer }: Pr
                       className="example-quote"
                       lang={spokenTag(call.language, call.excerpts[metric])}
                     >
-                      “{call.excerpts[metric]}”
+                      {copy.quote(call.excerpts[metric])}
                     </bdi>
                   )}
                   <span>

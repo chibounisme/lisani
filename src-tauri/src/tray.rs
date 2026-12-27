@@ -17,20 +17,21 @@ pub fn reveal(app: &AppHandle) {
 
 pub fn menu<R: Runtime>(app: &AppHandle<R>, language: Language) -> tauri::Result<Menu<R>> {
     let ready = onboarding::onboarding_complete(app.clone());
-    let item = |id: &str, en, ar| {
+    let menu = &language.labels().menu;
+    let item = |id: &str, label: &str| {
         let enabled = ready || matches!(id, "tray-open" | "tray-quit");
-        MenuItem::with_id(app, id, language.text(en, ar), enabled, None::<&str>)
+        MenuItem::with_id(app, id, label, enabled, None::<&str>)
     };
     Menu::with_items(
         app,
         &[
-            &item("tray-open", "Open Lisani", "فتح لساني")?,
-            &item("tray-rehearsal", "New Practice…", "تدريب جديد…")?,
+            &item("tray-open", &menu.open)?,
+            &item("tray-rehearsal", &menu.new_practice)?,
             &PredefinedMenuItem::separator(app)?,
-            &item("tray-breath", "Breathing", "التنفّس")?,
+            &item("tray-breath", &menu.breathing)?,
             &PredefinedMenuItem::separator(app)?,
-            &item("tray-settings", "Settings…", "الإعدادات…")?,
-            &item("tray-quit", "Quit Lisani", "إنهاء لساني")?,
+            &item("tray-settings", &menu.settings)?,
+            &item("tray-quit", &menu.quit)?,
         ],
     )
 }
@@ -59,10 +60,11 @@ pub fn handle(app: &AppHandle, event: MenuEvent) {
 }
 
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
-    let menu = menu(app, Language::current(app))?;
+    let language = Language::current(app);
+    let menu = menu(app, language)?;
     TrayIconBuilder::with_id("lisani")
         .icon_templated(icon::status())
-        .tooltip("Lisani")
+        .tooltip(&language.labels().app_name)
         .menu(&menu)
         .show_menu_on_left_click(true)
         .on_menu_event(handle)

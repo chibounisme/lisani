@@ -2,8 +2,7 @@ use super::NO_DEVICE;
 use objc2_av_foundation::{AVAuthorizationStatus as Status, AVCaptureDevice, AVMediaTypeAudio};
 use std::{sync::mpsc, time::Duration};
 
-pub(super) const DENIED: &str =
-    "Allow Lisani in System Settings → Privacy & Security → Microphone, then try again.";
+pub(super) const DENIED: &str = "error.allowMac";
 
 fn status() -> Option<Status> {
     // The status query only reads the system's audio media type and never requests access.
@@ -52,7 +51,7 @@ pub(super) fn authorize() -> Result<(), &'static str> {
     match decide(status())? {
         Status::Authorized => Ok(()),
         Status::Denied => Err(DENIED),
-        Status::Restricted => Err("Microphone access is restricted on this Mac."),
+        Status::Restricted => Err("error.restrictedMac"),
         _ => Err(NO_DEVICE),
     }
 }
@@ -77,7 +76,7 @@ fn decide(current: Option<Status>) -> Result<Status, &'static str> {
     match rx.recv_timeout(Duration::from_secs(120)) {
         Ok(true) => Ok(Status::Authorized),
         Ok(false) => Ok(Status::Denied),
-        Err(_) => Err("Microphone request timed out. Try again when you’re ready."),
+        Err(_) => Err("error.requestTimeout"),
     }
 }
 

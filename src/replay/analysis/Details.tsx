@@ -5,6 +5,7 @@ import {
   type SpokenLanguage,
   spokenLanguage,
 } from "../../conversation/spokenLanguage";
+import { errorValue } from "../../i18n/errors";
 import { practice } from "../../i18n/practice";
 import { shell } from "../../i18n/shell";
 import { useI18n } from "../../i18n/useI18n";
@@ -85,7 +86,7 @@ export function Details({ call, close, back, settings, navigate, inspect }: Prop
         back();
       }
     } catch (error) {
-      report(explain(error));
+      report(errorValue(error));
       setBusy(false);
     }
   }
@@ -107,7 +108,7 @@ export function Details({ call, close, back, settings, navigate, inspect }: Prop
         label={deleting === "all" ? text.delete : copy.clear}
         confirm={remove}
         busy={busy}
-        error={error}
+        error={explain(error)}
         cancel={() => choose(undefined)}
       >
         {deleting === "all" ? library[language].deleteDetail : copy.clearBody}

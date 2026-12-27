@@ -1,6 +1,8 @@
 import { expect, it } from "vitest";
 import { conversation } from "../../../tests/fixtures/conversation";
+import { overlaps } from "../../insights/speech/overlaps";
 import type { Call, Turn } from "../../records/call";
+import { recover } from "../../records/recovery";
 import { byTurn, highlights, momentAt, notesFor } from "./notes";
 import { blankSource, timelineRows } from "./rows";
 
@@ -37,6 +39,28 @@ function interrupted(): Call {
 }
 
 const rows = (call: Call) => timelineRows(call, byTurn(call, notesFor(call)));
+
+it("uses a partner caption only in the missing part of a partially recorded reply", () => {
+  const call = conversation();
+  call.partnerSpeech = [[0, 800]];
+  const clip = missing(7600);
+  call.turns.splice(3, 0, clip);
+  call.measures.push({ kind: "speech", startMs: clip.startMs, endMs: clip.endMs });
+  expect(blankSource(call, clip)).toBeUndefined();
+  expect(overlaps(call)).toEqual([]);
+
+  call.recoveredRanges = {
+    you: call.ranges.you,
+    partner: [
+      [0, 7650],
+      [8500, 17000],
+    ],
+  };
+  const saved = recover(call);
+  expect(blankSource(saved, clip)).toBe("uncaptioned");
+  expect(overlaps(saved)).toEqual([{ kind: "overlap", startMs: 7650, endMs: 8000 }]);
+  expect(notesFor(saved).some((n) => n.kind === "overlap")).toBe(false);
+});
 
 it("folds a run of uncertain mic detections without masking the next independent interval", () => {
   const call = interrupted();

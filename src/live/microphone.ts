@@ -1,10 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { audio, type Meter } from "../desktop";
+import { errorCode } from "../i18n/errors";
 import type { Chunk, Feed } from "./feed";
 import type { ClipStream } from "./media";
 import type { LiveChunk, LiveEvents } from "./session";
 
-const interrupted = "Recording interrupted. Review the audio that was captured.";
+const interrupted = errorCode("interruptedTake");
 
 type Run = {
   feed: Feed;

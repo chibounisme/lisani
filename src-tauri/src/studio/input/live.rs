@@ -1,13 +1,11 @@
 use crate::{
-    capture::{Playback, Status},
+    capture::{ENDED, Playback, Status},
     studio::Studio,
 };
 use std::time::Instant;
 
 #[cfg(test)]
 mod tests;
-
-const ENDED: &str = "This recording has ended.";
 
 fn check(studio: &Studio, call: u32, recording_id: u32) -> Result<(), &'static str> {
     studio.session.check()?;

@@ -30,7 +30,7 @@ pub(super) fn cancel_prompt<R: tauri::Runtime>(app: &tauri::AppHandle<R>, revisi
 }
 
 pub(super) fn prompt(copy: Prompt, revision: u32) -> Result<Secret, &'static str> {
-    let main = MainThreadMarker::new().ok_or("Reopen Settings to enter your key.")?;
+    let main = MainThreadMarker::new().ok_or("error.reopenSettings")?;
     let alert = NSAlert::new(main);
     alert.setMessageText(&NSString::from_str(copy.title));
     alert.setInformativeText(&NSString::from_str(copy.detail));

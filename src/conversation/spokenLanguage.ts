@@ -1,18 +1,10 @@
-import type { Language } from "../i18n/messages";
+import { type Language, languages } from "../i18n/languages";
 
 // Preserve the original history keys so new calls can be compared with old ones.
 const legacy = { en: "English", ar: "Arabic", fr: "French", es: "Spanish" } as const;
 // Only an explicit choice can produce a key with "+". The native reviewer disallows it.
-export const combinations = [
-  { id: "aeb+fr", en: "Tunisian Arabic and French", ar: "العربية التونسية والفرنسية" },
-  { id: "aeb+en", en: "Tunisian Arabic and English", ar: "العربية التونسية والإنجليزية" },
-  { id: "fr+en", en: "French and English", ar: "الفرنسية والإنجليزية" },
-  {
-    id: "aeb+fr+en",
-    en: "Tunisian Arabic, French and English",
-    ar: "العربية التونسية والفرنسية والإنجليزية",
-  },
-] as const;
+const combinationIds = ["aeb+fr", "aeb+en", "fr+en", "aeb+fr+en"] as const;
+export const combinations = combinationIds.map((id) => ({ id }));
 
 type LanguageCode = string & { readonly languageCode: unique symbol };
 export type SpokenLanguage =
@@ -75,11 +67,12 @@ export function spokenTag(label: string, text: string) {
 }
 
 export function languageName(value: SpokenLanguage, locale: Language) {
+  const copy = languages[locale];
   const combination = combinations.find((item) => item.id === value);
-  if (combination) return combination[locale];
-  if (value === "Tunisian Arabic") return locale === "ar" ? "العربية التونسية" : value;
-  if (value === "Mixed") return locale === "ar" ? "لغات متعددة" : "Mixed languages";
-  if (value === "Unknown") return locale === "ar" ? "لغة غير محددة" : "Language undetermined";
+  if (combination) return copy.combinations[combination.id];
+  if (value === "Tunisian Arabic") return copy.tunisian;
+  if (value === "Mixed") return copy.mixed;
+  if (value === "Unknown") return copy.unknown;
   const code = languageCode(value);
   return names[locale].of(code) ?? names.en.of(code) ?? code;
 }

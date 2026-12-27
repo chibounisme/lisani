@@ -1,6 +1,7 @@
 import { Pause, Play } from "lucide-react";
 import { type Ref, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
-import { audio, explain as errorText, type Span, type Take } from "../../../desktop";
+import { audio, type Span, type Take } from "../../../desktop";
+import { errorValue } from "../../../i18n/errors";
 import { useI18n } from "../../../i18n/useI18n";
 import { IconButton } from "../../../ui/IconButton";
 import { review } from "../messages/review";
@@ -37,7 +38,7 @@ export function Player({
           setOffset(start);
           setError("");
         } catch (error) {
-          setError(errorText(error));
+          setError(errorValue(error));
         }
       },
     }),
@@ -69,7 +70,7 @@ export function Player({
       } catch (error) {
         if (active) {
           setPlaying(false);
-          setError(errorText(error));
+          setError(errorValue(error));
         }
       }
     }
@@ -92,7 +93,7 @@ export function Player({
       }
       setPlaying(!playing);
     } catch (error) {
-      setError(errorText(error));
+      setError(errorValue(error));
     } finally {
       busy.current = false;
     }
@@ -101,7 +102,7 @@ export function Player({
   function seek(value: number) {
     if (playing) {
       setPlaying(false);
-      void audio.stop(waveId).catch((error) => setError(errorText(error)));
+      void audio.stop(waveId).catch((error) => setError(errorValue(error)));
     }
     setOffset(value);
   }

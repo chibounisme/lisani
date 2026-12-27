@@ -1,7 +1,8 @@
 import { type ContextLine, containsKey } from "../../conversation/api";
 import { sceneIssue } from "../../conversation/scenes";
-import type { Language } from "../../i18n/messages";
+import type { Language } from "../../i18n/languages";
 import type { Call, Launch, Turn } from "../../records/call";
+import { messages } from "./messages";
 
 function contextBefore(call: Call, turn: Turn, position: number) {
   const lines: ContextLine[] = [];
@@ -35,6 +36,6 @@ export function retryScene(call: Call, turn: Turn, language: Language): Launch |
     parentId: call.id,
     parentAt: turn.startMs,
     prior: prior.length ? prior : undefined,
-    title: language === "ar" ? "محاولة أخرى" : "Another reply",
+    title: messages[language].title,
   };
 }

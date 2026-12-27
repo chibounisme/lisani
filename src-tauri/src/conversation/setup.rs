@@ -2,7 +2,7 @@ use super::{MODEL, Scene};
 use crate::openai::contains_credential;
 use serde::{Deserialize, Serialize};
 
-const INVALID: &str = "Unsupported conversation settings.";
+const INVALID: &str = "error.unsupportedSettings";
 const GUIDE: &str = include_str!("live_prompt.txt");
 
 #[derive(Clone, Deserialize, Serialize)]

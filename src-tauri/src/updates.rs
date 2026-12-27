@@ -7,10 +7,10 @@ use std::{sync::Mutex, time::Duration};
 use tauri::{Manager, State, ipc::Channel};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
-const UNAVAILABLE: &str = "This local build has no signed update channel.";
-const FAILED: &str = "Couldn’t check for an update. Check your connection or try again later.";
-const CHECK_AGAIN: &str = "Check for updates again before installing.";
-const IN_USE: &str = "Finish practice and close any playback before installing.";
+const UNAVAILABLE: &str = "error.unsignedBuild";
+const FAILED: &str = "error.updateCheck";
+const CHECK_AGAIN: &str = "error.checkAgain";
+const IN_USE: &str = "error.finishPractice";
 
 #[derive(Default)]
 pub struct Pending(Mutex<Option<Update>>);
@@ -91,7 +91,7 @@ pub async fn check_update(
     if !valid_url(update.download_url.as_str(), &update.version)
         || update.signature.trim().is_empty()
     {
-        return Err("This release is missing a valid Lisani download or signature.");
+        return Err("error.release");
     }
     update.timeout = Some(Duration::from_secs(300));
     let release = Release {
@@ -140,7 +140,7 @@ pub async fn install_update<R: tauri::Runtime>(
             || {},
         )
         .await
-        .map_err(|_| "Couldn’t download and verify the update. Your current app is unchanged.")?;
+        .map_err(|_| "error.updateDownload")?;
     {
         let mut audio = studio::lock(&studio)?;
         if !audio.idle() {
@@ -151,7 +151,7 @@ pub async fn install_update<R: tauri::Runtime>(
     let installed = tauri::async_runtime::spawn_blocking(move || update.install(bytes)).await;
     if !matches!(installed, Ok(Ok(()))) {
         studio::lock(&studio)?.installing = false;
-        return Err("Couldn’t install the update. Check installation permissions and disk space.");
+        return Err("error.updateInstall");
     }
     app.request_restart();
     Ok(())

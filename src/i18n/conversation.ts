@@ -1,45 +1,14 @@
-const en = {
-  rehearsal: "Practice",
-  start: "Start",
-  reconnectReply: "Reconnect to reply.",
-  setupMic: "Check your microphone",
-  connect: (name: string) => `Connect to ${name}`,
-  cameraOn: "Turn on camera",
-  cameraOff: "Turn off camera",
-  selfView: "Your camera preview",
-  movePreview: "Move camera preview",
-  movePreviewHint: "Drag to an edge, click to move clockwise, or use the arrow keys.",
-  cameraStarting: "Starting camera…",
-  cameraPaused: "Camera paused",
-  videoDelayed: "Your partner may not see you. Turn the camera off and back on to reconnect.",
-  cameraUnavailable: "Camera unavailable. You can still reply by voice.",
-  cameraDenied: "Allow Lisani in System Settings → Privacy & Security → Camera.",
-  reconnectStart: "Reconnect to start the conversation.",
-  endCall: "End call",
-  quitPrompt: "Quit Lisani?",
-  quit: "Quit",
-};
-const ar: typeof en = {
-  rehearsal: "التدريب",
-  start: "ابدأ",
-  reconnectReply: "أعد الاتصال بالإنترنت للرد.",
-  setupMic: "تحقّق من الميكروفون",
-  connect: (name) => `الاتصال بـ ${name}`,
-  cameraOn: "تشغيل الكاميرا",
-  cameraOff: "إيقاف الكاميرا",
-  selfView: "معاينة الكاميرا",
-  movePreview: "تحريك معاينة الكاميرا",
-  movePreviewHint:
-    "اسحب المعاينة إلى الحافة، أو انقر لنقلها باتجاه عقارب الساعة، أو استخدم مفاتيح الأسهم.",
-  cameraStarting: "جارٍ تشغيل الكاميرا…",
-  cameraPaused: "الكاميرا متوقفة مؤقتًا",
-  videoDelayed: "قد لا يراك محاورك. أوقف الكاميرا ثم شغّلها من جديد لإعادة الاتصال.",
-  cameraUnavailable: "الكاميرا غير متاحة. لا يزال بإمكانك الردّ بصوتك.",
-  cameraDenied:
-    "اسمح لتطبيق لساني باستخدام الكاميرا في إعدادات النظام ← الخصوصية والأمان ← الكاميرا.",
-  reconnectStart: "أعد الاتصال بالإنترنت لبدء المحادثة.",
-  endCall: "إنهاء المكالمة",
-  quitPrompt: "هل تريد الخروج من لساني؟",
-  quit: "خروج",
-};
-export const callMessages = { en, ar };
+import ar from "./locales/ar/conversation.json" with { type: "json" };
+import en from "./locales/en/conversation.json" with { type: "json" };
+import { localize, message } from "./translate";
+
+const conversation = { en, ar };
+
+export const callMessages = localize((language) => {
+  const copy = conversation[language].call;
+  return { ...copy, connect: (name: string) => message(language, copy.connect, { name }) };
+});
+
+export const situation = localize((language) => conversation[language].situation);
+export const titles = localize((language) => conversation[language].titles);
+export const roles = localize((language) => conversation[language].roles);

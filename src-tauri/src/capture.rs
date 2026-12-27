@@ -20,8 +20,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-const NO_DEVICE: &str = "Microphone unavailable. Reconnect it or choose another input.";
-const FORMAT: &str = "This microphone format isn’t supported. Choose another input.";
+const NO_DEVICE: &str = "error.reconnectMic";
+const FORMAT: &str = "error.inputFormat";
+pub(crate) const ENDED: &str = "error.endedRecording";
 
 #[cfg(target_os = "macos")]
 pub mod permission;
@@ -97,7 +98,7 @@ impl Meter {
 
     fn check_input(&self) -> Result<(), &'static str> {
         if self.interrupted.load(Ordering::Acquire) {
-            return Err("Recording interrupted. Review the audio that was captured.");
+            return Err("error.interruptedTake");
         }
         Ok(())
     }

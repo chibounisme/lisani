@@ -146,7 +146,7 @@ export function Moment(props: MomentProps) {
           <CitedOutcome call={call} item={selected} />
         ) : phrase ? (
           <h2 dir="auto" lang={spokenTag(call.language, phrase)}>
-            “{phrase}”
+            {copy.quote(phrase)}
           </h2>
         ) : (
           <h2>{note ? labels[language][note.kind] : copy.listenAgain}</h2>
@@ -166,7 +166,7 @@ export function Moment(props: MomentProps) {
             onClick={() => inspect(example.selection)}
           >
             <span>{copy.earlier}</span>
-            <bdi lang={spokenTag(call.language, example.quote)}>“{example.quote}”</bdi>
+            <bdi lang={spokenTag(call.language, example.quote)}>{copy.quote(example.quote)}</bdi>
           </Button>
         ) : (
           advice && <p>{advice}</p>

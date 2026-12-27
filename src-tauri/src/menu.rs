@@ -10,21 +10,16 @@ use tauri::{
 
 pub fn build<R: Runtime>(app: &AppHandle<R>, language: Language) -> tauri::Result<Menu<R>> {
     let ready = crate::onboarding::onboarding_complete(app.clone());
-    let label = |en, ar| language.text(en, ar);
+    let labels = language.labels();
+    let menu = &labels.menu;
     // Retain each platform's default predefined titles and mnemonics in English.
-    let native = |ar| (language == Language::Ar).then_some(ar);
+    let native = |label: &'static str| (language == Language::Ar).then_some(label);
     let shortcut =
         |id: &str, text: &str, keys: &str| MenuItem::with_id(app, id, text, ready, Some(keys));
-    let about = MenuItem::with_id(
-        app,
-        "about",
-        label("About Lisani", "حول لساني"),
-        ready,
-        None::<&str>,
-    )?;
+    let about = MenuItem::with_id(app, "about", &menu.about, ready, None::<&str>)?;
     let settings = shortcut(
         "settings",
-        label("Settings…", "الإعدادات…"),
+        &menu.settings,
         if cfg!(target_os = "macos") {
             "Cmd+,"
         } else {
@@ -39,62 +34,58 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, language: Language) -> tauri::Resul
             #[cfg(target_os = "macos")]
             &Submenu::with_items(
                 app,
-                &app.package_info().name,
+                &labels.app_name,
                 true,
                 &[
                     &about,
                     &System::separator(app)?,
                     &settings,
                     &System::separator(app)?,
-                    &System::services(app, native("الخدمات"))?,
+                    &System::services(app, native(&menu.services))?,
                     &System::separator(app)?,
-                    &System::hide(app, native("إخفاء لساني"))?,
-                    &System::hide_others(app, native("إخفاء التطبيقات الأخرى"))?,
+                    &System::hide(app, native(&menu.hide))?,
+                    &System::hide_others(app, native(&menu.hide_others))?,
                     &System::separator(app)?,
-                    &System::quit(app, native("إنهاء لساني"))?,
+                    &System::quit(app, native(&menu.quit))?,
                 ],
             )?,
             &Submenu::with_items(
                 app,
-                label("File", "ملف"),
+                &menu.file,
                 true,
                 &[
-                    &shortcut(
-                        "rehearsal",
-                        label("New Practice…", "تدريب جديد…"),
-                        "CmdOrCtrl+N",
-                    )?,
+                    &shortcut("rehearsal", &menu.new_practice, "CmdOrCtrl+N")?,
                     &System::separator(app)?,
                     #[cfg(not(target_os = "macos"))]
                     &settings,
                     #[cfg(not(target_os = "linux"))]
-                    &System::close_window(app, native("إغلاق النافذة"))?,
+                    &System::close_window(app, native(&menu.close_window))?,
                     #[cfg(windows)]
-                    &System::quit(app, native("إنهاء لساني"))?,
+                    &System::quit(app, native(&menu.quit))?,
                 ],
             )?,
             &Submenu::with_items(
                 app,
-                label("Edit", "تحرير"),
+                &menu.edit,
                 true,
                 &[
-                    &System::undo(app, native("تراجع"))?,
-                    &System::redo(app, native("إعادة"))?,
+                    &System::undo(app, native(&menu.undo))?,
+                    &System::redo(app, native(&menu.redo))?,
                     &System::separator(app)?,
-                    &System::cut(app, native("قص"))?,
-                    &System::copy(app, native("نسخ"))?,
-                    &System::paste(app, native("لصق"))?,
-                    &System::select_all(app, native("تحديد الكل"))?,
+                    &System::cut(app, native(&menu.cut))?,
+                    &System::copy(app, native(&menu.copy))?,
+                    &System::paste(app, native(&menu.paste))?,
+                    &System::select_all(app, native(&menu.select_all))?,
                 ],
             )?,
             &Submenu::with_items(
                 app,
-                label("View", "عرض"),
+                &menu.view,
                 true,
                 &[
                     &shortcut(
                         "sidebar",
-                        label("Toggle Sidebar", "إظهار الشريط الجانبي أو إخفاؤه"),
+                        &menu.toggle_sidebar,
                         if cfg!(target_os = "macos") {
                             "Cmd+Ctrl+S"
                         } else {
@@ -102,43 +93,39 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, language: Language) -> tauri::Resul
                         },
                     )?,
                     &System::separator(app)?,
-                    &shortcut("today", label("Practice", "التدريب"), "CmdOrCtrl+1")?,
-                    &shortcut("breath", label("Breathing", "التنفّس"), "CmdOrCtrl+2")?,
-                    &shortcut("progress", label("History", "السجل"), "CmdOrCtrl+3")?,
-                    &shortcut("stats", label("Stats", "الإحصاءات"), "CmdOrCtrl+5")?,
-                    &shortcut("usage", label("Usage", "الاستخدام"), "CmdOrCtrl+4")?,
+                    &shortcut("today", &menu.practice, "CmdOrCtrl+1")?,
+                    &shortcut("breath", &menu.breathing, "CmdOrCtrl+2")?,
+                    &shortcut("progress", &menu.history, "CmdOrCtrl+3")?,
+                    &shortcut("stats", &menu.stats, "CmdOrCtrl+5")?,
+                    &shortcut("usage", &menu.usage, "CmdOrCtrl+4")?,
                     #[cfg(target_os = "macos")]
                     &System::separator(app)?,
                     #[cfg(target_os = "macos")]
-                    &System::fullscreen(app, native("تبديل وضع ملء الشاشة"))?,
+                    &System::fullscreen(app, native(&menu.fullscreen))?,
                 ],
             )?,
             &Submenu::with_id_and_items(
                 app,
                 WINDOW_SUBMENU_ID,
-                label("Window", "نافذة"),
+                &menu.window,
                 true,
                 &[
-                    &System::minimize(app, native("تصغير"))?,
-                    &System::maximize(app, native("تكبير"))?,
+                    &System::minimize(app, native(&menu.minimize))?,
+                    &System::maximize(app, native(&menu.maximize))?,
                     #[cfg(target_os = "macos")]
                     &System::separator(app)?,
-                    &System::close_window(app, native("إغلاق النافذة"))?,
+                    &System::close_window(app, native(&menu.close_window))?,
                 ],
             )?,
             &Submenu::with_id_and_items(
                 app,
                 HELP_SUBMENU_ID,
-                label("Help", "مساعدة"),
+                &menu.help,
                 true,
                 &[
                     #[cfg(not(target_os = "macos"))]
                     &about,
-                    &shortcut(
-                        "shortcuts",
-                        label("Keyboard Shortcuts", "اختصارات لوحة المفاتيح"),
-                        "CmdOrCtrl+/",
-                    )?,
+                    &shortcut("shortcuts", &menu.shortcuts, "CmdOrCtrl+/")?,
                 ],
             )?,
         ],

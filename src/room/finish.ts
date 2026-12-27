@@ -27,6 +27,10 @@ export class Finish {
     return this.partial;
   }
 
+  quitAfterSave() {
+    this.quitting = true;
+  }
+
   requireDeletion() {
     if (this.deleting) return;
     this.deleting = true;
@@ -63,7 +67,10 @@ export class Finish {
       }
     }
     this.stored = true;
-    await audio.clear(this.quitting);
+    const quit = this.quitting;
+    await audio.clear(quit);
+    // A Quit can arrive while native audio teardown is already in flight.
+    if (!quit && this.quitting) await audio.clear(true);
     return this.call;
   }
 }

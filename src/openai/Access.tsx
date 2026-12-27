@@ -9,9 +9,8 @@ import {
   useState,
 } from "react";
 import { openAI, type Partner } from "../conversation/partners";
-import { explain } from "../desktop";
+import { errorCode, errorValue } from "../i18n/errors";
 import { messages } from "../i18n/messages";
-import { rejectedKey } from "../i18n/providerErrors";
 import { useNotice } from "../ui/Notices";
 
 export type Status = { state: "missing" | "saved" | "ready"; revision: number };
@@ -34,10 +33,8 @@ export function editKey(action: Exclude<Action, "inspect">, revision: number) {
 }
 
 export function keyFailure(cause: unknown) {
-  const message = explain(cause);
-  return /sk-|AQ\.|AIza|bearer\s/i.test(message)
-    ? messages.en.keyMessages.failed(openAI.name)
-    : message;
+  const message = errorValue(cause);
+  return /sk-|AQ\.|AIza|bearer\s/i.test(message) ? errorCode("updateKey") : message;
 }
 
 function inspect() {
@@ -138,7 +135,11 @@ function useKey(enabled: boolean) {
     locked: pending === "add" || pending === "replace",
     rejected: rejectedRevision !== undefined && status?.revision === rejectedRevision,
     handleRejection(cause: unknown, revision?: number) {
-      if (cause !== rejectedKey || revision === undefined || revision !== status?.revision)
+      if (
+        cause !== errorCode("rejectedKey") ||
+        revision === undefined ||
+        revision !== status?.revision
+      )
         return false;
       reject(revision);
       return true;

@@ -3,7 +3,7 @@ use crate::capture;
 use std::sync::{Arc, Weak};
 use tauri::State;
 
-const CANCELLED: &str = "Microphone check cancelled.";
+const CANCELLED: &str = "error.cancelledCheck";
 
 fn begin(studio: &mut Studio, id: String) -> Result<Weak<str>, &'static str> {
     if studio.capturing() || studio.installing || studio.conversation.is_some() {
@@ -51,7 +51,7 @@ pub async fn verify_microphone_input(
         return Err(CANCELLED);
     }
     studio.input_check = None;
-    result.map_err(|_| "Couldn’t check the microphone.")?
+    result.map_err(|_| "error.checkMic")?
 }
 
 #[test]

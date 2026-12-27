@@ -3,30 +3,15 @@ import { Button } from "../../ui/Button";
 import { type Metric, median, positive, type Series } from "./series";
 import { useReadings } from "./useReadings";
 
-const words = {
-  en: {
-    before: "Previous 3",
-    latest: "Last 3",
-    outOf: (n: string) => `${n} of 3`,
-    open: "Compare the last six calls",
-  },
-  ar: {
-    before: "المكالمات الثلاث السابقة",
-    latest: "آخر ثلاث مكالمات",
-    outOf: (n: string) => `${n} من 3`,
-    open: "مقارنة آخر ستّ مكالمات",
-  },
-};
-
 type Props = {
   points: Series["points"];
   metric: Metric;
   open: OpenReview;
 };
 export function Recent({ points, metric, open }: Props) {
-  const { language, format, reading } = useReadings(metric);
+  const { copy, format, reading } = useReadings(metric);
   if (points.length < 6) return;
-  const text = words[language];
+  const text = copy.recent;
   const groups = [
     { title: text.before, items: points.slice(3, 6).reverse() },
     { title: text.latest, items: points.slice(0, 3).reverse() },

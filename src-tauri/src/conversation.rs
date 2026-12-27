@@ -20,8 +20,8 @@ use tauri::{AppHandle, State};
 use tokio::sync::oneshot;
 
 pub(crate) const MODEL: &str = "gpt-live-1.2";
-const CLOSED: &str = "This conversation has ended.";
-const BUSY: &str = "A call is already in progress.";
+pub(crate) const CLOSED: &str = "error.callEnded";
+const BUSY: &str = "error.callBusy";
 
 enum Phase {
     Ready(Config),
@@ -73,12 +73,12 @@ impl Session {
             || studio.conversation.is_some()
             || !studio.in_practice
         {
-            return Err("Finish the current activity before starting a conversation.");
+            return Err("error.finishActivity");
         }
         let id = studio
             .next_conversation
             .checked_add(1)
-            .ok_or("Restart Lisani to continue.")?;
+            .ok_or("error.restart")?;
         studio.next_conversation = id;
         studio.conversation = Some(Box::new(Self {
             id,
@@ -134,7 +134,7 @@ pub fn begin_conversation(
     confirmed: bool,
 ) -> Result<u32, &'static str> {
     if !confirmed {
-        return Err("Confirm your conversation partner first.");
+        return Err("error.confirmPartner");
     }
     let config = setup.config(&scene)?;
     openai::check_conversation_key(&app, config.revision)?;

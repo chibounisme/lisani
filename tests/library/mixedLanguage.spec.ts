@@ -5,6 +5,26 @@ import { review } from "../support/conversation";
 import { press } from "../support/desktop";
 import { latest, reopen, requests, settle } from "../support/sessions";
 
+test("an English name stays separate from the Arabic date when excerpts are visible", async ({
+  page,
+}) => {
+  await appointments(page, "ar", 1, (call) => {
+    call.title = "Client";
+    call.scene = { listener: "Client", situation: "Ask about the repair." };
+  });
+  await press(page, "السجل");
+  await press(page, "عرض مقتطفات");
+  const details = page.locator(".library-description small bdi");
+  await expect(details.first()).toHaveText("Client");
+  await expect(details.first()).toHaveCSS("direction", "ltr");
+  const stamp = await details.nth(1).innerText();
+  expect(stamp).toMatch(/\d{4}/);
+  await expect(page.locator(".library-remove")).toHaveAttribute(
+    "aria-label",
+    `حذف \u2068Client\u2069 · ${stamp}`,
+  );
+});
+
 test("a requested re-review never receives or replaces the chosen language combination", async ({
   page,
 }) => {

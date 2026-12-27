@@ -19,11 +19,14 @@ use serde::{Deserialize, Serialize};
 use std::sync::{Mutex, atomic::AtomicBool};
 use zeroize::Zeroizing;
 
-const MISSING: &str = "Add your OpenAI project key in Settings first.";
-const CHANGED: &str = "The OpenAI key changed. Check your connection and try again.";
-const INVALID: &str = "Enter the full API key from your OpenAI project.";
-const CLOSED: &str = "Couldn’t open the secure key prompt. Reopen Settings to try again.";
-const CANCELLED: &str = "Key entry cancelled. Nothing changed.";
+const MISSING: &str = "error.addKey";
+const CHANGED: &str = "error.changedKey";
+const INVALID: &str = "error.enterKey";
+const CLOSED: &str = "error.keyPrompt";
+const CANCELLED: &str = "error.keyCancelled";
+const RESTART_KEY: &str = "error.restartKey";
+const ENTERING_KEY: &str = "error.enteringKey";
+pub(crate) const REJECTED: &str = "error.rejectedKey";
 type Secret = Zeroizing<String>;
 
 #[derive(Clone, Copy, Serialize)]
@@ -73,7 +76,7 @@ pub async fn save_onboarding_key<R: tauri::Runtime>(
     let provider = Provider::Openai;
     let _edit = provider.credentials(&app)?.start_edit(revision)?;
     if crate::onboarding::onboarding_complete(app.clone()) {
-        return Err("Restart Lisani to continue.");
+        return Err("error.restart");
     }
     Edit::Save {
         secret,
@@ -130,7 +133,7 @@ pub async fn remove_provider_key<R: tauri::Runtime>(
     confirmed: bool,
 ) -> Result<Status, &'static str> {
     if !confirmed {
-        return Err("Confirm removal first.");
+        return Err("error.confirmRemoval");
     }
     let credentials = provider.credentials(&app)?;
     let _edit = credentials.start_edit(revision)?;

@@ -56,9 +56,7 @@ export function Coverage({ call, inspect }: { call: Call; inspect: (s: Selection
         {call.video &&
           (result.videoFrames.length ? (
             <details>
-              <summary>
-                {copy.video} ({format.count(result.videoFrames.length)})
-              </summary>
+              <summary>{copy.video(format.count(result.videoFrames.length))}</summary>
               {result.videoFrames.map((at) => (
                 <Button
                   key={at}
@@ -88,7 +86,7 @@ export function Coverage({ call, inspect }: { call: Call; inspect: (s: Selection
       {(["you", "partner", "camera"] as const).map((track) => {
         const gaps: Range[] = [];
         for (const g of call.gaps) if (g.track === track) addRange(gaps, g.startMs, g.endMs, 0);
-        const label = track === "camera" ? copy.cameraGap : `${room[track]} · ${copy.gap}`;
+        const label = track === "camera" ? copy.cameraGap : copy.gap(room[track]);
         return gaps.length ? <div key={track}>{ranges(gaps, label)}</div> : null;
       })}
       {ranges(

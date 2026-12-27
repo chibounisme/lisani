@@ -9,7 +9,7 @@ import {
   useReducer,
   useState,
 } from "react";
-import type { Language } from "../i18n/messages";
+import type { Language } from "../i18n/languages";
 import { shell } from "../i18n/shell";
 import { useI18n } from "../i18n/useI18n";
 import { Button } from "./Button";

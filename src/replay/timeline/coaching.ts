@@ -1,39 +1,11 @@
-import type { Language } from "../../i18n/messages";
+import type { Language } from "../../i18n/languages";
+import { localize } from "../../i18n/translate";
 import type { Finding } from "../../records/call";
+import { catalog } from "../catalog";
 import { labels } from "./labels";
 import type { Note } from "./notes";
 
-const en = {
-  request: "Start with what you need, then explain why.",
-  answer: "Answer the question first, then add the background.",
-  detail: "Add the detail they asked for before you move on.",
-  separate: "Give them a chance to respond before you move to the next idea.",
-  check: "Before adding more detail, check what they understood.",
-  lip_contact: "Your lips appear to come together here.",
-  lip_opening: "Your lips appear to open here.",
-  jaw: "Your jaw appears to move here.",
-  repeat: "You may hear part of a word or a sound more than once here.",
-  restart: "You may hear the phrase start again here.",
-  stretch: "One sound may last longer here.",
-  start: "Listen to the first sound. Did it come out the way you intended?",
-  practice: "If you’d like to try again, say this one idea at your own pace.",
-};
-const ar: typeof en = {
-  request: "ابدأ بطلبك ثم اشرح السبب.",
-  answer: "أجب عن السؤال أولًا ثم أضف التفاصيل.",
-  detail: "اذكر التفصيل الذي سُئلت عنه قبل الانتقال إلى فكرة أخرى.",
-  separate: "اترك لمحاورك فرصة للردّ قبل الانتقال إلى الفكرة التالية.",
-  check: "قبل أن تضيف تفاصيل أخرى، اسأل محاورك عمّا فهمه.",
-  lip_contact: "يبدو أن شفتيك تنطبقان هنا.",
-  lip_opening: "يبدو أن شفتيك تنفتحان هنا.",
-  jaw: "يبدو أن فكّك يتحرّك هنا.",
-  repeat: "قد تسمع تكرار صوت أو جزء من كلمة هنا.",
-  restart: "قد تسمع بداية العبارة مرّة أخرى هنا.",
-  stretch: "قد تسمع صوتًا ممدودًا هنا.",
-  start: "استمع إلى بداية الصوت. هل خرج كما أردت؟",
-  practice: "إن أردت المحاولة من جديد، عبّر عن هذه الفكرة على مَهلك.",
-};
-const tips = { en, ar };
+const tips = localize((language) => catalog[language].timeline.coaching);
 
 export function observation(note: Note, language: Language) {
   const copy = tips[language];

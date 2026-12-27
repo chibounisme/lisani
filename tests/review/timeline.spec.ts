@@ -2,6 +2,19 @@ import { expect, test } from "@playwright/test";
 import { appointments } from "../fixtures/appointment";
 import { checkSizes } from "../support/arabicLayout";
 import { press } from "../support/desktop";
+import { set } from "../support/sessions";
+
+test("a missing review links back to the Stats example that opened it", async ({ page }) => {
+  await appointments(page, "en", 6);
+  await press(page, "Stats");
+  await page.locator(".recent summary").click();
+  const example = page.locator(".compare-periods section button").first();
+  await set(page, "archiveFailure", "archive_open");
+  await example.click();
+  await expect(page.getByRole("alert")).toHaveText("Couldn’t open this conversation.");
+  await press(page, "Back to stats");
+  await expect(example).toBeFocused();
+});
 
 for (const language of ["en", "ar"] as const) {
   const ar = language === "ar";

@@ -90,7 +90,7 @@ export function features(config: Options) {
             ? { version: "0.1.1", notes: "Fixes microphone selection." }
             : null;
         case "install_update":
-          throw "Couldn’t verify the update.";
+          throw "error.updateVerify";
         case "plugin:event|listen":
           listeners.set(Number(args.handler), String(args.event));
           if (args.event === "menu-command") sessionStorage.setItem("menu", "ready");
@@ -127,8 +127,8 @@ export function features(config: Options) {
               window.addEventListener("finish-check", () => resolve(), { once: true }),
             );
           if (sessionStorage.getItem("micDenied") || sessionStorage.getItem("checkFails"))
-            throw "Microphone access denied.";
-          if (sessionStorage.getItem("connected") === "no") throw "No microphone found.";
+            throw "error.denied";
+          if (sessionStorage.getItem("connected") === "no") throw "error.noMic";
           return args.deviceId ?? "internal";
         case "cancel_microphone_check":
           sessionStorage.setItem("cancelledCheck", "yes");
@@ -145,8 +145,8 @@ export function features(config: Options) {
             (config.denied || sessionStorage.getItem("micDenied")) &&
             !sessionStorage.getItem("granted")
           )
-            throw "Allow microphone access in System Settings.";
-          if (config.deviceBusy && args.deviceId !== "usb") throw "The microphone is busy.";
+            throw "error.allowMic";
+          if (config.deviceBusy && args.deviceId !== "usb") throw "error.micBusy";
           if (recording) throw "Already recording.";
           recording = { liveId: local ? undefined : Number(args.liveId), analyzedMs: 0 };
           sessionStorage.setItem("micStarts", String(recordingId + 1));
@@ -155,7 +155,7 @@ export function features(config: Options) {
               window.addEventListener("allow-opening", () => resolve(), { once: true }),
             );
           if (Number(sessionStorage.getItem("micStarts")) !== recordingId + 1 || !recording)
-            throw "This recording has ended.";
+            throw "error.endedRecording";
           return local
             ? recordingId + 1
             : args.deviceId === "usb"
@@ -169,7 +169,7 @@ export function features(config: Options) {
             args.liveId !== recording.liveId ||
             args.recordingId !== recordingId
           )
-            throw "This recording has ended.";
+            throw "error.endedRecording";
           recording = undefined;
           return { audio: "" };
         case "cancel_recording":
@@ -183,11 +183,11 @@ export function features(config: Options) {
           return;
         case "finish_take": {
           if (!recording || recording.liveId != null || args.recordingId !== recordingId)
-            throw "This recording has ended.";
+            throw "error.endedRecording";
           const durationMs = Math.max(500, recording.analyzedMs);
           recording = undefined;
           if (config.interrupted || sessionStorage.getItem("justOpened") || durationMs > 120000)
-            throw "No usable audio yet.";
+            throw "error.noAudio";
           return { durationMs, data: tone(durationMs) };
         }
         case "meter": {

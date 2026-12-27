@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { names, type Options, openAI } from "../conversation/partners";
+import { names, type Options, openAI, voiceName } from "../conversation/partners";
 import { practice } from "../i18n/practice";
 import { useI18n } from "../i18n/useI18n";
 import { astra, luna, reviewerName } from "../records/call";
@@ -14,7 +14,9 @@ export function CallSettings({ settings, update }: Options) {
     <div className="settings-group surface">
       <div className="setting">
         <span>{copy.voice}</span>
-        <bdi>{names[openAI.model]} · Marin</bdi>
+        <bdi>
+          {names[openAI.model]} · {voiceName}
+        </bdi>
       </div>
       <label className="setting">
         <span>

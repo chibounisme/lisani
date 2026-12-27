@@ -1,12 +1,13 @@
 import type { ContextLine, Scene } from "../conversation/api";
+import brands from "../conversation/brands.json" with { type: "json" };
 import type { Delivery, Span } from "../desktop";
-import type { Language } from "../i18n/messages";
+import type { Language } from "../i18n/languages";
 import type { Caption, LiveChunk, LiveGap } from "../live/session";
 
 export const astra = "gpt-6.3-astra";
 export const luna = "gpt-6-luna";
 export type Reviewer = typeof astra | typeof luna;
-export const reviewerName = (model: Reviewer) => (model === astra ? "GPT-6.3 Astra" : "GPT-6 Luna");
+export const reviewerName = (model: Reviewer) => brands.models[model];
 export type Turn = Omit<Caption, "eventId"> & {
   id: string;
   original?: string;

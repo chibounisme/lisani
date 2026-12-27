@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { callMessages } from "../i18n/conversation";
-import { recording } from "../i18n/Recording";
+import { recording } from "../i18n/setup";
 import { useI18n } from "../i18n/useI18n";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
@@ -39,7 +39,7 @@ export function CallAccess({
   const { busy, locked } = partner.access;
   const [panel, open] = useState<Panel>();
   const foreground = useForeground();
-  const access = useMicrophoneSetup(device, partner.ready);
+  const access = useMicrophoneSetup(device, partner.ready, foreground);
   const started = useRef(false);
   useEscape(!paused && !locked, cancel);
 
@@ -65,7 +65,7 @@ export function CallAccess({
   }, [access, busy, foreground, panel, partner, paused, start]);
 
   const blocked = !access.checking && !access.allowed && access.status !== "prompt";
-  if (panel === "input" || (!panel && partner.ready && blocked)) {
+  if (panel === "input" || (!paused && !panel && partner.ready && blocked)) {
     return (
       <Dialog title={copy.setupMic} onClose={cancel}>
         <MicrophoneSetup

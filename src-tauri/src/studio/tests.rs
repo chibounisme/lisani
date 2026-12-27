@@ -150,9 +150,6 @@ fn a_shell_session_cannot_be_used_as_an_offline_recorder() {
     let state = app.state::<SharedStudio>();
     begin_session(state.clone()).unwrap();
     let start = input::start_recording(app.handle().clone(), state.clone(), None, 1);
-    assert_eq!(
-        block_on(start),
-        Err("Start an AI conversation before recording.")
-    );
+    assert_eq!(block_on(start), Err("error.beginCall"));
     assert!(!lock(&state).unwrap().capturing());
 }

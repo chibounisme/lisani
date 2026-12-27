@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { explain } from "../desktop";
+import { errorValue } from "../i18n/errors";
 import { listCalls, useRevision } from "../records/archive";
 import type { Outline } from "../records/call";
 import { type HistoryItem, history } from "./legacy/history";
@@ -28,9 +28,9 @@ export function useLibrary(includeLegacy: boolean) {
         practices: practices.status === "fulfilled" ? practices.value : [],
         error:
           calls.status === "rejected"
-            ? explain(calls.reason)
+            ? errorValue(calls.reason)
             : practices.status === "rejected"
-              ? explain(practices.reason)
+              ? errorValue(practices.reason)
               : undefined,
       });
     });
