@@ -1,12 +1,10 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Meter } from "../desktop";
-import { practice } from "../i18n/practice";
-import { useI18n } from "../i18n/useI18n";
 import type { LiveSession } from "../live/session";
 import { mac } from "../platform";
 import type { Journal } from "../records/journal";
 import { type Cue, Levels } from "./levels";
-import { useCamera } from "./useCamera";
+import { type CameraError, useCamera } from "./useCamera";
 
 export type Active = {
   journal: Journal;
@@ -15,10 +13,9 @@ export type Active = {
   created: Promise<void>;
 };
 export function useDevices(current: React.RefObject<Active | undefined>, live: boolean) {
-  const { language } = useI18n();
   const [meter, show] = useState<Meter>();
   const [cue, hint] = useState<Cue>();
-  const [error, report] = useState("");
+  const [error, report] = useState<CameraError | "pauseFailed" | "">("");
   const [muted, mute] = useState(false);
   const [opening, start] = useState(false);
   const [switching, setSwitching] = useState(false);
@@ -40,7 +37,7 @@ export function useDevices(current: React.RefObject<Active | undefined>, live: b
     changing.current++;
     start(false);
     run.journal.mute(true, run.session.elapsedMs);
-    void run.session.mute(true).catch(() => report(practice[language].pauseFailed));
+    void run.session.mute(true).catch(() => report("pauseFailed"));
     levels.current.clear();
     mute(true);
     show(undefined);
@@ -55,7 +52,7 @@ export function useDevices(current: React.RefObject<Active | undefined>, live: b
       return;
     }
     pause();
-    report(practice[language].pauseFailed);
+    report("pauseFailed");
   }
   async function resume() {
     const run = current.current;

@@ -1,8 +1,8 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { callMessages } from "../i18n/conversation";
-import { useI18n } from "../i18n/useI18n";
 import type { Active } from "./useDevices";
+
+export type CameraError = "cameraUnavailable" | "cameraDenied";
 
 type Options = {
   current: RefObject<Active | undefined>;
@@ -10,7 +10,7 @@ type Options = {
   muted: boolean;
   opening: boolean;
   resume: () => Promise<void>;
-  report: (message: string) => void;
+  report: (reason: CameraError) => void;
 };
 
 function foreground() {
@@ -35,8 +35,6 @@ function returnFromSheet(signal: AbortSignal) {
 }
 
 export function useCamera({ current, live, muted, opening, resume, report }: Options) {
-  const { language } = useI18n();
-  const copy = callMessages[language];
   const [stage, setStage] = useState<"off" | "requesting" | "enabled">("off");
   const [visible, showPreview] = useState(false);
   const [delayed, videoDelayed] = useState(false);
@@ -66,7 +64,7 @@ export function useCamera({ current, live, muted, opening, resume, report }: Opt
 
   function lostCamera() {
     setStage("off");
-    report(copy.cameraUnavailable);
+    report("cameraUnavailable");
   }
 
   async function want(on: boolean) {
@@ -95,7 +93,7 @@ export function useCamera({ current, live, muted, opening, resume, report }: Opt
     pending.current = undefined;
     if (status !== "ready" && status !== "granted") {
       setStage("off");
-      report(status === "denied" ? copy.cameraDenied : copy.cameraUnavailable);
+      report(status === "denied" ? "cameraDenied" : "cameraUnavailable");
     } else setStage(request.blurred || !foreground() ? "off" : "enabled");
   }
 
@@ -114,14 +112,14 @@ export function useCamera({ current, live, muted, opening, resume, report }: Opt
       .then((enabled) => {
         if (active && !enabled) {
           setStage("off");
-          report(copy.cameraUnavailable);
+          report("cameraUnavailable");
         }
       });
     return () => {
       active = false;
       void run.session.camera(null);
     };
-  }, [current, live, stage, muted, opening, copy.cameraUnavailable, report]);
+  }, [current, live, stage, muted, opening, report]);
 
   return {
     camera: stage !== "off",

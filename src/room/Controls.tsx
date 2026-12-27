@@ -29,7 +29,7 @@ export function Controls({ room, ref }: { room: State; ref: React.Ref<HTMLDivEle
         <Signal meter={muted ? undefined : meter} speaking={speaking} />
         <div className="call-hint">
           {error ? (
-            <p role="alert">{error}</p>
+            <p role="alert">{error === "pauseFailed" ? text.pauseFailed : copy[error]}</p>
           ) : muted ? (
             <p role="status">{online ? sound.muted : copy.reconnectReply}</p>
           ) : devices.delayed ? (

@@ -16,8 +16,8 @@ import { type RoomProps, type State, useRoom } from "./useRoom";
 
 export function Room(props: RoomProps) {
   const room = useRoom(props);
-  const { stage, settings, device, select, launch, quit, error, start, finish } = room;
-  const { language, actions } = useI18n();
+  const { stage, settings, device, select, launch, quit, openingError, start, finish } = room;
+  const { language, actions, explain } = useI18n();
   const copy = practice[language];
   const exit = room.ending.current;
   const close = () => void finish();
@@ -45,25 +45,35 @@ export function Room(props: RoomProps) {
             {stage === "connecting" && (
               <Button onClick={() => finish("discard")}>{actions.cancel}</Button>
             )}
-            {(stage === "failed" || stage === "unsaved") && (
+            {stage === "failed" && (
               <>
-                <p role="alert">{error}</p>
-                {stage === "failed" ? (
-                  <Button onClick={close}>
-                    {launch.parentId ? replay[language].backReview : copy.leave}
+                <p role="alert">
+                  {openingError === undefined ? copy.openingError : explain(openingError)}
+                </p>
+                <Button onClick={close}>
+                  {launch.parentId ? replay[language].backReview : copy.leave}
+                </Button>
+              </>
+            )}
+            {stage === "unsaved" && (
+              <>
+                <p role="alert">
+                  {exit.releasing
+                    ? copy.releaseError
+                    : exit.removal
+                      ? copy.deleteError
+                      : copy.saveError}
+                </p>
+                <div className="actions">
+                  {!exit.removal && <Button onClick={room.askDiscard}>{actions.end}</Button>}
+                  <Button variant="primary" onClick={close}>
+                    {exit.releasing
+                      ? copy.retryClose
+                      : exit.removal
+                        ? copy.retryDelete
+                        : copy.retrySave}
                   </Button>
-                ) : (
-                  <div className="actions">
-                    {!exit.removal && <Button onClick={room.askDiscard}>{actions.end}</Button>}
-                    <Button variant="primary" onClick={close}>
-                      {exit.releasing
-                        ? copy.retryClose
-                        : exit.removal
-                          ? copy.retryDelete
-                          : copy.retrySave}
-                    </Button>
-                  </div>
-                )}
+                </div>
               </>
             )}
           </main>

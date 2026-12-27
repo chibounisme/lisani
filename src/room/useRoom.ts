@@ -2,7 +2,6 @@ import { use, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } fro
 import type { Setup } from "../conversation/api";
 import type { Options } from "../conversation/partners";
 import type { Selection } from "../conversation/usePartnerSetup";
-import { practice } from "../i18n/practice";
 import { useI18n } from "../i18n/useI18n";
 import { completeCall, discard } from "../insights/review/run";
 import { LiveSession } from "../live/session";
@@ -17,13 +16,12 @@ import { type Active, useDevices } from "./useDevices";
 export type RoomProps = Options & { launch: Launch; leave: (id?: string) => void };
 type Stage = "gate" | "connecting" | "live" | "ending" | "failed" | "unsaved";
 export function useRoom({ settings, update, launch, leave }: RoomProps) {
-  const { language, explain } = useI18n();
-  const copy = practice[language];
+  const { language } = useI18n();
   const access = useProviderAccess();
   const quit = use(QuitRequest);
   const [stage, show] = useState<Stage>("gate");
   const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const [error, report] = useState("");
+  const [openingError, report] = useState<string>();
   const [device, select] = useState(settings.device);
   const [speaking, speak] = useState(false);
   const [captions, display] = useState({ you: "", partner: "" });
@@ -63,7 +61,6 @@ export function useRoom({ settings, update, launch, leave }: RoomProps) {
       closing.current = false;
       quit?.();
       show("unsaved");
-      report(exit.releasing ? copy.releaseError : exit.removal ? copy.deleteError : copy.saveError);
     }
   }
 
@@ -109,6 +106,12 @@ export function useRoom({ settings, update, launch, leave }: RoomProps) {
       await created;
       archived = true;
       if (closing.current) return;
+      // A rejected key can return a paused room to setup with a new session.
+      if (devices.muted) {
+        journal.mute(true, 0);
+        await session.mute(true);
+        if (closing.current) return;
+      }
       await session.start(device);
       if (closing.current) return;
       journal.setUsage(session.usageId);
@@ -123,7 +126,6 @@ export function useRoom({ settings, update, launch, leave }: RoomProps) {
         } catch {
           if (closing.current) return;
           ending.current.requireDeletion();
-          report(copy.deleteError);
           show("unsaved");
           return;
         }
@@ -132,7 +134,7 @@ export function useRoom({ settings, update, launch, leave }: RoomProps) {
       current.current = undefined;
       if (access.handleRejection(error, setup.revision)) show("gate");
       else {
-        report(typeof error === "string" ? explain(error) : copy.openingError);
+        report(typeof error === "string" ? error : undefined);
         show("failed");
       }
     }
@@ -188,7 +190,7 @@ export function useRoom({ settings, update, launch, leave }: RoomProps) {
     current,
     finish,
     start,
-    error,
+    openingError,
     speaking,
     captions,
     videoReview,
