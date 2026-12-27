@@ -12,7 +12,6 @@ use tauri::{
     test::{MockRuntime, mock_builder, mock_context, noop_assets},
 };
 
-#[cfg(feature = "smoke")]
 mod camera;
 
 fn app() -> tauri::App<MockRuntime> {
@@ -151,7 +150,6 @@ async fn waiting_for_camera_shutdown_cannot_block_polling_or_reopen_after_mute()
     }
 }
 
-#[cfg(feature = "smoke")]
 #[tokio::test]
 async fn consent_applies_to_one_recording_and_camera_off_keeps_audio_going() {
     use crate::camera::{camera_access, camera_frame};

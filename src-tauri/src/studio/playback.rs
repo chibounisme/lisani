@@ -1,6 +1,10 @@
 use super::{BUSY, SharedStudio, lock};
 use crate::audio::RATE;
-use rodio::{DeviceSinkBuilder, MixerDeviceSink, Player, buffer::SamplesBuffer};
+#[cfg(any(test, feature = "smoke"))]
+use rodio::queue::SourcesQueueOutput as Output;
+#[cfg(not(any(test, feature = "smoke")))]
+use rodio::{DeviceSinkBuilder, MixerDeviceSink as Output};
+use rodio::{Player, buffer::SamplesBuffer};
 use std::{
     num::NonZero,
     sync::{
@@ -21,13 +25,31 @@ pub(super) struct Playback {
     progress: Progress,
 }
 
+#[cfg(test)]
+impl Playback {
+    pub(super) fn read(&mut self, count: usize) -> Vec<f32> {
+        self.output._sink.by_ref().take(count).collect()
+    }
+}
+
 pub(crate) struct Speaker {
     pub player: Player,
     interrupted: Arc<AtomicBool>,
-    _sink: MixerDeviceSink,
+    _sink: Output,
 }
 
 impl Speaker {
+    #[cfg(any(test, feature = "smoke"))]
+    pub fn open() -> Result<Self, &'static str> {
+        let (player, queue) = Player::new();
+        Ok(Self {
+            player,
+            interrupted: Arc::new(AtomicBool::new(false)),
+            _sink: queue,
+        })
+    }
+
+    #[cfg(not(any(test, feature = "smoke")))]
     pub fn open() -> Result<Self, &'static str> {
         let interrupted = Arc::new(AtomicBool::new(false));
         let signal = interrupted.clone();

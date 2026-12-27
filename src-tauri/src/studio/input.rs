@@ -118,7 +118,7 @@ pub async fn cancel_recording(state: State<'_, SharedStudio>) -> Result<(), &'st
     Ok(())
 }
 
-#[cfg(all(target_os = "macos", feature = "smoke"))]
+#[cfg(target_os = "macos")]
 #[tokio::test]
 async fn permission_is_only_granted_after_a_request() {
     assert_eq!(microphone_access(), "prompt");

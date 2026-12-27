@@ -116,31 +116,42 @@ fn an_installation_blocks_new_practice_and_history_playback() {
 }
 
 #[test]
-#[ignore = "opens the default audio output and plays a silent sample"]
-fn silent_playback_belongs_to_the_active_player() {
+fn offline_playback_belongs_to_the_active_player() {
     use playback::{play_clip, position, stop_playback};
 
     let app = studio_app();
     let state = app.state::<SharedStudio>();
-    let insert = || {
+    let insert = |length| {
+        let samples = vec![0.; length];
         lock(&state)
             .unwrap()
-            .insert(Clip::from_input(vec![0.; RATE * 3], RATE, false).unwrap())
+            .insert(Clip::from_input(samples, RATE, false).unwrap())
             .unwrap()
             .id
     };
-    let first = insert();
-    let second = insert();
-    block_on(play_clip(state.clone(), first, "previous".into(), 0, 3000)).unwrap();
-    block_on(play_clip(state.clone(), second, "active".into(), 250, 3000)).unwrap();
+    let read = |count| lock(&state).unwrap().playback.as_mut().unwrap().read(count);
+    let first = insert(RATE);
+    let second = insert(3 * RATE / 4);
+    block_on(play_clip(
+        state.clone(),
+        first,
+        "previous".into(),
+        250,
+        1000,
+    ))
+    .unwrap();
+    assert_eq!(read(1), [0.0]);
+    block_on(play_clip(state.clone(), second, "active".into(), 250, 750)).unwrap();
     assert_eq!(position(state.clone(), "previous".into()).unwrap(), None);
     block_on(stop_playback(state.clone(), Some("previous".into()))).unwrap();
     discard_clip(state.clone(), first).unwrap();
-    let start = position(state.clone(), "active".into()).unwrap().unwrap();
-    assert!(start >= 250);
-    std::thread::sleep(std::time::Duration::from_millis(300));
-    assert!(position(state.clone(), "active".into()).unwrap().unwrap() > start);
+    assert_eq!(position(state.clone(), "active".into()).unwrap(), Some(250));
+    assert_eq!(read(RATE / 10 + 1), vec![0.; RATE / 10 + 1]);
+    assert_eq!(position(state.clone(), "active".into()).unwrap(), Some(350));
     block_on(stop_playback(state.clone(), Some("active".into()))).unwrap();
+    assert_eq!(position(state.clone(), "active".into()).unwrap(), None);
+    block_on(play_clip(state.clone(), second, "active".into(), 250, 350)).unwrap();
+    read(RATE / 10 + 1);
     assert_eq!(position(state, "active".into()).unwrap(), None);
 }
 

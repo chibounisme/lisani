@@ -2,7 +2,7 @@ use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde::{Serialize, Serializer};
 use std::time::{Duration, Instant};
 
-#[cfg(all(target_os = "macos", not(feature = "smoke")))]
+#[cfg(all(target_os = "macos", not(any(test, feature = "smoke"))))]
 mod macos;
 pub(crate) mod sharing;
 pub use sharing::*;
@@ -64,16 +64,16 @@ impl Choice {
 
 pub struct Capture {
     last_read: Instant,
-    #[cfg(all(target_os = "macos", not(feature = "smoke")))]
+    #[cfg(all(target_os = "macos", not(any(test, feature = "smoke"))))]
     stream: macos::Stream,
-    #[cfg(feature = "smoke")]
+    #[cfg(any(test, feature = "smoke"))]
     previous: Option<u32>,
     // Release the device only after Stream::drop has finished stopRunning().
     _lease: tokio::sync::MutexGuard<'static, ()>,
 }
 
 // Live frames cross IPC as a little-endian microphone clock offset followed by JPEG.
-#[cfg(any(target_os = "macos", feature = "smoke"))]
+#[cfg(any(target_os = "macos", test, feature = "smoke"))]
 fn preview_packet(at_ms: u32, jpeg: &[u8]) -> Vec<u8> {
     let mut packet = Vec::with_capacity(4 + jpeg.len());
     packet.extend_from_slice(&at_ms.to_le_bytes());
@@ -87,21 +87,21 @@ impl Capture {
     }
 
     pub(crate) fn stop(self) {
-        #[cfg(all(target_os = "macos", not(feature = "smoke")))]
+        #[cfg(all(target_os = "macos", not(any(test, feature = "smoke"))))]
         tauri::async_runtime::spawn_blocking(move || drop(self));
     }
 
     fn open(_lease: tokio::sync::MutexGuard<'static, ()>) -> Result<Self, &'static str> {
-        #[cfg(all(not(target_os = "macos"), not(feature = "smoke")))]
+        #[cfg(all(not(target_os = "macos"), not(any(test, feature = "smoke"))))]
         return Err(UNAVAILABLE);
-        #[cfg(all(target_os = "macos", not(feature = "smoke")))]
+        #[cfg(all(target_os = "macos", not(any(test, feature = "smoke"))))]
         let stream = macos::Stream::open()?;
-        #[cfg(any(target_os = "macos", feature = "smoke"))]
+        #[cfg(any(target_os = "macos", test, feature = "smoke"))]
         Ok(Self {
             last_read: Instant::now(),
-            #[cfg(not(feature = "smoke"))]
+            #[cfg(not(any(test, feature = "smoke")))]
             stream,
-            #[cfg(feature = "smoke")]
+            #[cfg(any(test, feature = "smoke"))]
             previous: None,
             _lease,
         })
@@ -109,15 +109,15 @@ impl Capture {
 
     fn latest(&mut self, _origin: u64, _elapsed: usize) -> Result<Vec<u8>, &'static str> {
         self.last_read = Instant::now();
-        #[cfg(all(target_os = "macos", not(feature = "smoke")))]
+        #[cfg(all(target_os = "macos", not(any(test, feature = "smoke"))))]
         {
             self.stream.latest(_origin)
         }
-        #[cfg(all(not(target_os = "macos"), not(feature = "smoke")))]
+        #[cfg(all(not(target_os = "macos"), not(any(test, feature = "smoke"))))]
         {
             Err(UNAVAILABLE)
         }
-        #[cfg(feature = "smoke")]
+        #[cfg(any(test, feature = "smoke"))]
         {
             let tick = _elapsed.saturating_sub(1).saturating_mul(60) / 1000;
             let at_ms = u32::try_from(tick * 1000 / 60).map_err(|_| UNAVAILABLE)?;

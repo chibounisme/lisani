@@ -1,4 +1,19 @@
 use super::*;
+
+#[tokio::test]
+async fn test_capture_is_driven_only_by_the_synthetic_clock() {
+    static LEASE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let mut camera = Capture::open(LEASE.lock().await).unwrap();
+    assert_eq!(camera.previous, None);
+    assert!(camera.latest(0, 0).unwrap().is_empty());
+    assert_eq!(
+        camera.latest(0, 101).unwrap(),
+        preview_packet(100, include_bytes!("gray.jpg"))
+    );
+    assert_eq!(camera.previous, Some(100));
+    assert!(camera.latest(1, 101).unwrap().is_empty());
+}
+
 fn frame(at_ms: u32) -> Frame {
     Frame {
         at_ms,

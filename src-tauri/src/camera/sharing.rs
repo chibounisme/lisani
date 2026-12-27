@@ -1,4 +1,4 @@
-#[cfg(all(target_os = "macos", not(feature = "smoke")))]
+#[cfg(all(target_os = "macos", not(any(test, feature = "smoke"))))]
 use super::macos;
 use super::{Capture, Choice, UNAVAILABLE};
 use crate::{
@@ -31,13 +31,13 @@ pub async fn request_camera_permission(
     }
     // The permission sheet can take focus and end this microphone recording.
     // Its result never starts a camera or revives the old recording.
-    #[cfg(all(target_os = "macos", not(feature = "smoke")))]
+    #[cfg(all(target_os = "macos", not(any(test, feature = "smoke"))))]
     return tauri::async_runtime::spawn_blocking(macos::request)
         .await
         .map_err(|_| UNAVAILABLE);
-    #[cfg(feature = "smoke")]
+    #[cfg(any(test, feature = "smoke"))]
     return Ok("ready");
-    #[cfg(all(not(target_os = "macos"), not(feature = "smoke")))]
+    #[cfg(all(not(target_os = "macos"), not(any(test, feature = "smoke"))))]
     return Err(UNAVAILABLE);
 }
 

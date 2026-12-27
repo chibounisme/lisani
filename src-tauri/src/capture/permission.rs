@@ -1,9 +1,13 @@
 use super::NO_DEVICE;
-use objc2_av_foundation::{AVAuthorizationStatus as Status, AVCaptureDevice, AVMediaTypeAudio};
-use std::{sync::mpsc, time::Duration};
+use objc2_av_foundation::AVAuthorizationStatus as Status;
+#[cfg(not(any(test, feature = "smoke")))]
+use objc2_av_foundation::{AVCaptureDevice, AVMediaTypeAudio};
+#[cfg(any(test, feature = "smoke"))]
+use std::sync::atomic::{AtomicBool, Ordering};
 
 pub(super) const DENIED: &str = "error.allowMac";
 
+#[cfg(not(any(test, feature = "smoke")))]
 fn status() -> Option<Status> {
     // The status query only reads the system's audio media type and never requests access.
     unsafe { AVMediaTypeAudio.map(|audio| AVCaptureDevice::authorizationStatusForMediaType(audio)) }
@@ -19,31 +23,23 @@ fn describe(status: Option<Status>) -> &'static str {
     }
 }
 
-#[cfg(feature = "smoke")]
-fn fixture(request: bool) -> &'static str {
-    use std::sync::atomic::{AtomicBool, Ordering};
-    static ALLOWED: AtomicBool = AtomicBool::new(false);
-    if request {
-        ALLOWED.store(true, Ordering::Relaxed);
-    }
-    describe(Some(if ALLOWED.load(Ordering::Relaxed) {
+#[cfg(any(test, feature = "smoke"))]
+static ALLOWED: AtomicBool = AtomicBool::new(false);
+
+#[cfg(any(test, feature = "smoke"))]
+fn status() -> Option<Status> {
+    Some(if ALLOWED.load(Ordering::Relaxed) {
         Status::Authorized
     } else {
         Status::NotDetermined
-    }))
+    })
 }
 
 pub fn access() -> &'static str {
-    #[cfg(feature = "smoke")]
-    return fixture(false);
-    #[cfg(not(feature = "smoke"))]
     describe(status())
 }
 
 pub fn request() -> Result<&'static str, &'static str> {
-    #[cfg(feature = "smoke")]
-    return Ok(fixture(true));
-    #[cfg(not(feature = "smoke"))]
     decide(status()).map(|permission| describe(Some(permission)))
 }
 
@@ -57,13 +53,25 @@ pub(super) fn authorize() -> Result<(), &'static str> {
 }
 
 fn decide(current: Option<Status>) -> Result<Status, &'static str> {
-    use block2::RcBlock;
-    use objc2::runtime::Bool;
-
     let current = current.ok_or(NO_DEVICE)?;
     if current != Status::NotDetermined {
         return Ok(current);
     }
+    ask()
+}
+
+#[cfg(any(test, feature = "smoke"))]
+fn ask() -> Result<Status, &'static str> {
+    ALLOWED.store(true, Ordering::Relaxed);
+    Ok(Status::Authorized)
+}
+
+#[cfg(not(any(test, feature = "smoke")))]
+fn ask() -> Result<Status, &'static str> {
+    use block2::RcBlock;
+    use objc2::runtime::Bool;
+    use std::{sync::mpsc, time::Duration};
+
     let (tx, rx) = mpsc::channel();
     let callback = RcBlock::new(move |granted: Bool| {
         let _ = tx.send(granted.as_bool());

@@ -34,7 +34,7 @@ pub struct Input {
 }
 
 pub fn inputs() -> Result<Vec<Input>, &'static str> {
-    if cfg!(feature = "smoke") {
+    if cfg!(any(test, feature = "smoke")) {
         return Ok(vec![
             Input {
                 is_default: true,
@@ -67,6 +67,9 @@ pub fn inputs() -> Result<Vec<Input>, &'static str> {
 }
 
 pub(super) fn input(id: Option<&str>) -> Result<(Device, SupportedStreamConfig), &'static str> {
+    if cfg!(any(test, feature = "smoke")) {
+        return Err(NO_DEVICE);
+    }
     let host = cpal::default_host();
     let device = match id {
         None => host.default_input_device(),
@@ -97,7 +100,7 @@ pub fn verify_input(id: Option<&str>, active: impl Fn() -> bool) -> Result<Strin
         return Err(super::permission::DENIED);
     }
     let expected = selected(inputs()?, id)?;
-    if !cfg!(feature = "smoke") {
+    if !cfg!(any(test, feature = "smoke")) {
         let (device, config) = input(id)?;
         if device.id().map_err(input_error)?.to_string() != expected {
             return Err(NO_DEVICE);
@@ -162,6 +165,19 @@ fn probe(
         std::thread::sleep(Duration::from_millis(5));
     }
     Err(NO_DEVICE)
+}
+
+#[test]
+fn test_inputs_only_offer_fixtures_and_never_resolve_to_hardware() {
+    let devices = inputs().unwrap();
+    assert_eq!(devices.len(), 2);
+    assert!(devices[0].is_default);
+    assert_eq!(devices[0].id, "lisani-fixture");
+    assert!(!devices[1].is_default);
+    assert_eq!(devices[1].id, "lisani-second");
+    for id in [None, Some("lisani-fixture"), Some("unknown")] {
+        assert!(matches!(input(id), Err(NO_DEVICE)));
+    }
 }
 
 #[test]

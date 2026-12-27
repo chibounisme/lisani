@@ -28,7 +28,7 @@ pub async fn request_microphone_access() -> Result<&'static str, &'static str> {
 pub async fn open_microphone_settings() -> Result<(), &'static str> {
     #[cfg(any(target_os = "macos", windows))]
     {
-        if cfg!(feature = "smoke") {
+        if cfg!(any(test, feature = "smoke")) {
             return Ok(());
         }
         #[cfg(target_os = "macos")]

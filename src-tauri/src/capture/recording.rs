@@ -44,6 +44,9 @@ impl Recording {
             }
             return Ok(test);
         }
+        if cfg!(any(test, feature = "smoke")) {
+            return Err(NO_DEVICE);
+        }
         #[cfg(target_os = "macos")]
         super::permission::authorize()?;
         still_opening()?;

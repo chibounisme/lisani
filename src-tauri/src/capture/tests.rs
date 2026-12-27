@@ -210,3 +210,11 @@ fn live_fixture_fits_one_poll_and_retains_the_expected_signal() {
         Some(take.duration_ms())
     );
 }
+
+#[test]
+fn unknown_test_input_never_opens_a_device() {
+    let result = Recording::prepare(Some("unknown-fixture".into()), true, || {
+        panic!("Test attempted to open a device");
+    });
+    assert!(matches!(result, Err(NO_DEVICE)));
+}
