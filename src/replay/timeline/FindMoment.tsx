@@ -4,13 +4,13 @@ import { spokenTag } from "../../conversation/spokenLanguage";
 import { practice } from "../../i18n/practice";
 import { matches } from "../../i18n/search";
 import { useI18n } from "../../i18n/useI18n";
-import { possibleOverlap } from "../../insights/speech/uncaptioned";
 import type { Call } from "../../records/call";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
 import { replay } from "../messages";
 import { labels } from "./labels";
 import { locate, type Note, type Selection } from "./notes";
+import { blankSource } from "./rows";
 
 const en = {
   name: "Find a moment",
@@ -60,9 +60,14 @@ export function FindMoment({ call, notes, close, choose }: Props) {
     view === "transcript"
       ? call.turns.map((turn) => ({ turn, span: turn }))
       : notes.filter((note) => selected(call, note, view)).map((n) => locate(call, n, n));
-  const rows = entries.filter(({ turn, note }) =>
-    match([turn?.text, note?.finding?.explanation, note && labels[language][note.kind]].join(" ")),
-  );
+  const rows = entries.flatMap((item) => {
+    const { turn, note } = item;
+    const source = blankSource(call, turn);
+    const text = source ? replay[language][source] : turn?.text;
+    return match([text, note?.finding?.explanation, note && labels[language][note.kind]].join(" "))
+      ? [{ item, source } as const]
+      : [];
+  });
   return (
     <Dialog title={copy.name} onClose={close}>
       <div className="find-moment">
@@ -86,10 +91,10 @@ export function FindMoment({ call, notes, close, choose }: Props) {
           ))}
         </select>
         <ol key={query + view}>
-          {rows.map((item) => {
+          {rows.map(({ item, source }) => {
             const { turn, note, span } = item;
-            const who = possibleOverlap(call, turn)
-              ? labels[language].overlap
+            const who = source
+              ? replay[language][source]
               : turn?.speaker === "you"
                 ? speaker.you
                 : listener;
@@ -103,7 +108,7 @@ export function FindMoment({ call, notes, close, choose }: Props) {
                   </span>
                   {text ? (
                     <bdi lang={spokenTag(call.language, text)}>{text}</bdi>
-                  ) : turn && !note ? (
+                  ) : turn && !note && source !== "uncaptioned" ? (
                     replay[language].missing
                   ) : null}
                 </Button>

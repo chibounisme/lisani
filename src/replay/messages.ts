@@ -1,3 +1,5 @@
+import { recording } from "../i18n/Recording";
+
 const en = {
     timeline: "Conversation timeline",
     back: "Conversation",
@@ -15,6 +17,8 @@ const en = {
     camera: "Camera replay",
     noCamera: "No video here",
     missing: "No caption",
+    uncaptioned: "Uncaptioned audio",
+    microphone: recording.en.microphone,
     empty: "This call has no captions. Use replay to listen or mark a moment.",
     retry: "Try again",
     loadError: "Couldn’t open this conversation.",
@@ -62,6 +66,8 @@ const en = {
     camera: "إعادة عرض فيديو الكاميرا",
     noCamera: "لا يوجد فيديو هنا",
     missing: "النص غير متاح",
+    uncaptioned: "صوت بلا نص",
+    microphone: recording.ar.microphone,
     empty: "لا يوجد نص لهذه المكالمة. شغّل التسجيل للاستماع أو لتحديد لحظة.",
     retry: "إعادة المحاولة",
     loadError: "تعذّر فتح هذه المحادثة.",

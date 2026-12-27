@@ -15,7 +15,7 @@ it("uses actual partner playout when caption timing differs or a reply is uncapt
     { kind: "overlap", startMs: 9200, endMs: 9250 },
   ]);
   expect(moments.filter((m) => m.kind === "overlap")).toMatchObject([
-    { startMs: 1000, endMs: 1400, turnId: "first" },
+    { startMs: 1100, endMs: 1400, turnId: "first" },
   ]);
   call.partnerSpeech = [
     [0, 600],
@@ -23,17 +23,19 @@ it("uses actual partner playout when caption timing differs or a reply is uncapt
   ];
   const again = localMoments({ ...call, measures, moments });
   expect(again.moments.filter((m) => m.kind === "overlap")).toMatchObject([
-    { startMs: 9000, endMs: 9400, turnId: "second" },
+    { startMs: 9100, endMs: 9400, turnId: "second" },
   ]);
 });
 
-it("uses captions when playout is unavailable, without losing either side", () => {
+it("uses captions to mask uncertain timing without flagging an overlap when playout is unavailable", () => {
   const call = conversation();
   const first = call.turns[0];
   if (first) first.endMs = 1400;
-  expect(localMoments(call).moments.filter((m) => m.kind === "overlap")).toMatchObject([
-    { startMs: 1000, endMs: 1400, turnId: "first" },
+  const { measures, moments } = localMoments(call);
+  expect(measures.filter((m) => m.kind === "overlap")).toMatchObject([
+    { startMs: 1000, endMs: 1400 },
   ]);
+  expect(moments.filter((m) => m.kind === "overlap")).toEqual([]);
   expect(call.turns).toHaveLength(5);
 });
 

@@ -1,4 +1,5 @@
 import type { Span } from "../../desktop";
+import { overlapMoments } from "../../insights/speech/overlaps";
 import { possibleOverlap } from "../../insights/speech/uncaptioned";
 import {
   type Call,
@@ -34,20 +35,22 @@ export function notesFor(call: Call): Note[] {
     finding: f,
   }));
   // A review can arrive after the speaker has already kept or dismissed a local marker.
-  const decided = call.moments.filter((m) => {
+  const moments = [...call.moments.filter((m) => m.kind !== "overlap"), ...overlapMoments(call)];
+  const decided = moments.filter((m) => {
     const d = call.decisions[m.id];
     return d?.state || d?.difficulty;
   });
   const findings = reviewed.filter((f) => !decided.some((m) => sameEvent(m, f)));
-  const local = call.moments.filter((m) => !findings.some((f) => sameEvent(m, f)));
+  const local = moments.filter((m) => !findings.some((f) => sameEvent(m, f)));
   return [...findings, ...local].sort((a, b) => a.startMs - b.startMs);
 }
 export function locate(call: Call, span: Span, note?: Note): Selection {
   const point = note?.kind === "manual" ? { startMs: span.startMs, endMs: span.startMs + 1 } : span;
   const near = call.turns.filter((t) => intersects(t, point));
-  const turn = note?.turnId
-    ? call.turns.find((t) => t.id === note.turnId)
-    : (near.find((t) => t.speaker === "you") ?? near[0]);
+  const turn =
+    (note?.turnId ? call.turns.find((t) => t.id === note.turnId) : undefined) ??
+    near.find((t) => t.speaker === "you") ??
+    near[0];
   return { turn, span, note };
 }
 export function momentAt(call: Call, at: number, focus?: ReviewFocus): Selection {
@@ -95,14 +98,15 @@ export function highlights(call: Call, notes: Note[]) {
       (n) =>
         n !== practice &&
         ["start", "stretch", "repeat", "restart", "movement", "quiet"].includes(n.kind),
-    ) ?? kept.find((n) => n !== practice && n.kind !== "success" && n.kind !== "pause");
+    ) ?? kept.find((n) => n !== practice && !["success", "pause", "overlap"].includes(n.kind));
   return { strength, practice, listen };
 }
 
 export function byTurn(call: Call, notes: Note[]) {
   const map = new Map<string, Note[]>();
+  const ids = new Set(call.turns.map((t) => t.id));
   for (const n of notes) {
-    const id = n.turnId ?? locate(call, n, n).turn?.id ?? "";
+    const id = n.turnId && ids.has(n.turnId) ? n.turnId : (locate(call, n, n).turn?.id ?? "");
     const list = map.get(id) ?? [];
     list.push(n);
     map.set(id, list);

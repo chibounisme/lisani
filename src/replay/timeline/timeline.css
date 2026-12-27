@@ -59,6 +59,36 @@
 .exchange:last-child::before {
   display: none;
 }
+.audio-clips {
+  grid-column: 1 / -1;
+}
+.audio-clips summary {
+  width: fit-content;
+  max-width: 100%;
+  list-style: none;
+}
+.audio-clips summary::-webkit-details-marker {
+  display: none;
+}
+.audio-clips svg {
+  display: inline;
+  vertical-align: middle;
+  width: 14px;
+  height: 14px;
+}
+.audio-clips[open] .lucide-chevron-down {
+  transform: rotate(180deg);
+}
+.audio-clips > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-inline-start: calc(var(--offset) - 8px);
+}
+.audio-clips button {
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+}
 .spoken {
   display: grid;
   align-self: start;
@@ -121,7 +151,10 @@
   margin-inline-start: 8px;
   font-weight: 400;
 }
-.exchange[data-speaker="you"] .speaker {
+.exchange[data-speaker="you"] .speaker,
+.audio-clips button[aria-current],
+.audio-clips summary:hover .speaker,
+.exchange[data-playing="true"] .audio-clips .speaker {
   color: var(--color-accent);
 }
 .marginalia {

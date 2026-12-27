@@ -6,15 +6,25 @@ import { replay } from "../messages";
 import type { Note } from "../timeline/notes";
 import { detail } from "./messages";
 
-function Difficulty({ call, id }: { call: Call; id: string }) {
+function save(call: Call, note: Note, decision: Decision) {
+  const decisions = { ...call.decisions, [note.id]: decision };
+  // An older call can have a different overlap interval from the one just selected.
+  if (note.kind === "overlap" && !call.moments.some((m) => m.id === note.id)) {
+    const moments = [...call.moments, note].sort((a, b) => a.startMs - b.startMs);
+    return update(call.id, { decisions, moments });
+  }
+  return update(call.id, { decisions });
+}
+
+function Difficulty({ call, note }: { call: Call; note: Note }) {
   const copy = detail[useI18n().language];
-  const decision = call.decisions[id];
+  const decision = call.decisions[note.id];
   function answer(difficulty: Decision["difficulty"]) {
     const next = {
       ...decision,
       difficulty: decision?.difficulty === difficulty ? undefined : difficulty,
     };
-    void update(call.id, { decisions: { ...call.decisions, [id]: next } });
+    void save(call, note, next);
   }
   return (
     <fieldset className="effort">
@@ -40,13 +50,12 @@ export function Feedback({ call, note }: { call: Call; note: Note }) {
   const copy = replay[useI18n().language];
   const decision = call.decisions[note.id];
   function decide(state?: Decision["state"]) {
-    const decisions = { ...call.decisions, [note.id]: { ...decision, state } };
-    void update(call.id, { decisions });
+    void save(call, note, { ...decision, state });
   }
   return (
     <>
       {note.kind !== "success" && decision?.state !== "dismiss" && (
-        <Difficulty call={call} id={note.id} />
+        <Difficulty call={call} note={note} />
       )}
       <div className="actions">
         {decision?.state ? (

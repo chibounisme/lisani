@@ -3,7 +3,7 @@ import type { Delivery, Span } from "../../desktop";
 import type { Call, Measured, Moment } from "../../records/call";
 import { intersects } from "../../records/intervals";
 import { paceMoments } from "./faster";
-import { overlaps } from "./overlaps";
+import { overlapMoments, overlaps } from "./overlaps";
 import { possibleOverlap } from "./uncaptioned";
 import { wordMatches } from "./words";
 
@@ -12,7 +12,7 @@ export function makeMoment(kind: Moment["kind"], span: Span, turnId?: string): M
   return { id: [kind, startMs, endMs].join("-"), kind, startMs, endMs, turnId };
 }
 export function localMoments(call: Call) {
-  const moments: Moment[] = [];
+  const moments = overlapMoments(call);
   const overlap = overlaps(call);
   for (const t of call.turns) {
     if (t.speaker !== "you") continue;
@@ -21,11 +21,6 @@ export function localMoments(call: Call) {
     for (const match of wordMatches(t)) {
       moments.push({ ...makeMoment(match.kind, match, t.id), text: match.text });
     }
-  }
-  for (const o of overlap) {
-    if (o.endMs - o.startMs < 150) continue;
-    const turn = call.turns.find((t) => t.speaker === "you" && intersects(t, o));
-    moments.push(makeMoment("overlap", o, turn?.id));
   }
   for (const m of call.measures) {
     if (m.kind === "clipping" || m.kind === "quiet") moments.push(makeMoment(m.kind, m));

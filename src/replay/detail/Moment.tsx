@@ -6,7 +6,6 @@ import type { Span } from "../../desktop";
 import { practice } from "../../i18n/practice";
 import { useI18n } from "../../i18n/useI18n";
 import { sound } from "../../insights/review/evidence";
-import { possibleOverlap } from "../../insights/speech/uncaptioned";
 import type { Preferences } from "../../preferences";
 import type { Call, Launch } from "../../records/call";
 import { intersects } from "../../records/intervals";
@@ -21,6 +20,7 @@ import { Practice } from "../retry/Practice";
 import { observation, strategy } from "../timeline/coaching";
 import { labels } from "../timeline/labels";
 import { exchange, followUp, locate, type Note, type Selection } from "../timeline/notes";
+import { blankSource } from "../timeline/rows";
 import { Edit } from "./Edit";
 import { Evidence } from "./Evidence";
 import { Feedback } from "./Feedback";
@@ -59,9 +59,10 @@ export type MomentProps = {
 export function Moment(props: MomentProps) {
   const { selected, call, player, inspect, notes } = props;
   const { note, turn } = selected;
-  const uncertain = possibleOverlap(call, turn);
+  const source = useMemo(() => blankSource(call, turn), [call, turn]);
+  const uncertain = !!source;
   const line = useMemo(() => turn && turnAudio(call, turn), [call, turn]);
-  const span = note ?? (line && "speaker" in selected.span ? line : selected.span);
+  const span = note ?? (line && !uncertain && "speaker" in selected.span ? line : selected.span);
   const { language, format } = useI18n();
   const copy = replay[language];
   const text = practice[language];
@@ -100,16 +101,16 @@ export function Moment(props: MomentProps) {
         {call.video && !player.take && <Preview call={call} player={player} />}
         {turn && (
           <>
-            <h2>
-              {uncertain ? labels[language].overlap : turn.speaker === "you" ? text.you : partner}
-            </h2>
-            <p className="quotation" dir="auto" lang={spokenTag(call.language, turn.text)}>
-              {turn.text || copy.missing}
-            </p>
+            <h2>{source ? copy[source] : turn.speaker === "you" ? text.you : partner}</h2>
+            {source !== "uncaptioned" && (
+              <p className="quotation" dir="auto" lang={spokenTag(call.language, turn.text)}>
+                {turn.text || copy.missing}
+              </p>
+            )}
           </>
         )}
         <div className="actions">
-          {line && span !== line && (
+          {line && !uncertain && span !== line && (
             <Button
               variant="link"
               disabled={!player.available}

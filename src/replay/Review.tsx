@@ -116,8 +116,11 @@ function Workspace(props: ReviewProps & { call: Call; unsaved: boolean }) {
   function close() {
     if (player.take) player.seek(player.take.startMs);
     else player.pause();
-    if (item) select(undefined);
-    else back();
+    if (item) {
+      if (item.turn && selected?.turn && !!item.turn.text !== !!selected.turn.text)
+        jump.current = item.turn.id;
+      select(undefined);
+    } else back();
   }
   useEscape(!busy && !panel, close);
   useLayoutEffect(() => {
@@ -125,11 +128,14 @@ function Workspace(props: ReviewProps & { call: Call; unsaved: boolean }) {
       area.current?.querySelector<HTMLElement>(".moment")?.focus({ preventScroll: true });
     } else {
       if (jump.current && area.current) {
+        const id = CSS.escape(jump.current);
         const row = area.current.querySelector<HTMLElement>(
-          `[data-turn="${CSS.escape(jump.current)}"] .spoken`,
+          `[data-turn="${id}"] button, [data-marker="${id}"] button`,
         );
         jump.current = undefined;
         if (row) {
+          const clips = row.closest("details");
+          if (clips) clips.open = true;
           row.focus({ preventScroll: true });
           row.scrollIntoView({ block: "center" });
           return;
@@ -145,7 +151,7 @@ function Workspace(props: ReviewProps & { call: Call; unsaved: boolean }) {
     show(next);
   }
   function choose(s: Selection, play: boolean) {
-    jump.current = s.turn?.id;
+    jump.current = s.turn?.id ?? s.note?.id;
     show(undefined);
     inspect(s, play);
   }

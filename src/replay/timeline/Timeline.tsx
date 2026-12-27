@@ -5,15 +5,16 @@ import { spokenTag } from "../../conversation/spokenLanguage";
 import { practice } from "../../i18n/practice";
 import { useI18n } from "../../i18n/useI18n";
 import { sound } from "../../insights/review/evidence";
-import { possibleOverlap } from "../../insights/speech/uncaptioned";
 import type { Call, Turn } from "../../records/call";
 import { Button } from "../../ui/Button";
 import { replay } from "../messages";
 import type { Player } from "../playback/usePlayer";
+import { AudioClips } from "./AudioClips";
 import { observation, strategy } from "./coaching";
 import { Guide } from "./Guide";
 import { labels } from "./labels";
 import { byTurn, followUp, highlights, type Note, type Selection } from "./notes";
+import { blankSource, timelineRows } from "./rows";
 import { useSpoken } from "./useSpoken";
 
 type Props = { call: Call; player: Player; notes: Note[]; inspect: (selected: Selection) => void };
@@ -25,9 +26,11 @@ export function Timeline({ call, notes, player, inspect }: Props) {
   const activate = useCallback((selection: Selection) => target.current(selection), []);
   function current(speaker: Turn["speaker"]) {
     if (player.take || (!player.playing && !player.at)) return;
-    return call.turns.findLast(
-      (t) => t.speaker === speaker && player.at >= t.startMs && player.at < t.endMs,
-    );
+    const playing = (t: Turn) =>
+      t.speaker === speaker && player.at >= t.startMs && player.at < t.endMs;
+    const active = call.turns.findLast(playing);
+    if (!active || active.text) return active;
+    return call.turns.findLast((t) => t.text && playing(t)) ?? active;
   }
   const you = current("you");
   const partner = current("partner");
@@ -52,14 +55,13 @@ const Transcript = memo(function Transcript({
     practice: next,
     listen,
   } = useMemo(() => highlights(call, notes), [call, notes]);
-  const rows = useMemo(() => {
-    const unattached = (map.get("") ?? []).filter((n) => call.decisions[n.id]?.state !== "dismiss");
-    return [...call.turns, ...unattached].sort((a, b) => a.startMs - b.startMs);
-  }, [call, map]);
+  const rows = useMemo(() => timelineRows(call, map), [call, map]);
   useLayoutEffect(() => {
     if (you || partner) {
       list.current?.querySelectorAll("[data-playing=true]").forEach((row) => {
-        row.scrollIntoView({ block: "nearest" });
+        if (partner?.text && row.getAttribute("data-speaker") === "unknown") return;
+        const active = row.querySelector('details[open] [aria-current="time"]');
+        (active ?? row).scrollIntoView({ block: "nearest" });
       });
     }
   }, [you, partner, list]);
@@ -69,9 +71,11 @@ const Transcript = memo(function Transcript({
       {!call.turns.length && <p>{copy.empty}</p>}
       <ol ref={list}>
         {rows.map((t) => {
+          if ("clips" in t)
+            return <AudioClips key={t.id} clips={t.clips} active={you} inspect={inspect} />;
           if (!("speaker" in t))
             return (
-              <li key={t.id} className="exchange" data-speaker="marker">
+              <li key={t.id} className="exchange" data-speaker="marker" data-marker={t.id}>
                 <Button
                   variant="plain"
                   className="spoken"
@@ -88,12 +92,14 @@ const Transcript = memo(function Transcript({
           const rest = visible.filter((n) => !primary.includes(n));
           const time = format.duration(t.startMs);
           const lead = primary[0];
+          const source = blankSource(call, t);
+          const uncertain = source === "uncaptioned";
           return (
             <li
               key={t.id}
               className="exchange"
               data-playing={you === t || partner === t}
-              data-speaker={t.speaker}
+              data-speaker={uncertain ? "unknown" : t.speaker}
               data-turn={t.id}
             >
               <Button
@@ -104,15 +110,17 @@ const Transcript = memo(function Transcript({
               >
                 <time dir="ltr">{time}</time>
                 <span className="speaker">
-                  {possibleOverlap(call, t) ? labels[language].overlap : speaker[t.speaker]}
+                  {source ? copy[source] : speaker[t.speaker]}
                   {t.original !== undefined && <small>{copy.corrected}</small>}
                 </span>
-                <span className="utterance" dir="auto" lang={spokenTag(call.language, t.text)}>
-                  <Excerpt
-                    text={t.text || copy.missing}
-                    quote={lead?.finding?.quote ?? lead?.text}
-                  />
-                </span>
+                {!uncertain && (
+                  <span className="utterance" dir="auto" lang={spokenTag(call.language, t.text)}>
+                    <Excerpt
+                      text={t.text || copy.missing}
+                      quote={lead?.finding?.quote ?? lead?.text}
+                    />
+                  </span>
+                )}
               </Button>
               <aside className="marginalia">
                 {primary.map((n) => (

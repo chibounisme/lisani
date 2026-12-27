@@ -1,0 +1,156 @@
+import { expect, it } from "vitest";
+import { conversation } from "../../../tests/fixtures/conversation";
+import type { Call, Moment, Turn } from "../../records/call";
+import { addUntranscribed, localMoments } from "./local";
+
+function markers(call: Call) {
+  return localMoments(call).moments.filter((m) => m.kind === "overlap");
+}
+
+function spoken(): Call {
+  const turn: Turn = {
+    id: "reply",
+    speaker: "you",
+    text: "Yes, غدوة",
+    startMs: 1000,
+    endMs: 5100,
+    fragments: [
+      { startMs: 1000, endMs: 1400, text: "Yes" },
+      { startMs: 1500, endMs: 2100, text: ", " },
+      { startMs: 4400, endMs: 5100, text: "غدوة" },
+    ],
+  };
+  return {
+    ...conversation(),
+    turns: [turn],
+    partnerSpeech: [[4000, 5000]],
+    measures: [{ kind: "speech", startMs: 1000, endMs: 5100 }],
+    measured: [],
+  };
+}
+
+it("keeps every uncertain interval for review without treating mic bursts as interruptions", () => {
+  const call = conversation();
+  call.turns = [{ id: "p", speaker: "partner", text: "Hello.", startMs: 0, endMs: 8000 }];
+  call.partnerSpeech = [[0, 8000]];
+  call.measures = [300, 1300, 2700, 4500, 6800, 7800].map((startMs) => ({
+    kind: "speech",
+    startMs,
+    endMs: startMs + (startMs === 7800 ? 180 : 400),
+  }));
+  call.turns = addUntranscribed(call);
+  expect(call.turns.filter((t) => !t.text)).toHaveLength(5);
+  const { measures, moments } = localMoments(call);
+  expect(measures.filter((m) => m.kind === "overlap")).toHaveLength(6);
+  expect(moments.filter((m) => m.kind === "overlap")).toEqual([]);
+});
+
+it("surfaces the strongest continuous captioned intersection once per reply", () => {
+  const call = spoken();
+  call.partnerSpeech = [
+    [900, 1400],
+    [1500, 3300],
+    [4000, 5000],
+  ];
+  const result = markers(call);
+  expect(result).toEqual([
+    { id: "overlap-4400-5000", turnId: "reply", kind: "overlap", startMs: 4400, endMs: 5000 },
+  ]);
+  expect(markers({ ...call, moments: result })).toEqual(result);
+  call.partnerSpeech = [[1000, 1400]];
+  expect(markers(call)).toMatchObject([{ turnId: "reply", startMs: 1000, endMs: 1400 }]);
+});
+
+it("ignores the time between words, punctuation, slivers and a silent microphone", () => {
+  const call = spoken();
+  call.partnerSpeech = [
+    [1200, 1800],
+    [2100, 4450],
+  ];
+  expect(markers(call)).toEqual([]);
+  call.partnerSpeech = [[4000, 5000]];
+  call.measures = [{ kind: "speech", startMs: 1100, endMs: 1400 }];
+  expect(markers(call)).toEqual([]);
+  call.measures = [];
+  expect(markers(call)).toEqual([]);
+});
+
+it("does not treat edited words or inconsistent fragments as timed audio evidence", () => {
+  const call = spoken();
+  const turn = call.turns[0];
+  if (!turn) throw new Error("Missing reply");
+  turn.original = "Yes.";
+  expect(markers(call)).toEqual([]);
+  delete turn.original;
+  turn.text = "Yes, tomorrow";
+  expect(markers(call)).toEqual([]);
+});
+
+it("honours local signal quality and measured silence within a turn", () => {
+  const call = spoken();
+  const sample = conversation().measured[0];
+  if (!sample) throw new Error("Missing measurement");
+  call.measured = [{ ...sample, turnId: "reply", startMs: 1000, endMs: 5100 }];
+  sample.delivery.signal = "noSpeech";
+  expect(markers(call)).toEqual([]);
+  sample.delivery.signal = "usable";
+  sample.delivery.gaps = [{ startMs: 3200, endMs: 4000 }];
+  expect(markers(call)).toEqual([]);
+  sample.delivery.gaps = [];
+  expect(markers(call)).toHaveLength(1);
+});
+
+it("does not bridge disconnected speech bursts or double-count duplicate fragments", () => {
+  const call = spoken();
+  call.measures = [
+    { kind: "speech", startMs: 4800, endMs: 5000 },
+    { kind: "speech", startMs: 4400, endMs: 4600 },
+    { kind: "speech", startMs: 4400, endMs: 4600 },
+  ];
+  expect(markers(call)).toEqual([]);
+  call.measures.push({ kind: "speech", startMs: 4600, endMs: 4800 });
+  expect(markers(call)).toMatchObject([{ startMs: 4400, endMs: 5000 }]);
+});
+
+it.each(["mute", "gap", "clipping"] as const)("masks %s even with aligned words", (kind) => {
+  const call = spoken();
+  call.measures.push({ kind, startMs: 4550, endMs: 4900 });
+  expect(markers(call)).toEqual([]);
+});
+
+it.each(["you", "partner"] as const)("requires both recordings and no %s gap", (track) => {
+  const call = spoken();
+  call.gaps = [{ track, reason: "missing", startMs: 4300, endMs: 5100 }];
+  expect(markers(call)).toEqual([]);
+  call.gaps = [{ track: "camera", reason: "missing", startMs: 4300, endMs: 5100 }];
+  expect(markers(call)).toHaveLength(1);
+  call.ranges[track] = [];
+  expect(markers(call)).toEqual([]);
+});
+
+it("never attributes an identified copy of playback to the speaker", () => {
+  const call = spoken();
+  call.playbackMatches = [[4300, 5100]];
+  expect(markers(call)).toEqual([]);
+});
+
+it.each([{ state: "keep" }, { state: "dismiss" }, { difficulty: "yes" }] as const)(
+  "preserves an earlier decision %j without a replacement note",
+  (decision) => {
+    const call = spoken();
+    const prior: Moment = {
+      id: "overlap-4000-5000",
+      kind: "overlap",
+      turnId: "reply",
+      startMs: 4000,
+      endMs: 5000,
+    };
+    call.moments = [prior, { ...prior, id: "unconfirmed" }];
+    call.decisions[prior.id] = decision;
+    expect(markers(call)).toEqual([prior]);
+    call.turns = [];
+    expect(markers(call)).toEqual([prior]);
+    call.partnerSpeech = [];
+    expect(markers(call)).toEqual([prior]);
+  },
+);

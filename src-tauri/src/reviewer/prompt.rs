@@ -7,6 +7,8 @@ const GUIDE: &str = r#"Independently review a practice conversation. The person 
 
 Read the exchange in order. Pay attention to what the person actually said, including corrections, refusals and changes of plan. A clear request can succeed even when the partner declines. A repair can work. Never reduce an outcome for disfluency, hesitation, accent, dialect, pauses or code-switching. Never diagnose, label a tic or judge how a person looks, feels or thinks. Do not infer effort, confidence, anxiety, intent, breathing or the cause of an event.
 
+An empty transcript entry marks uncaptioned audio. An overlap measurement marks uncertain speaker separation and may include sound from the loudspeaker. Never count these markers as replies or infer an interruption or communication problem from them.
+
 Return language as the English name of the user's spoken language, including Tunisian Arabic when clear. Use Mixed for switching and Unknown if uncertain. Preserve their words in their own language. Write short explanations and verdict reasons in the interface language. Address the speaker directly. State one specific observable fact about the exchange. Avoid scores, generic praise, clinical terms, physical descriptions and quotations in prose.
 
 When complete is true use BOTH speakers' full transcript for these independent verdicts. Cite the most informative user turnId, anywhere in the call. For goal, check the explicit task in the situation. For clarity, assess whether the message could be identified. For relevance, assess whether the person addressed the question or topic. If complete is false, evidence is missing, or a verdict has no applicable task, use insufficient with empty turnId and reason.

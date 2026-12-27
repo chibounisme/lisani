@@ -17,7 +17,8 @@ type Props = ReturnType<typeof highlights> & {
 export function Guide({ call, strength, practice, listen, inspect }: Props) {
   const { language, format } = useI18n();
   const copy = replay[language];
-  const long = call.turns.length > 8 || call.turns.some((t) => t.text.length > 500);
+  const long =
+    call.turns.filter((t) => t.text).length > 8 || call.turns.some((t) => t.text.length > 500);
 
   function jump(title: string, text: string, selection: Selection, lang?: string) {
     return (

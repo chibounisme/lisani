@@ -1,6 +1,12 @@
 import { practice } from "../../i18n/practice";
 import { useI18n } from "../../i18n/useI18n";
-import { type Assessment, type Call, type Range, reviewerName } from "../../records/call";
+import {
+  type Assessment,
+  type Call,
+  type Range,
+  reviewerName,
+  type Turn,
+} from "../../records/call";
 import { addRange } from "../../records/intervals";
 import { Button } from "../../ui/Button";
 import { locate, type Selection } from "../timeline/notes";
@@ -12,22 +18,28 @@ export function Coverage({ call, inspect }: { call: Call; inspect: (s: Selection
   const { review } = call;
   const room = practice[language];
   const label = format.precise;
-  function ranges(list: Range[], name: string) {
+  function ranges(list: Range[] | Turn[], name: string) {
     if (!list.length) return;
     return (
       <div className="evidence-ranges">
         <span>{name}</span>
-        {list.map(([startMs, endMs]) => (
-          <Button
-            key={startMs}
-            variant="link"
-            onClick={() => inspect(locate(call, { startMs, endMs }))}
-          >
-            <bdi dir="ltr">
-              {label(startMs)} – {label(endMs)}
-            </bdi>
-          </Button>
-        ))}
+        {list.map((item) => {
+          const [startMs, endMs] = Array.isArray(item) ? item : [item.startMs, item.endMs];
+          const turn = Array.isArray(item) ? undefined : item;
+          return (
+            <Button
+              key={turn?.id ?? startMs}
+              variant="link"
+              onClick={() =>
+                inspect(turn ? { turn, span: turn } : locate(call, { startMs, endMs }))
+              }
+            >
+              <bdi dir="ltr">
+                {label(startMs)} – {label(endMs)}
+              </bdi>
+            </Button>
+          );
+        })}
       </div>
     );
   }
@@ -84,7 +96,7 @@ export function Coverage({ call, inspect }: { call: Call; inspect: (s: Selection
         copy.silence,
       )}
       {ranges(
-        call.turns.filter((t) => !t.text).map((t) => [t.startMs, t.endMs]),
+        call.turns.filter((t) => !t.text),
         copy.noCaption,
       )}
       {ranges(call.playbackMatches ?? [], copy.playbackMatch)}
