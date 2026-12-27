@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { audio, type Delivery, type Span, type Take } from "../../../desktop";
+import { errorValue } from "../../../i18n/errors";
 import { useI18n } from "../../../i18n/useI18n";
 import { progress } from "../messages/practice";
 import { DeliveryMoments } from "./DeliveryMoments";
@@ -15,15 +16,15 @@ export function SavedMoments({ take, play }: { take: Take; play: (span: Span) =>
         if (active) setMeasurement(value);
       },
       (error) => {
-        if (active) setMeasurement({ error: explain(error) });
+        if (active) setMeasurement({ error: errorValue(error) });
       },
     );
     return () => {
       active = false;
     };
-  }, [take.id, explain]);
+  }, [take.id]);
   if (!measurement) return <p role="status">{copy.measuring}</p>;
-  if ("error" in measurement) return <p role="alert">{measurement.error}</p>;
+  if ("error" in measurement) return <p role="alert">{explain(measurement.error)}</p>;
   if (measurement.signal !== "usable")
     return <p className="hint">{copy.signalNotes[measurement.signal]}</p>;
   if (!measurement.gaps.length && !measurement.pitchChange && !measurement.ending) return null;

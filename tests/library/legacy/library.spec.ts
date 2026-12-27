@@ -57,6 +57,31 @@ test("a saved recording remains playable after its exercise leaves the library",
   await expect(entry).toHaveCount(0);
 });
 
+test("a timing error changes language without measuring the recording again", async ({ page }) => {
+  await openDesktop(page, { legacy: [{ summary: { exercise: "free" }, hasAudio: true }] });
+  await page.evaluate(() => {
+    const invoke = window.conversation;
+    window.conversation = (cmd, args) => {
+      if (cmd !== "delivery") return invoke(cmd, args);
+      const count = Number(sessionStorage.getItem("measurements"));
+      sessionStorage.setItem("measurements", String(count + 1));
+      return Promise.reject("error.timing");
+    };
+  });
+  await press(page, "History");
+  await page.getByRole("button", { name: /^Voice recording/ }).click();
+  const alert = page.locator(".saved").getByRole("alert");
+  await expect(alert).toHaveText("Speech timing unavailable.");
+  const count = await stored(page, "measurements");
+  await page.evaluate(() => {
+    localStorage.setItem("lisani.preferences.v1", JSON.stringify({ appLanguage: "ar" }));
+    window.dispatchEvent(new StorageEvent("storage"));
+  });
+  await expect(alert).toHaveText("توقيت الكلام غير متاح.");
+  await expect.poll(() => stored(page, "nativeLanguage")).toBe("ar");
+  expect(await stored(page, "measurements")).toBe(count);
+});
+
 test("leaving a saved practice releases audio that arrives back on the list", async ({ page }) => {
   await openDesktop(page, { legacy: [{ summary: { exercise: "free" }, hasAudio: true }] });
   await page.evaluate(() => {

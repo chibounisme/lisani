@@ -14,7 +14,7 @@
   "stop": "Stop",
   "rhythm": "Each inhale and exhale",
   "duration": "Duration",
-  "unit": "s",
+  "seconds": "{seconds, number}s",
   "one": "1 minute",
   "five": "5 minutes",
   "restart": "Again",

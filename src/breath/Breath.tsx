@@ -53,8 +53,7 @@ function Cue({ guide }: { guide: Guide }) {
       <StepTitle>{paused ? copy.paused : copy.cues[guide.phase]}</StepTitle>
       {!paused && (
         <span role="timer" aria-label={ready ? copy.starts : copy.remaining} dir="auto">
-          {format.count(guide.seconds)}
-          {!ready && copy.unit}
+          {ready ? format.count(guide.seconds) : copy.seconds(guide.seconds)}
         </span>
       )}
       {!ready && (

@@ -7,7 +7,7 @@ test("first run uses the whole window before the sidebar exists", async ({ page 
   await expect(page.locator(".waves")).toBeVisible();
   for (const dir of ["ltr", "rtl"]) {
     await page.locator("html").evaluate((root, direction) => {
-      root.dir = direction;
+      root.setAttribute("dir", direction);
       root.removeAttribute("data-mac");
     }, dir);
     expect(await page.locator(".waves").boundingBox()).toMatchObject({

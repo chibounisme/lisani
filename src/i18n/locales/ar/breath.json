@@ -14,7 +14,7 @@
   "stop": "إيقاف",
   "rhythm": "مدة كل شهيق وزفير",
   "duration": "المدة",
-  "unit": "ث",
+  "seconds": "{seconds, number} ث",
   "one": "دقيقة",
   "five": "5 دقائق",
   "restart": "ابدأ من جديد",

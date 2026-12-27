@@ -207,7 +207,7 @@ test("Breathing remains usable offline in Arabic and Escape stops it", async ({
   await press(page, "التدريب");
   await expect(page.getByRole("heading", { name: "أنت غير متصل بالإنترنت" })).toBeVisible();
   await press(page, "التنفّس");
-  await expect(page.getByRole("button", { name: "4ث", pressed: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "4 ث", pressed: true })).toBeVisible();
   await press(page, "ابدأ");
   await expect(page.getByRole("timer", { name: "يبدأ بعد" })).toHaveText("4");
   await page.clock.fastForward(4_000);

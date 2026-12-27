@@ -4,10 +4,10 @@ import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { LanguageProvider } from "./i18n/LanguageProvider";
 import { shell } from "./i18n/shell";
-import { preferences } from "./preferences";
 import { App } from "./shell/App";
+import { useSettings } from "./shell/useSettings";
 import { Button } from "./ui/Button";
-import { useAppearance } from "./ui/useAppearance";
+import { NoticeProvider, Notices } from "./ui/Notices";
 import { WindowDrag } from "./ui/WindowDrag";
 import "./styles.css";
 import { mac } from "./platform";
@@ -26,15 +26,18 @@ function Startup({ initial }: { initial?: boolean }) {
     setComplete(await setupStatus());
     check(false);
   }
-  return <StartupError checking={checking} retry={retry} />;
+  return (
+    <NoticeProvider>
+      <StartupError checking={checking} retry={retry} />
+    </NoticeProvider>
+  );
 }
 
 function StartupError({ checking, retry }: { checking: boolean; retry: () => void }) {
-  const [{ appLanguage, theme }] = useState(preferences);
-  useAppearance(theme);
-  const copy = shell[appLanguage];
+  const { settings } = useSettings();
+  const copy = shell[settings.appLanguage];
   return (
-    <LanguageProvider language={appLanguage}>
+    <LanguageProvider language={settings.appLanguage}>
       <div className="shell onboarding">
         <WindowDrag />
         <main className="content">
@@ -45,6 +48,7 @@ function StartupError({ checking, retry }: { checking: boolean; retry: () => voi
             </Button>
           </div>
         </main>
+        <Notices />
       </div>
     </LanguageProvider>
   );

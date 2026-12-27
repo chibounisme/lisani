@@ -6,7 +6,7 @@ import { counts, type Rhythm } from "./useGuide";
 type Props = { rhythm: Rhythm; change: (rhythm: Rhythm) => void };
 
 export function BreathSetup({ rhythm, change }: Props) {
-  const { language, format } = useI18n();
+  const { language } = useI18n();
   const copy = breath[language];
   return (
     <div className="breath-choices">
@@ -29,7 +29,7 @@ export function BreathSetup({ rhythm, change }: Props) {
           value={String(rhythm.pace)}
           options={counts.map((n) => ({
             id: String(n),
-            label: format.count(n) + copy.unit,
+            label: copy.seconds(n),
             dir: "auto" as const,
           }))}
           onSelect={(id) => change({ ...rhythm, pace: counts.find((n) => String(n) === id) ?? 4 })}
