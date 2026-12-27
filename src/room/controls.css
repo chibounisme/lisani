@@ -31,7 +31,7 @@
   min-width: 11.25rem;
 }
 .call-hint {
-  min-height: 34px;
+  min-height: max(34px, 2 * var(--text-caption) * var(--leading-body));
   display: flex;
   align-items: center;
   justify-content: center;

@@ -21,6 +21,6 @@ it("keeps the language attached to a cached message", () => {
 it("keeps charges readable as counts change", () => {
   expect(usage.en.cached(1)).toContain("1 cached token.");
   expect(usage.en.cacheWrites(3)).toContain("3 cache write tokens.");
-  expect(usage.ar.example.duration(2)).toContain("دقيقتان");
-  expect(usage.ar.example.duration(10)).toContain("10 دقائق");
+  expect(usage.ar.reviewCount(2)).toBe("طلبا مراجعة");
+  expect(usage.ar.reviewCount(10)).toBe("10 طلبات مراجعة");
 });

@@ -19,6 +19,7 @@ import { recover } from "../../records/recovery";
 import { Button } from "../../ui/Button";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
 import { Dialog } from "../../ui/Dialog";
+import { SettingSwitch } from "../../ui/SettingSwitch";
 import { useOnline } from "../../ui/useOnline";
 import { replay } from "../messages";
 import type { ReviewProps } from "../Review";
@@ -27,12 +28,12 @@ import { Coverage } from "./Coverage";
 import { messages } from "./messages";
 import { Outcomes } from "./Outcomes";
 
-type Props = Pick<ReviewProps, "back" | "settings" | "navigate"> & {
+type Props = Pick<ReviewProps, "back" | "settings" | "setReviewVideo" | "navigate"> & {
   call: Call;
   close: () => void;
   inspect: (s: Selection) => void;
 };
-export function Details({ call, close, back, settings, navigate, inspect }: Props) {
+export function Details({ call, close, back, settings, setReviewVideo, navigate, inspect }: Props) {
   const { language, languageName, format, pages, explain } = useI18n();
   const copy = messages[language];
   const text = replay[language];
@@ -49,7 +50,8 @@ export function Details({ call, close, back, settings, navigate, inspect }: Prop
   const title = call.parentId ? text.practice : scenarioTitle(call.scene, language);
   const languageHelp = useId();
   const current = spokenLanguage(call.language);
-  const video = settings.reviewVideo && model === astra && call.reviewVideo && call.video;
+  const videoAllowed = model === astra && call.video && call.reviewVideo;
+  const video = videoAllowed && settings.reviewVideo;
   const scope = requestScope(call, { model, language, video });
   const can = scope !== "unavailable";
   const languages = new Set<SpokenLanguage>([
@@ -143,6 +145,14 @@ export function Details({ call, close, back, settings, navigate, inspect }: Prop
         <Coverage call={call} inspect={inspect} />
         <div className="request-options">
           <h3>{copy.tools}</h3>
+          {videoAllowed && (
+            <SettingSwitch
+              label={room.video}
+              detail={room.videoHelp}
+              checked={settings.reviewVideo}
+              onChange={setReviewVideo}
+            />
+          )}
           {review?.state === "stale" && <p>{copy.changed}</p>}
           {review?.issue ? (
             <p>{copy.issues[review.issue]}</p>
@@ -159,8 +169,7 @@ export function Details({ call, close, back, settings, navigate, inspect }: Prop
           ) : (
             <>
               <p>
-                <bdi>{reviewerName(model)}</bdi> · {model === astra ? room.audio : room.text}{" "}
-                {video && room.videoHelp}
+                <bdi>{reviewerName(model)}</bdi> · {model === astra ? room.audio : room.text}
               </p>
               <p>
                 {review && copy[scope]} {copy.cost}

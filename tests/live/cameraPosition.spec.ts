@@ -160,6 +160,11 @@ for (const language of ["en", "ar"] as const) {
     expect(initial).toBeGreaterThan(0);
     await position(page, 1, 0);
     await unobstructed(page);
+    const stage = await box(page.locator(".call-stage"));
+    const options = compact ? "خيارات المكالمة" : "Call options";
+    await press(page, options);
+    await expect(page.getByRole("switch")).toHaveCount(2);
+    expect(await box(page.locator(".call-stage"))).toEqual(stage);
     for (const [x, y, dockX, dockY] of [
       [0.05, 0.4, 0, 0.4],
       [0.35, 0.88, 0.35, 1],
@@ -176,6 +181,8 @@ for (const language of ["en", "ar"] as const) {
     }
     expect(await stored(page, "micStarts")).toBe("1");
     expect(await stored(page, "recordCamera")).toBe("true");
+    await press(page, options);
+    await unobstructed(page);
     await expect.poll(color).not.toBe(initial);
     await page.setViewportSize(
       compact ? { width: 1350, height: 870 } : { width: 760, height: 580 },

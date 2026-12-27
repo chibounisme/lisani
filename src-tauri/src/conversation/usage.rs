@@ -100,13 +100,11 @@ pub(super) async fn finish(
 }
 
 #[test]
-fn settings_examples_use_live_rates() {
-    let example: serde_json::Value =
-        serde_json::from_str(include_str!("../../../src/settings/costExample.json")).unwrap();
-    let ms = example["minutes"].as_u64().unwrap() as u32 * 60_000;
-    for (field, video) in [("voice", 0), ("video", ms)] {
+fn prices_ten_minutes_with_and_without_video() {
+    let ms = 10 * 60_000;
+    for (video, expected) in [(0, 0.50), (ms, 0.70)] {
         let cost = metrics(ms, video, ms, None).cost_usd.unwrap();
-        assert!((cost - example[field].as_f64().unwrap()).abs() < 1e-10);
+        assert!((cost - expected).abs() < 1e-10);
     }
 }
 

@@ -82,7 +82,7 @@ for (const [width, height, enlarged] of [
         const { right, top } = element.getBoundingClientRect();
         return { right, top };
       });
-    for (const pair of [["السجل", "الإحصاءات", "الاستخدام"], ["الإعدادات"]]) {
+    for (const pair of [["السجل", "الإحصاءات", "الاستخدام", "التنفّس", "الإعدادات"]]) {
       let header: Awaited<ReturnType<typeof heading>> | undefined;
       for (const label of pair) {
         await press(page, label);

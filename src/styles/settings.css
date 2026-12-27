@@ -3,7 +3,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .settings-group {
-  @apply min-w-0 px-4;
+  @apply min-w-0;
 }
 .setting {
   @apply flex min-h-row items-center justify-between gap-3 py-1.5 text-body;
@@ -27,7 +27,6 @@
 .setting:has(.sub) > select {
   align-self: flex-start;
 }
-.cost-example p,
 .setting > p:not([role="alert"]),
 .setting .sub {
   color: var(--color-muted);
@@ -46,24 +45,36 @@ label.setting:has(input[role="switch"]:enabled) {
 .settings-group > :is(.hint, [role="alert"]) {
   padding-block: 8px;
 }
-.cost-example {
-  font-size: var(--text-control);
-  padding-block: 4px;
+.preferences {
+  gap: 28px;
+  container-type: inline-size;
 }
-.cost-example summary {
-  color: var(--color-accent);
-  padding-block: 8px;
-  cursor: pointer;
+.preferences .setting {
+  min-height: 58px;
 }
-.cost-example dl {
+.preferences .setting > :is(.segments, select) {
+  width: min(52%, 21rem);
+}
+.preferences .segments {
   display: grid;
-  gap: 6px 16px;
-  grid-template-columns: 1fr auto;
-  margin-block: 10px;
+  grid-template-columns: repeat(3, 1fr);
 }
-.cost-example dd {
-  text-align: end;
-  font-variant-numeric: tabular-nums;
+.preferences .setting > bdi {
+  color: var(--color-muted);
+}
+.preferences .setting:has(.sub) > select {
+  align-self: center;
+}
+@container (width < 26rem) {
+  .preferences .setting:has(.segments, select) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding-block: 10px;
+  }
+  .preferences .setting > :is(.segments, select) {
+    width: 100%;
+  }
 }
 progress {
   width: 100%;

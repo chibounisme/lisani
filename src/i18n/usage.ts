@@ -30,11 +30,5 @@ export const usage = localize((language) => {
     requestCount: quantity(copy.requestCount),
     liveCount: quantity(copy.liveCount),
     tokens: quantity(copy.tokens),
-    example: {
-      ...copy.example,
-      duration: (minutes: number) => message(language, copy.example.duration, { minutes }),
-      estimates: (input: number, output: number) =>
-        message(language, copy.example.estimates, { input, output }),
-    },
   };
 });

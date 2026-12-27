@@ -12,16 +12,28 @@ window.verifyConversationSettings = async ({ check, button }) => {
     reviewer?.value === "gpt-6.3-astra" && reviewer.options.length === 2,
     "unexpected reviewer",
   );
-  const change = (value) => {
+  const settings = document.querySelector(".settings");
+  check(settings.textContent.includes("GPT-Live 1.2 · Marin"), "missing call voice");
+  const checkSettings = () => {
+    check(!settings.querySelector('[role="switch"], .cost-example'), "call options in Settings");
+    check(
+      !/Compare costs|Lisani saves both voices|OpenAI bills/.test(settings.textContent),
+      "unexpected cost or privacy notice",
+    );
+  };
+  checkSettings();
+  const change = (value, description) => {
     reviewer.value = value;
     reviewer.dispatchEvent(new Event("change", { bubbles: true }));
+    const detail = document.getElementById(reviewer.getAttribute("aria-describedby"));
+    check(
+      reviewer.value === value && detail?.textContent.includes(description),
+      "reviewer unchanged",
+    );
+    checkSettings();
   };
-  const camera = () => document.querySelector('input[aria-label="Include video in Astra reviews"]');
-  check(camera()?.checked, "missing camera choice");
-  change("gpt-6-luna");
-  check(!camera() && reviewer.value === "gpt-6-luna", "Luna retained a video option");
-  change("gpt-6.3-astra");
-  check(camera()?.checked, "lost Astra setting");
+  change("gpt-6-luna", "No audio or video.");
+  change("gpt-6.3-astra", "Your voice");
   check(!button("Preview voice"), "unexpected voice preview");
   check(!button("AI settings") && !button("Conversation"), "unexpected settings tabs");
 };

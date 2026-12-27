@@ -1,10 +1,19 @@
-.content,
+.content {
+  --page-top: max(20px, 56px - var(--window-drag-height, 0px));
+}
+.content:has(> .page),
+.library,
+.replay-scroll,
 .session-content {
   scrollbar-gutter: stable both-edges;
 }
 .page {
   width: min(calc(100% - 2 * var(--spacing-gutter)), var(--container-page));
-  margin: max(20px, 56px - var(--window-drag-height, 0px)) auto 40px;
+  margin: var(--page-top) auto 40px;
+}
+.page-wide {
+  width: 100%;
+  padding-inline: var(--spacing-gutter);
 }
 .page-header {
   display: grid;
@@ -48,8 +57,11 @@
   font-weight: 600;
 }
 @media (max-height: 650px) {
+  .content {
+    --page-top: 18px;
+  }
   .page {
-    margin-block: 18px 24px;
+    margin-block-end: 24px;
   }
   .page-header {
     margin-block-end: 16px;

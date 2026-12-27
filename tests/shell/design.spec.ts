@@ -47,17 +47,11 @@ async function checkPages(page: Page) {
   const history = await heading(page, "History");
   const row = await rowTitle(page, "Unreadable summary");
   expect(row.fontSize).toBeTruthy();
+  expect.soft(await heading(page, "Breathing")).toEqual(history);
   expect.soft(await heading(page, "Stats")).toEqual(history);
   expect.soft(await heading(page, "Usage")).toEqual(history);
   const standard = await heading(page, "Settings");
-  expect(history).toMatchObject({
-    fontSize: standard.fontSize,
-    fontWeight: standard.fontWeight,
-    color: standard.color,
-    top: standard.top,
-  });
-  expect(history.gutters).toBeLessThanOrEqual(standard.gutters + 1);
-  if (page.viewportSize()?.width === 1136) expect(history.gutters).toBeLessThan(standard.gutters);
+  expect(standard).toEqual(history);
   return history;
 }
 
@@ -89,9 +83,7 @@ test("sidebar pages keep headings aligned and list titles consistent as appearan
     await control.scrollIntoViewIfNeeded();
     await expect(control).toBeInViewport({ ratio: 1 });
   }
-  const disclosure = settings.getByText(/OpenAI bills/);
-  await disclosure.scrollIntoViewIfNeeded();
-  await expect(disclosure).toBeInViewport({ ratio: 1 });
+  await expect(settings.getByText(/OpenAI bills/)).toHaveCount(0);
   expect(await settings.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   await press(page, "Practice");
   for (const name of ["Start", "Breathing"]) {

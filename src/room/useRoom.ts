@@ -50,7 +50,7 @@ export function useRoom({ settings, update, launch, leave }: RoomProps) {
                 revision,
                 language,
                 model: settings.reviewer,
-                video: videoReview,
+                video: call.reviewVideo,
                 reject: access.handleRejection,
               }
             : undefined;
@@ -74,6 +74,7 @@ export function useRoom({ settings, update, launch, leave }: RoomProps) {
     if (selection.partner !== settings.partner) update(selection);
     show("connecting");
     const journal = new Journal(launch, problem);
+    journal.authorizeVideo(videoReview);
     const session = new LiveSession({ ...setup, prior: launch.prior }, launch.scene, {
       caption(value) {
         const turns = journal.caption(value, session.elapsedMs);
@@ -90,10 +91,7 @@ export function useRoom({ settings, update, launch, leave }: RoomProps) {
         devices.partner(active);
         speak(active);
       },
-      video(active) {
-        if (active) journal.authorizeVideo(videoReview);
-        devices.video(active);
-      },
+      video: devices.video,
       videoDelayed: devices.videoDelayed,
       level: devices.level,
       paused: devices.interrupted,
@@ -169,6 +167,12 @@ export function useRoom({ settings, update, launch, leave }: RoomProps) {
     void devices.want(!devices.camera);
   }
 
+  function setReviewVideo(enabled: boolean) {
+    if (settings.reviewer !== astra || closing.current) return;
+    current.current?.journal.authorizeVideo(enabled);
+    update({ reviewVideo: enabled });
+  }
+
   function askDiscard() {
     if (stage === "live") devices.pause();
     setConfirmDiscard(true);
@@ -194,6 +198,7 @@ export function useRoom({ settings, update, launch, leave }: RoomProps) {
     speaking,
     captions,
     videoReview,
+    setReviewVideo,
     toggleCamera,
   };
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ProviderLink } from "../conversation/ProviderLink";
 import { Bars } from "./Bars";
 import { type Metric, metrics, useMetrics } from "./metrics";
 import type { Report, Totals } from "./totals";
@@ -13,6 +14,7 @@ function Estimates({ stats }: { stats: Totals }) {
       {stats.reviews > 0 && <p>{copy.reviewCosts}</p>}
       {stats.replies > 0 && <p>{copy.estimate}</p>}
       {stats.live > 0 && stats.replies > 0 && <p>{copy.mixed}</p>}
+      <ProviderLink page="openaiPricing">{copy.pricing}</ProviderLink>
     </details>
   );
 }

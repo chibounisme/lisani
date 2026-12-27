@@ -11,7 +11,9 @@ import { useOnline } from "../ui/useOnline";
 import { Signal } from "./Signal";
 import type { State } from "./useRoom";
 
-export function Controls({ room, ref }: { room: State; ref: React.Ref<HTMLDivElement> }) {
+type Props = { room: State; ref: React.Ref<HTMLDivElement>; optionHint?: string };
+
+export function Controls({ room, ref, optionHint }: Props) {
   const { language } = useI18n();
   const copy = callMessages[language];
   const sound = recording[language];
@@ -30,6 +32,8 @@ export function Controls({ room, ref }: { room: State; ref: React.Ref<HTMLDivEle
         <div className="call-hint">
           {error ? (
             <p role="alert">{error === "pauseFailed" ? text.pauseFailed : copy[error]}</p>
+          ) : optionHint ? (
+            <p aria-hidden="true">{optionHint}</p>
           ) : muted ? (
             <p role="status">{online ? sound.muted : copy.reconnectReply}</p>
           ) : devices.delayed ? (

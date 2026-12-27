@@ -95,7 +95,7 @@ test("Arabic separates caller and reviewer prices and keeps the model names read
   await expect(model).toHaveValue("gpt-6.3-astra");
   await expect(model).toHaveAttribute("dir", "ltr");
   const video = page.getByRole("switch", { name: "إتاحة الفيديو لمراجعة Astra" });
-  await expect(video).toBeChecked();
+  await expect(video).toHaveCount(0);
   await model.selectOption("gpt-6-luna");
   await expect(video).toHaveCount(0);
   await expect(model).toHaveAccessibleDescription(/دون صوت أو فيديو/);

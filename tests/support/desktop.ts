@@ -40,11 +40,12 @@ export async function openDesktop(page: Page, options: Options = {}) {
   await page.addInitScript(conversationBridge);
   await installLive(page, settings);
   await page.addInitScript((config) => {
-    if (!config.platform || config.platform === "mac")
+    if (!config.platform || config.platform === "mac") {
       Object.defineProperty(window, "__LISANI_MAC__", { value: true });
+      Object.defineProperty(window, "__LISANI_CAMERA__", { value: true });
+    }
     if (config.platform === "windows")
       Object.defineProperty(window, "__LISANI_WINDOWS__", { value: true });
-    Object.defineProperty(window, "__LISANI_CAMERA__", { value: true });
     const entries = new Map<number, Record<string, unknown>>();
 
     let id = 0;

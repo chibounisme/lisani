@@ -2,7 +2,10 @@ import { setTheme } from "@tauri-apps/api/app";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
 import { shell } from "../i18n/shell";
+import { cancelReviewsUsing } from "../insights/review/run";
 import { type Preferences, preferences, savePreferences, watchLanguage } from "../preferences";
+import { luna } from "../records/call";
+import { messages as review } from "../replay/analysis/messages";
 import { useNotice } from "../ui/Notices";
 import { useAppearance } from "../ui/useAppearance";
 
@@ -79,6 +82,11 @@ export function useSettings() {
     }
   }
   function update(patch: Partial<Preferences>) {
+    const stopped =
+      (patch.partner?.provider === "off" && cancelReviewsUsing("provider")) ||
+      (patch.reviewer === luna && cancelReviewsUsing("audio")) ||
+      (patch.reviewVideo === false && cancelReviewsUsing("video"));
+    if (stopped) notify({ id: "review-stopped", message: (l) => review[l].canceled });
     latest.current = { ...latest.current, ...patch };
     setSettings(latest.current);
     save();

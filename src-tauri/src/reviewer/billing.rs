@@ -146,16 +146,14 @@ mod tests {
     }
 
     #[test]
-    fn settings_compares_one_standard_request_including_astra_audio() {
-        let example: Value =
-            serde_json::from_str(include_str!("../../../src/settings/costExample.json")).unwrap();
-        let mut data = usage(example["textInput"].as_u64().unwrap() as u32);
-        data["usage"]["output_tokens"] = example["textOutput"].clone();
-        cost(Model::Luna, &data, example["luna"].as_f64().unwrap());
-        let billable_audio = example["minutes"].as_u64().unwrap() * 1200;
-        data["usage"]["input_tokens"] =
-            json!(example["textInput"].as_u64().unwrap() + billable_audio);
-        cost(Model::Astra, &data, example["astra"].as_f64().unwrap());
+    fn prices_standard_reviews_with_text_or_audio_input() {
+        let text = 5_000;
+        let mut data = usage(text);
+        data["usage"]["output_tokens"] = json!(1_000);
+        cost(Model::Luna, &data, 0.001);
+        let audio = 12_000;
+        data["usage"]["input_tokens"] = json!(text + audio);
+        cost(Model::Astra, &data, 0.176);
     }
 
     #[test]

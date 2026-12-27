@@ -98,7 +98,7 @@ test("a covered guide crosses the countdown without replaying the ring on return
 });
 
 for (const collapsed of [false, true]) {
-  test(`one ring stays fixed through Start, Stop and Again with sidebar ${collapsed ? "closed" : "open"}`, async ({
+  test(`one ring follows the pane through Start, Stop and Again with sidebar ${collapsed ? "closed" : "open"}`, async ({
     page,
   }) => {
     const time = Date.now();
@@ -116,23 +116,30 @@ for (const collapsed of [false, true]) {
     const canvas = await ring.evaluateHandle((el) => el);
     const frame = await ring.boundingBox();
     if (!frame) throw new Error("Missing ring");
-    expect(frame.x + frame.width / 2).toBeCloseTo(380, 1);
-    async function fixed() {
+    const setupX = collapsed ? 380 : 455;
+    expect(frame.x + frame.width / 2).toBeCloseTo(setupX, 1);
+    async function centered(x: number) {
+      await page.locator(".shell").evaluate(async (shell) => {
+        await Promise.all(shell.getAnimations().map((animation) => animation.finished));
+      });
       expect(await canvas.evaluate((el) => el.isConnected)).toBe(true);
-      expect(await ring.boundingBox()).toEqual(frame);
+      const box = await ring.boundingBox();
+      if (!box || !frame) throw new Error("Missing ring");
+      expect(box.x + box.width / 2).toBeCloseTo(x, 1);
+      expect(box).toMatchObject({ width: frame.width, height: frame.height, y: frame.y });
       expect(await page.evaluate(() => !!document.activeViewTransition)).toBe(false);
     }
     const play = page.getByRole("button", { name: "Start", exact: true });
     const playBox = await play.boundingBox();
     expect(playBox).toMatchObject({ width: 64, height: 64 });
     await play.click();
-    await fixed();
+    await centered(380);
     const stop = page.getByRole("button", { name: "Stop" });
     const stopBox = await stop.boundingBox();
     if (!stopBox) throw new Error("Missing Stop");
     expect(stopBox.height).toBeGreaterThanOrEqual(44);
     await page.clock.fastForward(4_000);
-    await fixed();
+    await centered(380);
     const pause = page.getByRole("button", { name: "Pause" });
     const pauseBox = await pause.boundingBox();
     if (!pauseBox) throw new Error("Missing Pause");
@@ -140,20 +147,20 @@ for (const collapsed of [false, true]) {
     expect(pauseBox.x + pauseBox.width / 2).toBeCloseTo(stopBox.x + stopBox.width / 2);
     expect(pauseBox.y + pauseBox.height).toBeLessThanOrEqual(stopBox.y);
     await pause.click();
-    await fixed();
+    await centered(380);
     expect(await stop.boundingBox()).toEqual(stopBox);
     expect(await page.getByRole("button", { name: "Resume" }).boundingBox()).toEqual(pauseBox);
     await stop.click();
     await expect(play).toBeVisible();
-    await fixed();
+    await centered(setupX);
     await play.click();
     await page.clock.fastForward(60_000);
     const again = page.getByRole("button", { name: "Again" });
     await expect(again).toBeFocused();
+    await centered(setupX);
     expect(await again.boundingBox()).toEqual(playBox);
-    await fixed();
     await again.click();
-    await fixed();
+    await centered(380);
     await page.keyboard.press("Escape");
     await expect(
       page.getByRole("button", { name: collapsed ? "Show sidebar" : "Breathing" }),

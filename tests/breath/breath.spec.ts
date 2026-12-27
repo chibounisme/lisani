@@ -108,7 +108,14 @@ test("the tray opens the same full page and leaves a running guide alone", async
   const guide = page.locator("main.breath");
   await expect(page.getByRole("heading", { name: "Breathing" })).toBeFocused();
   await press(page, "Start");
-  expect(await guide.boundingBox()).toEqual({ x: 0, y: 0, width: 760, height: 580 });
+  const titleBar = await page.locator(".window-drag").boundingBox();
+  if (!titleBar) throw new Error("Missing window controls");
+  expect(await guide.boundingBox()).toEqual({
+    x: 0,
+    y: titleBar.height,
+    width: 760,
+    height: 580 - titleBar.height,
+  });
   await expect(page.locator(".sidebar")).toHaveAttribute("inert", "");
   await expect(page.getByRole("navigation")).toHaveCount(0);
   await page.clock.fastForward(1_000);

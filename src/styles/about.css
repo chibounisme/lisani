@@ -14,6 +14,9 @@
 .about-release :is(h2, summary) {
   text-align: center;
 }
+.shortcuts {
+  padding-inline: 16px;
+}
 .shortcuts .setting {
   min-height: 46px;
 }

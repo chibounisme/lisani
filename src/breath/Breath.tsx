@@ -3,6 +3,7 @@ import { useEffectEvent, useLayoutEffect, useRef } from "react";
 import { breath } from "../i18n/breath";
 import { useI18n } from "../i18n/useI18n";
 import { Button } from "../ui/Button";
+import { PageHeader } from "../ui/PageHeader";
 import { StepTitle } from "../ui/StepTitle";
 import { useEscape } from "../ui/useEscape";
 import { BreathSetup } from "./BreathSetup";
@@ -22,23 +23,31 @@ export function Breath({ rhythm, change, guide, start, stop, toggle, finished, b
   }, [finished]);
 
   return (
-    <div className={guide ? "breath-content" : "breath-content breath-setup"}>
-      {!guide && <StepTitle>{copy.title}</StepTitle>}
-      <BreathWave guide={guide} pace={rhythm.pace}>
+    <div className={`page page-wide breath-content${guide ? "" : " breath-setup"}`}>
+      {!guide && <PageHeader step title={copy.title} />}
+      <div className="breath-stage">
+        <BreathWave guide={guide} pace={rhythm.pace}>
+          {guide ? (
+            <Cue guide={guide} />
+          ) : (
+            <Button
+              variant="plain"
+              className="breath-start"
+              ref={play}
+              title={label}
+              onClick={start}
+            >
+              {finished ? <RotateCcw /> : <Play fill="currentColor" />}
+              <span className="sr-only">{label}</span>
+            </Button>
+          )}
+        </BreathWave>
         {guide ? (
-          <Cue guide={guide} />
+          <Controls guide={guide} stop={stop} toggle={toggle} />
         ) : (
-          <Button variant="plain" className="breath-start" ref={play} title={label} onClick={start}>
-            {finished ? <RotateCcw /> : <Play fill="currentColor" />}
-            <span className="sr-only">{label}</span>
-          </Button>
+          <BreathSetup rhythm={rhythm} change={change} />
         )}
-      </BreathWave>
-      {guide ? (
-        <Controls guide={guide} stop={stop} toggle={toggle} />
-      ) : (
-        <BreathSetup rhythm={rhythm} change={change} />
-      )}
+      </div>
     </div>
   );
 }

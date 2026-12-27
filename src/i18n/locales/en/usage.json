@@ -93,15 +93,6 @@
   "reportedVideo": "OpenAI reported {voice} of voice and {video} of video.",
   "byMonth": "{metric} by month",
   "byDay": "{metric} by day",
-  "example": {
-    "title": "Compare costs",
-    "voice": "Voice call",
-    "video": "Call with camera on throughout",
-    "review": "Review",
-    "duration": "Example for a {minutes, number}-minute call and one review without video.",
-    "estimates": "Each review assumes {input, number} text input tokens and {output, number} output tokens. Astra also includes your audio. Longer calls, video and extra requests can cost more.",
-    "pricing": "OpenAI pricing"
-  },
   "charges": {
     "calls": "Calls",
     "reviews": "Reviews",
@@ -109,6 +100,7 @@
     "earlier": "Earlier replies"
   },
   "about": "How costs are estimated",
+  "pricing": "OpenAI pricing",
   "local": "Lisani estimates costs in USD from activity on this device. Check OpenAI usage for actual charges.",
   "openReview": "Open saved conversation",
   "subtotal": "Estimated subtotal",

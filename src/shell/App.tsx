@@ -138,7 +138,7 @@ function Desktop({ settings, update, complete, finish }: Props) {
           className="shell"
           inert={closing}
           data-sky={sky || undefined}
-          data-collapsed={collapsed || undefined}
+          data-collapsed={collapsed || !!breathing.guide || undefined}
         >
           {sky && <Waves still={false} />}
           <WindowDrag />
@@ -186,6 +186,7 @@ function Desktop({ settings, update, complete, finish }: Props) {
                   key={entry.id}
                   {...entry}
                   source={route.source}
+                  setReviewVideo={(reviewVideo) => update({ reviewVideo })}
                   settings={settings}
                   open={route.open}
                   back={route.back}
@@ -202,7 +203,7 @@ function Desktop({ settings, update, complete, finish }: Props) {
                 page !== "progress" &&
                 page !== "usage" &&
                 page !== "stats" && (
-                  <div className="page" key={page}>
+                  <div className={page === "settings" ? "page page-wide" : "page"} key={page}>
                     {!online && page === "today" && (
                       <Offline
                         progress={() => navigate("progress")}

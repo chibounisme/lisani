@@ -6,7 +6,7 @@
   min-height: 0;
   min-width: 0;
   overflow: auto;
-  padding: max(18px, 56px - var(--window-drag-height, 0px)) var(--spacing-gutter) 36px;
+  padding: var(--page-top) var(--spacing-gutter) 36px;
   scroll-padding-block: 16px;
   container-type: inline-size;
   background-color: var(--color-paper);

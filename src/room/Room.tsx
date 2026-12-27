@@ -1,5 +1,4 @@
-import { Trash2 } from "lucide-react";
-import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useLayoutEffect, useRef, useState } from "react";
 import { CallAccess } from "../conversation/CallAccess";
 import { callMessages } from "../i18n/conversation";
 import { practice } from "../i18n/practice";
@@ -8,8 +7,8 @@ import { useI18n } from "../i18n/useI18n";
 import { replay } from "../replay/messages";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
-import { IconButton } from "../ui/IconButton";
 import { WindowDrag } from "../ui/WindowDrag";
+import { CallHeader, type OptionHint } from "./CallHeader";
 import { CameraPreview } from "./CameraPreview";
 import { Controls } from "./Controls";
 import { type RoomProps, type State, useRoom } from "./useRoom";
@@ -84,26 +83,16 @@ export function Room(props: RoomProps) {
   );
 }
 function Call({ room }: { room: State }) {
-  const { captions, devices, launch, current } = room;
-  const { language, format } = useI18n();
+  const { captions, devices } = room;
+  const { language } = useI18n();
   const text = practice[language];
   const copy = callMessages[language];
-  const [time, tick] = useState(0);
+  const [hint, explain] = useState<OptionHint>();
   const controls = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const timer = setInterval(() => tick(current.current?.session.elapsedMs ?? 0), 500);
-    return () => clearInterval(timer);
-  }, [current]);
   const { camera, canvas, visible, muted } = devices;
   return (
     <main className="focus room" aria-label={copy.rehearsal}>
-      <header className="call-header">
-        <IconButton label={text.discardCall} onClick={room.askDiscard} aria-haspopup="dialog">
-          <Trash2 />
-        </IconButton>
-        <strong dir="auto">{launch.title}</strong>
-        <span dir="ltr">{format.duration(time)}</span>
-      </header>
+      <CallHeader room={room} explain={explain} />
       <div className="call-stage">
         {camera && (
           <CameraPreview canvas={canvas} visible={visible} muted={muted} controls={controls} />
@@ -113,7 +102,7 @@ function Call({ room }: { room: State }) {
           <Caption speaker={text.you} value={captions.you} />
         </div>
       </div>
-      <Controls room={room} ref={controls} />
+      <Controls room={room} ref={controls} optionHint={hint && text[hint]} />
     </main>
   );
 }

@@ -39,11 +39,10 @@ test("Settings shows app, audio and provider controls together", async ({ page }
   await expect(main.getByRole("button", { name: "Saved keys" })).toBeVisible();
   await expect(main.getByRole("button", { name: "Connect", exact: true })).toBeEnabled();
   await expect(main.getByRole("button", { name: "Preview voice" })).toHaveCount(0);
-  await expect(main.getByRole("switch", { name: "Include video in Astra reviews" })).toBeChecked();
-  const tips = main.getByRole("switch", { name: "Live tips" });
-  await expect(tips).toBeChecked();
-  await tips.uncheck();
-  await expect(main).toContainText("OpenAI bills the call and automatic review separately.");
+  await expect(main.getByRole("switch")).toHaveCount(0);
+  await expect(main.getByRole("button", { name: "Call options" })).toHaveCount(0);
+  await expect(main).not.toContainText(/Include video in Astra reviews|Live tips|Compare costs/);
+  await expect(main).not.toContainText(/Lisani saves both voices|OpenAI bills/);
   await expect(main.getByRole("combobox", { name: "Review model" })).toHaveValue("gpt-6.3-astra");
   await expect(main.getByRole("heading", { name: "Practice", exact: true })).toHaveCount(0);
   await expect(theme.getByRole("button", { name: "System", pressed: true })).toBeVisible();
@@ -53,7 +52,7 @@ test("Settings shows app, audio and provider controls together", async ({ page }
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await press(page, "Settings");
   await expect(microphone).toHaveValue("usb");
-  await expect(tips).not.toBeChecked();
+  await expect(main.getByRole("switch")).toHaveCount(0);
   await expect(theme.getByRole("button", { name: "Dark", pressed: true })).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem("provider_status"))).toBeNull();
 });

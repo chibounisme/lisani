@@ -122,20 +122,19 @@ test("page surfaces and heading alignment stay consistent in both appearances", 
     const practice = await main.boundingBox();
     if (!practice) throw new Error("Missing Practice");
     expect(await center()).toBeCloseTo(practice.x + practice.width / 2, 1);
-    await press(page, "Breathing");
-    expect(await center()).toBeCloseTo(await page.evaluate(() => innerWidth / 2), 1);
-    await expect(main.locator(".surface")).toHaveCount(0);
     const starts = new Map<string, number>();
-    for (const name of ["History", "Stats", "Usage", "Settings", "Help"]) {
+    for (const name of ["Breathing", "History", "Stats", "Usage", "Settings", "Help"]) {
       await press(page, name);
+      if (name === "Breathing" || name === "Settings")
+        await expect(main.locator(".surface")).toHaveCount(0);
       const heading = main.getByRole("heading", { name, exact: true });
       await expect(heading).toHaveCSS("text-align", "start");
       const x = await heading.evaluate((title) => title.getBoundingClientRect().x);
-      const layout = ["History", "Stats", "Usage"].includes(name) ? "wide" : "standard";
+      const layout = name === "Help" ? "standard" : "wide";
       const start = starts.get(layout) ?? x;
       starts.set(layout, start);
       expect(x).toBeCloseTo(start);
-      if (name === "Settings" || name === "Help") expect(await surface(), name).toEqual(composer);
+      if (name === "Help") expect(await surface(), name).toEqual(composer);
     }
     expect(starts.get("wide")).toBeLessThan(starts.get("standard") ?? 0);
   }

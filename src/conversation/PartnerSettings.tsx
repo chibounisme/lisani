@@ -93,7 +93,7 @@ export function ProviderConnection({ partner, practice }: Props) {
   return (
     <>
       <div className="provider-connection">
-        <div className={practice ? "provider-details" : "settings-group surface"}>
+        <div className={practice ? "provider-details" : "settings-group"}>
           <div className="setting">
             {practice ? (
               <span>{copy.model}</span>

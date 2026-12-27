@@ -29,6 +29,7 @@ export class Journal {
   private failure = false;
   private dirty = false;
   private sealed = false;
+  private videoReview = false;
   private timer?: ReturnType<typeof setTimeout>;
   private problem: () => void;
   private silentAt?: number;
@@ -57,7 +58,11 @@ export class Journal {
   }
   authorizeVideo(enabled: boolean) {
     if (this.sealed) return;
-    this.call.reviewVideo = enabled;
+    this.videoReview = enabled;
+    if (this.call.video && this.call.reviewVideo !== enabled) {
+      this.call.reviewVideo = enabled;
+      this.schedule();
+    }
   }
   setUsage(id?: number) {
     if (this.sealed) return;
@@ -122,7 +127,10 @@ export class Journal {
     this.buffer.push(chunk);
     const end = atMs + Math.max(durationMs, 1);
     addRange(this.call.ranges[track], atMs, end, track === "camera" ? 300 : 1);
-    if (track === "camera") this.call.video = true;
+    if (track === "camera") {
+      this.call.video = true;
+      this.call.reviewVideo = this.videoReview;
+    }
     if (track === "you") {
       this.at = Math.max(this.at, atMs);
       this.latest = end;
