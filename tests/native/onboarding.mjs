@@ -63,7 +63,6 @@ window.verifyAbout = async ({ check, button, invoke, press, today, waitFor }) =>
   check(build.enabled === false, "expected local build");
   await press("Settings");
   await press("Help");
-  await press("About Lisani");
   await waitFor(
     () => document.querySelector(".about")?.textContent.includes(build.version),
     "missing installed version",

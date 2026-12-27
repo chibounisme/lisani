@@ -62,7 +62,6 @@ export function YourSituation({ start, back }: Props) {
         />
       </label>
       {issue && <p role="alert">{copy[issue]}</p>}
-      <p className="hint">{copy.privacy}</p>
       <div className="practice-actions">
         <Button variant="link" onClick={back}>
           {copy.back}

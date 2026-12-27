@@ -30,8 +30,7 @@
     "back": "Choose from the list",
     "missingScene": "Describe the situation in up to 600 characters.",
     "onePerson": "Give one person’s role in up to 120 characters.",
-    "secret": "Remove any API keys before starting.",
-    "privacy": "OpenAI receives both fields when you start. You can use a role instead of a name."
+    "secret": "Remove any API keys before starting."
   },
   "titles": {
     "open": "Just talk",

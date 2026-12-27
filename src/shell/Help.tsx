@@ -6,47 +6,34 @@ import { replay } from "../replay/messages";
 import { About } from "../settings/About";
 import { Button } from "../ui/Button";
 import { changeView } from "../ui/changeView";
-import { PageHeader } from "../ui/PageHeader";
-import { SegmentedControl } from "../ui/SegmentedControl";
 import { useEscape } from "../ui/useEscape";
 import { Shortcuts } from "./Shortcuts";
 import type { Page } from "./Sidebar";
 
-type Topic = "about" | "shortcuts";
-
 type Props = {
-  topic: Topic;
   page: Page | "review";
   installing: boolean;
   onInstall: (installing: boolean) => void;
-  onSelect: (topic: Topic) => void;
   goBack: () => void;
 };
 
-export function Help({ topic, page, installing, onInstall, onSelect, goBack }: Props) {
+export function Help({ page, installing, onInstall, goBack }: Props) {
   const { language, pages } = useI18n();
   const copy = shell[language];
   useEscape(!installing, goBack);
   return (
-    <div className="page">
-      <PageHeader step title={copy.help} />
+    <div className="page page-wide">
+      <header className="library-heading">
+        <h1 id="help" tabIndex={-1}>
+          {copy.help}
+        </h1>
+        <Button variant="quiet" disabled={installing} onClick={goBack} aria-keyshortcuts="Escape">
+          <ArrowLeft /> {page === "review" ? replay[language].backReview : copy.back(pages[page])}
+        </Button>
+      </header>
       <div className="settings">
-        <SegmentedControl
-          label={copy.help}
-          disabled={installing}
-          options={[
-            { id: "shortcuts", label: copy.shortcuts },
-            { id: "about", label: copy.about },
-          ]}
-          value={topic}
-          onSelect={onSelect}
-        />
-        {topic === "about" ? <About onInstall={onInstall} /> : <Shortcuts />}
-        <div className="actions">
-          <Button variant="link" disabled={installing} onClick={goBack}>
-            <ArrowLeft /> {page === "review" ? replay[language].backReview : copy.back(pages[page])}
-          </Button>
-        </div>
+        <About onInstall={onInstall} />
+        <Shortcuts />
       </div>
     </div>
   );
@@ -54,17 +41,20 @@ export function Help({ topic, page, installing, onInstall, onSelect, goBack }: P
 
 export function useHelp(content: RefObject<HTMLElement | null>) {
   const opener = useRef<{ element: Element | null; scroll: number }>(null);
-  const [help, show] = useState<Topic | null>(null);
-  function openHelp(topic: Topic, from = document.activeElement) {
-    if (help === topic) return;
-    if (!help) opener.current = { element: from, scroll: content.current?.scrollTop ?? 0 };
-    changeView(() => {
-      show(topic);
+  const [help, show] = useState(false);
+  function openHelp(topic?: "about" | "shortcuts") {
+    function focus() {
       content.current?.scrollTo(0, 0);
-    });
+      const heading = document.getElementById(topic ? `help-${topic}` : "help");
+      heading?.focus({ preventScroll: true });
+      if (topic === "shortcuts") heading?.scrollIntoView({ block: "start" });
+    }
+    if (help) return focus();
+    opener.current = { element: document.activeElement, scroll: content.current?.scrollTop ?? 0 };
+    changeView(() => show(true), focus);
   }
   function goBack() {
-    changeView(() => show(null), restoreOpener);
+    changeView(() => show(false), restoreOpener);
   }
   function restoreOpener() {
     const target = opener.current?.element;
@@ -85,7 +75,7 @@ export function useHelp(content: RefObject<HTMLElement | null>) {
     goBack,
     closeHelp: () => {
       opener.current = null;
-      show(null);
+      show(false);
     },
   };
 }

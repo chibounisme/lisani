@@ -88,7 +88,9 @@ test("obsolete preferences are dropped without losing the saved theme", async ({
   expect(settings.partner).not.toHaveProperty("review");
 });
 
-test("About Lisani shows only the installed version on a local build", async ({ page }) => {
+test("Help shows shortcuts and the installed version together on a local build", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 760, height: 580 });
   await openDesktop(page);
   await press(page, "Settings");
@@ -96,28 +98,31 @@ test("About Lisani shows only the installed version on a local build", async ({ 
   await expect(page.getByRole("button", { name: "Privacy" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Updates" })).toHaveCount(0);
   await expect(page.locator(".settings").getByText("About Lisani")).toHaveCount(0);
-  const about = page.getByRole("button", { name: "Help", exact: true });
-  await expect(about).toBeInViewport({ ratio: 1 });
-  await about.press("Enter");
-  await press(page, "About Lisani");
+  const help = page.getByRole("button", { name: "Help", exact: true });
+  await expect(help).toBeInViewport({ ratio: 1 });
+  await help.press("Enter");
   const main = page.getByRole("main");
-  await expect(main.getByRole("button", { name: "About Lisani", pressed: true })).toBeFocused();
+  await expect(main.getByRole("heading", { name: "Help" })).toBeFocused();
+  await expect(main.getByRole("region", { name: "About Lisani" })).toBeVisible();
+  await expect(main.getByRole("heading", { name: "Keyboard shortcuts" })).toBeInViewport();
+  await expect(main.getByRole("group", { name: "Help" })).toHaveCount(0);
+  await expect(main.getByRole("button", { name: "Back to Settings" })).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(main.getByRole("heading", { level: 1 })).toHaveCount(1);
   await expect(main.getByText("0.1.0", { exact: true })).toBeVisible();
   await expect(main).not.toContainText(/local build|install a newer build/i);
   await expect(main.getByRole("button", { name: "Check for updates" })).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await expect(about).toBeFocused();
+  await expect(help).toBeFocused();
   await expect(main.getByRole("heading", { name: "Settings" })).toBeVisible();
 });
 
-test("the application menu opens the same About page with a hidden sidebar", async ({ page }) => {
+test("the application menu focuses About in Help with a hidden sidebar", async ({ page }) => {
   await openDesktop(page);
   await command(page, "sidebar");
   await command(page, "about");
   const main = page.getByRole("main");
-  await expect(main.getByRole("heading", { name: "Help" })).toBeFocused();
+  await expect(main.getByRole("heading", { name: "Lisani" })).toBeFocused();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(main.getByText("0.1.0", { exact: true })).toBeVisible();
   await command(page, "about");
@@ -141,7 +146,7 @@ test("returning from help restores the selected scenario and scroll before the m
   });
   expect(scroll).toBeGreaterThan(0);
   await command(page, "shortcuts");
-  await expect(page.getByRole("heading", { name: "Help" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Keyboard shortcuts" })).toBeFocused();
   await command(page, "about");
   await press(page, "Back to Practice");
   await expect(draft).toBeFocused();
@@ -170,13 +175,16 @@ test("review notes, decline an update and retry after verification fails", async
   await watchUpdates(page, "install_update");
   await press(page, "Settings");
   await press(page, "Help");
-  await press(page, "About Lisani");
   await expect(page.getByRole("button", { name: "Check for updates" })).toBeEnabled();
   expect(await page.evaluate(() => sessionStorage.getItem("check_update"))).toBeNull();
   await press(page, "Check for updates");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByText("Release notes").click();
   await expect(page.getByText("Fixes microphone selection.")).toBeVisible();
+  await command(page, "shortcuts");
+  await command(page, "about");
+  await expect(page.getByText("Fixes microphone selection.")).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem("check_update"))).toBe("1");
   await press(page, "Later");
   await expect(page.getByText("Fixes microphone selection.")).toHaveCount(0);
   expect(await page.evaluate(() => sessionStorage.getItem("install_update"))).toBeNull();
@@ -203,13 +211,11 @@ test("reopening About cannot start two concurrent checks", async ({ page }) => {
   await watchUpdates(page, "check_update");
   await press(page, "Settings");
   await press(page, "Help");
-  await press(page, "About Lisani");
   await expect(page.getByText(/up to date/)).toHaveCount(0);
   await press(page, "Check for updates");
   await expect(page.getByRole("button", { name: "Checking…" })).toBeDisabled();
   await press(page, "Back to Settings");
   await press(page, "Help");
-  await press(page, "About Lisani");
   await press(page, "Check for updates");
   await expect(page.getByRole("button", { name: "Checking…" })).toBeDisabled();
   expect(await page.evaluate(() => sessionStorage.getItem("check_update"))).toBe("1");

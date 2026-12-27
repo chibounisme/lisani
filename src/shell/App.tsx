@@ -147,7 +147,7 @@ function Desktop({ settings, update, complete, finish }: Props) {
             navigate={navigate}
             disabled={installing || busy}
             inert={!!breathing.guide}
-            help={() => openHelp("shortcuts")}
+            help={openHelp}
             collapsed={collapsed}
             toggle={toggleSidebar}
           />
@@ -155,12 +155,10 @@ function Desktop({ settings, update, complete, finish }: Props) {
             className={breathing.guide ? "content breath" : "content"}
             ref={content}
             tabIndex={-1}
-            data-page={help ?? (entry ? "review" : page)}
+            data-page={help ? "help" : entry ? "review" : page}
           >
             {help && (
               <Help
-                onSelect={openHelp}
-                topic={help}
                 page={entry ? "review" : page}
                 installing={installing}
                 onInstall={setInstalling}

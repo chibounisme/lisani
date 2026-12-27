@@ -1,6 +1,8 @@
 .settings {
-  @apply grid min-w-0 gap-4;
+  @apply grid min-w-0;
   grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  container-type: inline-size;
 }
 .settings-group {
   @apply min-w-0;
@@ -45,11 +47,7 @@ label.setting:has(input[role="switch"]:enabled) {
 .settings-group > :is(.hint, [role="alert"]) {
   padding-block: 8px;
 }
-.preferences {
-  gap: 28px;
-  container-type: inline-size;
-}
-.preferences .setting {
+.settings .setting {
   min-height: 58px;
 }
 .preferences .setting > :is(.segments, select) {

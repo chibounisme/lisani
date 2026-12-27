@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { errorValue } from "../i18n/errors";
 import { shell } from "../i18n/shell";
 import { useI18n } from "../i18n/useI18n";
-
 import { AppLogo } from "../ui/AppLogo";
 import { Button } from "../ui/Button";
 
@@ -80,23 +79,44 @@ export function About({ onInstall }: { onInstall: (installing: boolean) => void 
   }
 
   return (
-    <div className="about">
-      <AppLogo />
-      <h2>{copy.appName}</h2>
-      {build && (
-        <p>
-          {copy.version} <bdi dir="ltr">{build.version}</bdi>
-        </p>
-      )}
+    <section className="about" aria-label={copy.about}>
+      <div className="setting">
+        <div className="about-app">
+          <AppLogo />
+          <div>
+            <h2 id="help-about" tabIndex={-1}>
+              {copy.appName}
+            </h2>
+            {build && (
+              <p className="hint">
+                {copy.version} <bdi dir="ltr">{build.version}</bdi>
+              </p>
+            )}
+          </div>
+        </div>
+        {build?.enabled && update.phase !== "installing" && update.phase !== "available" && (
+          <div className="actions">
+            {update.phase === "current" && (
+              <p role="status" className="actions">
+                <CircleCheck /> {copy.current}
+              </p>
+            )}
+            <Button onClick={check} disabled={update.phase === "checking"}>
+              <RefreshCw /> {update.phase === "checking" ? copy.checking : copy.check}
+            </Button>
+          </div>
+        )}
+      </div>
       {update.phase === "failed" && <p role="alert">{explain(update.message)}</p>}
-      {update.phase === "installing" ? (
+      {update.phase === "installing" && (
         <>
           <progress aria-label={copy.installing} />
           <p>{copy.downloading(format.decimal(update.bytes / 1e6))}</p>
         </>
-      ) : update.phase === "available" ? (
+      )}
+      {update.phase === "available" && (
         <div className="about-release">
-          <h2>{copy.newVersion(update.release.version)}</h2>
+          <h3>{copy.newVersion(update.release.version)}</h3>
           {update.release.notes && (
             <details>
               <summary>{copy.releaseNotes}</summary>
@@ -113,18 +133,7 @@ export function About({ onInstall }: { onInstall: (installing: boolean) => void 
             </Button>
           </div>
         </div>
-      ) : update.phase === "current" ? (
-        <>
-          <p role="status" className="actions">
-            <CircleCheck /> {copy.current}
-          </p>
-          <Button onClick={() => setUpdate({ phase: "ready" })}>{copy.done}</Button>
-        </>
-      ) : build?.enabled ? (
-        <Button onClick={check} disabled={update.phase === "checking"}>
-          <RefreshCw /> {update.phase === "checking" ? copy.checking : copy.check}
-        </Button>
-      ) : null}
-    </div>
+      )}
+    </section>
   );
 }

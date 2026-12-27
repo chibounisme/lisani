@@ -31,7 +31,7 @@ test("practice, history, stats and settings work from the keyboard in a small wi
   await press(page, "Settings");
   await enlargeText(page);
   await checkScreen(page, "Settings");
-  for (const screen of ["History", "Stats", "Practice"]) {
+  for (const screen of ["History", "Stats", "Help", "Practice"]) {
     const button = page.getByRole("button", { name: screen, exact: true });
     await button.focus();
     await page.keyboard.press("Enter");

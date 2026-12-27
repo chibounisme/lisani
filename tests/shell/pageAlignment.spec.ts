@@ -119,9 +119,9 @@ for (const language of ["en", "ar"]) {
         ["stats", ".library-heading"],
         ["usage", ".library-heading"],
         ["settings", ".preferences"],
-        ["shortcuts", ".shortcuts"],
+        ["help", ".shortcuts"],
       ] as const) {
-        await command(page, route);
+        await command(page, route === "help" ? "shortcuts" : route);
         await expect(page.locator(`main[data-page="${route}"]`)).toBeVisible();
         for (const size of [
           { width: 760, height: 580 },
@@ -129,6 +129,7 @@ for (const language of ["en", "ar"]) {
         ]) {
           await page.setViewportSize(size);
           await centered(page, selector, expanded);
+          if (route === "help") await centered(page, ".about", expanded);
           if (route === "breath") {
             await centered(page, ".breath-choices", expanded);
             await expect(page.locator(".breath-choices")).toBeInViewport({ ratio: 1 });

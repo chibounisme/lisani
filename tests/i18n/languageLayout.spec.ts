@@ -103,8 +103,10 @@ for (const [width, height, enlarged] of [
       await check(page);
       expect.soft(await frames(page, card)).toEqual(initial);
     }
+    const settingsHeading = await heading();
     await press(page, "المساعدة");
-    await press(page, "حول لساني");
+    expect(await heading()).toEqual(settingsHeading);
+    await expect(page.getByRole("heading", { name: "اختصارات لوحة المفاتيح" })).toBeVisible();
     await press(page, "التحقق من وجود تحديثات");
     await expect(page.getByRole("button", { name: "لاحقًا" })).toBeVisible();
     await check(page);

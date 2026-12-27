@@ -43,11 +43,13 @@ test("sidebar navigation animates the incoming page and help restores keyboard f
   }
   const help = page.getByRole("button", { name: "Help", exact: true });
   await help.press("Enter");
-  await expectTransition(page, "shortcuts");
-  const about = page.getByRole("button", { name: "About Lisani" });
-  await about.press("Enter");
-  await expectTransition(page, "about");
-  await expect(page.getByRole("heading", { name: "Help" })).toBeVisible();
+  await expectTransition(page, "help");
+  await expect(page.getByRole("heading", { name: "Help" })).toBeFocused();
+  await command(page, "about");
+  await expect(page.getByRole("heading", { name: "Lisani" })).toBeFocused();
+  await command(page, "shortcuts");
+  await expect(page.getByRole("heading", { name: "Keyboard shortcuts" })).toBeFocused();
+  expect(await stored(page, "animatedPage")).toBeNull();
   await page.keyboard.press("Escape");
   await expectTransition(page, "settings");
   await expect(help).toBeFocused();

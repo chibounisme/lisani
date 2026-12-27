@@ -1,43 +1,54 @@
-.about {
-  @apply grid justify-items-center gap-3 py-6 text-center;
-  grid-template-columns: minmax(0, 1fr);
-  min-height: min(370px, 52dvh);
-  align-content: center;
-}
+.about,
 .about-release {
   @apply grid gap-3;
-  text-align: start;
+  grid-template-columns: minmax(0, 1fr);
 }
-.about-release > :is(.actions, summary) {
-  justify-content: center;
+.about .setting {
+  flex-wrap: wrap;
 }
-.about-release :is(h2, summary) {
-  text-align: center;
+.about-app {
+  @apply flex items-center gap-3;
 }
-.shortcuts {
-  padding-inline: 16px;
+.about-app .app-logo {
+  width: 44px;
 }
-.shortcuts .setting {
-  min-height: 46px;
+.about-release {
+  border-block-start: 1px solid var(--color-line);
+  padding-block-start: 16px;
+}
+.about-release > .actions {
+  justify-content: flex-end;
+}
+.about-release :is(summary, p) {
+  max-inline-size: 75ch;
+}
+.shortcut-lists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: clamp(28px, 6cqi, 96px);
+  margin-block-start: 8px;
+}
+.shortcut-lists dl {
+  display: grid;
+  grid-auto-rows: 1fr;
 }
 .shortcuts dd {
   margin: 0;
   flex: none;
 }
 .shortcuts kbd {
-  @apply rounded-small bg-subtle px-2 py-1 text-caption text-muted;
+  @apply inline-block rounded-small bg-subtle px-2 py-1 text-caption text-muted;
   border: 1px solid var(--color-line);
+  font-family: inherit;
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
 }
-@media (max-height: 640px) {
-  .about,
-  .about-release {
-    gap: 8px;
-    padding-block: 0;
+@container (width < 32rem) {
+  .shortcut-lists {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 16px;
   }
-  .about .app-logo {
-    width: 56px;
-  }
-  .shortcuts .setting {
-    min-height: 40px;
+  .shortcut-lists dl {
+    display: block;
   }
 }

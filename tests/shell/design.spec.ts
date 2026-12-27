@@ -50,8 +50,8 @@ async function checkPages(page: Page) {
   expect.soft(await heading(page, "Breathing")).toEqual(history);
   expect.soft(await heading(page, "Stats")).toEqual(history);
   expect.soft(await heading(page, "Usage")).toEqual(history);
-  const standard = await heading(page, "Settings");
-  expect(standard).toEqual(history);
+  expect.soft(await heading(page, "Help")).toEqual(history);
+  expect(await heading(page, "Settings")).toEqual(history);
   return history;
 }
 

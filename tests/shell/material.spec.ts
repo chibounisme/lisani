@@ -21,7 +21,6 @@ test("Help localizes the app name and keeps version numbers left to right", asyn
   await openDesktop(page);
   await press(page, "Settings");
   await press(page, "Help");
-  await press(page, "About Lisani");
   const name = page.getByRole("heading", { name: "Lisani", exact: true });
   await expect(name).toHaveCSS("direction", "ltr");
   await press(page, "Back to Settings");
@@ -102,18 +101,10 @@ test("page surfaces and heading alignment stay consistent in both appearances", 
 }) => {
   await openDesktop(page);
   const main = page.getByRole("main");
-  const surface = () =>
-    main
-      .locator(".surface")
-      .first()
-      .evaluate((element) => {
-        const { backgroundColor, borderRadius, borderColor } = getComputedStyle(element);
-        return { backgroundColor, borderRadius, borderColor };
-      });
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await press(page, "Practice");
-    const composer = await surface();
+    await expect(main.locator(".scenarios.surface")).toBeVisible();
     const center = async () =>
       main.getByRole("heading", { level: 1 }).evaluate((title) => {
         const { x, width } = title.getBoundingClientRect();
@@ -122,20 +113,16 @@ test("page surfaces and heading alignment stay consistent in both appearances", 
     const practice = await main.boundingBox();
     if (!practice) throw new Error("Missing Practice");
     expect(await center()).toBeCloseTo(practice.x + practice.width / 2, 1);
-    const starts = new Map<string, number>();
+    let start: number | undefined;
     for (const name of ["Breathing", "History", "Stats", "Usage", "Settings", "Help"]) {
       await press(page, name);
-      if (name === "Breathing" || name === "Settings")
+      if (name === "Breathing" || name === "Settings" || name === "Help")
         await expect(main.locator(".surface")).toHaveCount(0);
       const heading = main.getByRole("heading", { name, exact: true });
       await expect(heading).toHaveCSS("text-align", "start");
       const x = await heading.evaluate((title) => title.getBoundingClientRect().x);
-      const layout = name === "Help" ? "standard" : "wide";
-      const start = starts.get(layout) ?? x;
-      starts.set(layout, start);
+      start ??= x;
       expect(x).toBeCloseTo(start);
-      if (name === "Help") expect(await surface(), name).toEqual(composer);
     }
-    expect(starts.get("wide")).toBeLessThan(starts.get("standard") ?? 0);
   }
 });

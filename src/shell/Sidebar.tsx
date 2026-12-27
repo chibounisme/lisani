@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { shell } from "../i18n/shell";
 import { useI18n } from "../i18n/useI18n";
-import { mac } from "../platform";
+import { mac, pageKeys } from "../platform";
 import { AppLogo } from "../ui/AppLogo";
 import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
@@ -26,15 +26,7 @@ const destinations = {
 };
 
 export type Page = Exclude<keyof typeof destinations, "help">;
-const shortcuts = {
-  today: "1",
-  breath: "2",
-  progress: "3",
-  stats: "5",
-  usage: "4",
-  settings: ",",
-  help: "/",
-};
+
 type Props = {
   page: keyof typeof destinations;
   disabled: boolean;
@@ -86,7 +78,7 @@ export function Sidebar({ page, disabled, inert, collapsed, toggle, navigate, he
                 disabled={disabled}
                 aria-label={label}
                 aria-current={page === name ? "page" : undefined}
-                aria-keyshortcuts={(mac ? "Meta+" : "Control+") + shortcuts[name]}
+                aria-keyshortcuts={(mac ? "Meta+" : "Control+") + pageKeys[name]}
                 onClick={() => (name === "help" ? help() : navigate(name))}
               >
                 <Icon />

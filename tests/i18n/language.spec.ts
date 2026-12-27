@@ -70,9 +70,9 @@ test("English and Arabic share scenario, appearance and call settings", async ({
   await expect(selected).toBeChecked();
   await expect(selected).toHaveCSS("direction", "rtl");
   await command(page, "shortcuts");
-  await expect(
-    page.getByRole("button", { name: "اختصارات لوحة المفاتيح", pressed: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "اختصارات لوحة المفاتيح" })).toBeFocused();
+  await expect(page.getByRole("region", { name: "حول لساني" })).toBeVisible();
+  await accessible(page);
   await page.keyboard.press("Escape");
   await expect(selected).toBeChecked();
   expect(await stored(page, "conversationStarts")).toBeNull();
