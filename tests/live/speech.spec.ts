@@ -4,7 +4,7 @@ import { press } from "../support/desktop";
 import { stored } from "../support/features";
 
 function camera(page: Page, on = false) {
-  return page.getByRole("button", { name: on ? "Turn off camera" : "Turn on camera", pressed: on });
+  return page.getByRole("button", { name: on ? "Turn off camera" : "Turn on camera", exact: true });
 }
 
 async function requestCamera(page: Page) {

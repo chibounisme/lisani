@@ -39,7 +39,9 @@ for (const language of ["en", "ar"] as const) {
     await expect(moment.locator(".moment-notes h2")).toContainText(
       ar ? "آخر الجمعة" : "the end of the week",
     );
-    await expect(moment.locator(".moment-notes")).toContainText(ar ? "سألك" : "had to ask");
+    const reply = ar ? "تقصد الخميس وإلا الجمعة؟" : "Which day do you mean, Thursday or Friday?";
+    await expect(moment.getByText(reply, { exact: true })).toHaveCount(1);
+    await expect(moment.locator(".moment-notes")).not.toContainText(reply);
     await checkSizes(page);
     await expect(moment.locator(".reply-example")).toContainText(
       ar ? "الخميس مع العشرة" : "Thursday at ten",
@@ -59,6 +61,8 @@ for (const language of ["en", "ar"] as const) {
     await page.keyboard.press("Escape");
     await timeline.locator('[data-turn="turn-1"] .annotation').click();
     await expect(moment.locator(".time")).toHaveText("0:03.42 – 0:04.1");
+    await expect(moment.locator(".effort")).toBeHidden();
+    await moment.locator(".experience summary").click();
     await expect(moment.locator(".effort")).toBeVisible();
   });
 }
@@ -138,7 +142,7 @@ for (const language of ["en", "ar"] as const) {
     await search.click();
     const filter = dialog.getByRole("combobox");
     await filter.selectOption("speech");
-    await expect(row).toHaveCount(1);
+    await expect(row).toHaveCount(4);
     await filter.selectOption("meaning");
     await expect(row).toHaveCount(2);
     await row.last().click();

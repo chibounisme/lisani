@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { scenarios } from "../../src/conversation/scenarios";
 import type { Language } from "../../src/i18n/languages";
-import { astra, blankCall, type Call } from "../../src/records/call";
+import { astra, blankCall, type Call, type Verdict } from "../../src/records/call";
 import { outline } from "../../src/records/summary";
 import { openDesktop } from "../support/desktop";
 
@@ -24,6 +24,13 @@ const dialogue = [
     "بدّلتلك الموعد للخميس مع العشرة. نستنّاو فيك.",
   ],
 ] as const;
+
+function recording(turns: Call["turns"]): Call["ranges"] {
+  const ranges: Call["ranges"] = { you: [], partner: [], camera: [] };
+  for (const t of turns) ranges[t.speaker].push([t.startMs, t.endMs]);
+  return ranges;
+}
+
 export function appointment(language: Language, index: number): Call {
   const ar = language === "ar";
   const scenario = scenarios[1];
@@ -34,20 +41,33 @@ export function appointment(language: Language, index: number): Call {
     speaker: i % 2 ? ("you" as const) : ("partner" as const),
     text: ar ? arabic : en,
   }));
+  const question = turns[4],
+    answer = turns[5],
+    reply = turns[6];
+  if (!question || !answer || !reply) throw new Error("Missing appointment exchange");
   const missed = index === 2 || index === 4;
-  if (missed && turns[5] && turns[6]) {
-    turns[5].text = ar
+  if (missed) {
+    answer.text = ar
       ? "يمكن نهار الجمعة، ما نعرفش الساعة."
       : "Maybe Friday. I’m not sure what time.";
-    turns[6].text = ar ? "عيّطلنا كي تختار الساعة." : "Call us back when you know the time.";
+    reply.text = ar
+      ? "ما اتّفقناش على الساعة. تقصد الصباح وإلا العشيّة؟"
+      : "I still need a time. Do you mean morning or afternoon?";
   }
-  const summary = {
-    rating: "yes" as const,
-    turnId: "turn-5",
-    reason: ar
-      ? "حدّدت اليوم والساعة وأكّد محاورك الموعد."
-      : "You gave a day and time. The receptionist confirmed both.",
+  const goal: Verdict = {
+    rating: missed ? "partly" : "yes",
+    turnId: answer.id,
+    quote: answer.text,
+    evidenceId: reply.id,
+    evidenceQuote: reply.text,
+    reason: missed
+      ? reply.text
+      : ar
+        ? "حدّدت اليوم والساعة وأكّد محاورك الموعد."
+        : "You gave a day and time. The receptionist confirmed both.",
   };
+  const ranges = recording(turns);
+  const answers = turns.filter((t) => t.speaker === "you");
   const empty = { evidenceId: "", suggestion: "", explanation: "" };
   return {
     ...blankCall({ title: scenario[language], scene: scenario.scene }),
@@ -57,50 +77,41 @@ export function appointment(language: Language, index: number): Call {
     durationMs: 30000,
     turns,
     language: ar ? "Tunisian Arabic" : "English",
-    speechMs: 10900,
+    speechMs: answers.reduce((total, t) => total + t.endMs - t.startMs - 550, 0),
     ease: index < 3 ? "hard" : index < 5 ? "mixed" : "easy",
-    ranges: { you: [[0, 30000]], partner: [[0, 30000]], camera: [] },
-    measures: turns
-      .filter((t) => t.speaker === "you")
-      .map(({ startMs, endMs }) => ({ kind: "speech", startMs, endMs })),
-    measured: turns
-      .filter((t) => t.speaker === "you")
-      .map(({ id, startMs, endMs }) => ({
-        turnId: id,
-        startMs,
-        endMs,
-        delivery: {
-          signal: "usable",
-          speechMs: endMs - startMs - 550,
-          spanMs: endMs - startMs,
-          gaps: [{ startMs: 1350, endMs: 1900 }],
-          pitchChange: null,
-          ending: { startMs: endMs - startMs - 1100, endMs: endMs - startMs, differenceDb: -3.2 },
-        },
-      })),
+    ranges,
+    measures: answers.map(({ startMs, endMs }) => ({ kind: "speech", startMs, endMs })),
+    measured: answers.map(({ id, startMs, endMs }) => ({
+      turnId: id,
+      startMs,
+      endMs,
+      delivery: {
+        signal: "usable",
+        speechMs: endMs - startMs - 550,
+        spanMs: endMs - startMs,
+        gaps: [{ startMs: 1350, endMs: 1900 }],
+        pitchChange: null,
+        ending: { startMs: endMs - startMs - 1100, endMs: endMs - startMs, differenceDb: -3.2 },
+      },
+    })),
     review: {
       model: astra,
-      version: 1,
+      version: 2,
       state: "complete",
       language,
       checked: [[0, 30000]],
       missing: [],
-      audioRanges: [[0, 30000]],
+      audioRanges: ranges.you,
       videoFrames: [],
-      goal: missed
-        ? {
-            ...summary,
-            rating: "partly",
-            reason: ar ? "لم تتّفقا على ساعة محدّدة." : "You didn’t settle on a time.",
-          }
-        : summary,
-      clarity: missed
-        ? {
-            ...summary,
-            rating: "partly",
-            reason: ar ? "ذكرت اليوم دون تحديد الساعة." : "You named a day but left the time open.",
-          }
-        : summary,
+      goal,
+      clarity: {
+        ...goal,
+        reason: missed
+          ? reply.text
+          : ar
+            ? "حدّدت يوم الخميس والساعة العاشرة."
+            : "You specified Thursday at ten.",
+      },
       findings: [
         {
           ...empty,
@@ -116,25 +127,25 @@ export function appointment(language: Language, index: number): Call {
           kind: "clarity",
           startMs: 12700,
           endMs: 15700,
-          evidenceId: "turn-4",
+          evidenceId: question.id,
+          evidenceQuote: question.text,
           quote: ar ? "آخر الجمعة" : "the end of the week",
           strategy: "detail",
-          explanation: ar
-            ? "سألك محاورك أيّ يوم تقصد بآخر الأسبوع."
-            : "The receptionist had to ask which day you meant by the end of the week.",
+          explanation: question.text,
         },
         ...(missed
           ? []
           : [
               {
                 ...empty,
-                turnId: "turn-5",
+                turnId: answer.id,
                 kind: "success" as const,
                 startMs: 20300,
                 endMs: 24100,
-                evidenceId: "turn-6",
+                evidenceId: reply.id,
+                evidenceQuote: reply.text,
                 quote: ar ? "الخميس مع العشرة" : "Thursday at ten",
-                explanation: summary.reason,
+                explanation: goal.reason,
               },
             ]),
       ],
@@ -162,8 +173,8 @@ export async function appointments(
         const chunks = args.meta.turns.map((turn) => {
           const durationMs = turn.endMs - turn.startMs;
           const pcm = new Int16Array(durationMs * 16);
-          for (let i = 0; i < pcm.length; i++)
-            pcm[i] = Math.sin(i / 30) * Math.sin(i / 2100) * Math.cos(i / 6500) * 25000;
+          for (let i = 0; i < pcm.length; i += 1600)
+            pcm.fill(1000 + ((i * 17) % 22000), i, i + 1600);
           const bytes = new Uint8Array(pcm.buffer);
           let raw = "";
           for (let i = 0; i < bytes.length; i += 16000)
@@ -173,19 +184,11 @@ export async function appointments(
         await window.archiveNative("archive_append", { id: args.id, chunks });
       }
     },
-    calls.map((call) => ({
-      id: call.id,
-      meta: {
-        ...call,
-        ranges: {
-          you: call.turns.filter((t) => t.speaker === "you").map((t) => [t.startMs, t.endMs]),
-          partner: call.turns
-            .filter((t) => t.speaker === "partner")
-            .map((t) => [t.startMs, t.endMs]),
-          camera: [],
-        },
-      },
-      summary: outline(call),
-    })),
+    calls.map((call) => {
+      const meta = { ...call, ranges: recording(call.turns) };
+      if (call.review?.audioRanges === call.ranges.you)
+        meta.review = { ...call.review, audioRanges: meta.ranges.you };
+      return { id: call.id, meta, summary: outline(meta) };
+    }),
   );
 }

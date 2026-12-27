@@ -2,6 +2,7 @@ import { practice } from "../../i18n/practice";
 import { useI18n } from "../../i18n/useI18n";
 import {
   type Assessment,
+  astra,
   type Call,
   type Range,
   reviewerName,
@@ -18,6 +19,7 @@ export function Coverage({ call, inspect }: { call: Call; inspect: (s: Selection
   const { review } = call;
   const room = practice[language];
   const label = format.precise;
+  const blanks = call.turns.filter((t) => !t.text.trim());
   function ranges(list: Range[] | Turn[], name: string) {
     if (!list.length) return;
     return (
@@ -44,17 +46,19 @@ export function Coverage({ call, inspect }: { call: Call; inspect: (s: Selection
     );
   }
   function reviewed(result: Assessment) {
+    const audio = result.model === astra;
+    const video = audio && call.reviewVideo && result.video !== false;
     return (
       <div className="review-coverage">
         <p>
           <bdi>{reviewerName(result.model)}</bdi> · {copy[result.state]}
         </p>
-        {ranges(result.checked, copy.checked)}
+        {ranges(result.checked, result.state === "complete" ? copy.checked : copy.checkedWindows)}
         {ranges(result.missing, copy.missing)}
-        {ranges(result.audioMissing ?? [], copy.audioMissing)}
-        {ranges(result.audioRanges ?? [], copy.audio)}
+        {audio && ranges(result.audioMissing ?? [], copy.audioMissing)}
+        {audio && ranges(result.audioRanges ?? [], copy.audio)}
         {call.video &&
-          (result.videoFrames.length ? (
+          (video && result.videoFrames.length ? (
             <details>
               <summary>{copy.video(format.count(result.videoFrames.length))}</summary>
               {result.videoFrames.map((at) => (
@@ -72,7 +76,7 @@ export function Coverage({ call, inspect }: { call: Call; inspect: (s: Selection
               ))}
             </details>
           ) : (
-            <p>{result.video ? copy.videoUnknown : copy.videoLocal}</p>
+            <p>{video && result.video ? copy.videoUnknown : copy.videoLocal}</p>
           ))}
       </div>
     );
@@ -80,12 +84,17 @@ export function Coverage({ call, inspect }: { call: Call; inspect: (s: Selection
   return (
     <details open={review?.state === "partial" || call.status === "partial"}>
       <summary>{copy.coverage}</summary>
-      {call.status === "partial" && <p>{copy.incomplete}</p>}
+      {call.status === "partial" && (review?.state === "pending" || blanks.length > 0) && (
+        <p>{copy.incomplete}</p>
+      )}
       {call.previousReview && reviewed(call.previousReview)}
       {review && reviewed(review)}
       {(["you", "partner", "camera"] as const).map((track) => {
         const gaps: Range[] = [];
         for (const g of call.gaps) if (g.track === track) addRange(gaps, g.startMs, g.endMs, 0);
+        if (track === "you")
+          for (const m of call.measures)
+            if (m.kind === "gap") addRange(gaps, m.startMs, m.endMs, 0);
         const label = track === "camera" ? copy.cameraGap : copy.gap(room[track]);
         return gaps.length ? <div key={track}>{ranges(gaps, label)}</div> : null;
       })}
@@ -93,10 +102,7 @@ export function Coverage({ call, inspect }: { call: Call; inspect: (s: Selection
         call.measures.filter((m) => m.kind === "mute").map((m) => [m.startMs, m.endMs]),
         copy.silence,
       )}
-      {ranges(
-        call.turns.filter((t) => !t.text),
-        copy.noCaption,
-      )}
+      {ranges(blanks, copy.noCaption)}
       {ranges(call.playbackMatches ?? [], copy.playbackMatch)}
       {ranges(call.ranges.you, room.you)}
       {ranges(call.ranges.partner, room.partner)}

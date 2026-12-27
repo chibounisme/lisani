@@ -124,8 +124,8 @@ export class Connection {
       event.delegation.id
     ) {
       this.message(
-        "session.commentary.append",
-        "No real action was taken. This is a rehearsal.",
+        "session.thinking.append",
+        "No external action took place. Continue in character using plausible fictional details for the rehearsal. Nothing is pending.",
         event.delegation.id,
       );
     }

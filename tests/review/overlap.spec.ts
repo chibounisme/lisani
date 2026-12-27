@@ -9,7 +9,12 @@ test("keeping a more precise overlap on a saved call preserves its link after re
 }) => {
   await appointments(page, "en", 1, (call) => {
     const partner = call.turns[0];
-    if (!partner) throw new Error("Missing opening");
+    const answer = call.measured.find((m) => m.turnId === "turn-1");
+    if (!partner || !answer) throw new Error("Missing opening exchange");
+    const { delivery } = answer;
+    call.speechMs += delivery.spanMs - delivery.speechMs;
+    delivery.speechMs = delivery.spanMs;
+    delivery.gaps = [];
     partner.endMs = 4200;
     call.partnerSpeech = [[0, 4200]];
     const old = { kind: "overlap" as const, startMs: 3250, endMs: 4200 };

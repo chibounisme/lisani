@@ -62,9 +62,16 @@ it.each(["en", "ar"] as const)("labels grouped clips and overlap decisions in %s
 it("keeps transcript syntax literal and isolates signed measurements in Arabic", () => {
   const text = "{word} <name> #";
   expect(replay.ar.quote(text)).toBe(`“${text}”`);
-  expect(retry.en.pauseAfter(text)).toBe(`Pause after ${text}`);
+  expect(retry.en.pauseAfter(text)).toBe(`Pause after \u2068${text}\u2069`);
   expect(detail.ar.ending("-2.4")).toContain("\u2066-2.4\u00a0dB\u2069");
   expect(detail.ar.pitch("-1.2")).toContain("\u2068-1.2\u2069");
   expect(playback.ar.privateTake("")).toBe("محاولة خاصة");
   expect(playback.ar.privateTake("12")).toBe("المحاولة الخاصة 12");
+});
+
+it("isolates precise timestamps and mixed-language pause labels", () => {
+  expect(replay.ar.inspect("0:42.3")).toContain("\u20660:42.3\u2069");
+  expect(replay.ar.playLine("0:42")).toContain("\u20660:42\u2069");
+  expect(retry.ar.pauseAfter("ten.")).toBe("توقّف بعد \u2068ten.\u2069");
+  expect(retry.en.pauseAfter("موعد،")).toBe("Pause after \u2068موعد،\u2069");
 });

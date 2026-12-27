@@ -128,7 +128,8 @@ test("a cancelled replacement preserves completed feedback, disputes, and the ea
   await expect.poll(async () => (await latest(page)).review?.state).toBe("cancelled");
   await reopen(page);
   await expect(page.getByText("What worked")).toBeVisible();
-  await press(page, "Showing earlier feedback");
+  await expect(page.locator(".review-access [role=status]")).toHaveText("Showing earlier feedback");
+  await press(page, "Call details");
   await expect(page.getByRole("button", { name: "Restore" })).toHaveCount(1);
   const panel = page.getByRole("dialog");
   await expect(panel).toContainText("Your earlier review is still here");

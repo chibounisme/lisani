@@ -1,32 +1,31 @@
 import { expect, test } from "@playwright/test";
-import { installLocalPeer } from "../mocks/localPeer";
 import { begin, ready, reply } from "../support/conversation";
 import { press } from "../support/desktop";
 import { stored } from "../support/features";
 
-test("a WebRTC partner hears live input through replies and only silence on mute", async ({
-  page,
-}) => {
-  test.slow();
-  await ready(page, {}, { realPeer: true });
-  await page.evaluate(installLocalPeer, false);
-  await press(page, "Start");
-  await expect.poll(() => stored(page, "negotiated"), { timeout: 10000 }).toMatch(/^audio/);
-  await expect(page.getByRole("meter")).toBeVisible({ timeout: 10000 });
-  await expect.poll(() => stored(page, "live-signal")).toBe("tone");
+test("mute closes input and a new capture owns the next reply", async ({ page }) => {
+  await ready(page);
+  await begin(page);
+  await expect(page.getByRole("meter")).toBeVisible();
+  expect(await stored(page, "micStarts")).toBe("1");
+  const mic = page.locator(".record-button");
+  await expect(mic).toHaveAccessibleName("Mute");
+  await expect(mic).not.toHaveAttribute("aria-pressed");
   await press(page, "Mute");
-  await expect.poll(() => stored(page, "live-signal")).toBe("quiet");
+  await expect(mic).toHaveAccessibleName("Unmute");
+  await expect(mic).not.toHaveAttribute("aria-pressed");
+  await expect.poll(() => stored(page, "micStops")).toBe("1");
   await expect(page.locator(".camera-button")).toBeDisabled();
-  expect(await stored(page, "live-video")).toBeNull();
+  await expect(page.getByRole("meter")).toHaveCount(0);
+  await page.clock.runFor(500);
+  expect(await stored(page, "micStarts")).toBe("1");
   await press(page, "Unmute");
-  await expect.poll(() => stored(page, "live-signal")).toBe("tone");
-  await page.evaluate(() => window.dispatchEvent(new Event("reply-live")));
-  await expect(page.locator(".live-caption p").last()).toHaveText("Thursday works.");
-  await expect(page.locator(".live-caption p").first()).toHaveText("What time on Thursday?");
-  expect(await stored(page, "clip-cue")).toBeNull();
+  await expect(mic).toHaveAccessibleName("Mute");
+  await reply(page);
   expect(await stored(page, "micStarts")).toBe("2");
   await press(page, "Mute");
-  await expect.poll(() => stored(page, "live-signal")).toBe("quiet");
+  await expect.poll(() => stored(page, "micStops")).toBe("2");
+  await expect(page.getByRole("meter")).toHaveCount(0);
 });
 
 test("sharing video never cycles a healthy microphone or unmutes a paused one", async ({
@@ -36,11 +35,13 @@ test("sharing video never cycles a healthy microphone or unmutes a paused one", 
   await page.evaluate(() => sessionStorage.setItem("cameraAccess", "yes"));
   await begin(page);
   const camera = page.locator(".camera-button");
-  await expect(camera).toHaveAttribute("aria-pressed", "false");
+  await expect(camera).toHaveAccessibleName("Turn on camera");
+  await expect(camera).not.toHaveAttribute("aria-pressed");
   await expect(camera).toHaveAccessibleDescription(/OpenAI/);
   await camera.click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(camera).toHaveAttribute("aria-pressed", "true");
+  await expect(camera).toHaveAccessibleName("Turn off camera");
+  await expect(camera).not.toHaveAttribute("aria-pressed");
   await expect(page.getByRole("img", { name: "Your camera preview" })).toBeVisible();
   expect(await stored(page, "micStarts")).toBe("1");
   await expect(page.getByRole("meter")).toBeVisible();

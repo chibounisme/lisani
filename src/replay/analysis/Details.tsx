@@ -9,13 +9,13 @@ import { errorValue } from "../../i18n/errors";
 import { practice } from "../../i18n/practice";
 import { shell } from "../../i18n/shell";
 import { useI18n } from "../../i18n/useI18n";
+import { availability } from "../../insights/review/availability";
 import { requestScope } from "../../insights/review/requests";
 import { analyze, cancelReview, discard } from "../../insights/review/run";
 import { messages as library } from "../../library/messages";
 import { useProviderAccess } from "../../openai/Access";
-import { cached, trim, update } from "../../records/archive";
+import { trim, update } from "../../records/archive";
 import { astra, type Call, reviewerName } from "../../records/call";
-import { recover } from "../../records/recovery";
 import { Button } from "../../ui/Button";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
 import { Dialog } from "../../ui/Dialog";
@@ -52,8 +52,13 @@ export function Details({ call, close, back, settings, setReviewVideo, navigate,
   const current = spokenLanguage(call.language);
   const videoAllowed = model === astra && call.video && call.reviewVideo;
   const video = videoAllowed && settings.reviewVideo;
-  const scope = requestScope(call, { model, language, video });
+  const pending = review?.state === "pending";
+  const blocker = pending ? undefined : availability(call);
+  const turn = blocker?.turn;
+  const scope = pending ? "unavailable" : requestScope(call, { model, language, video });
   const can = scope !== "unavailable";
+  const limited = blocker && blocker.reason !== "unchecked" && scope === "full";
+  const refresh = limited && review?.state === "partial";
   const languages = new Set<SpokenLanguage>([
     "English",
     "Arabic",
@@ -72,16 +77,6 @@ export function Details({ call, close, back, settings, setReviewVideo, navigate,
       if (deleting === "camera") {
         await cancelReview(call.id);
         await trim(call.id, "camera");
-        const cleaned = recover({ ...(cached(call.id) ?? call), trimmedTracks: ["camera"] });
-        const review = cleaned.review;
-        if (review) review.video = false;
-        await update(call.id, {
-          video: false,
-          reviewVideo: false,
-          ranges: cleaned.ranges,
-          review,
-          gaps: call.gaps.filter((g) => g.track !== "camera"),
-        });
         close();
       } else {
         await discard(call.id);
@@ -93,7 +88,7 @@ export function Details({ call, close, back, settings, setReviewVideo, navigate,
     }
   }
   function run() {
-    if (!connected || access.status?.state !== "ready") return;
+    if (!can || !online || !connected || access.status?.state !== "ready") return;
     void analyze(call.id, {
       model,
       video,
@@ -124,6 +119,16 @@ export function Details({ call, close, back, settings, setReviewVideo, navigate,
         </p>
         {call.previousReview && <p>{copy.retained}</p>}
         <Outcomes call={call} inspect={inspect} />
+        {blocker && (
+          <div>
+            <p>{copy[blocker.reason]}</p>
+            {turn && (
+              <Button variant="link" onClick={() => inspect({ span: turn, turn })}>
+                {copy.openCaption} · <bdi dir="ltr">{format.precise(turn.startMs)}</bdi>
+              </Button>
+            )}
+          </div>
+        )}
         <label className="field">
           {copy.speech}
           <select
@@ -160,8 +165,10 @@ export function Details({ call, close, back, settings, setReviewVideo, navigate,
             review?.state === "failed" && <p>{copy.failedDetail}</p>
           )}
           {review?.state === "cancelled" && <p>{copy.canceled}</p>}
-          {!can ? (
-            <p>{copy.empty}</p>
+          {pending ? (
+            <p>{copy.pending}</p>
+          ) : !can ? (
+            !blocker && <p>{copy.empty}</p>
           ) : !online ? (
             <p>{copy.offline}</p>
           ) : !connected ? (
@@ -172,17 +179,21 @@ export function Details({ call, close, back, settings, setReviewVideo, navigate,
                 <bdi>{reviewerName(model)}</bdi> · {model === astra ? room.audio : room.text}
               </p>
               <p>
-                {review && copy[scope]} {copy.cost}
+                {review && !limited && copy[scope]} {copy.cost}
               </p>
             </>
           )}
           <div className="actions">
-            {review?.state === "pending" ? (
+            {pending ? (
               <Button onClick={() => cancelReview(call.id)}>{copy.stop}</Button>
             ) : (
               can &&
               connected &&
-              online && <Button onClick={run}>{review ? copy.retry : copy.confirm}</Button>
+              online && (
+                <Button onClick={run}>
+                  {refresh ? copy.refreshPartial : review ? copy.retry : copy.confirm}
+                </Button>
+              )
             )}
             {(["settings", "usage"] as const).map((page) => (
               <Button

@@ -33,7 +33,7 @@ for (const language of ["en", "ar"] as const) {
     await press(page, ar ? "تجربتي" : "My experience");
     await page.locator(".saved-moments summary").click();
     const link = page.locator('[data-entry="difficult-appointment-1"]');
-    await expect(link).toContainText(ar ? "صعوبة محتملة" : "Possible difficult start");
+    await expect(link).toContainText(ar ? "بداية متقطّعة محتملة" : "Possible interrupted start");
     await expect(link).toContainText(ar ? "تحقّق الهدف" : "Goal met");
     await link.click();
     await expect(page.locator(".moment-notes .effort [aria-pressed=true]")).toHaveText(

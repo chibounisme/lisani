@@ -6,7 +6,7 @@ import { recover } from "../../records/recovery";
 import { notesFor } from "./notes";
 
 it.each([true, false])(
-  "respects a saved pause when recovery drops its delivery sample (reviewed: %s)",
+  "keeps silent mic audio during partner speech out of feedback after a damaged reading (reviewed: %s)",
   (reviewed) => {
     const call = conversation();
     if (!reviewed) call.review = undefined;
@@ -22,9 +22,7 @@ it.each([true, false])(
     const saved = recover(readRecord(call, call.id).call);
     expect(saved.measured.some((m) => m.turnId === "second")).toBe(false);
     const notes = notesFor(saved);
-    expect(notes).toContainEqual(
-      expect.objectContaining({ kind: "pause", startMs: 11400, endMs: 12200 }),
-    );
+    expect(notes.some((n) => n.kind === "pause")).toBe(false);
     expect(notes.filter((n) => n.kind === "overlap")).toMatchObject([
       { startMs: 13100, endMs: 13500 },
     ]);

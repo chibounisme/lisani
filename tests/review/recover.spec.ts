@@ -14,7 +14,9 @@ test("the final input delta delivered during hang-up reaches the independent rev
   await hangUp(page);
   const call = await settle(page);
   expect(call.turns.at(-1)?.text).toContain("Actually I need Thursday.");
-  expect((await requests(page))[0]?.turns.at(-1)?.text).toContain("Thursday");
+  const request = (await requests(page))[0];
+  expect(request?.turns.at(-1)?.text).toContain("Thursday");
+  expect(request?.complete).toBe(true);
   await reopen(page);
   await expect(page.getByText("Actually I need Thursday.")).toBeVisible();
 });
@@ -54,7 +56,8 @@ test("repairing missing words preserves the audio and does not automatically spe
   expect(repaired.ranges.you).toEqual(call.ranges.you);
   expect(repaired.turns.find((t) => t.speaker === "you")?.original).toBe("");
   expect(await requests(page)).toHaveLength(1);
-  await press(page, "Transcript changed");
+  await expect(page.locator(".review-access [role=status]")).toHaveText("Transcript changed");
+  await press(page, "Call details");
   await press(page, "Retry review");
   await settle(page);
   expect((await requests(page))[1]?.turns.find((t) => t.speaker === "you")?.text).toBe(
@@ -87,8 +90,8 @@ test("reloading while a turn is saved leaves an interrupted call and no automati
   await page.clock.runFor(810);
   await expect.poll(async () => (await latest(page)).turns.length).toBe(3);
   await reopen(page);
-  await expect(page.getByRole("button", { name: "Partial review" })).toBeVisible();
-  await press(page, "Partial review");
+  await expect(page.locator(".review-access [role=status]")).toHaveText("Incomplete recording");
+  await press(page, "Call details");
   await expect(page.getByRole("dialog")).toContainText("Some parts of this call are missing");
   await expect(page.getByRole("button", { name: "Request review" })).toBeEnabled();
   expect(await requests(page)).toHaveLength(0);

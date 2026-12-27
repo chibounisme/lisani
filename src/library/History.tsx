@@ -164,7 +164,7 @@ export function History({
           )}
         </div>
         {rows.some(excerpt) && (
-          <Button variant="quiet" aria-pressed={excerpts} onClick={() => toggle(!excerpts)}>
+          <Button variant="quiet" onClick={() => toggle(!excerpts)}>
             {toggleName}
           </Button>
         )}

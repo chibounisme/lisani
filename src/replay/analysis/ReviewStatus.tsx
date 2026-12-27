@@ -5,7 +5,7 @@ import { total } from "../../records/intervals";
 import { Button } from "../../ui/Button";
 import { messages } from "./messages";
 
-export function ReviewStatus({ call, details }: { call: Call; details: () => void }) {
+export function ReviewStatus({ call }: { call: Call }) {
   const { language, format } = useI18n();
   const copy = messages[language];
   const review = call.review;
@@ -23,15 +23,11 @@ export function ReviewStatus({ call, details }: { call: Call; details: () => voi
       </>
     );
   if (review?.state === "complete" && call.status === "complete") return null;
+  const recording = call.status === "partial" ? copy.incompleteRecording : copy.local;
+  const status = review && review.state !== "complete" ? copy[review.state] : recording;
   return (
-    <Button variant="link" onClick={details}>
-      {call.previousReview
-        ? copy.earlier
-        : call.status === "partial"
-          ? copy.partial
-          : review
-            ? copy[review.state]
-            : copy.local}
-    </Button>
+    <span className="hint" role="status">
+      {call.previousReview ? copy.earlier : status}
+    </span>
   );
 }

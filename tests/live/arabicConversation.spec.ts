@@ -39,7 +39,6 @@ for (const height of [580, 691, 782]) {
     await rehearsal(page);
     await page.evaluate(() => {
       sessionStorage.setItem("conversationText", "هل يناسبك يوم الخميس A-42؟ ".repeat(30));
-      sessionStorage.setItem("signal", "clip");
       sessionStorage.setItem("deviceName", "ميكروفون الاستوديو USB ".repeat(20));
     });
     await press(page, "ابدأ");
@@ -66,6 +65,7 @@ for (const height of [580, 691, 782]) {
       expect.soft(await mute.boundingBox()).toEqual(before);
       expect.soft(await prompt.boundingBox()).toEqual(title);
     };
+    await page.evaluate(() => sessionStorage.setItem("signal", "clip"));
     await press(page, "إلغاء الكتم");
     await expect(page.getByRole("meter")).toBeVisible();
     await expect(page.getByText(/الصوت مشوّش/)).toBeInViewport({ ratio: 0.99 });

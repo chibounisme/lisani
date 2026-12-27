@@ -107,7 +107,8 @@ test("a disconnect during review keeps local replay and never resubmits on recon
   await page.evaluate(() => window.dispatchEvent(new Event("review-continue")));
   const call = await settle(page, "failed");
   expect(call.turns.find((t) => t.speaker === "you")?.text).toContain("checkout");
-  await press(page, "Review unavailable");
+  await expect(page.locator(".review-access [role=status]")).toHaveText("Review unavailable");
+  await press(page, "Call details");
   await expect(page.getByRole("dialog")).toContainText("Reconnect to request a review.");
   await expect(page.getByRole("button", { name: "Retry review" })).toHaveCount(0);
   await page.keyboard.press("Escape");
@@ -117,7 +118,8 @@ test("a disconnect during review keeps local replay and never resubmits on recon
   await expect(page.getByRole("button", { name: "Pause playback" })).toBeVisible();
   await context.setOffline(false);
   await page.clock.runFor(1_000);
-  await press(page, "Review unavailable");
+  await expect(page.locator(".review-access [role=status]")).toHaveText("Review unavailable");
+  await press(page, "Call details");
   await expect(page.getByRole("button", { name: "Retry review" })).toBeEnabled();
   expect(await list(page)).toHaveLength(1);
   expect(await requests(page)).toHaveLength(1);

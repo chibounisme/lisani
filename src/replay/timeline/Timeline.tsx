@@ -4,26 +4,36 @@ import { listenerName } from "../../conversation/scenarios";
 import { spokenTag } from "../../conversation/spokenLanguage";
 import { practice } from "../../i18n/practice";
 import { useI18n } from "../../i18n/useI18n";
-import { sound } from "../../insights/review/evidence";
 import type { Call, Turn } from "../../records/call";
 import { Button } from "../../ui/Button";
 import { replay } from "../messages";
 import type { Player } from "../playback/usePlayer";
 import { AudioClips } from "./AudioClips";
-import { observation, strategy } from "./coaching";
 import { Guide } from "./Guide";
 import { labels } from "./labels";
-import { byTurn, followUp, highlights, type Note, type Selection } from "./notes";
+import { byTurn, highlights, type Note, routinePause, type Selection } from "./notes";
 import { blankSource, timelineRows } from "./rows";
+import { useFollow } from "./useFollow";
 import { useSpoken } from "./useSpoken";
 
-type Props = { call: Call; player: Player; notes: Note[]; inspect: (selected: Selection) => void };
+type Props = {
+  call: Call;
+  player: Player;
+  notes: Note[];
+  inspect: (selected: Selection, play?: boolean) => void;
+};
 export function Timeline({ call, notes, player, inspect }: Props) {
-  const target = useRef(inspect);
+  const target = useRef({ inspect, play: player.play });
   useLayoutEffect(() => {
-    target.current = inspect;
+    target.current = { inspect, play: player.play };
   });
-  const activate = useCallback((selection: Selection) => target.current(selection), []);
+  const activate = useCallback(
+    (selection: Selection, play?: boolean) => target.current.inspect(selection, play),
+    [],
+  );
+  const playLine = useCallback((turn: Turn) => {
+    void target.current.play(turn);
+  }, []);
   function current(speaker: Turn["speaker"]) {
     if (player.take || (!player.playing && !player.at)) return;
     const playing = (t: Turn) =>
@@ -35,7 +45,16 @@ export function Timeline({ call, notes, player, inspect }: Props) {
   const you = current("you");
   const partner = current("partner");
   const list = useSpoken(you, partner, player.at);
-  return <Transcript call={call} notes={notes} inspect={activate} {...{ you, partner, list }} />;
+  return (
+    <Transcript
+      call={call}
+      notes={notes}
+      inspect={activate}
+      playing={player.playing}
+      available={player.available}
+      {...{ you, partner, list, playLine }}
+    />
+  );
 }
 const Transcript = memo(function Transcript({
   call,
@@ -44,10 +63,22 @@ const Transcript = memo(function Transcript({
   you,
   partner,
   list,
-}: Omit<Props, "player"> & { you?: Turn; partner?: Turn; list: ReturnType<typeof useSpoken> }) {
+  playing,
+  available,
+  playLine,
+}: Omit<Props, "player"> & {
+  playing: boolean;
+  available: boolean;
+  playLine: (turn: Turn) => void;
+  you?: Turn;
+  partner?: Turn;
+  list: ReturnType<typeof useSpoken>;
+}) {
   const { language, format } = useI18n();
   const text = practice[language],
     copy = replay[language];
+  const label = (n: Note) =>
+    n.kind === "clarity" && n.finding?.evidenceId ? copy.asked : labels[language][n.kind];
   const speaker = { you: text.you, partner: listenerName(call.scene, language, text.partner) };
   const map = useMemo(() => byTurn(call, notes), [call, notes]);
   const {
@@ -56,18 +87,24 @@ const Transcript = memo(function Transcript({
     listen,
   } = useMemo(() => highlights(call, notes), [call, notes]);
   const rows = useMemo(() => timelineRows(call, map), [call, map]);
-  useLayoutEffect(() => {
-    if (you || partner) {
-      list.current?.querySelectorAll("[data-playing=true]").forEach((row) => {
-        if (partner?.text && row.getAttribute("data-speaker") === "unknown") return;
-        const active = row.querySelector('details[open] [aria-current="time"]');
-        (active ?? row).scrollIntoView({ block: "nearest" });
-      });
-    }
-  }, [you, partner, list]);
+  const follow = useFollow(list, playing, you, partner);
   return (
     <section className="conversation-timeline" aria-label={copy.timeline}>
-      <Guide call={call} strength={strength} practice={next} listen={listen} inspect={inspect} />
+      {follow.show && (
+        <div className="follow">
+          <Button variant="secondary" onClick={follow.back}>
+            {copy.returnToPlayback}
+          </Button>
+        </div>
+      )}
+      <Guide
+        call={call}
+        notes={notes}
+        strength={strength}
+        practice={next}
+        listen={listen}
+        inspect={inspect}
+      />
       {!call.turns.length && <p>{copy.empty}</p>}
       <ol ref={list}>
         {rows.map((t) => {
@@ -87,7 +124,9 @@ const Transcript = memo(function Transcript({
               </li>
             );
           const attached = map.get(t.id) ?? [];
-          const visible = attached.filter((n) => call.decisions[n.id]?.state !== "dismiss");
+          const visible = attached.filter(
+            (n) => call.decisions[n.id]?.state !== "dismiss" && !routinePause(call, n),
+          );
           const primary = visible.filter((n) => n === strength || n === next || n === listen);
           const rest = visible.filter((n) => !primary.includes(n));
           const time = format.duration(t.startMs);
@@ -104,11 +143,24 @@ const Transcript = memo(function Transcript({
             >
               <Button
                 variant="plain"
+                className="timestamp"
+                disabled={!available}
+                title={copy.playLine(time)}
+                aria-label={copy.playLine(time)}
+                onClick={() => {
+                  follow.resume();
+                  playLine(t);
+                }}
+              >
+                <time dir="ltr">{time}</time>
+                <Play />
+              </Button>
+              <Button
+                variant="plain"
                 className="spoken"
                 title={copy.inspect(time)}
                 onClick={() => inspect({ span: t, turn: t, note: lead })}
               >
-                <time dir="ltr">{time}</time>
                 <span className="speaker">
                   {source ? copy[source] : speaker[t.speaker]}
                   {t.original !== undefined && <small>{copy.corrected}</small>}
@@ -122,40 +174,34 @@ const Transcript = memo(function Transcript({
                   </span>
                 )}
               </Button>
-              <aside className="marginalia">
+              <div className="marginalia">
                 {primary.map((n) => (
-                  <Annotation
+                  <Button
                     key={n.id}
-                    note={n}
-                    turn={t}
-                    example={followUp(call, n, notes)?.quote}
-                    reportLanguage={call.review?.language}
-                    spoken={call.language}
-                    inspect={inspect}
-                    difficult={call.decisions[n.id]?.difficulty === "yes"}
-                    title={
-                      n.kind === "manual"
-                        ? labels[language].manual
-                        : n === next
-                          ? copy.try
-                          : n === strength
-                            ? copy.worked
-                            : copy.listenAgain
-                    }
-                  />
+                    variant="plain"
+                    className="annotation"
+                    data-tone={n.kind === "success" ? "good" : "neutral"}
+                    onClick={() => inspect({ span: t, turn: t, note: n })}
+                  >
+                    <span className="note-title">
+                      <Play />
+                      {label(n)}
+                    </span>
+                  </Button>
                 ))}
                 {rest[0] && (
                   <Button
                     variant="link"
                     className="more-notes"
+                    data-tone={rest.length === 1 && rest[0].kind === "success" ? "good" : undefined}
                     onClick={() => inspect({ span: t, turn: t, note: rest[0] })}
                   >
-                    {rest.length === 1 ? labels[language][rest[0].kind] : copy.notes}
+                    {rest.length === 1 ? label(rest[0]) : copy.notes}
                     {rest.length > 1 && <span>({format.count(rest.length)})</span>}
                     <ChevronRight />
                   </Button>
                 )}
-              </aside>
+              </div>
             </li>
           );
         })}
@@ -173,59 +219,5 @@ function Excerpt({ text, quote }: { text: string; quote?: string }) {
       <mark>{quote}</mark>
       {text.slice(at + quote.length)}
     </>
-  );
-}
-
-function Annotation({
-  turn,
-  note,
-  inspect,
-  title,
-  difficult,
-  reportLanguage,
-  spoken,
-  example,
-}: {
-  example?: string;
-  reportLanguage?: string;
-  spoken: string;
-  difficult: boolean;
-  turn: Turn;
-  note: Note;
-  inspect: Props["inspect"];
-  title: string;
-}) {
-  const { language } = useI18n();
-  const finding = note.finding;
-  const advice = strategy(finding, language, difficult);
-  const explanation = finding && !sound(finding.kind) && finding.explanation;
-  return (
-    <Button
-      variant="plain"
-      className="annotation"
-      data-tone={note.kind === "success" ? "good" : "neutral"}
-      onClick={() => inspect({ span: turn, turn, note })}
-    >
-      <span className="note-title">
-        <Play />
-        {title}
-      </span>
-      {note.kind !== "manual" && (
-        <span dir="auto" lang={explanation ? reportLanguage : undefined}>
-          {observation(note, language)}
-        </span>
-      )}
-      {example ? (
-        <span className="option">
-          {replay[language].earlier}{" "}
-          <bdi lang={spokenTag(spoken, example)}>{replay[language].quote(example)}</bdi>
-        </span>
-      ) : (
-        advice && <span className="option">{advice}</span>
-      )}
-      {finding?.suggestion && (
-        <bdi lang={spokenTag(spoken, finding.suggestion)}>{finding.suggestion}</bdi>
-      )}
-    </Button>
   );
 }

@@ -1,4 +1,5 @@
 import { Mic, MicOff, PhoneOff, Video, VideoOff, X } from "lucide-react";
+import { useRef } from "react";
 import { callMessages } from "../i18n/conversation";
 import { practice } from "../i18n/practice";
 import { recording } from "../i18n/setup";
@@ -18,8 +19,10 @@ export function Controls({ room, ref, optionHint }: Props) {
   const copy = callMessages[language];
   const sound = recording[language];
   const text = practice[language];
-  const { devices, device, select, settings, update, speaking, toggleCamera, current } = room;
+  const { devices, device, select, settings, speaking, toggleCamera, current } = room;
   const online = useOnline();
+  const mic = useRef<HTMLButtonElement>(null);
+  const previous = useRef<HTMLElement | null>(null);
   const { camera, muted, pause, resume, switching, meter, error, cue } = devices;
   const available = current.current?.session.cameraAvailable;
   const micLabel = muted ? sound.unmute : sound.mute;
@@ -41,7 +44,17 @@ export function Controls({ room, ref, optionHint }: Props) {
           ) : cue && settings.liveCue ? (
             <>
               <p role="status">{text[cue]}</p>
-              <IconButton label={text.hideHint} onClick={() => update({ liveCue: false })}>
+              <IconButton
+                label={text.hideHint}
+                onFocus={({ relatedTarget }) => {
+                  previous.current = relatedTarget instanceof HTMLElement ? relatedTarget : null;
+                }}
+                onClick={() => {
+                  devices.dismissCue();
+                  const target = previous.current?.isConnected ? previous.current : mic.current;
+                  target?.focus({ preventScroll: true });
+                }}
+              >
                 <X />
               </IconButton>
             </>
@@ -67,7 +80,7 @@ export function Controls({ room, ref, optionHint }: Props) {
       <fieldset className="call-controls" aria-label={text.controls} dir="ltr">
         <Button
           className="camera-button"
-          aria-pressed={camera}
+          data-active={camera}
           title={!available ? copy.cameraUnavailable : camera ? copy.cameraOff : cameraHint}
           disabled={!camera && (!available || muted || switching || devices.opening)}
           onClick={toggleCamera}
@@ -76,10 +89,10 @@ export function Controls({ room, ref, optionHint }: Props) {
           <bdi>{cameraLabel}</bdi>
         </Button>
         <Button
+          ref={mic}
           className="record-button"
           variant={muted ? "primary" : "secondary"}
           title={sound.shortcut(micLabel, keys.record)}
-          aria-pressed={muted}
           aria-keyshortcuts={mac ? "Meta+Enter" : "Control+Enter"}
           onClick={muted ? resume : pause}
           disabled={muted && (!online || switching)}

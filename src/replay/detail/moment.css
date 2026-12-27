@@ -92,8 +92,12 @@
 .try-line .actions {
   margin-inline-start: -8px;
 }
+.experience {
+  inline-size: 100%;
+}
 .effort {
-  width: 100%;
+  margin-block-start: 6px;
+  inline-size: 100%;
   display: grid;
   gap: 10px;
 }

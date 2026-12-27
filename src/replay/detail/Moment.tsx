@@ -19,7 +19,15 @@ import { Wave } from "../playback/Wave";
 import { Practice } from "../retry/Practice";
 import { observation, strategy } from "../timeline/coaching";
 import { labels } from "../timeline/labels";
-import { exchange, followUp, locate, type Note, type Selection } from "../timeline/notes";
+import {
+  canRehearse,
+  exchange,
+  followUp,
+  type Note,
+  routinePause,
+  type Selection,
+  section,
+} from "../timeline/notes";
 import { blankSource } from "../timeline/rows";
 import { Edit } from "./Edit";
 import { Evidence } from "./Evidence";
@@ -70,7 +78,8 @@ export function Moment(props: MomentProps) {
   const info = detail[language];
   const finding = note?.finding;
   const phrase = finding?.quote || note?.text;
-  const evidence = call.turns.find((t) => t.id === finding?.evidenceId);
+  const outcome = selected.outcome && call.review?.[selected.outcome];
+  const evidence = call.turns.find((t) => t.id === (finding ?? outcome)?.evidenceId);
   const range = turn ?? span;
   const isolated =
     (uncertain ||
@@ -82,9 +91,12 @@ export function Moment(props: MomentProps) {
   };
   const decision = note && call.decisions[note.id];
   const example = followUp(call, note, notes);
-  const advice = strategy(finding, language, decision?.difficulty === "yes");
+  const advice = strategy(finding, language, canRehearse(turn) && decision?.difficulty === "yes");
   const attached = notes.filter(
-    (n) => n.id !== note?.id && ((turn && n.turnId === turn.id) || intersects(n, range)),
+    (n) =>
+      n.id !== note?.id &&
+      !routinePause(call, n) &&
+      ((turn && n.turnId === turn.id) || intersects(n, range)),
   );
   const timing = (
     <span className="time" dir="ltr">
@@ -151,7 +163,7 @@ export function Moment(props: MomentProps) {
         ) : (
           <h2>{note ? labels[language][note.kind] : copy.listenAgain}</h2>
         )}
-        {finding && note && (
+        {finding && note && finding.kind !== "clarity" && (
           <p
             dir="auto"
             lang={!sound(finding.kind) && finding.explanation ? call.review?.language : undefined}
@@ -196,7 +208,7 @@ export function Moment(props: MomentProps) {
             {isolated ? info.isolate : copy.listenAgain}
           </span>
         </Button>
-        {turn?.speaker === "you" && !uncertain && (
+        {turn?.speaker === "you" && source !== "uncaptioned" && (
           <Evidence
             key={turn.id}
             call={call}
@@ -205,9 +217,9 @@ export function Moment(props: MomentProps) {
             expanded={selected.measurements}
           />
         )}
-        {note && <Feedback call={call} note={note} />}
+        {note && <Feedback key={note.id} call={call} note={note} personal={selected.personal} />}
         {attached.map((n) => (
-          <Button variant="link" key={n.id} onClick={() => inspect(locate(call, n, n))}>
+          <Button variant="link" key={n.id} onClick={() => inspect(section(call, n))}>
             <bdi>{format.precise(n.startMs)}</bdi> {labels[language][n.kind]}
             {call.decisions[n.id]?.state === "dismiss" && ` · ${copy.hidden}`}
           </Button>

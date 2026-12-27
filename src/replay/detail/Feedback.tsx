@@ -46,16 +46,20 @@ function Difficulty({ call, note }: { call: Call; note: Note }) {
   );
 }
 
-export function Feedback({ call, note }: { call: Call; note: Note }) {
-  const copy = replay[useI18n().language];
+export function Feedback({ call, note, personal }: { call: Call; note: Note; personal?: boolean }) {
+  const { language } = useI18n();
+  const copy = replay[language];
   const decision = call.decisions[note.id];
   function decide(state?: Decision["state"]) {
     void save(call, note, { ...decision, state });
   }
   return (
     <>
-      {note.kind !== "success" && decision?.state !== "dismiss" && (
-        <Difficulty call={call} note={note} />
+      {decision?.state !== "dismiss" && (
+        <details className="experience" open={personal}>
+          <summary>{detail[language].feeling}</summary>
+          <Difficulty call={call} note={note} />
+        </details>
       )}
       <div className="actions">
         {decision?.state ? (

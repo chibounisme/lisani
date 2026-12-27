@@ -92,7 +92,7 @@ test("missing measurements keep words, timings and review anchors", async ({ pag
   const call = await settle(page);
   expect(call.measured).toEqual([]);
   await yourTurn(page);
-  await page.getByText("What was measured").click();
+  await page.getByText("Measurements for this reply").click();
   await expect(page.getByText(/enough clear speech/)).toBeVisible();
   await expect(page.locator(".moment-source .quotation")).toContainText("checkout");
   expect(await requests(page)).toHaveLength(1);

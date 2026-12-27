@@ -63,7 +63,7 @@ export function reviewBridge(options: Options) {
 
   function report(req: Request, call: Call): ReviewResult {
     const ar = req.language === "ar";
-    const user = req.turns.filter((t) => t.speaker === "you" && t.text);
+    const user = req.turns.filter((t) => t.speaker === "you" && t.text.trim());
     const text = user.map((t) => t.text).join(" ");
     const mixed = /\p{Script=Arabic}/u.test(text) && /[a-z]/i.test(text);
     const language =
@@ -92,40 +92,43 @@ export function reviewBridge(options: Options) {
       user.length > 0 &&
       call.status === "complete" &&
       !call.gaps.some((g) => g.track !== "camera") &&
-      req.turns.every((t) => !!t.text) &&
+      req.turns.every((t) => !!t.text.trim()) &&
       req.turns.some((t) => t.speaker === "partner");
+    const cited =
+      store.getItem("reviewNoEvidence") === "yes" ? [] : user.filter((t) => t.text.length <= 240);
+    function proof(turn: Request["turns"][number]) {
+      const reply = req.turns[req.turns.indexOf(turn) + 1];
+      const source =
+        reply?.speaker === "partner" &&
+        reply.startMs >= turn.endMs &&
+        reply.text.trim() &&
+        reply.text.length <= 240
+          ? reply
+          : undefined;
+      return {
+        turnId: turn.id,
+        quote: turn.text.trim(),
+        evidenceId: source?.id ?? "",
+        evidenceQuote: source?.text.trim() ?? "",
+      };
+    }
     const verdict = (reason: string): Verdict =>
-      canRate && user[0]
-        ? { rating: "yes", reason, turnId: user[0].id }
+      canRate && cited[0]
+        ? { ...proof(cited[0]), rating: "yes", reason }
         : { rating: "insufficient", reason: "", turnId: "" };
     const findings: Finding[] = [];
-    for (const turn of user) {
+    for (const turn of cited) {
       const startMs = Math.max(req.startMs, turn.startMs);
       const endMs = Math.min(req.endMs, turn.endMs);
-      if (startMs >= endMs || turn.text.length > 240) continue;
-      const common = {
-        turnId: turn.id,
+      if (startMs >= endMs) continue;
+      findings.push({
+        ...proof(turn),
         startMs,
         endMs,
-        quote: turn.text,
-        evidenceId: "",
-        suggestion: "",
-      };
-      findings.push({
-        ...common,
         kind: "success",
+        suggestion: "",
         explanation: ar ? "عبّرت عن اختيارك بوضوح." : "You stated your choice clearly.",
       });
-      if (/\bconfirm time\b/u.test(turn.text))
-        findings.push({
-          ...common,
-          kind: "wording",
-          quote: "confirm time",
-          suggestion: "confirm the time",
-          explanation: ar
-            ? "أداة التعريف تربط الوقت بالموعد المذكور."
-            : "The article connects the time to the appointment.",
-        });
       if (findings.length >= 10) break;
     }
     const videoFrames = req.video

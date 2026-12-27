@@ -26,22 +26,38 @@ test("History reveals kept words, goal, clarity or opening line only on request"
       call.decisions["turn-3-clarity-12700-15700"] = { state: "keep" };
       return;
     }
-    review.clarity = { ...review.clarity, turnId: "turn-3" };
-    if (call.id !== "appointment-3") review.goal = undefined;
+    if (call.id === "appointment-3") {
+      const [, request, reply] = call.turns;
+      if (!request || !reply) throw new Error("Missing first exchange");
+      review.clarity = {
+        rating: "yes",
+        turnId: request.id,
+        quote: request.text,
+        evidenceId: reply.id,
+        evidenceQuote: reply.text,
+        reason: "You named the appointment and asked to change it.",
+      };
+    } else review.goal = undefined;
     if (call.id === "appointment-1") review.clarity = undefined;
   });
   await press(page, "History");
   const titles = page.locator(".library-description strong");
   const privateTitles = Array<string>(4).fill("Reschedule an appointment");
   await expect(titles).toHaveText(privateTitles);
-  await press(page, "Show excerpts");
+  const show = page.getByRole("button", { name: "Show excerpts" });
+  await expect(show).not.toHaveAttribute("aria-pressed");
+  await show.click();
   await expect(titles).toHaveText([
     /the end of the week/,
     /Thursday at ten/,
-    /the end of the week/,
+    /Maybe Friday/,
     /I have an appointment/,
   ]);
-  await press(page, "Hide excerpts");
+  const hide = page.getByRole("button", { name: "Hide excerpts" });
+  await expect(hide).toBeFocused();
+  await expect(hide).not.toHaveAttribute("aria-pressed");
+  await hide.click();
+  await expect(show).toBeFocused();
   await expect(titles).toHaveText(privateTitles);
 });
 

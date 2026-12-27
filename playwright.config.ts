@@ -1,5 +1,6 @@
 import { availableParallelism } from "node:os";
 import { defineConfig } from "@playwright/test";
+import { hostedTransport } from "./tests/support/hosted";
 
 export default defineConfig({
   testDir: "tests",
@@ -12,7 +13,18 @@ export default defineConfig({
     reducedMotion: "reduce",
     screenshot: "only-on-failure",
   },
-  projects: [{ name: "webkit", use: { browserName: "webkit" } }],
+  projects: [
+    { name: "webkit", testIgnore: "**/hosted/**", use: { browserName: "webkit" } },
+    ...(hostedTransport
+      ? [
+          {
+            name: "transport",
+            testDir: "tests/hosted",
+            use: { browserName: "chromium" as const, launchOptions: { args: ["--mute-audio"] } },
+          },
+        ]
+      : []),
+  ],
   webServer: {
     command: "sh scripts/serve-tests.sh",
     gracefulShutdown: { signal: "SIGTERM", timeout: 2_000 },

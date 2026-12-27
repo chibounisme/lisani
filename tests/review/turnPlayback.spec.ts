@@ -20,7 +20,7 @@ async function lateCaptions(page: Page, language: "en" | "ar") {
   call.durationMs = 52000;
   call.review = {
     model: astra,
-    version: 1,
+    version: 2,
     language,
     state: "partial",
     checked: [],
@@ -41,13 +41,30 @@ async function lateCaptions(page: Page, language: "en" | "ar") {
   ];
   call.measures = [
     { kind: "speech", startMs: 39700, endMs: 41650 },
-    { kind: "speech", startMs: 41800, endMs: 44200 },
+    { kind: "speech", startMs: 41800, endMs: 42300 },
+    { kind: "speech", startMs: 42800, endMs: 44200 },
     { kind: "speech", startMs: 44600, endMs: 46800 },
   ];
-  call.moments = [
-    { id: "one", kind: "pause", turnId: "answer", startMs: 42300, endMs: 42800 },
-    { id: "two", kind: "pause", turnId: "answer", startMs: 44200, endMs: 44600 },
+  call.speechMs = call.measures.reduce((sum, m) => sum + m.endMs - m.startMs, 0);
+  call.measured = [
+    {
+      turnId: "answer",
+      startMs: 42000,
+      endMs: 45500,
+      delivery: {
+        signal: "usable",
+        spanMs: 3500,
+        speechMs: 2600,
+        gaps: [
+          { startMs: 300, endMs: 800 },
+          { startMs: 2200, endMs: 2600 },
+        ],
+        pitchChange: null,
+        ending: null,
+      },
+    },
   ];
+  call.decisions = { "pause-42300-42800": { state: "keep" } };
   call.ranges = { you: [[39700, 46800]], partner: [[49000, 50800]], camera: [] };
   call.partnerSpeech = call.ranges.partner;
   call.takes = [{ track: "retry-a", durationMs: 1000, startMs: 42000, endMs: 45500, createdMs: 1 }];
@@ -116,6 +133,17 @@ for (const language of ["en", "ar"] as const) {
     await page.locator('[data-turn="answer"] .spoken').click();
     await checkTurn();
     await press(page, messages[language].original);
+    await checkTurn();
+    await page.keyboard.press("Escape");
+    await press(page, replay[language].search.name);
+    await page.locator(".find-moment select").selectOption("kept");
+    await page.locator(".find-moment li button").first().click();
+    await checkTurn();
+    await expect(page.locator(".wave-play .time")).toHaveText("0:42.3 – 0:42.8");
+    await page.keyboard.press("Escape");
+    await page.locator('[data-turn="answer"] .spoken').click();
+    await checkTurn();
+    await page.locator(".moment-notes > button.link").filter({ hasText: "0:42.3" }).click();
     await checkTurn();
     await page.keyboard.press("Escape");
     await page.locator('[data-turn="answer"] .more-notes').click();

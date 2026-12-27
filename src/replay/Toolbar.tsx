@@ -35,7 +35,7 @@ export function Toolbar({ call, label, busy, searchable, open, close, dialog }: 
         </Button>
       )}
       <div className="review-access">
-        <ReviewStatus call={call} details={() => dialog("details")} />
+        <ReviewStatus call={call} />
         {searchable && (
           <IconButton label={copy.search.name} disabled={busy} onClick={() => dialog("search")}>
             <Search />

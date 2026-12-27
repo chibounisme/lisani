@@ -1,42 +1,26 @@
-// A local SDP exchange with synthetic tones in both directions, no device prompts.
+// Negotiate a real connection. Both ends send only zeroes.
 export function installLocalPeer(video: boolean) {
   const remote = new RTCPeerConnection({ iceServers: [] });
   const context = new AudioContext();
   const partner = context.createMediaStreamDestination();
-  const tone = context.createOscillator();
-  const gain = context.createGain();
-  tone.frequency.value = 620;
-  gain.gain.value = 0.1;
-  tone.connect(gain).connect(partner);
-  tone.start();
+  const silence = context.createConstantSource();
+  silence.offset.value = 0;
+  silence.connect(partner);
+  silence.start();
   const track = partner.stream.getAudioTracks()[0];
   if (track) remote.addTrack(track);
 
-  // Neither incoming PCM nor generated partner audio should reach a speaker.
-  window.Audio = class extends Audio {
-    volume = 0;
-  };
-  const sink = context.createGain();
-  sink.gain.value = 0;
-  sink.connect(context.destination);
-  const meter = context.createAnalyser();
-  const samples = new Float32Array(meter.fftSize);
-  meter.connect(sink);
-  remote.ontrack = ({ track }) => {
-    if (track.kind === "audio")
-      context.createMediaStreamSource(new MediaStream([track])).connect(meter);
-  };
   remote.ondatachannel = ({ channel }) => {
     let start = 0;
     const send = (type: string, fields = {}) => channel.send(JSON.stringify({ type, ...fields }));
     const stats = async () => {
       let packets = 0;
-      let energy = 0;
+      let energy: number | undefined;
       (await remote.getStats()).forEach((report) => {
         if (report.type !== "inbound-rtp") return;
         if (report.kind === "audio") {
           packets = report.packetsReceived;
-          energy = report.totalAudioEnergy;
+          if (Number.isFinite(report.totalAudioEnergy)) energy = report.totalAudioEnergy;
         }
         if (report.kind === "video" && report.packetsReceived > 0) {
           sessionStorage.setItem(start ? "live-video" : "earlyVideo", "received");
@@ -51,7 +35,7 @@ export function installLocalPeer(video: boolean) {
       if (channel.readyState !== "open") return;
       if (packets < 5) return void setTimeout(open, 80);
       sessionStorage.setItem("openingPackets", String(packets));
-      sessionStorage.setItem("openingEnergy", String(energy));
+      if (energy !== undefined) sessionStorage.setItem("openingEnergy", String(energy));
       start = performance.now();
       send("session.started", { session: { model: "gpt-live-1.2", speech_eagerness: "low" } });
       send("session.output_transcript.delta", {
@@ -61,12 +45,10 @@ export function installLocalPeer(video: boolean) {
       });
       const listen = window.setInterval(() => {
         if (channel.readyState !== "open") return clearInterval(listen);
-        meter.getFloatTimeDomainData(samples);
-        sessionStorage.setItem(
-          "live-signal",
-          samples.some((v) => Math.abs(v) > 0.02) ? "tone" : "quiet",
-        );
-        void stats();
+        void stats().then(({ packets, energy }) => {
+          sessionStorage.setItem("silentPackets", String(packets));
+          if (energy !== undefined) sessionStorage.setItem("totalEnergy", String(energy));
+        });
       }, 60);
       window.addEventListener("reply-live", () => {
         const end = Math.max(20, Math.round(performance.now() - start));
@@ -123,7 +105,7 @@ export function installLocalPeer(video: boolean) {
   };
   window.addEventListener("pagehide", () => {
     remote.close();
-    tone.stop();
+    silence.stop();
     void context.close();
   });
 }

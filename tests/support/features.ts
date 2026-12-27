@@ -53,11 +53,10 @@ export function features(config: Options) {
     }
   });
   let recording: { liveId?: number; analyzedMs: number } | undefined;
-  function tone(ms: number, silent = false) {
-    const view = new DataView(new ArrayBuffer(ms * 32));
-    if (!silent)
-      for (let i = 0; i < ms * 16; i++)
-        view.setInt16(i * 2, Math.round(8000 * Math.sin((i * Math.PI) / 40)), true);
+  function samples(ms: number, silent = false) {
+    const view = new Int16Array(ms * 16);
+    // Nonzero markers are only for the in-memory recorder. Real RTP stays silent.
+    if (!config.realPeer && !silent) view.fill(4096);
     let data = "";
     for (let i = 0; i < view.byteLength; i += 8192)
       data += String.fromCharCode(
@@ -188,7 +187,7 @@ export function features(config: Options) {
           recording = undefined;
           if (config.interrupted || sessionStorage.getItem("justOpened") || durationMs > 120000)
             throw "error.noAudio";
-          return { durationMs, data: tone(durationMs) };
+          return { durationMs, data: samples(durationMs) };
         }
         case "meter": {
           if (!recording) throw "No recording.";
@@ -204,7 +203,7 @@ export function features(config: Options) {
           if (live || recording.liveId == null) recording.analyzedMs += ms;
           return {
             recordingId,
-            ...(live ? { live: { audio: tone(ms, silent) } } : {}),
+            ...(live ? { live: { audio: samples(ms, silent) } } : {}),
             analyzedMs: recording.analyzedMs,
             level: silent ? 0 : 0.5,
             levels: Array.from({ length: 25 }, (_, i) =>

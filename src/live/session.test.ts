@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { afterEach, expect, test, vi } from "vitest";
+import { deferred } from "../../tests/support/deferred";
 import { setupFor } from "../conversation/partners";
 import { createConnection, offer } from "./offer";
 import { type LiveChunk, LiveSession } from "./session";
@@ -114,6 +115,10 @@ test("one continuous input accepts caller deltas across interruptions and throug
   expect(session.usageId).toBe(7);
   expect(channel.send).not.toHaveBeenCalled();
   expect(events.caption).not.toHaveBeenCalled();
+  emit("session.delegation.created", { delegation: { target: "client", id: "sample" } });
+  const background = JSON.parse(channel.send.mock.calls[0]?.[0] ?? "{}");
+  expect(background.type).toBe("session.thinking.append");
+  expect(background.delegation_id).toBe("sample");
   const input = (event_id: string, delta: string, start_ms: number) =>
     emit("session.input_transcript.delta", { event_id, delta, start_ms, end_ms: start_ms + 30 });
   const output = (delta: string, start_ms: number) =>
@@ -231,18 +236,13 @@ test("an acknowledged connection loss during hangup still interrupts the review"
 
 test("a cancelled permission request does not keep hangup waiting", async () => {
   const { session, invokeNative } = call();
-  let finish!: (value: string) => void;
-  invokeNative.mockResolvedValueOnce(5).mockImplementationOnce(
-    () =>
-      new Promise((resolve) => {
-        finish = resolve;
-      }),
-  );
+  const finish = deferred<string>();
+  invokeNative.mockResolvedValueOnce(5).mockImplementationOnce(() => finish.promise);
   const opening = session.start(null);
   await vi.advanceTimersByTimeAsync(10);
   await session.close();
   expect(invokeNative).toHaveBeenCalledWith("cancel_recording");
-  finish("late");
+  finish.resolve("late");
   await expect(opening).rejects.toBe("error.callEnded");
   expect(invokeNative.mock.calls.some(([cmd]) => cmd === "meter")).toBe(false);
 });

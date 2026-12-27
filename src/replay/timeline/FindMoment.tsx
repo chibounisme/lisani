@@ -9,7 +9,7 @@ import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
 import { replay } from "../messages";
 import { labels } from "./labels";
-import { locate, type Note, type Selection } from "./notes";
+import { type Note, type Selection, section } from "./notes";
 import { blankSource } from "./rows";
 
 const filters = ["transcript", "speech", "meaning", "kept", "hidden"] as const;
@@ -35,7 +35,7 @@ export function FindMoment({ call, notes, close, choose }: Props) {
   const entries: Selection[] =
     view === "transcript"
       ? call.turns.map((turn) => ({ turn, span: turn }))
-      : notes.filter((note) => selected(call, note, view)).map((n) => locate(call, n, n));
+      : notes.filter((note) => selected(call, note, view)).map((n) => section(call, n));
   const rows = entries.flatMap((item) => {
     const { turn, note } = item;
     const source = blankSource(call, turn);
@@ -68,7 +68,8 @@ export function FindMoment({ call, notes, close, choose }: Props) {
         </select>
         <ol key={query + view}>
           {rows.map(({ item, source }) => {
-            const { turn, note, span } = item;
+            const { turn, note } = item;
+            const span = note ?? item.span;
             const who = source
               ? replay[language][source]
               : turn?.speaker === "you"

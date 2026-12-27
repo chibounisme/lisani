@@ -37,6 +37,17 @@ it("marks one sustained fade and gives the speaker time before a second tip", ()
   expect(quiet).toHaveBeenCalledTimes(1);
 });
 
+it("dismisses just the current warning and keeps the quiet interval before another", () => {
+  const { levels, sample } = stream();
+  const clip = (at: number) => sample(at, { clipping: true });
+  for (let at = 0; at < 400; at += 50) expect(clip(at)).toBeUndefined();
+  expect(clip(400)).toBe("clipping");
+  levels.dismiss();
+  expect(clip(400)).toBeUndefined();
+  for (let at = 450; at < 30_400; at += 50) expect(clip(at)).toBeUndefined();
+  expect(clip(30_400)).toBe("clipping");
+});
+
 it.each([
   { speech: false },
   { clipping: true },

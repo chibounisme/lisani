@@ -92,6 +92,10 @@ export function useDevices(current: React.RefObject<Active | undefined>, live: b
     levels.current.clear();
     hint(undefined);
   }
+  function dismissCue() {
+    levels.current.dismiss();
+    hint(undefined);
+  }
   function level(m: Meter) {
     const run = current.current;
     if (!run || paused.current) return;
@@ -154,6 +158,7 @@ export function useDevices(current: React.RefObject<Active | undefined>, live: b
     meter,
     muted,
     cue,
+    dismissCue,
     pause,
     resume,
     ...camera,

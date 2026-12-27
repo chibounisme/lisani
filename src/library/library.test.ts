@@ -133,6 +133,8 @@ it("renders a localized, offline history without exposing transcript text or Eng
   expect(html).toContain(coffee.ar);
   expect(html).not.toContain(coffee.en);
   expect(html).not.toContain("سُكّر");
+  expect(html).toContain(messages.ar.showExcerpts);
+  expect(html).not.toContain("aria-pressed");
   expect(html).toContain(messages.ar.offline);
   expect(html).toContain(messages.ar.clear);
   expect(html).toContain('data-entry="call-1"');

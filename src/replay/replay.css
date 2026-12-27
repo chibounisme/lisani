@@ -1,5 +1,6 @@
 @import "./timeline/search.css";
 @import "./timeline/timeline.css";
+@import "./timeline/guide.css";
 @import "./playback/player.css";
 @import "./detail/moment.css";
 

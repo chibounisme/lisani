@@ -52,7 +52,8 @@ for (const failure of ["reviewInvalid", "reviewFailure"]) {
     await reply(page);
     await hangUp(page);
     await settle(page, "failed");
-    await press(page, "Review unavailable");
+    await expect(page.locator(".review-access [role=status]")).toHaveText("Review unavailable");
+    await press(page, "Call details");
     expect(await requests(page)).toHaveLength(1);
     await expect(page.getByRole("dialog")).toContainText(/bills each request/);
     await page.evaluate((k) => sessionStorage.removeItem(k), failure);
@@ -98,4 +99,21 @@ test("a review never borrows the previous call's user response", async ({ page }
   expect(jobs).toHaveLength(2);
   expect(jobs[0]?.callId).not.toBe(jobs[1]?.callId);
   expect(jobs[1]?.turns.map((t) => t.text).join(" ")).not.toContain("blue");
+});
+
+test("an empty assessment offers replay without inventing success or prompting another charge", async ({
+  page,
+}) => {
+  await ready(page);
+  await set(page, "reviewNoEvidence");
+  await begin(page);
+  await page.clock.runFor(1500);
+  await reply(page);
+  await hangUp(page);
+  await settle(page);
+  await expect(page.locator(".guide-status")).toContainText("No feedback could be verified");
+  await expect(page.locator(".guide-practice")).toHaveCount(0);
+  await expect(page.getByText("What worked")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Play conversation" })).toBeEnabled();
+  expect(await requests(page)).toHaveLength(1);
 });

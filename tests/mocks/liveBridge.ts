@@ -1,9 +1,14 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import type { Options } from "../support/desktop";
+import { hostedTransport } from "../support/hosted";
+import { isolateMedia } from "./silentMedia";
 
 export async function installLive(page: Page, settings: Options) {
-  if (!settings.realPeer) {
+  if (settings.realPeer) {
+    if (!hostedTransport) throw new Error("Real WebRTC needs the isolated hosted runner");
+    await page.addInitScript(isolateMedia);
+  } else {
     await page.addInitScript({
       content: `${readFileSync("tests/native/live.mjs", "utf8")}\ninstallLiveFixture();`,
     });

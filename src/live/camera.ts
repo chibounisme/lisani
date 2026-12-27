@@ -6,7 +6,18 @@ import { encodeFrame, type Frame, previewSize, SHARED_FRAME_MS, unpack } from ".
 const OPEN_TIMEOUT = 12_000;
 const FIRST_FRAME_TIMEOUT = 8_000;
 const STALL_TIMEOUT = 3_000;
+const STOP_TIMEOUT = 1_000;
 const PREVIEW_MS = 1000 / 60;
+
+// Native capture rejects stale attempts. A lost stop reply must not block a restart or hang-up.
+async function waitForStop(pending: Promise<unknown>) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, STOP_TIMEOUT);
+  });
+  await Promise.race([pending, timeout]);
+  clearTimeout(timer);
+}
 
 type Share = {
   canvas: HTMLCanvasElement;
@@ -209,7 +220,7 @@ export class Camera {
     const { canvas } = share;
     canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
     this.events.video(false);
-    this.stopping = Promise.allSettled([
+    const pending = Promise.allSettled([
       this.stopping,
       Promise.resolve().then(() =>
         invoke("camera_access", {
@@ -219,7 +230,8 @@ export class Camera {
           confirmed: false,
         }),
       ),
-    ]).then(() => {});
+    ]);
+    this.stopping = waitForStop(pending);
     return this.stopping;
   }
 }

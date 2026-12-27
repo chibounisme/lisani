@@ -9,8 +9,7 @@ test("one insight at a time links to the right example and keeps the expanded co
   page,
 }) => {
   await page.setViewportSize({ width: 820, height: 580 });
-  const earlier = example(0);
-  if (earlier.review) earlier.review.model = luna;
+  const earlier = example(0, {}, luna);
   await seed(page, [
     earlier,
     example(1),
@@ -33,7 +32,7 @@ test("one insight at a time links to the right example and keeps the expanded co
     "call-case-0",
   );
   await press(page, "Clarity");
-  await expect(reviewer).toHaveValue(`${luna}/1`);
+  await expect(reviewer).toHaveValue(`${luna}/2`);
   await expect(page.getByText("Partly clear")).toHaveCount(0);
   await reviewer.selectOption({ label: "GPT-6.3 Astra" });
   await press(page, "Your goal");
@@ -45,7 +44,10 @@ test("one insight at a time links to the right example and keeps the expanded co
   await expect(counterexample).toContainText("0:05");
   await counterexample.click();
   await expect(page.getByRole("slider", { name: "Playback position" })).toHaveValue("5000");
-  await expect(page.locator(".moment-source .quotation")).toHaveText("A small one, please.");
+  await expect(page.locator(".moment-source .quotation")).toHaveText("The usual size, please.");
+  await expect(page.locator(".moment-source .quote-source")).toContainText(
+    "I still need a size. Do you mean small or large?",
+  );
   await press(page, "Conversation");
   await press(page, "Back to stats");
   await expect(counterexample).toBeFocused();
@@ -114,8 +116,7 @@ test("Arabic comparisons fit a narrow window and let keyboard users reach older 
 }) => {
   await page.setViewportSize({ width: 620, height: 585 });
   await page.emulateMedia({ colorScheme: "dark" });
-  const first = example(0);
-  if (first.review) first.review.model = luna;
+  const first = example(0, {}, luna);
   await seed(page, [first, example(1), example(2), example(3)]);
   await press(page, "Settings");
   await page.getByRole("combobox", { name: "App language" }).selectOption("ar");

@@ -169,7 +169,8 @@ test("a rejected review key leaves the recording available without a paid retry"
   await page.evaluate(() => sessionStorage.setItem("reviewRejected", "0"));
   await hangUp(page);
   await expect(page.getByRole("region", { name: "Conversation timeline" })).toBeVisible();
-  await press(page, "Review unavailable");
+  await expect(page.locator(".review-access [role=status]")).toHaveText("Review unavailable");
+  await press(page, "Call details");
   const dialog = page.getByRole("dialog", { name: "Call details" });
   await expect(dialog).toContainText("Connect an OpenAI key in Settings");
   await expect(dialog.getByRole("button", { name: "Retry review" })).toHaveCount(0);

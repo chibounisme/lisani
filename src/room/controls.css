@@ -19,7 +19,7 @@
 .call-controls button {
   min-height: 40px;
 }
-.call-controls .camera-button[aria-pressed="true"] {
+.call-controls .camera-button[data-active="true"] {
   background: var(--color-tint);
   color: var(--color-accent);
 }

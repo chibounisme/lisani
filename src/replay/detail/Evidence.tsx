@@ -1,66 +1,68 @@
 import type { Span } from "../../desktop";
 import { useI18n } from "../../i18n/useI18n";
-import { quality } from "../../insights/speech/measurements";
-import { replyRate } from "../../insights/speech/pace";
-import type { Call, Measured, Turn } from "../../records/call";
+import { replyMeasurements } from "../../insights/speech/measurements";
+import type { Call, Turn } from "../../records/call";
 import { Button } from "../../ui/Button";
 import { detail } from "./messages";
 
 type Props = { call: Call; turn: Turn; play: (s: Span) => void };
 export function Evidence({ call, turn, play, expanded }: Props & { expanded?: boolean }) {
-  const { language, format } = useI18n();
+  const { language, format, timing } = useI18n();
   const copy = detail[language];
-  const measures = call.measured.filter((m) => m.turnId === turn.id);
+  const { measures, duration, complete, ranges, pace } = replyMeasurements(call, turn);
+  const pauses = measures.flatMap((m) => m.delivery.gaps.map((g) => absolute(m.startMs, g)));
+  const last = measures.at(-1);
+  const tail = last?.endMs === turn.endMs ? last : undefined;
+  const pitch = tail?.delivery.pitchChange;
+  const ending = tail?.delivery.ending;
   const frames = call.review?.videoFrames.filter((t) => t >= turn.startMs && t < turn.endMs);
+  if (!turn.text && !duration && !frames?.length) return null;
   return (
     <details className="delivery-evidence" open={expanded}>
       <summary>{copy.evidence}</summary>
       {!!frames?.length && <p>{copy.frames(format.count(frames.length))}</p>}
-      {!measures.length && <p>{copy.noReading}</p>}
-      {measures.map((m) => (
-        <Reading key={m.startMs} {...{ call, turn, play }} m={m} single={measures.length === 1} />
-      ))}
-      <p>{copy.timingDetail}</p>
-    </details>
-  );
-}
-
-function Reading({ call, turn, play, m, single }: Props & { m: Measured; single: boolean }) {
-  const { format, language, timing } = useI18n();
-  const copy = detail[language];
-  const { delivery: d } = m;
-  const signal = quality(call, m);
-  if (signal !== "usable") return <p>{copy[signal]}</p>;
-  const pace = single ? replyRate(call.language, turn, m)?.rate : undefined;
-  function absolute(range: Span) {
-    return { startMs: m.startMs + range.startMs, endMs: m.startMs + range.endMs };
-  }
-  return (
-    <>
-      <p>{copy.speech(timing.seconds(d.speechMs))}</p>
+      {!duration ? (
+        <p>{call.measured.some((m) => m.turnId === turn.id) ? copy.signal : copy.noReading}</p>
+      ) : complete ? (
+        <p>{copy.speech(timing.seconds(duration))}</p>
+      ) : (
+        <>
+          <p>{copy.partialSpeech(timing.seconds(duration))}</p>
+          {ranges.map(([startMs, endMs]) => (
+            <Button key={startMs} variant="link" onClick={() => play({ startMs, endMs })}>
+              {copy.measuredRange(format.precise(startMs), format.precise(endMs))}
+            </Button>
+          ))}
+        </>
+      )}
       {pace !== undefined && <p>{copy.pace(format.count(pace))}</p>}
-      {!!d.gaps.length && (
+      {!!pauses.length && (
         <>
           <p>{copy.pause}</p>
-          {d.gaps.map((g) => (
-            <Button key={g.startMs} variant="link" onClick={() => play(absolute(g))}>
+          {pauses.map((g) => (
+            <Button key={g.startMs} variant="link" onClick={() => play(g)}>
               <bdi>
-                {format.duration(m.startMs + g.startMs)} · {timing.seconds(g.endMs - g.startMs)}
+                {format.precise(g.startMs)} · {timing.seconds(g.endMs - g.startMs)}
               </bdi>
             </Button>
           ))}
         </>
       )}
-      {d.pitchChange && (
-        <Button variant="link" onClick={() => d.pitchChange && play(absolute(d.pitchChange))}>
-          <span>{copy.pitch(format.decimal(d.pitchChange.semitones))}</span>
+      {tail && pitch && pitch.endMs <= tail.endMs - tail.startMs && (
+        <Button variant="link" onClick={() => play(absolute(tail.startMs, pitch))}>
+          <span>{copy.pitch(format.decimal(pitch.semitones))}</span>
         </Button>
       )}
-      {d.ending && (
-        <Button variant="link" onClick={() => d.ending && play(absolute(d.ending))}>
-          <span>{copy.ending(format.decimal(d.ending.differenceDb))}</span>
+      {tail && ending && ending.endMs <= tail.endMs - tail.startMs && (
+        <Button variant="link" onClick={() => play(absolute(tail.startMs, ending))}>
+          <span>{copy.ending(format.decimal(ending.differenceDb))}</span>
         </Button>
       )}
-    </>
+      {!!duration && <p>{pace === undefined ? copy.durationDetail : copy.timingDetail}</p>}
+    </details>
   );
+}
+
+function absolute(offset: number, range: Span) {
+  return { startMs: offset + range.startMs, endMs: offset + range.endMs };
 }

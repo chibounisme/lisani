@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { messages } from "../../src/replay/retry/messages";
 import { begin, hangUp, ready, reply, review } from "../support/conversation";
 import { press } from "../support/desktop";
 import { stored } from "../support/features";
@@ -45,7 +46,7 @@ test("breathing follows your own words, and private practice keeps the original 
   const call = await settle(page);
   await yourTurn(page);
   await page.locator(".phrase-break summary").click();
-  const after = page.getByRole("button", { name: "Pause after wait" });
+  const after = page.getByRole("button", { name: messages.en.pauseAfter("wait") });
   await after.click();
   await expect(after).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".phrase")).toContainText("wait /");

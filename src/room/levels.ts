@@ -11,11 +11,14 @@ export class Levels {
   private until = 0;
   private cue?: Cue;
 
+  dismiss() {
+    this.cue = undefined;
+  }
   clear() {
     this.samples = [];
     this.last = undefined;
     this.clipSince = undefined;
-    this.cue = undefined;
+    this.dismiss();
   }
   observe(m: Meter, at: number, onQuiet: (a: number, b: number) => void, quicker?: () => boolean) {
     const { analyzedMs: analyzed, recordingId } = m;

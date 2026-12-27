@@ -82,8 +82,9 @@ export function Workspace(props: ReviewProps & { call: Call; unsaved: boolean })
     if (player.take) player.seek(player.take.startMs);
     else player.pause();
     if (item) {
-      if (item.turn && selected?.turn && !!item.turn.text !== !!selected.turn.text)
-        jump.current = item.turn.id;
+      const changed = item.turn && selected?.turn && !!item.turn.text !== !!selected.turn.text;
+      if (item.turn && (changed || (origin.current && !origin.current.isConnected)))
+        jump.current ??= item.turn.id;
       select(undefined);
     } else back();
   }
@@ -95,7 +96,7 @@ export function Workspace(props: ReviewProps & { call: Call; unsaved: boolean })
       if (jump.current && area.current) {
         const id = CSS.escape(jump.current);
         const row = area.current.querySelector<HTMLElement>(
-          `[data-turn="${id}"] button, [data-marker="${id}"] button`,
+          `[data-turn="${id}"] button:not(.timestamp), [data-marker="${id}"] button, button[data-turn="${id}"]`,
         );
         jump.current = undefined;
         if (row) {

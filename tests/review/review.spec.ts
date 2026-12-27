@@ -15,7 +15,7 @@ test("evidence and actions stay with the selected line after cancelling a correc
   await press(page, "Help");
   await press(page, "Back to review");
   await expect(source).toContainText("checkout");
-  await page.getByText("What was measured").click();
+  await page.getByText("Measurements for this reply").click();
   await press(page, "Correct transcript");
   await expect(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
   const field = page.getByRole("textbox", { name: "Transcript" });
@@ -84,7 +84,8 @@ test("correcting a partner during analysis cancels stale work and re-review is e
   });
   await expect(page.locator(".moment-source")).toContainText("Can you confirm Thursday?");
   expect(await requests(page)).toHaveLength(1);
-  await press(page, "Transcript changed");
+  await expect(page.locator(".review-access [role=status]")).toHaveText("Transcript changed");
+  await press(page, "Call details");
   await press(page, "Retry review");
   await settle(page);
   expect((await requests(page))[1]?.turns[0]?.text).toBe("Can you confirm Thursday?");
@@ -104,6 +105,7 @@ test("seeking and marking a missed moment keeps personal judgments separate from
   await expect(seek).toHaveValue("1000");
   await press(page, "Add a moment");
   await expect(page.getByRole("heading", { name: "Your moment" })).toBeVisible();
+  await page.locator(".experience summary").click();
   await press(page, "Yes");
   await expect(page.getByRole("button", { name: "Yes" })).toHaveAttribute("aria-pressed", "true");
   await expect
@@ -117,6 +119,7 @@ test("seeking and marking a missed moment keeps personal judgments separate from
     .getByText("Your moment", { exact: true })
     .first()
     .click();
+  await page.locator(".experience summary").click();
   await expect(page.getByRole("button", { name: "Yes" })).toHaveAttribute("aria-pressed", "true");
   await press(page, "Undo");
   await press(page, "Dismiss");

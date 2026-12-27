@@ -1,5 +1,5 @@
 import { Expand } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useI18n } from "../../i18n/useI18n";
 import { readMedia } from "../../records/archive";
 import type { Call, Chunk } from "../../records/call";
@@ -7,17 +7,14 @@ import { Button } from "../../ui/Button";
 import { IconButton } from "../../ui/IconButton";
 import { replay } from "../messages";
 import { FrameViewer } from "./FrameViewer";
+import { adjacentFrames, cameraBreaks, cameraFrame, cameraRange } from "./frames";
 import { messages } from "./messages";
 import type { Player } from "./usePlayer";
 
 const size = 1800;
 type Window = { id: string; start: number; list: Chunk[] };
 
-export function cameraFrame(list: Chunk[], at: number, from: number) {
-  return list.findLast(
-    (f) => f.track === "camera" && f.atMs >= from && f.atMs <= at && at - f.atMs < 310,
-  );
-}
+export { cameraFrame };
 
 type Props = { call: Call; player: Player; overview?: boolean };
 export function Preview({ call, player, overview }: Props) {
@@ -28,9 +25,10 @@ export function Preview({ call, player, overview }: Props) {
   const [frames, set] = useState<Window>();
   const [invalid, fail] = useState<Chunk>();
   const start = Math.floor(at / size) * size;
-  const range = call.ranges.camera.find(([a, b]) => a <= at && at < b + 90);
+  const breaks = useMemo(() => cameraBreaks(call.gaps, call.measures), [call.gaps, call.measures]);
+  const range = cameraRange(call.ranges.camera, at, breaks);
   const missing = call.gaps.some((g) => g.track === "camera" && g.startMs <= at && at < g.endMs);
-  const visible = !!range && !missing;
+  const visible = !!range;
   useEffect(() => {
     if (!visible) return;
     let current = true;
@@ -45,7 +43,7 @@ export function Preview({ call, player, overview }: Props) {
     };
   }, [call.id, start, visible]);
   const source = frames?.id === call.id ? frames : undefined;
-  const frame = visible && source && range ? cameraFrame(source.list, at, range[0]) : undefined;
+  const frame = source && range ? cameraFrame(source.list, at, ...range) : undefined;
   const loading = visible && source?.start !== start;
   const current = frame !== invalid ? frame : undefined;
   const media = messages[language];
@@ -59,19 +57,8 @@ export function Preview({ call, player, overview }: Props) {
     <p>{loading ? copy.loading : missing || visible ? media.frame : copy.noCamera}</p>
   );
   const first = call.ranges.camera.find(([a]) => a > at) ?? call.ranges.camera[0];
-  const inSequence = (f: Chunk) => {
-    if (!range || !current || f.track !== "camera" || f.atMs < range[0] || f.atMs >= range[1])
-      return false;
-    return !call.gaps.some(
-      (g) =>
-        g.track === "camera" &&
-        g.startMs <= Math.max(f.atMs, current.atMs) &&
-        g.endMs > Math.min(f.atMs, current.atMs),
-    );
-  };
-  const nearby = expanded && current && source ? source.list.filter(inSequence) : [];
-  const previous = current && nearby.findLast((f) => f.atMs < current.atMs)?.atMs;
-  const next = current && nearby.find((f) => f.atMs > current.atMs)?.atMs;
+  const { previous, next } =
+    expanded && current && source && range ? adjacentFrames(source.list, current, range) : {};
   return (
     <>
       <div className="replay-video">

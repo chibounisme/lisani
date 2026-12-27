@@ -119,7 +119,7 @@ for (const failure of ["reply", "drop"]) {
       await set(page, "conversationFailure", "reply");
       await signalReply(page);
     } else await page.evaluate(() => window.dispatchEvent(new Event("drop-live")));
-    await expect(page.getByRole("button", { name: "Partial review" })).toBeVisible();
+    await expect(page.locator(".review-access [role=status]")).toHaveText("Incomplete recording");
     await expect(page.getByRole("button", { name: /^(Mute|Unmute)$/ })).toHaveCount(0);
     expect(await list(page)).toHaveLength(1);
     expect((await latest(page)).status).toBe("partial");
@@ -187,7 +187,7 @@ test("a canceled system permission request never opens the camera", async ({ pag
   await page.evaluate(() => window.dispatchEvent(new Event("allow-camera")));
   await page.clock.runFor(500);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.locator(".camera-button")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(".camera-button")).toHaveAccessibleName("Turn on camera");
   expect(await stored(page, "camera_access")).toBeNull();
   await expect(page.getByRole("button", { name: "Mute", exact: true })).toBeEnabled();
   expect(await stored(page, "micStarts")).toBe("1");

@@ -38,7 +38,9 @@ test("input warnings stay visible without system recognition", async ({ page }) 
   await begin(page);
   await page.evaluate(() => sessionStorage.setItem("signal", "clip"));
   await expect(page.getByText(/sound is breaking up/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Hide live tips" })).toBeVisible();
+  await press(page, "Dismiss this tip");
+  await page.clock.runFor(600);
+  await expect(page.getByText(/sound is breaking up/)).toHaveCount(0);
   await reply(page);
   await expect(page.locator(".live-caption p").last()).toContainText("checkout");
   await hangUp(page);

@@ -4,7 +4,7 @@ import type { Span } from "../../desktop";
 import { callMessages } from "../../i18n/conversation";
 import { errorValue } from "../../i18n/errors";
 import { useI18n } from "../../i18n/useI18n";
-import { trim, update } from "../../records/archive";
+import { trim } from "../../records/archive";
 import type { Take, Turn } from "../../records/call";
 import { Button } from "../../ui/Button";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
@@ -49,7 +49,6 @@ export function Practice({
     wait(true);
     try {
       await trim(call.id, take.track);
-      await update(call.id, { takes: call.takes.filter((t) => t.track !== take.track) });
       remove(undefined);
     } catch (error) {
       report(errorValue(error));

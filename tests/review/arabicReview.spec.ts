@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { messages } from "../../src/replay/retry/messages";
 import { checkSizes, checkWidth, useArabic } from "../support/arabicLayout";
 import { hangUp, ready, signalReply } from "../support/conversation";
 import { openDesktop, press } from "../support/desktop";
@@ -45,7 +46,7 @@ test("Arabic review keeps English and Tunisian words, right-to-left notes and in
   await press(page, "المساعدة");
   await press(page, "العودة إلى المراجعة");
   await expect(page.locator(".moment-source .quotation")).toHaveCSS("direction", "ltr");
-  await page.getByText("ما قاسه لساني").click();
+  await page.getByText("قياسات هذا الردّ").click();
   await checkSizes(page);
   await press(page, "تصحيح النص");
   await expect(page.getByRole("textbox")).toHaveCSS("direction", "ltr");
@@ -93,7 +94,7 @@ test("Arabic retries, a chosen pause and a private take fit a narrow window", as
   await settle(page);
   await yourTurn(page);
   await page.locator(".phrase-break summary").click();
-  await press(page, "توقّف بعد الفكرة");
+  await press(page, messages.ar.pauseAfter("الفكرة"));
   await checkSizes(page);
   await press(page, "جرّب بمفردك");
   await press(page, "بدء المحاولة");

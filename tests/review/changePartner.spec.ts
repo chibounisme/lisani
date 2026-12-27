@@ -171,7 +171,8 @@ for (const [issue, message] of Object.entries({
     page,
   }) => {
     const { id } = await longCall(page, `review_${issue}`);
-    await press(page, "Partial review");
+    await expect(page.locator(".review-access [role=status]")).toHaveText("Partial review");
+    await press(page, "Call details");
     await expect(page.getByRole("dialog")).toContainText(message);
     const call = await page.evaluate(
       async (id) => (await window.archiveNative("archive_open", { id })) as Call,
@@ -194,7 +195,8 @@ test("retrying the missing ten minutes after reload bills only that window and r
   page,
 }) => {
   const { open } = await longCall(page, "reviewFailure");
-  await press(page, "Partial review");
+  await expect(page.locator(".review-access [role=status]")).toHaveText("Partial review");
+  await press(page, "Call details");
   await expect(page.getByRole("dialog")).toContainText("10:00.0 – 20:00.0");
   await expect(page.getByRole("dialog")).not.toContainText("You made your request clear.");
   await page.evaluate(() => {
@@ -203,7 +205,8 @@ test("retrying the missing ten minutes after reload bills only that window and r
   });
   await page.reload();
   await open();
-  await press(page, "Partial review");
+  await expect(page.locator(".review-access [role=status]")).toHaveText("Partial review");
+  await press(page, "Call details");
   await press(page, "Retry review");
   await expect.poll(() => stored(page, "reviewState")).toBe("waiting");
   const log = await stored(page, "reviewRequests");

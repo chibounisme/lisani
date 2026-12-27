@@ -89,10 +89,7 @@ window.installLiveFixture = () => {
       while (this.at < end) {
         const ms = Math.min(end - this.at, 40);
         const data = new Int16Array(16 * ms);
-        if (this.at < this.track.until) {
-          for (let i = 0; i < data.length; i++)
-            data[i] = Math.round(4400 * Math.sin((i * Math.PI) / 20));
-        }
+        if (this.at < this.track.until) data.fill(2048);
         this.port.onmessage?.({ data: { pcm: data.buffer, atMs: this.at } });
         this.at += ms;
       }
@@ -185,7 +182,7 @@ window.installLiveFixture = () => {
       const { type, content } = JSON.parse(data);
       if (type === "session.close") {
         const end = Math.max(1, Math.floor(performance.now() - this.start));
-        this.caption("input", sessionStorage.getItem("finalDelta"), end - 1, end);
+        this.caption("input", sessionStorage.getItem("finalDelta"), Math.max(0, end - 460), end);
         this.emit({ type: "session.closed" });
         return;
       }

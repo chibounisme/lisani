@@ -19,7 +19,13 @@ export type Selection = {
   note?: Note;
   outcome?: "goal" | "clarity" | "relevance";
   measurements?: boolean;
+  personal?: boolean;
 };
+
+export function routinePause(call: Call, note: Note) {
+  const choice = call.decisions[note.id];
+  return note.kind === "pause" && !choice?.state && !choice?.difficulty;
+}
 
 function sameEvent(a: Note, b: Note) {
   return a.turnId === b.turnId && a.kind === b.kind && intersects(a, b);
@@ -41,7 +47,7 @@ export function notesFor(call: Call): Note[] {
     return d?.state || d?.difficulty;
   });
   const findings = reviewed.filter((f) => !decided.some((m) => sameEvent(m, f)));
-  const local = moments.filter((m) => !findings.some((f) => sameEvent(m, f)));
+  const local = moments.filter((m) => !findings.some((f) => f.id === m.id || sameEvent(m, f)));
   return [...findings, ...local].sort((a, b) => a.startMs - b.startMs);
 }
 export function locate(call: Call, span: Span, note?: Note): Selection {
@@ -53,6 +59,11 @@ export function locate(call: Call, span: Span, note?: Note): Selection {
     near[0];
   return { turn, span, note };
 }
+export function section(call: Call, note: Note): Selection {
+  const selected = locate(call, note, note);
+  return note.kind === "manual" ? selected : { ...selected, span: selected.turn ?? note };
+}
+
 export function momentAt(call: Call, at: number, focus?: ReviewFocus): Selection {
   if (focus === "pace") {
     const turn = call.turns.find((t) => t.speaker === "you" && t.startMs === at);
@@ -67,24 +78,32 @@ export function momentAt(call: Call, at: number, focus?: ReviewFocus): Selection
     const choice = call.decisions[n.id];
     if (n.startMs !== at || choice?.state === "dismiss") return false;
     if (focus === "kept") return choice?.state === "keep";
-    if (focus === "difficult") return choice?.difficulty === "yes" && n.kind !== "success";
+    if (focus === "difficult") return choice?.difficulty === "yes";
     if (focus === "delivery") return n.kind === "pause";
     return !focus;
   });
   const selected = locate(call, note ?? { startMs: at, endMs: at + 1 }, note);
   return {
     ...selected,
+    ...(focus === "delivery" && { measurements: true }),
+    ...(focus === "difficult" && { personal: true }),
     span: note ?? selected.turn ?? { startMs: at, endMs: Math.min(call.durationMs, at + 1800) },
   };
 }
 
+export function canRehearse(turn?: Turn) {
+  return turn?.speaker === "you" && !!turn.text.trim();
+}
+
 export function highlights(call: Call, notes: Note[]) {
   const kept = notes.filter((n) => call.decisions[n.id]?.state !== "dismiss");
-  const strength =
-    kept.find((n) => n.kind === "success" && n.finding?.evidenceId) ??
-    kept.find((n) => n.kind === "success");
   const practice =
-    kept.find((n) => n.kind !== "success" && call.decisions[n.id]?.difficulty === "yes") ??
+    kept.find(
+      (n) =>
+        n.kind !== "success" &&
+        call.decisions[n.id]?.difficulty === "yes" &&
+        canRehearse(locate(call, n, n).turn),
+    ) ??
     kept.find(
       (n) =>
         n.kind === "clarity" &&
@@ -93,12 +112,29 @@ export function highlights(call: Call, notes: Note[]) {
         n.finding.strategy !== "none",
     ) ??
     kept.find((n) => n.kind === "wording");
+  const strength =
+    followUp(call, practice, kept)?.selection.note ??
+    kept.find((n) => n.kind === "success" && n.finding?.evidenceId) ??
+    kept.find((n) => n.kind === "success");
+  const delivery = kept.filter(
+    (n) =>
+      n !== practice &&
+      [
+        "start",
+        "stretch",
+        "repeat",
+        "restart",
+        "quiet",
+        "pace",
+        "clipping",
+        "filler",
+        "movement",
+      ].includes(n.kind),
+  );
   const listen =
-    kept.find(
-      (n) =>
-        n !== practice &&
-        ["start", "stretch", "repeat", "restart", "movement", "quiet"].includes(n.kind),
-    ) ?? kept.find((n) => n !== practice && !["success", "pause", "overlap"].includes(n.kind));
+    delivery.find((n) => n.finding && n.kind !== "movement") ??
+    delivery.find((n) => n.kind !== "movement") ??
+    delivery[0];
   return { strength, practice, listen };
 }
 
@@ -128,6 +164,9 @@ export function exchange(call: Call, selection: Selection): Span {
     result.startMs = Math.min(result.startMs, audio.startMs);
     result.endMs = Math.max(result.endMs, audio.endMs);
   }
+  const repair =
+    selection.note?.kind === "clarity" && followUp(call, selection.note, notesFor(call));
+  if (repair) result.endMs = Math.max(result.endMs, turnAudio(call, repair.reply).endMs);
   return result;
 }
 
@@ -166,6 +205,6 @@ export function followUp(call: Call, note: Note | undefined, notes: Note[]) {
   );
   const quote = supported?.finding?.quote;
   if (supported && quote && Array.from(quote).length <= 90 && answer.text.includes(quote)) {
-    return { quote, selection: { turn: answer, note: supported, span: supported } };
+    return { quote, reply, selection: { turn: answer, note: supported, span: answer } };
   }
 }

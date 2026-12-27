@@ -34,8 +34,13 @@ jobs:
           formatting=$!
           npm ci --ignore-scripts --no-audit --no-fund
           npm run lint
+          npm test
           npm run build
           wait "$formatting"
+      - name: Check silent WebRTC transport on a hosted runner
+        run: |
+          node_modules/.bin/playwright install --with-deps --only-shell chromium
+          npm run e2e -- --project=transport
 
   security:
     runs-on: ubuntu-24.04
