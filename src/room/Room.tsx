@@ -8,6 +8,7 @@ import { astra } from "../records/call";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { WindowDrag } from "../ui/WindowDrag";
+import { CameraPreview } from "./CameraPreview";
 import { Controls } from "./Controls";
 import { type RoomProps, type State, useRoom } from "./useRoom";
 
@@ -76,6 +77,7 @@ function Call({ room }: { room: State }) {
   const text = practice[language];
   const copy = callMessages[language];
   const [time, tick] = useState(0);
+  const controls = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const timer = setInterval(() => tick(current.current?.session.elapsedMs ?? 0), 500);
     return () => clearInterval(timer);
@@ -84,29 +86,19 @@ function Call({ room }: { room: State }) {
   return (
     <main className="focus room" aria-label={copy.rehearsal}>
       <header className="call-header">
-        {camera && (
-          <div className="camera-preview">
-            <canvas
-              width={640}
-              height={480}
-              ref={canvas}
-              role="img"
-              aria-label={copy.selfView}
-              hidden={!visible || muted}
-            />
-            {(!visible || muted) && (
-              <p role="status">{muted ? copy.cameraPaused : copy.cameraStarting}</p>
-            )}
-          </div>
-        )}
         <strong dir="auto">{launch.title}</strong>
         <span dir="ltr">{format.duration(time)}</span>
       </header>
-      <div className="dialogue">
-        <Caption speaker={text.partner} value={captions.partner} />
-        <Caption speaker={text.you} value={captions.you} />
+      <div className="call-stage">
+        {camera && (
+          <CameraPreview canvas={canvas} visible={visible} muted={muted} controls={controls} />
+        )}
+        <div className="dialogue">
+          <Caption speaker={text.partner} value={captions.partner} />
+          <Caption speaker={text.you} value={captions.you} />
+        </div>
       </div>
-      <Controls room={room} />
+      <Controls room={room} ref={controls} />
     </main>
   );
 }

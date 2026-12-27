@@ -1,5 +1,5 @@
 .turn {
-  flex: 1 0 auto;
+  flex: none;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -28,7 +28,7 @@
   font-variant-numeric: tabular-nums;
 }
 .camera-button {
-  min-width: 9.5rem;
+  min-width: 11.25rem;
 }
 .call-hint {
   min-height: 34px;

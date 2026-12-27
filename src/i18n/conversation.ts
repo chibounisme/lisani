@@ -7,6 +7,8 @@ const en = {
   cameraOn: "Turn on camera",
   cameraOff: "Turn off camera",
   selfView: "Your camera preview",
+  movePreview: "Move camera preview",
+  movePreviewHint: "Drag to an edge, click to move clockwise, or use the arrow keys.",
   cameraStarting: "Starting camera…",
   cameraPaused: "Camera paused",
   videoDelayed: "Your partner may not see you. Turn the camera off and back on to reconnect.",
@@ -28,6 +30,9 @@ const ar: typeof en = {
   cameraOn: "تشغيل الكاميرا",
   cameraOff: "إيقاف الكاميرا",
   selfView: "معاينة الكاميرا",
+  movePreview: "تحريك معاينة الكاميرا",
+  movePreviewHint:
+    "اسحب المعاينة إلى الحافة، أو انقر لنقلها باتجاه عقارب الساعة، أو استخدم مفاتيح الأسهم.",
   cameraStarting: "جارٍ تشغيل الكاميرا…",
   cameraPaused: "الكاميرا متوقفة مؤقتًا",
   videoDelayed: "قد لا يراك محاورك. أوقف الكاميرا ثم شغّلها من جديد لإعادة الاتصال.",

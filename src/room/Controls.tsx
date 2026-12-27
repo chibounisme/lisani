@@ -11,7 +11,7 @@ import { useOnline } from "../ui/useOnline";
 import { Signal } from "./Signal";
 import type { State } from "./useRoom";
 
-export function Controls({ room }: { room: State }) {
+export function Controls({ room, ref }: { room: State; ref: React.Ref<HTMLDivElement> }) {
   const { language } = useI18n();
   const copy = callMessages[language];
   const sound = recording[language];
@@ -24,7 +24,7 @@ export function Controls({ room }: { room: State }) {
   const shortcut = language === "ar" ? `\u2066${recordKeys}\u2069` : recordKeys;
   const cameraLabel = camera ? copy.cameraOff : copy.cameraOn;
   return (
-    <div className="turn">
+    <div className="turn" ref={ref}>
       <div className="signal-row">
         <Signal meter={muted ? undefined : meter} speaking={speaking} />
         <div className="call-hint">
