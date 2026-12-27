@@ -68,7 +68,7 @@ test("mirroring keeps Mac controls clear and elapsed time aligned with the wavef
   const right = await selected.locator("svg").first().boundingBox();
   expect(left?.x).toBeLessThan(right?.x ?? 0);
   const toggle = await page.getByRole("button", { name: "Hide sidebar" }).boundingBox();
-  expect(toggle?.x).toBeGreaterThan(92);
+  expect(toggle?.x).toBe(80);
   await begin(page);
   await page.clock.runFor(2_700);
   await reply(page);
@@ -131,7 +131,8 @@ test("the sidebar toggle stays clear of Mac controls with extra large text", asy
     const toggle = page.getByRole("button", { name: "Hide sidebar" });
     const box = await toggle.boundingBox();
     if (!box) throw new Error("Missing sidebar toggle");
-    expect(box.x >= 90 || box.y >= 36).toBe(true);
+    expect(box.x + box.width / 2).toBe(96);
+    expect(box.y + box.height / 2).toBe(18);
     await toggle.click();
     await press(page, "Show sidebar");
     await expect(toggle).toBeFocused();

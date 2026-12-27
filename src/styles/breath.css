@@ -6,7 +6,7 @@
 .shell:has(> [data-page="breath"]) > .sidebar {
   z-index: 2;
 }
-.shell > :is(.sidebar, .sidebar-toggle)[inert] {
+.shell:has(> .content.breath) > :is(.sidebar, .sidebar-toggle) {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;

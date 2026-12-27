@@ -58,6 +58,6 @@
   }
 }
 
-.shell:has(.sidebar) .waves {
-  inset-inline-start: var(--rail-width);
+.shell > .waves {
+  grid-area: 2 / 2;
 }

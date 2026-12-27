@@ -74,7 +74,7 @@ for (const [width, height, enlarged] of [
     await check(page);
     await expect(page.getByRole("radio").first()).toHaveCSS("direction", "rtl");
     await command(page, "sidebar");
-    await expect(page.locator("aside")).toHaveCount(0);
+    await expect(page.getByRole("complementary")).toHaveCount(0);
     await check(page);
     await command(page, "sidebar");
     const heading = () =>

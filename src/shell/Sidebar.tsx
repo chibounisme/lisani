@@ -48,52 +48,54 @@ type Props = {
 export function Sidebar({ page, disabled, inert, collapsed, toggle, navigate, help }: Props) {
   const { navigation, pages, language } = useI18n();
   const copy = shell[language];
-  const control = (
-    <IconButton
-      className="sidebar-toggle"
-      inert={collapsed && inert}
-      aria-hidden={(collapsed && inert) || undefined}
-      label={collapsed ? copy.show : copy.hide}
-      aria-expanded={!collapsed}
-      onClick={toggle}
-    >
-      <PanelLeft />
-    </IconButton>
-  );
-  if (collapsed) return control;
+  const hidden = inert || collapsed;
   return (
-    <aside
-      className="sidebar"
-      inert={inert}
-      aria-hidden={inert || undefined}
-      data-tauri-drag-region=""
-    >
-      {control}
-      <div className="brand" data-tauri-drag-region="">
-        <AppLogo />
-        <span aria-hidden="true">{copy.appName}</span>
-      </div>
-      <nav aria-label={navigation.main} data-tauri-drag-region="">
-        {Object.entries(destinations).map(([id, Icon]) => {
-          const name = id as keyof typeof destinations;
-          const label = name === "help" ? copy.help : pages[name];
-          return (
-            <Button
-              key={id}
-              variant="plain"
-              className={`nav-${id}`}
-              disabled={disabled}
-              aria-label={label}
-              aria-current={page === name ? "page" : undefined}
-              aria-keyshortcuts={(mac ? "Meta+" : "Control+") + shortcuts[name]}
-              onClick={() => (name === "help" ? help() : navigate(name))}
-            >
-              <Icon />
-              <span>{label}</span>
-            </Button>
-          );
-        })}
-      </nav>
-    </aside>
+    <>
+      <IconButton
+        className="sidebar-toggle"
+        inert={inert}
+        aria-hidden={inert || undefined}
+        label={collapsed ? copy.show : copy.hide}
+        aria-controls="sidebar"
+        aria-expanded={!collapsed}
+        aria-keyshortcuts={mac ? "Control+Meta+S" : "Control+Shift+S"}
+        onClick={toggle}
+      >
+        <PanelLeft />
+      </IconButton>
+      <aside
+        id="sidebar"
+        className="sidebar"
+        inert={hidden}
+        aria-hidden={hidden || undefined}
+        data-tauri-drag-region=""
+      >
+        <div className="brand" data-tauri-drag-region="">
+          <AppLogo />
+          <span aria-hidden="true">{copy.appName}</span>
+        </div>
+        <nav aria-label={navigation.main} data-tauri-drag-region="">
+          {Object.entries(destinations).map(([id, Icon]) => {
+            const name = id as keyof typeof destinations;
+            const label = name === "help" ? copy.help : pages[name];
+            return (
+              <Button
+                key={id}
+                variant="plain"
+                className={`nav-${id}`}
+                disabled={disabled}
+                aria-label={label}
+                aria-current={page === name ? "page" : undefined}
+                aria-keyshortcuts={(mac ? "Meta+" : "Control+") + shortcuts[name]}
+                onClick={() => (name === "help" ? help() : navigate(name))}
+              >
+                <Icon />
+                <span>{label}</span>
+              </Button>
+            );
+          })}
+        </nav>
+      </aside>
+    </>
   );
 }

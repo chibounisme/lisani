@@ -1,12 +1,21 @@
+@property --sidebar-open {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
 .shell {
   --rail-width: max(194px, 12.5rem);
+  --window-drag-height: 36px;
   height: 100dvh;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: var(--window-drag-height, 0px) minmax(0, 1fr);
+  grid-template-columns: calc(var(--rail-width) * var(--sidebar-open, 1)) minmax(0, 1fr);
+  grid-template-rows: var(--window-drag-height) minmax(0, 1fr);
   position: relative;
   isolation: isolate;
   overflow: clip;
+}
+.shell[data-collapsed] {
+  --sidebar-open: 0;
 }
 .window-drag {
   height: var(--window-drag-height, 0px);
@@ -17,30 +26,43 @@
   grid-area: 1 / 1 / 2 / -1;
   z-index: 1;
 }
+html:not([data-mac]) .shell > .window-drag {
+  display: none;
+}
 .sidebar {
   grid-area: 1 / 1 / -1 / 2;
+  /* Anchor the full-width panel to the moving edge of its track. */
+  justify-self: unsafe end;
   display: flex;
   flex-direction: column;
   width: var(--rail-width);
   container: rail / inline-size;
-  padding: 10px 12px 18px;
+  padding: 44px 12px 18px;
+  scroll-padding-block-start: 44px;
   background: var(--color-aside);
   border-inline-end: 1px solid var(--color-line);
   overflow: auto;
   user-select: none;
 }
 .sidebar-toggle {
-  z-index: 2;
-  align-self: flex-end;
-  position: relative;
-}
-.shell > .sidebar-toggle {
+  z-index: 3;
   position: absolute;
-  inset-block-start: 10px;
-  inset-inline-start: 14px;
+  width: 32px;
+  height: 32px;
+  inset-block-start: 2px;
+  inset-inline-start: 12px;
 }
-html[data-mac] .shell > .sidebar-toggle {
-  inset-inline-start: 90px;
+.sidebar-toggle:focus-visible {
+  outline-offset: -2px;
+}
+.sidebar-toggle .lucide {
+  width: 18px;
+  height: 18px;
+}
+html[data-mac] .sidebar-toggle {
+  /* The native window controls stay on the physical left in both directions. */
+  inset-inline-start: auto;
+  left: 80px;
 }
 .brand {
   display: flex;
@@ -137,12 +159,6 @@ html[dir="rtl"]
 @media (max-width: 745px) {
   .shell {
     --rail-width: clamp(82px, 5.5rem, 96px);
-  }
-  .sidebar-toggle {
-    align-self: center;
-  }
-  html[data-mac] .sidebar {
-    padding-block-start: var(--window-drag-height);
   }
 }
 @container rail (width < 7.75rem) {

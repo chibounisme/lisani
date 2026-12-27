@@ -23,13 +23,6 @@
   padding-block: 8px 15px;
   min-height: 58px;
 }
-.shell:has(> .sidebar-toggle) .review-tools {
-  padding-inline-start: 46px;
-}
-html[data-mac] .shell:has(> .sidebar-toggle) .review-tools {
-  padding-inline-start: 0;
-  padding-block-start: 14px;
-}
 .review-tools > .quiet {
   margin-inline-start: -8px;
   color: var(--color-accent);

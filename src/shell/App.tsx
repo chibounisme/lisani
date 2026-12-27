@@ -78,14 +78,13 @@ function Desktop({ settings, update, complete, finish }: Props) {
     navigate("today", focusScenario);
   }
   function toggleSidebar() {
-    const selector = collapsed ? ".sidebar .sidebar-toggle" : ".shell > .sidebar-toggle";
-    changeView(
-      () => collapse((hidden) => !hidden),
-      () => document.querySelector<HTMLButtonElement>(selector)?.focus(),
-    );
+    collapse((hidden) => !hidden);
+    document.querySelector<HTMLButtonElement>(".sidebar-toggle")?.focus({ preventScroll: true });
   }
   function focusBreathing() {
-    document.querySelector<HTMLButtonElement>(".nav-breath, .shell > .sidebar-toggle")?.focus();
+    document
+      .querySelector<HTMLButtonElement>(collapsed ? ".sidebar-toggle" : ".nav-breath")
+      ?.focus({ preventScroll: true });
   }
   function returnFromBreak() {
     changeView(() => {
@@ -134,7 +133,12 @@ function Desktop({ settings, update, complete, finish }: Props) {
     <QuitRequest value={quit}>
       {call && <Room settings={settings} update={update} launch={call} leave={route.leave} />}
       <Activity mode={call ? "hidden" : "visible"}>
-        <div className="shell" inert={closing} data-sky={sky || undefined}>
+        <div
+          className="shell"
+          inert={closing}
+          data-sky={sky || undefined}
+          data-collapsed={collapsed || undefined}
+        >
           {sky && <Waves still={false} />}
           <WindowDrag />
           <Sidebar
