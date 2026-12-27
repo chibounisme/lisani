@@ -79,6 +79,7 @@ function Desktop({ settings, update, complete, finish }: Props) {
   }
   function toggleSidebar() {
     collapse((hidden) => !hidden);
+    if (content.current?.contains(document.activeElement)) return;
     document.querySelector<HTMLButtonElement>(".sidebar-toggle")?.focus({ preventScroll: true });
   }
   function focusBreathing() {

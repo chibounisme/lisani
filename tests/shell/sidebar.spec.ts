@@ -73,15 +73,15 @@ test("menu and keyboard toggles keep focus, scroll and the same button with redu
   await expect(page.locator(".nav-today")).toBeFocused();
 });
 
-test("the toggle stays next to the Mac window controls or at the native window's inline start", async ({
-  page,
-}) => {
-  await openDesktop(page);
-  const toggle = page.locator(".sidebar-toggle");
-  for (const mac of [true, false]) {
-    await page
-      .locator("html")
-      .evaluate((root, value) => root.toggleAttribute("data-mac", value), mac);
+for (const platform of ["mac", "windows", "linux"] as const) {
+  test(`the ${platform} sidebar toggle holds its place in both directions`, async ({ page }) => {
+    await openDesktop(page, { platform });
+    const mac = platform === "mac";
+    const toggle = page.locator(".sidebar-toggle");
+    await expect(toggle).toHaveAttribute(
+      "aria-keyshortcuts",
+      mac ? "Control+Meta+S" : "Control+Shift+S",
+    );
     for (const dir of ["ltr", "rtl"]) {
       await page.locator("html").evaluate((root, value) => root.setAttribute("dir", value), dir);
       for (const width of [1136, 620]) {
@@ -98,7 +98,39 @@ test("the toggle stays next to the Mac window controls or at the native window's
         }
       }
     }
+  });
+}
+
+test("the sidebar shortcut preserves the cursor inside an unfinished practice", async ({
+  page,
+}) => {
+  await openDesktop(page);
+  await press(page, "Use my own situation");
+  const goal = page.getByRole("textbox").last();
+  await goal.fill("Ask for time");
+  await goal.press("ArrowLeft");
+  await command(page, "sidebar");
+  await expect(goal).toBeFocused();
+  await command(page, "sidebar");
+  await expect(goal).toBeFocused();
+  await goal.press("Backspace");
+  await expect(goal).toHaveValue("Ask for tie");
+});
+
+test("native Mac measurements move the button and its hit target together", async ({ page }) => {
+  await openDesktop(page);
+  const toggle = page.locator(".sidebar-toggle");
+  await page.locator("html").evaluate((root) => {
+    root.style.setProperty("--sidebar-center-x", "104px");
+    root.style.setProperty("--sidebar-center-y", "20px");
+  });
+  for (const expanded of [true, false]) {
+    await expect(toggle).toHaveAttribute("aria-expanded", String(expanded));
+    expect(await toggle.boundingBox()).toEqual({ x: 88, y: 4, width: 32, height: 32 });
+    expect(await page.locator(".window-drag").first().boundingBox()).toMatchObject({ height: 40 });
+    await page.mouse.click(104, 20);
   }
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
 });
 
 for (const dir of ["ltr", "rtl"]) {

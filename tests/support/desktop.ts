@@ -11,6 +11,7 @@ export function press(page: Page, name: string) {
 }
 
 export type Options = {
+  platform?: "mac" | "windows" | "linux";
   firstRun?: boolean;
   failedStartup?: boolean;
   realPeer?: boolean;
@@ -39,7 +40,10 @@ export async function openDesktop(page: Page, options: Options = {}) {
   await page.addInitScript(conversationBridge);
   await installLive(page, settings);
   await page.addInitScript((config) => {
-    Object.defineProperty(window, "__LISANI_MAC__", { value: true });
+    if (!config.platform || config.platform === "mac")
+      Object.defineProperty(window, "__LISANI_MAC__", { value: true });
+    if (config.platform === "windows")
+      Object.defineProperty(window, "__LISANI_WINDOWS__", { value: true });
     Object.defineProperty(window, "__LISANI_CAMERA__", { value: true });
     const entries = new Map<number, Record<string, unknown>>();
 

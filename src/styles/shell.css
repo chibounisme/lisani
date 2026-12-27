@@ -61,7 +61,8 @@ html:not([data-mac]) .shell > .window-drag {
 html[data-mac] .sidebar-toggle {
   /* The native window controls stay on the physical left in both directions. */
   inset-inline-start: auto;
-  left: 80px;
+  left: calc(var(--sidebar-center-x, 96px) - 16px);
+  inset-block-start: calc(var(--sidebar-center-y, 18px) - 16px);
 }
 .brand {
   display: flex;
@@ -123,7 +124,7 @@ html[data-mac] .sidebar-toggle {
 }
 html[data-mac],
 .shell:not(.onboarding) {
-  --window-drag-height: 36px;
+  --window-drag-height: max(36px, calc(2 * var(--sidebar-center-y, 18px)));
 }
 html[dir="rtl"]
   :is(

@@ -12,6 +12,9 @@ use tauri::{
     window::{Effect, EffectsBuilder},
 };
 
+mod controls;
+pub use controls::align_sidebar;
+
 pub fn effects() -> WindowEffectsConfig {
     EffectsBuilder::new()
         .effect(Effect::LiquidGlassRegular)

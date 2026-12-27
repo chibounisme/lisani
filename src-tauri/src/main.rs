@@ -103,6 +103,9 @@ fn main() {
             #[cfg(target_os = "macos")]
             if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
                 let _ = view.eval(material::appearance());
+                if view.label() == "main" {
+                    material::align_sidebar(view);
+                }
             }
             if view.label() == "main"
                 && matches!(payload.event(), tauri::webview::PageLoadEvent::Started)
