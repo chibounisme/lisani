@@ -37,11 +37,10 @@ test("sharing video never cycles a healthy microphone or unmutes a paused one", 
   await begin(page);
   const camera = page.locator(".camera-button");
   await expect(camera).toHaveAttribute("aria-pressed", "false");
+  await expect(camera).toHaveAccessibleDescription(/OpenAI/);
   await camera.click();
-  const consent = page.getByRole("dialog", { name: "Turn on your camera?" });
-  await expect(consent).toContainText("OpenAI");
-  await expect(camera).toHaveAttribute("aria-pressed", "false");
-  await consent.getByRole("button", { name: "Turn on camera" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(camera).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("img", { name: "Your camera preview" })).toBeVisible();
   expect(await stored(page, "micStarts")).toBe("1");
   await expect(page.getByRole("meter")).toBeVisible();

@@ -116,25 +116,22 @@ test("a window Escape event after switching inputs mutes without ending the call
   expect(await stored(page, "conversationReplies")).toBe("1");
 });
 
-test("a preset waits for permission and a separate start", async ({ page }) => {
+test("granting microphone access continues the requested call exactly once", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
   await ready(page, {}, { micAccess: "prompt" });
   await enlargeText(page);
   await page.locator("html").evaluate((root) => root.setAttribute("dir", "rtl"));
+  await page.evaluate(() => sessionStorage.setItem("holdPermission", "yes"));
+  expect(await stored(page, "micPrompt")).toBeNull();
   await press(page, "Start");
-  const panel = page.getByRole("dialog", { name: "Check your microphone" });
-  const buttons = panel.locator(".actions").getByRole("button");
-  await expect(buttons).toHaveText(["Cancel", "Allow microphone"]);
-  await expect(buttons.first()).toBeFocused();
-  await expect(buttons.first()).toBeInViewport({ ratio: 1 });
-  await press(page, "Allow microphone");
-  await expect(buttons).toHaveText(["Cancel", "Done"]);
-  await expect(buttons.first()).toBeInViewport({ ratio: 1 });
-  await expect(buttons.last()).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => stored(page, "micPrompt")).toBe("yes");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Cancel" })).toBeInViewport({ ratio: 1 });
   expect(await stored(page, "conversationStarts")).toBeNull();
   expect(await stored(page, "micStarts")).toBeNull();
-  await press(page, "Done");
+  await page.evaluate(() => window.dispatchEvent(new Event("answer-permission")));
   await expect(page.locator(".live-caption p").first()).toHaveText("Does Tuesday work for you?");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(await stored(page, "conversationStarts")).toBe("1");
   await expect(page.getByRole("meter")).toBeVisible();
   expect(await stored(page, "micStarts")).toBe("1");
@@ -148,8 +145,8 @@ test("an unplugged input blocks a paid opening, even after cancelling the check"
   const start = page.getByRole("button", { name: "Start" });
   await start.click();
   await expect(page.getByRole("alert")).toContainText("No microphone found");
-  await expect(page.getByRole("button", { name: "Done", exact: true })).toBeDisabled();
-  await expect(start).toBeHidden();
+  await expect(start).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Done", exact: true })).toHaveCount(0);
   expect(await stored(page, "conversationStarts")).toBeNull();
   await press(page, "Cancel");
   await expect(page.getByRole("radio", { checked: true })).toBeFocused();
@@ -158,7 +155,7 @@ test("an unplugged input blocks a paid opening, even after cancelling the check"
   await press(page, "Check again");
   expect(await stored(page, "conversationStarts")).toBeNull();
   expect(await stored(page, "micStarts")).toBeNull();
-  await press(page, "Done");
+  await start.click();
   await expect(page.locator(".live-caption p").first()).toHaveText("Does Tuesday work for you?");
   await expect(page.getByRole("meter")).toBeVisible();
   expect(await stored(page, "micStarts")).toBe("1");

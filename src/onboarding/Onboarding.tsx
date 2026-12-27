@@ -1,10 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { ArrowLeft, Mic, MicOff } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import type { Options } from "../conversation/partners";
 import { usePartnerSetup } from "../conversation/usePartnerSetup";
 import { callMessages } from "../i18n/conversation";
 import { onboarding } from "../i18n/Onboarding";
+import { recording } from "../i18n/Recording";
 import { useI18n } from "../i18n/useI18n";
 import { Waves } from "../shell/Waves";
 import { Button } from "../ui/Button";
@@ -37,7 +38,7 @@ export function Onboarding({ settings, update, finish }: Props) {
   const mic = useSetupInput(settings.device, step === "mic");
   const [saving, setSaving] = useState(false);
   const [error, report] = useState("");
-  const canFinish = partner.connected && mic.ready && !saving;
+  const canFinish = step === "mic" && partner.connected && mic.ready && !saving;
   const visit = (to: Step) => changeView(() => setStep(to));
 
   function back() {
@@ -50,7 +51,7 @@ export function Onboarding({ settings, update, finish }: Props) {
   useEscape(canGoBack && !saving, back);
 
   async function complete() {
-    if (!canFinish || !partner.setup || step !== "mic") return;
+    if (!canFinish || !partner.setup) return;
     report("");
     setSaving(true);
     try {
@@ -63,6 +64,11 @@ export function Onboarding({ settings, update, finish }: Props) {
       setSaving(false);
     }
   }
+
+  const finishReady = useEffectEvent(complete);
+  useEffect(() => {
+    if (canFinish && !error) void finishReady();
+  }, [canFinish, error]);
 
   return (
     <div className="shell onboarding" data-opening={welcome || undefined}>
@@ -99,7 +105,7 @@ export function Onboarding({ settings, update, finish }: Props) {
                 />
               </>
             )}
-            {step === "mic" && (
+            {step === "mic" && !mic.access.checking && !mic.ready && !saving && (
               <>
                 {mic.access.status === "denied" ? <MicOff /> : <Mic />}
                 <PageHeader
@@ -119,16 +125,22 @@ export function Onboarding({ settings, update, finish }: Props) {
                     select={(device) => update({ device })}
                     verification={mic.verification}
                   />
-                  {mic.ready && (
-                    <Button variant="primary" disabled={!canFinish} onClick={complete}>
-                      {copy.finish}
-                    </Button>
-                  )}
                   {mic.error && <p role="alert">{explain(mic.error)}</p>}
-                  {error && <p role="alert">{error}</p>}
                 </div>
               </>
             )}
+            {step === "mic" &&
+              (mic.access.checking || mic.ready || saving) &&
+              (error ? (
+                <>
+                  <p role="alert">{error}</p>
+                  <Button variant="primary" disabled={!canFinish} onClick={complete}>
+                    {recording[language].tryAgain}
+                  </Button>
+                </>
+              ) : (
+                <p role="status">{recording[language].checkingAccess}</p>
+              ))}
           </div>
         </div>
       </main>

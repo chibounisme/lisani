@@ -13,8 +13,7 @@ test("a discarded Live call and old usage still show their own costs after a rel
   await begin(page);
   await reply(page);
   await expect(page.getByRole("main")).not.toContainText(/\$|cost/i);
-  await press(page, "End call");
-  await press(page, "Discard");
+  await press(page, "Discard call");
   await press(page, "Discard");
   await press(page, "History");
   await expect(page.getByText("No saved practices yet")).toBeVisible();

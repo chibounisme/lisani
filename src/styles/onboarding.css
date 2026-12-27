@@ -65,9 +65,6 @@
 .intro-form .microphone-setup {
   gap: 12px;
 }
-.intro-form .microphone-setup p[role="status"] {
-  justify-content: center;
-}
 .intro-form .hint {
   font-size: var(--text-control);
   text-wrap: balance;

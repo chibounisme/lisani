@@ -15,17 +15,15 @@ const en = {
   firstText:
     "Luna automatically reviews the scenario, both transcripts and timing. No audio or video. OpenAI bills the call and review separately.",
   firstLocal:
-    "Both voices and the transcript stay in History on this device until you delete them.",
+    "Both voices, the transcript and any video stay in History on this device until you delete the call.",
   camera:
     "OpenAI receives camera frames during the call. Muting pauses the camera. Video stays in History until you delete it.",
+  cameraReview: "Astra can request frames for review.",
   cameraPrivate: "The separate review won’t receive video.",
-  endAudio:
-    "You can replay this call in History. Astra will review the transcript and your audio using your OpenAI key.",
-  endText:
-    "You can replay this call in History. Luna will review the transcript and timing using your OpenAI key.",
-  endEmpty: "You can replay this call in History.",
+  endHelp: "Save the call and open Review",
   quit: "Your progress is saved in History. You can request a review when you return.",
   saveError: "Couldn’t save the rest of the call. Free some space and try again.",
+  discardCall: "Discard call",
   discardTitle: "Delete this call?",
   discardBody:
     "This permanently deletes the audio, video and transcript from this device. Usage history stays here.",
@@ -62,17 +60,15 @@ const ar: typeof en = {
     "يراجع Astra تلقائيًا صوتك ووصف الموقف ونصّ حديثكما وتوقيته. تحتسب OpenAI تكلفة المكالمة والمراجعة كلًّا على حدة.",
   firstText:
     "يراجع Luna تلقائيًا وصف الموقف ونصّ حديثكما وتوقيته، دون صوت أو فيديو. تحتسب OpenAI تكلفة المكالمة والمراجعة كلًّا على حدة.",
-  firstLocal: "يحفظ لساني صوتيكما ونصّ المحادثة في السجل على جهازك حتى تحذف المكالمة.",
+  firstLocal: "يحفظ لساني صوتيكما ونصّ المحادثة وأي فيديو في السجل على جهازك حتى تحذف المكالمة.",
   camera:
     "تتلقّى OpenAI لقطات من الكاميرا أثناء المكالمة. تتوقّف الكاميرا مؤقتًا عند كتم الصوت. يبقى الفيديو في السجل حتى تحذفه.",
+  cameraReview: "يمكن لنموذج Astra طلب لقطات للمراجعة.",
   cameraPrivate: "لن يُرسَل الفيديو للمراجعة المنفصلة.",
-  endAudio:
-    "يمكنك إعادة تشغيل المكالمة من السجل. سيراجع Astra النص وصوتك باستخدام مفتاح OpenAI الخاص بك.",
-  endText:
-    "يمكنك إعادة تشغيل المكالمة من السجل. سيراجع Luna النص والتوقيت باستخدام مفتاح OpenAI الخاص بك.",
-  endEmpty: "يمكنك إعادة تشغيل المكالمة من السجل.",
+  endHelp: "حفظ المكالمة وفتح المراجعة",
   quit: "حُفظ ما أنجزته في السجل. يمكنك طلب المراجعة عند العودة.",
   saveError: "تعذّر حفظ بقية المكالمة. حرّر بعض المساحة وحاول مجددًا.",
+  discardCall: "حذف المكالمة",
   discardTitle: "حذف هذه المكالمة؟",
   discardBody: "سيُحذف الصوت والفيديو والنص نهائيًا من هذا الجهاز. سيبقى سجل الاستخدام.",
   controls: "أدوات المكالمة",

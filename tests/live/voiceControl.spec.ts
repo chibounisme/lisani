@@ -91,7 +91,7 @@ test("losing focus during startup mutes the late capture until explicit unmute",
   expect(await stored(page, "finished")).toBeNull();
 });
 
-test("Escape mutes a live call and cancelling the end dialog keeps it muted", async ({ page }) => {
+test("Escape mutes a live call and End call exits without unmuting", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 580 });
   await begin(page);
   await silence(page);
@@ -100,13 +100,10 @@ test("Escape mutes a live call and cancelling the end dialog keeps it muted", as
   await page.keyboard.press("Escape");
   await muted(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await press(page, "End call");
-  await expect(page.getByRole("dialog", { name: "End this call?" })).toBeVisible();
-  await press(page, "Cancel");
-  await muted(page);
   await page.clock.resume();
   await hangUp(page);
   await expect(page.getByRole("region", { name: "Conversation timeline" })).toBeVisible();
+  expect(await stored(page, "micStarts")).toBe("1");
   expect(await stored(page, "conversationReplies")).toBe("1");
 });
 

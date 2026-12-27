@@ -1,12 +1,13 @@
+import { Trash2 } from "lucide-react";
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CallAccess } from "../conversation/CallAccess";
 import { callMessages } from "../i18n/conversation";
 import { practice } from "../i18n/practice";
 import { recording } from "../i18n/Recording";
 import { useI18n } from "../i18n/useI18n";
-import { astra } from "../records/call";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
+import { IconButton } from "../ui/IconButton";
 import { WindowDrag } from "../ui/WindowDrag";
 import { CameraPreview } from "./CameraPreview";
 import { Controls } from "./Controls";
@@ -50,9 +51,7 @@ export function Room(props: RoomProps) {
                   <Button onClick={close}>{copy.leave}</Button>
                 ) : (
                   <div className="actions">
-                    {!exit.removal && (
-                      <Button onClick={() => room.prompt("discard")}>{actions.end}</Button>
-                    )}
+                    {!exit.removal && <Button onClick={room.askDiscard}>{actions.end}</Button>}
                     <Button variant="primary" onClick={close}>
                       {exit.releasing
                         ? copy.retryClose
@@ -86,6 +85,9 @@ function Call({ room }: { room: State }) {
   return (
     <main className="focus room" aria-label={copy.rehearsal}>
       <header className="call-header">
+        <IconButton label={text.discardCall} onClick={room.askDiscard} aria-haspopup="dialog">
+          <Trash2 />
+        </IconButton>
         <strong dir="auto">{launch.title}</strong>
         <span dir="ltr">{format.duration(time)}</span>
       </header>
@@ -138,12 +140,10 @@ const Caption = memo(function Caption({ speaker, value }: { speaker: string; val
 });
 
 function Confirmation({ room }: { room: State }) {
-  const { panel, quit, prompt, finish, settings, accept } = room;
+  const { confirmDiscard, cancelDiscard, quit, finish } = room;
   const { language, actions } = useI18n();
   const copy = callMessages[language];
   const text = practice[language];
-  const audio = settings.reviewer === astra;
-  const cancel = () => prompt(undefined);
   if (quit)
     return (
       <Dialog key="quit" title={copy.quitPrompt} onClose={quit}>
@@ -158,44 +158,14 @@ function Confirmation({ room }: { room: State }) {
         </div>
       </Dialog>
     );
-  if (panel === "camera")
-    return (
-      <Dialog key="camera" title={copy.consent} onClose={cancel}>
-        <p>
-          {text.camera} {settings.reviewVideo && audio ? text.videoHelp : text.cameraPrivate}
-        </p>
-        <div className="actions">
-          <Button onClick={cancel}>{actions.cancel}</Button>
-          <Button variant="primary" onClick={accept}>
-            {copy.cameraOn}
-          </Button>
-        </div>
-      </Dialog>
-    );
-  if (panel === "discard")
-    return (
-      <Dialog key="discard" title={text.discardTitle} onClose={cancel}>
-        <p>{text.discardBody}</p>
-        <div className="actions">
-          <Button onClick={cancel}>{actions.cancel}</Button>
-          <Button variant="danger" onClick={() => finish("discard")}>
-            {actions.end}
-          </Button>
-        </div>
-      </Dialog>
-    );
-  if (panel !== "end") return null;
-  const speech = room.current.current?.journal.hasSpeech;
+  if (!confirmDiscard) return null;
   return (
-    <Dialog key="end" title={copy.hangUpPrompt} onClose={cancel}>
-      <p>{speech ? (audio ? text.endAudio : text.endText) : text.endEmpty}</p>
+    <Dialog key="discard" title={text.discardTitle} onClose={cancelDiscard}>
+      <p>{text.discardBody}</p>
       <div className="actions">
-        <Button onClick={cancel}>{actions.cancel}</Button>
-        <Button variant="quiet" onClick={() => prompt("discard")}>
+        <Button onClick={cancelDiscard}>{actions.cancel}</Button>
+        <Button variant="danger" onClick={() => finish("discard")}>
           {actions.end}
-        </Button>
-        <Button variant="primary" onClick={() => finish()}>
-          {copy.endCall}
         </Button>
       </div>
     </Dialog>

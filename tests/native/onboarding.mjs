@@ -38,12 +38,9 @@ window.finishSetup = async ({ button, check, denied, invoke, key, press, waitFor
   await press("Allow microphone");
   check((await invoke("microphone_access")) === "granted", "permission missing");
   await invoke("open_microphone_settings");
-  await waitFor(() => button("Done")?.disabled === false, "missing finish action");
-  check(!button("Start"), "setup offered a call");
-  check(document.querySelectorAll("main select").length === 1, "unexpected setup choices");
   await denied("verify_microphone_input", { deviceId: "lisani-missing", checkId: "missing" });
-  await press("Done");
   await waitFor(() => document.querySelector(".today .scenarios"), "setup did not open Practice");
+  check(!button("Done"), "redundant microphone confirmation");
   check(
     document.querySelector(".scenarios :checked")?.closest("label")?.textContent.trim() ===
       "Just talk" &&

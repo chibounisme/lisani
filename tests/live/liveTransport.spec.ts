@@ -6,7 +6,7 @@ import { stored } from "../support/features";
 
 async function videoOn(page: Page) {
   await press(page, "Turn on camera");
-  await page.getByRole("dialog").getByRole("button", { name: "Turn on camera" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("img", { name: "Your camera preview" })).toBeVisible();
 }
 

@@ -1,6 +1,7 @@
-import { Check, ExternalLink, Mic } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { ExternalLink, Mic } from "lucide-react";
+import { useState } from "react";
 import { audio, explain as errorText } from "../desktop";
+import { callMessages } from "../i18n/conversation";
 import { recording } from "../i18n/Recording";
 import { useI18n } from "../i18n/useI18n";
 import { windows } from "../platform";
@@ -25,10 +26,9 @@ export function useMicrophoneSetup(device: string | null, enabled: boolean) {
 type Props = {
   access: ReturnType<typeof useMicrophoneSetup>;
   select: (device: string | null) => void;
-  onContinue?: () => void;
+  onStart?: () => void;
   onCancel?: () => void;
-  children?: ReactNode;
-  verification?: { check: () => void; checked: boolean; busy: boolean };
+  verification?: { check: () => void; busy: boolean };
 };
 
 function OpenSettings({ variant = "link" }: { variant?: "link" | "primary" }) {
@@ -52,52 +52,36 @@ function OpenSettings({ variant = "link" }: { variant?: "link" | "primary" }) {
   );
 }
 
-export function MicrophoneSetup({
-  access,
-  select,
-  onContinue,
-  onCancel,
-  children,
-  verification,
-}: Props) {
+export function MicrophoneSetup({ access, select, onStart, onCancel, verification }: Props) {
   const { language, actions, explain } = useI18n();
   const copy = recording[language];
   const { status, allowed, error, request, refresh } = access;
-  const granted = status === "granted" || verification?.checked;
-  const needsCheck = !granted && verification;
+  const needsCheck = status === "unknown" && verification;
 
   return (
     <div className="microphone-setup grid justify-items-center text-center">
-      {verification && needsCheck && status === "unknown" && <p>{copy.checkPrivacy}</p>}
-      {!verification && <p>{copy.off}</p>}
+      {needsCheck && <p>{copy.checkPrivacy}</p>}
       <MicWarning status={status} />
       {error && <p role="alert">{explain(error)}</p>}
       {!status && !error && <p role="status">{copy.checkingAccess}</p>}
       {allowed && (
-        <>
-          <div className={verification ? "w-full text-start" : "surface w-full text-start"}>
-            <MicrophoneSelect
-              label={copy.microphone}
-              devices={access.devices}
-              select={select}
-              required
-            />
-            {granted ? (
-              <p className="flex items-center gap-2 text-control" role="status">
-                <Check /> {copy.allowed}
+        <div className={verification ? "w-full text-start" : "surface w-full text-start"}>
+          <MicrophoneSelect
+            label={copy.microphone}
+            devices={access.devices}
+            select={select}
+            required
+          />
+          {status === "unknown" && (
+            <>
+              <p className="hint">
+                {!verification && `${copy.whenSpeaking} `}
+                {windows ? copy.windows : copy.inputSettings}
               </p>
-            ) : (
-              <>
-                <p className="hint">
-                  {!verification && `${copy.whenSpeaking} `}
-                  {windows ? copy.windows : copy.inputSettings}
-                </p>
-                {windows && <OpenSettings />}
-              </>
-            )}
-          </div>
-          {children}
-        </>
+              {windows && <OpenSettings />}
+            </>
+          )}
+        </div>
       )}
       <div className="actions justify-center empty:hidden">
         {onCancel && (
@@ -116,14 +100,19 @@ export function MicrophoneSetup({
           </Button>
         )}
         {status === "denied" && <OpenSettings variant="primary" />}
-        {allowed && (needsCheck || !verification) && (
+        {needsCheck && (
           <Button
             type="button"
             variant="primary"
-            onClick={needsCheck ? verification.check : onContinue}
-            disabled={!access.ready || verification?.busy || (!needsCheck && !onContinue)}
+            onClick={verification.check}
+            disabled={!access.ready || verification.busy}
           >
-            {verification?.busy ? copy.checking : needsCheck ? copy.check : copy.done}
+            {verification.busy ? copy.checking : copy.check}
+          </Button>
+        )}
+        {allowed && onStart && (
+          <Button type="button" variant="primary" onClick={onStart} disabled={!access.ready}>
+            {callMessages[language].start}
           </Button>
         )}
       </div>

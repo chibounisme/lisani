@@ -8,13 +8,13 @@ import {
   useLayoutEffect,
   useReducer,
   useState,
-  useSyncExternalStore,
 } from "react";
 import type { Language } from "../i18n/messages";
 import { shell } from "../i18n/shell";
 import { useI18n } from "../i18n/useI18n";
 import { Button } from "./Button";
 import { IconButton } from "./IconButton";
+import { useForeground } from "./useForeground";
 
 type Notice = {
   id?: string;
@@ -68,27 +68,12 @@ export function usePauseNotices() {
   }, [pause]);
 }
 
-function subscribe(changed: () => void) {
-  document.addEventListener("visibilitychange", changed);
-  window.addEventListener("focus", changed);
-  window.addEventListener("blur", changed);
-  return () => {
-    document.removeEventListener("visibilitychange", changed);
-    window.removeEventListener("focus", changed);
-    window.removeEventListener("blur", changed);
-  };
-}
-
-function foreground() {
-  return !document.hidden && document.hasFocus();
-}
-
 export function Notices() {
   const { language, explain } = useI18n();
   const copy = shell[language];
   const dispatch = useChanges();
   const pending = use(visible);
-  const current = useSyncExternalStore(subscribe, foreground) ? pending : undefined;
+  const current = useForeground() ? pending : undefined;
   const [hovered, hover] = useState(false);
   const [focused, focus] = useState<Notice>();
   useEffect(() => {

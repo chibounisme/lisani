@@ -22,7 +22,7 @@ test("cancelling while the microphone opens discards an already saved greeting",
   await expect(page.getByRole("button", { name: "Start", exact: true })).toBeEnabled();
 });
 
-test("cancelling hang-up retains both captions, the saved turns and the muted mic", async ({
+test("one End call opens the timeline with both captions while review is pending", async ({
   page,
 }) => {
   await ready(page);
@@ -31,26 +31,26 @@ test("cancelling hang-up retains both captions, the saved turns and the muted mi
   await reply(page);
   await page.clock.runFor(700);
   expect((await latest(page)).turns.some((t) => t.text.includes("checkout"))).toBe(true);
-  await press(page, "End call");
-  const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
-  await expect(dialog).toContainText("Astra");
-  await page.keyboard.press("Escape");
-  await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Unmute" })).toBeEnabled();
-  await expect(page.locator(".live-caption p").last()).toContainText("checkout");
-  expect(await requests(page)).toHaveLength(0);
+  await set(page, "reviewDelay");
   await hangUp(page);
+  const timeline = page.getByRole("region", { name: "Conversation timeline" });
+  await expect(timeline).toContainText("checkout");
+  await expect(timeline).toContainText("Tuesday");
+  await expect.poll(() => stored(page, "reviewState")).toBe("waiting");
+  expect(await stored(page, "conversationEnds")).toBe("1");
+  expect(await stored(page, "micStops")).toBe("1");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.evaluate(() => window.dispatchEvent(new Event("review-continue")));
   await settle(page);
   expect(await list(page)).toHaveLength(1);
+  expect(await requests(page)).toHaveLength(1);
 });
 
 test("discarding a call removes the saved media before the automatic review", async ({ page }) => {
   await ready(page);
   await begin(page);
   await reply(page);
-  await press(page, "End call");
-  await press(page, "Discard");
+  await press(page, "Discard call");
   await expect(page.getByRole("dialog", { name: "Delete this call?" })).toBeVisible();
   await press(page, "Discard");
   await expect(page.getByRole("button", { name: "Start", exact: true })).toBeVisible();
@@ -166,8 +166,7 @@ for (const step of ["archive_remove", "clear_session"]) {
     await reply(page);
     if (step === "archive_remove") await set(page, "archiveFailure", step);
     else await set(page, "refuseClear");
-    await press(page, "End call");
-    await press(page, "Discard");
+    await press(page, "Discard call");
     await press(page, "Discard");
     await expect(page.getByRole("alert")).toContainText(
       step === "archive_remove" ? "Couldn’t delete" : "Couldn’t close",
@@ -186,23 +185,25 @@ for (const step of ["archive_remove", "clear_session"]) {
   });
 }
 
-for (const pending of ["end", "discard", "quit", "cancel", "camera"]) {
-  test(`a muted call cannot keep billing under the ${pending} panel`, async ({ page }) => {
+for (const pending of ["discard", "quit", "cancel", "camera"]) {
+  test(`the muted call timeout still applies during ${pending}`, async ({ page }) => {
     await ready(page);
     await begin(page);
     await reply(page);
     await page.clock.runFor(600);
     if (pending === "camera") {
+      await set(page, "cameraAccess");
       await press(page, "Turn on camera");
+      await expect(page.getByRole("img", { name: "Your camera preview" })).toBeVisible();
       await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+      await expect.poll(() => stored(page, "recordCamera")).toBe("false");
     } else if (pending === "quit") {
       await command(page, "quit");
     } else {
-      await press(page, "End call");
+      await press(page, "Discard call");
     }
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(pending === "camera" ? 0 : 1);
     await page.clock.fastForward(110_000);
-    if (pending === "discard") await press(page, "Discard");
     if (pending === "cancel") await page.keyboard.press("Escape");
     expect(await stored(page, "conversationEnds")).toBeNull();
     await page.clock.fastForward(71_000);

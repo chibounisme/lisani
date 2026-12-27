@@ -79,7 +79,6 @@ test("a lower corner follows the window and the next call remembers only the pos
     await begin(page);
     await expect(preview).toHaveCount(0);
     await press(page, "Turn on camera");
-    await page.getByRole("dialog").getByRole("button", { name: "Turn on camera" }).click();
     await expect(preview).toBeVisible();
   };
   await start();
@@ -137,7 +136,6 @@ for (const language of ["en", "ar"] as const) {
     const controls = page.locator(".call-controls");
     const before = await box(controls);
     await press(page, messages.cameraOn);
-    await page.getByRole("dialog").getByRole("button", { name: messages.cameraOn }).click();
     const preview = page.getByRole("img", { name: messages.selfView });
     await expect(preview).toBeVisible();
     await page.evaluate((text) => {

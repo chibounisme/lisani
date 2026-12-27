@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { begin, hangUp, ready } from "../support/conversation";
 import { press } from "../support/desktop";
-import { stored } from "../support/features";
+import { command, stored } from "../support/features";
 import { latest } from "../support/sessions";
 
 async function openWithPrompt(page: Page, ar = false) {
@@ -33,14 +33,23 @@ async function openWithPrompt(page: Page, ar = false) {
   await page.clock.runFor(500);
   const name = ar ? "تشغيل الكاميرا" : "Turn on camera";
   await press(page, name);
-  await page.getByRole("dialog").getByRole("button", { name }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect.poll(() => stored(page, "permissionSheet")).toBe("visible");
   await page.clock.runFor(1200);
   expect(await stored(page, "recordCamera")).not.toBe("true");
   expect(await stored(page, "micStops")).toBe("1");
 }
 
-for (const reason of ["hidden", "cancel", "Escape", "offline", "timeout", "ended"]) {
+for (const reason of [
+  "hidden",
+  "cancel",
+  "Escape",
+  "offline",
+  "timeout",
+  "discard",
+  "quit",
+  "ended",
+]) {
   test(`a late camera grant after ${reason} cannot reopen the microphone`, async ({ page }) => {
     await openWithPrompt(page);
     if (reason === "hidden") {
@@ -53,14 +62,23 @@ for (const reason of ["hidden", "cancel", "Escape", "offline", "timeout", "ended
     if (reason === "cancel") await press(page, "Turn off camera");
     if (reason === "Escape") await page.keyboard.press("Escape");
     if (reason === "offline") await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+    if (reason === "discard" || reason === "quit") {
+      if (reason === "discard") await press(page, "Discard call");
+      else await command(page, "quit");
+      await press(page, "Cancel");
+    }
     if (reason === "ended") await hangUp(page);
     await answer(page, true);
     if (reason === "timeout") await page.clock.runFor(1250);
     await focus(page);
     await page.clock.runFor(500);
     await expect(page.locator(".camera-preview")).toHaveCount(0);
-    if (reason !== "ended")
+    if (reason !== "ended") {
       await expect(page.getByRole("button", { name: "Unmute" })).toBeEnabled();
+    } else {
+      await expect(page.locator(".conversation-timeline")).toBeVisible();
+      expect((await latest(page)).reviewVideo).toBe(false);
+    }
     expect(await stored(page, "micStarts")).toBe("1");
     expect(await stored(page, "recordCamera")).toBe("false");
   });

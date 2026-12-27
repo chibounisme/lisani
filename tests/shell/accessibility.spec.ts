@@ -75,11 +75,13 @@ test("setup, call, timeline, replay and private reflection stay usable with enla
   const hangup = page.getByRole("button", { name: "End call" });
   await expect(hangup).toBeInViewport({ ratio: 1 });
   await checkScreen(page, "end conversation");
-  await hangup.click();
-  const prompt = page.getByRole("dialog", { name: "End this call?" });
+  await press(page, "Discard call");
+  const prompt = page.getByRole("dialog", { name: "Delete this call?" });
   await expect(prompt.getByRole("button", { name: "Cancel" })).toBeFocused();
-  await checkScreen(page, "hang-up confirmation");
-  await prompt.getByRole("button", { name: "End call", exact: true }).click();
+  await checkScreen(page, "discard confirmation");
+  await page.keyboard.press("Escape");
+  await hangup.press("Enter");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Conversation timeline" })).toBeVisible();
   await settle(page);
   await checkScreen(page, "review timeline");
@@ -153,7 +155,7 @@ test("provider and key controls remain accessible", async ({ page }) => {
   await checkScreen(page, "key settings");
 });
 
-test("onboarding keeps the microphone and both final actions accessible at large text size", async ({
+test("microphone permission leads directly to an accessible Practice page at large text size", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 760, height: 580 });
@@ -177,10 +179,8 @@ test("onboarding keeps the microphone and both final actions accessible at large
   await expect(page.getByRole("button", { name: "Allow microphone" })).toBeVisible();
   await checkScreen(page, "microphone permission");
   await press(page, "Allow microphone");
-  await expect(page.getByRole("combobox")).toHaveAccessibleName("Microphone");
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toBeEnabled();
   await expect(page.getByRole("textbox")).toHaveCount(0);
-  await checkScreen(page, "microphone check");
-  await expect(page.getByRole("button", { name: "Start call" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Done" })).toBeInViewport({ ratio: 1 });
-  await press(page, "Done");
+  await expect(page.getByRole("button", { name: "Done" })).toHaveCount(0);
+  await checkScreen(page, "ready to practise");
 });

@@ -4,11 +4,11 @@ import { openDesktop, press } from "../support/desktop";
 import { command, enlargeText, stored } from "../support/features";
 import { enterKey } from "../support/onboarding";
 
-async function arabic(page: Page, firstRun = false) {
+async function arabic(page: Page, micAccess?: "prompt" | "unknown") {
   await page.addInitScript(() => {
     localStorage.setItem("lisani.preferences.v1", JSON.stringify({ appLanguage: "ar" }));
   });
-  await openDesktop(page, { firstRun, updates: "available" });
+  await openDesktop(page, { firstRun: !!micAccess, micAccess, updates: "available" });
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 }
 
@@ -133,7 +133,7 @@ test("Arabic setup keeps Back at the top right as the key and microphone change"
   page,
 }) => {
   await page.setViewportSize({ width: 760, height: 580 });
-  await arabic(page, true);
+  await arabic(page, "unknown");
   await enlargeText(page);
   await press(page, "لنبدأ");
   await expect(page.getByLabel("مفتاح OpenAI API", { exact: true })).toBeInViewport({ ratio: 1 });
@@ -147,7 +147,7 @@ test("Arabic setup keeps Back at the top right as the key and microphone change"
   expect.soft(await frames(page, anchors)).toEqual(before);
   await check(page);
   await next.click();
-  await expect(page.getByRole("button", { name: "تم" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "اختبار الميكروفون" })).toBeEnabled();
   const back = page.getByRole("button", { name: "رجوع", exact: true });
   await expect(back).toBeInViewport({ ratio: 1 });
   const box = await back.boundingBox();
@@ -158,7 +158,7 @@ test("Arabic setup keeps Back at the top right as the key and microphone change"
   await expect(page.getByRole("heading", { name: "تحقّق من الميكروفون" })).toBeVisible();
   const microphone = page.getByRole("combobox", { name: "الميكروفون" });
   await microphone.selectOption("usb");
-  await expect(page.getByRole("button", { name: "تم" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "اختبار الميكروفون" })).toBeEnabled();
   await check(page);
   expect.soft(await frames(page, anchors)).toEqual(ready);
   await back.click();
@@ -172,12 +172,12 @@ test("Arabic setup selects open conversation locally before choosing a scenario"
   page,
 }) => {
   await page.setViewportSize({ width: 760, height: 580 });
-  await arabic(page, true);
+  await arabic(page, "prompt");
   await enlargeText(page);
   await press(page, "لنبدأ");
   await enterKey(page);
   await press(page, "اتصل");
-  await press(page, "تم");
+  await press(page, "السماح باستخدام الميكروفون");
   const scenario = page.getByRole("radio", { name: "تغيير موعد" });
   await expect(page.getByRole("button", { name: "ابدأ" })).toBeEnabled();
   await expect(page.getByRole("radio", { name: "محادثة مفتوحة" })).toBeChecked();
@@ -200,7 +200,7 @@ test("Arabic setup selects open conversation locally before choosing a scenario"
 });
 
 test("switching languages during setup updates key validation", async ({ page }) => {
-  await openDesktop(page, { firstRun: true });
+  await openDesktop(page, { firstRun: true, micAccess: "prompt" });
   await press(page, "Get started");
   await press(page, "العربية");
   await expect(page.getByRole("combobox")).toHaveCount(0);
@@ -216,5 +216,5 @@ test("switching languages during setup updates key validation", async ({ page })
   await enterKey(page);
   await press(page, "Connect");
   await press(page, "العربية");
-  await expect(page.getByRole("button", { name: "تم" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "السماح باستخدام الميكروفون" })).toBeEnabled();
 });

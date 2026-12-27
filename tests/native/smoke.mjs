@@ -192,13 +192,12 @@
   await waitFor(() => button("Quit"), "no window close confirmation");
   await press("Cancel");
   await waitFor(muted, "canceling quit resumed capture");
-  window.lisaniCheck = "camera consent";
+  window.lisaniCheck = "camera";
   check(button("Turn on camera")?.disabled, "camera enabled while muted");
   await press("Unmute");
   await waitFor(listening, "could not return to live microphone");
   await press("Turn on camera");
-  check(document.querySelector("dialog[open]"), "no camera consent");
-  await press("Turn on camera");
+  check(!document.querySelector("dialog[open]"), "unexpected camera confirmation");
   await waitFor(() => button("Turn off camera"), "camera access not granted");
   const preview = () => document.querySelector(".camera-preview canvas:not([hidden])");
   await waitFor(() => listening() && preview(), "no live self-view");

@@ -226,6 +226,5 @@ window.verifyPartner = async ({ button, check, denied, key, press, scene, waitFo
 
 window.hangUp = async ({ press, check }) => {
   await press("End call");
-  check(document.querySelector("dialog[open]"), "no hang-up confirmation");
-  await press("End call");
+  check(!document.querySelector("dialog[open]"), "unexpected hang-up confirmation");
 };

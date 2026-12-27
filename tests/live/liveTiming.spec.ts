@@ -71,7 +71,6 @@ test("repeated camera changes preserve continuous audio, stop sending and resume
   const preview = page.getByRole("img", { name: "Your camera preview" });
   const button = page.locator(".camera-button");
   await button.click();
-  await page.getByRole("dialog").getByRole("button", { name: "Turn on camera" }).click();
   await expect(preview).toBeInViewport();
   await page.clock.runFor(330);
   await button.click();

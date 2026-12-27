@@ -144,15 +144,14 @@ test("Arabic first launch requires a key and retries microphone setup without st
   await press(page, "اختبار الميكروفون");
   await expect(page.getByRole("alert")).toHaveText("رُفض إذن استخدام الميكروفون.");
   await page.evaluate(() => sessionStorage.removeItem("checkFails"));
-  await press(page, "اختبار الميكروفون");
   await expect(page.getByRole("heading", { name: "تحقّق من الميكروفون" })).toBeVisible();
   await languages("ar");
   await expect(page.locator("h1")).toHaveCSS("direction", "rtl");
   await expect(page.getByRole("combobox")).toHaveAccessibleName("الميكروفون");
-  await expect(page.getByRole("button", { name: "تم" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "اختبار الميكروفون" })).toBeEnabled();
   await expect(page.getByRole("textbox")).toHaveCount(0);
   await accessible(page);
-  await press(page, "تم");
+  await press(page, "اختبار الميكروفون");
   await expect(page.getByRole("button", { name: "ابدأ" })).toBeEnabled();
   await expect(page.getByRole("radio", { name: "محادثة مفتوحة" })).toBeChecked();
   await expect(page.getByRole("radio")).toHaveCount(6);

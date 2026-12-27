@@ -16,14 +16,13 @@ import { type Active, useDevices } from "./useDevices";
 
 export type RoomProps = Options & { launch: Launch; leave: (id?: string) => void };
 type Stage = "gate" | "connecting" | "live" | "ending" | "failed" | "unsaved";
-type Panel = "end" | "camera" | "discard";
 export function useRoom({ settings, update, launch, leave }: RoomProps) {
   const { language, explain } = useI18n();
   const copy = practice[language];
   const access = useProviderAccess();
   const quit = use(QuitRequest);
   const [stage, show] = useState<Stage>("gate");
-  const [panel, prompt] = useState<Panel>();
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [error, report] = useState("");
   const [device, select] = useState(settings.device);
   const [speaking, speak] = useState(false);
@@ -32,13 +31,13 @@ export function useRoom({ settings, update, launch, leave }: RoomProps) {
   const closing = useRef(false);
   const ending = useRef(new Finish());
   const interrupted = useRef(false);
-  const cameraConsent = useRef(false);
+  const videoReview = settings.reviewVideo && settings.reviewer === astra;
   const devices = useDevices(current, stage === "live");
 
   async function finish(mode: FinishMode = "save") {
     if (closing.current) return;
     closing.current = true;
-    prompt(undefined);
+    setConfirmDiscard(false);
     show("ending");
     const exit = ending.current;
     const active = current.current;
@@ -53,7 +52,7 @@ export function useRoom({ settings, update, launch, leave }: RoomProps) {
                 revision,
                 language,
                 model: settings.reviewer,
-                video: settings.reviewVideo,
+                video: videoReview,
                 reject: access.handleRejection,
               }
             : undefined;
@@ -94,7 +93,10 @@ export function useRoom({ settings, update, launch, leave }: RoomProps) {
         devices.partner(active);
         speak(active);
       },
-      video: devices.video,
+      video(active) {
+        if (active) journal.authorizeVideo(videoReview);
+        devices.video(active);
+      },
       videoDelayed: devices.videoDelayed,
       level: devices.level,
       paused: devices.interrupted,
@@ -138,7 +140,7 @@ export function useRoom({ settings, update, launch, leave }: RoomProps) {
 
   const stop = useEffectEvent(() => {
     devices.pause();
-    prompt(undefined);
+    setConfirmDiscard(false);
   });
   useEffect(() => {
     if (quit) stop();
@@ -156,28 +158,20 @@ export function useRoom({ settings, update, launch, leave }: RoomProps) {
 
   function toggleCamera() {
     devices.report("");
-    if (devices.camera) {
-      devices.want(false);
-      return;
-    }
-    if (cameraConsent.current) devices.want(true);
-    else prompt("camera");
+    void devices.want(!devices.camera);
   }
-  function accept() {
-    cameraConsent.current = true;
-    current.current?.journal.authorizeVideo(settings.reviewVideo && settings.reviewer === astra);
-    prompt(undefined);
-    devices.want(true);
+
+  function askDiscard() {
+    if (stage === "live") devices.pause();
+    setConfirmDiscard(true);
   }
-  function end() {
-    devices.pause();
-    prompt("end");
-  }
+
   return {
     stage,
     ending,
-    panel,
-    prompt,
+    confirmDiscard,
+    askDiscard,
+    cancelDiscard: () => setConfirmDiscard(false),
     devices,
     device,
     select,
@@ -191,9 +185,8 @@ export function useRoom({ settings, update, launch, leave }: RoomProps) {
     error,
     speaking,
     captions,
-    end,
+    videoReview,
     toggleCamera,
-    accept,
   };
 }
 export type State = ReturnType<typeof useRoom>;

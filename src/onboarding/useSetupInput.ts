@@ -60,6 +60,6 @@ export function useSetupInput(device: string | null, enabled: boolean) {
       report("");
     },
     ready: !busy && access.ready && (access.status === "granted" || verified),
-    verification: { checked: verified, check: verify, busy },
+    verification: { check: verify, busy },
   };
 }

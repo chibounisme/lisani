@@ -16,7 +16,7 @@ test("preferences, Escape and desktop commands cannot reveal another page during
         sessionStorage.setItem("otherPage", "shown");
     }).observe(document, { childList: true, subtree: true });
   });
-  await openDesktop(page, { firstRun: true });
+  await openDesktop(page, { firstRun: true, micAccess: "prompt" });
   const welcome = page.getByRole("heading", { name: "Welcome to Lisani" });
   await expect(welcome).toBeFocused();
   await expect(page.getByRole("button", { name: /Skip|Done|Back/ })).toHaveCount(0);
@@ -44,14 +44,14 @@ test("preferences, Escape and desktop commands cannot reveal another page during
   await command(page, "today");
   await press(page, "Connect");
   await command(page, "settings");
-  const question = page.getByRole("heading", { name: "Check your microphone" });
+  const question = page.getByRole("heading", { name: "Use your microphone" });
   await expect(question).toBeFocused();
   const back = page.getByRole("button", { name: "Back", exact: true });
   await expect(back).toBeInViewport({ ratio: 1 });
   expect(
     await back.evaluate((button) => button.getBoundingClientRect().right < innerWidth / 2),
   ).toBe(true);
-  await expect(page.getByRole("button", { name: "Done" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Allow microphone" })).toBeEnabled();
   await command(page, "call");
   await expect(question).toBeFocused();
   await page.keyboard.press("Escape");
@@ -84,15 +84,14 @@ test("finishing requires a confirmed key and successful save, then survives a re
   await expect(page.getByRole("button", { name: "Connect" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Done" })).toHaveCount(0);
   await page.evaluate(() => sessionStorage.removeItem("keyError"));
-  await connect(page);
   await page.evaluate(() => sessionStorage.setItem("refuseSetup", "yes"));
-  await press(page, "Done");
+  await connect(page);
   await expect(page.getByRole("alert")).toHaveText("Couldn’t save setup.");
   await expect(page.locator(".sidebar, .today")).toHaveCount(0);
   expect(await stored(page, "studio")).toBeNull();
   expect(await stored(page, "setupComplete")).toBeNull();
   await page.evaluate(() => sessionStorage.removeItem("refuseSetup"));
-  await press(page, "Done");
+  await press(page, "Try again");
   const today = page.getByRole("heading", { name: "What would you like to practise?" });
   await expect(today).toBeVisible();
   await page.reload();

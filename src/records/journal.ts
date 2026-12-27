@@ -43,9 +43,6 @@ export class Journal {
   get hasContent() {
     return this.call.turns.length > 0 || !!this.call.durationMs;
   }
-  get hasSpeech() {
-    return this.call.speechMs > 0 || this.call.turns.some((t) => t.speaker === "you");
-  }
   quiet(from: number, through: number) {
     if (this.sealed || this.silentAt !== undefined || this.lastMeasurement?.kind !== "speech")
       return;

@@ -6,7 +6,7 @@ import { checkLogoGap, connect, enterKey } from "../support/onboarding";
 test("welcome opens key setup directly and saves completion only after the microphone check", async ({
   page,
 }) => {
-  await openDesktop(page, { firstRun: true });
+  await openDesktop(page, { firstRun: true, micAccess: "prompt" });
   await expect(page.locator(".welcome .app-logo")).toHaveCSS("animation-name", "none");
   await press(page, "Get started");
   const key = page.getByRole("heading", { name: "Connect to OpenAI" });
@@ -18,9 +18,9 @@ test("welcome opens key setup directly and saves completion only after the micro
   await press(page, "Get started");
   await expect(key).toBeFocused();
   await connect(page);
-  await expect(page.getByRole("heading", { name: "Check your microphone" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Use your microphone" })).toBeFocused();
   expect(await stored(page, "setupComplete")).toBeNull();
-  await press(page, "Done");
+  await press(page, "Allow microphone");
   await expect(page.locator(".today")).toBeVisible();
   expect(await stored(page, "setupComplete")).toBe("yes");
   for (const key of ["conversationSetup", "sceneShared"])
@@ -29,7 +29,7 @@ test("welcome opens key setup directly and saves completion only after the micro
 });
 
 test("the language switch stays in its corner and preserves a masked key", async ({ page }) => {
-  await openDesktop(page, { firstRun: true });
+  await openDesktop(page, { firstRun: true, micAccess: "prompt" });
   const languages = page.locator(".onboarding .content > .segments");
   await press(page, "Get started");
   const position = await languages.boundingBox();
@@ -45,10 +45,10 @@ test("the language switch stays in its corner and preserves a masked key", async
   await press(page, "English");
   expect(await languages.boundingBox()).toEqual(position);
   await press(page, "Connect");
-  await expect(page.getByRole("button", { name: "Done" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Allow microphone" })).toBeEnabled();
   expect(await languages.boundingBox()).toEqual(position);
   expect(await stored(page, "save_onboarding_key")).toBe("1");
-  await press(page, "Done");
+  await press(page, "Allow microphone");
   await expect(page.locator(".today")).toBeVisible();
   await expect(page.getByText("Key saved")).toHaveCount(0);
 });
@@ -67,7 +67,7 @@ test("the opening plays once and setup reaches Practice without a separate movin
         sessionStorage.setItem(name, String(Number(sessionStorage.getItem(name)) + 1));
     });
   });
-  await openDesktop(page, { firstRun: true });
+  await openDesktop(page, { firstRun: true, micAccess: "prompt" });
   await checkLogoGap(page);
   let count = 0;
   async function advance(action: string) {
@@ -78,14 +78,14 @@ test("the opening plays once and setup reaches Practice without a separate movin
     await page.evaluate(async () => {
       await document.activeViewTransition?.finished;
     });
-    await expect(page.locator(".app-logo")).toHaveCount(action === "Done" ? 1 : 0);
+    await expect(page.locator(".app-logo")).toHaveCount(action === "Allow microphone" ? 1 : 0);
   }
   await advance("Get started");
   await expect(page.getByRole("button", { name: "Back" })).toHaveCount(1);
   await expect(page.locator(".onboarding .surface")).toHaveCount(0);
   await enterKey(page);
   await advance("Connect");
-  await advance("Done");
+  await advance("Allow microphone");
   await expect(page.locator(".today")).toBeVisible();
   expect(await stored(page, "welcome-mark")).toBeNull();
   expect(await stored(page, "detour")).toBeNull();
@@ -98,7 +98,7 @@ test("setup keeps the key and microphone accessible in a small high contrast win
 }) => {
   await page.setViewportSize({ width: 760, height: 580 });
   await page.emulateMedia({ colorScheme: "light", contrast: "more" });
-  await openDesktop(page, { firstRun: true });
+  await openDesktop(page, { firstRun: true, micAccess: "unknown" });
   await enlargeText(page);
   await press(page, "Get started");
   const input = page.getByLabel("OpenAI API key");
@@ -110,7 +110,7 @@ test("setup keeps the key and microphone accessible in a small high contrast win
   expect(await page.locator(".intro-body").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );
-  await expect(page.getByRole("button", { name: "Done" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Check microphone" })).toBeInViewport({ ratio: 1 });
   await page.locator("html").evaluate((root) => {
     root.style.fontSize = "28px";
   });

@@ -5,6 +5,8 @@ import { useI18n } from "../i18n/useI18n";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { MicrophoneSetup, useMicrophoneSetup } from "../ui/MicrophoneSetup";
+import { useEscape } from "../ui/useEscape";
+import { useForeground } from "../ui/useForeground";
 import type { Setup } from "./api";
 import { ProviderConnection } from "./PartnerSettings";
 import { type Selection, usePartnerSetup } from "./usePartnerSetup";
@@ -19,10 +21,9 @@ type Props = {
   start: (setup: Setup, selection: Selection) => void;
 };
 
-type Panel = "connect" | "microphone" | "offline";
+type Panel = "connect" | "input" | "offline";
 
-// Only the explicit Start action mounts this gate. Resolving a missing permission
-// or key requires another confirmation, even when focus returns from macOS.
+// Start already requested this call. A permission sheet can return before window focus.
 export function CallAccess({
   title,
   settings,
@@ -37,8 +38,10 @@ export function CallAccess({
   const partner = usePartnerSetup(settings);
   const { busy, locked } = partner.access;
   const [panel, open] = useState<Panel>();
+  const foreground = useForeground();
   const access = useMicrophoneSetup(device, partner.ready);
   const started = useRef(false);
+  useEscape(!paused && !locked, cancel);
 
   useEffect(() => {
     if (paused || panel) return;
@@ -50,18 +53,25 @@ export function CallAccess({
       return open("connect");
     }
     if (started.current || access.checking) return;
-    if (!access.ready) return open("microphone");
+    if (!access.allowed) {
+      if (access.status === "prompt" && foreground) access.request();
+      return;
+    }
+    // Plugging in a missing device later must not initiate a paid call by itself.
+    if (!access.ready) return open("input");
+    if (!foreground) return;
     started.current = true;
     start(partner.setup, partner.selection);
-  }, [access.checking, access.ready, busy, panel, partner, paused, start]);
+  }, [access, busy, foreground, panel, partner, paused, start]);
 
-  if (panel === "microphone") {
+  const blocked = !access.checking && !access.allowed && access.status !== "prompt";
+  if (panel === "input" || (!panel && partner.ready && blocked)) {
     return (
       <Dialog title={copy.setupMic} onClose={cancel}>
         <MicrophoneSetup
           access={access}
           select={selectDevice}
-          onContinue={() => open(undefined)}
+          onStart={panel === "input" ? () => open(undefined) : undefined}
           onCancel={cancel}
         />
       </Dialog>
@@ -81,9 +91,16 @@ export function CallAccess({
       </Dialog>
     );
   }
+  const waiting = recording[language];
   return (
     <main className="focus">
-      <p role="status">{panel === "offline" ? copy.reconnectStart : recording[language].opening}</p>
+      <p role="status">
+        {panel === "offline"
+          ? copy.reconnectStart
+          : access.allowed
+            ? waiting.opening
+            : waiting.checkingAccess}
+      </p>
       <div className="actions">
         <Button onClick={cancel}>{actions.cancel}</Button>
         {panel === "offline" && (

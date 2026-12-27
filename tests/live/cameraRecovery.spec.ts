@@ -8,7 +8,7 @@ import { latest } from "../support/sessions";
 async function request(page: Page, language: "ar" | "en" = "en") {
   const name = callMessages[language].cameraOn;
   await press(page, name);
-  await page.getByRole("dialog").getByRole("button", { name }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 
 for (const language of ["en", "ar"] as const) {
@@ -32,8 +32,11 @@ for (const language of ["en", "ar"] as const) {
     await request(page, language);
     const preview = page.getByRole("img", { name: text.selfView });
     await expect(preview).toBeInViewport({ ratio: 0.99 });
-    await page.clock.runFor(9500);
-    await expect(page.getByText(text.videoDelayed)).toBeVisible();
+    // The image decoder runs on wall time even when the browser clock jumps.
+    await expect(page.getByText(text.videoDelayed)).toBeVisible({ timeout: 12_000 });
+    await expect
+      .poll(async () => (await latest(page)).ranges.camera.at(-1)?.[1] ?? 0)
+      .toBeGreaterThan(9000);
     await expect(preview).toBeInViewport({ ratio: 0.99 });
     await expect(page.getByRole("button", { name: text.endCall })).toBeInViewport({ ratio: 0.99 });
     await expect(page.getByRole("meter")).toBeVisible();

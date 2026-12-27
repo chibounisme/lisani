@@ -43,20 +43,20 @@ test("practice controls stay with the task and leave the window edge clear", asy
   await expect(page.getByRole("banner")).toHaveCount(0);
 });
 
-test("cancelling End call keeps the same unanswered call muted", async ({ page }) => {
+test("cancelling discard keeps the same unanswered call muted", async ({ page }) => {
   await ready(page);
   await begin(page);
-  const phone = page.getByRole("button", { name: "End call" });
-  await phone.click();
-  const prompt = page.getByRole("dialog", { name: "End this call?" });
-  await expect(prompt).toContainText("You can replay this call in History.");
+  const discard = page.getByRole("button", { name: "Discard call" });
+  await discard.click();
+  const prompt = page.getByRole("dialog", { name: "Delete this call?" });
+  await expect(prompt.getByRole("button", { name: "Cancel" })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(phone).toBeFocused();
+  await expect(discard).toBeFocused();
   expect(await stored(page, "conversationEnds")).toBeNull();
   await press(page, "Unmute");
   await expect(page.getByRole("meter")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(phone).toBeEnabled();
+  await expect(discard).toBeEnabled();
   expect(await stored(page, "conversationStarts")).toBe("1");
   expect(await stored(page, "conversationReplies")).toBe("1");
   await hangUp(page);
@@ -111,8 +111,7 @@ test("a window close supersedes the discard choice and can be cancelled", async 
   await ready(page);
   await begin(page);
   await reply(page);
-  await press(page, "End call");
-  await press(page, "Discard");
+  await press(page, "Discard call");
   const deleting = page.getByRole("dialog", { name: "Delete this call?" });
   await expect(deleting).toBeVisible();
   await expect(deleting.getByRole("button", { name: "Cancel" })).toBeFocused();
@@ -125,8 +124,7 @@ test("a window close supersedes the discard choice and can be cancelled", async 
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Unmute" })).toBeEnabled();
   expect(await stored(page, "studio")).toBe("busy");
-  await press(page, "End call");
-  await press(page, "Discard");
+  await press(page, "Discard call");
   await deleting.getByRole("button", { name: "Discard" }).click();
   await expect(page.getByRole("radio", { checked: true })).toBeFocused();
   expect(await list(page)).toHaveLength(0);

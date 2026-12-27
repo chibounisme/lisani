@@ -130,12 +130,12 @@ test("a call opens review and restores timeline focus without animating each mom
 
 test("setup and Breathing animate without starting a recording", async ({ page }) => {
   await watchTransitions(page);
-  await openDesktop(page, { firstRun: true });
+  await openDesktop(page, { firstRun: true, micAccess: "prompt" });
   await press(page, "Get started");
   await connect(page);
   await expectTransition(page, "onboarding");
-  await expect(page.getByRole("heading", { name: "Check your microphone" })).toBeFocused();
-  await press(page, "Done");
+  await expect(page.getByRole("heading", { name: "Use your microphone" })).toBeFocused();
+  await press(page, "Allow microphone");
   await expectTransition(page, "today");
   await press(page, "Breathing");
   await expectTransition(page, "breath");

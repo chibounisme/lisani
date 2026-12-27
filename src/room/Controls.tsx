@@ -16,13 +16,14 @@ export function Controls({ room, ref }: { room: State; ref: React.Ref<HTMLDivEle
   const copy = callMessages[language];
   const sound = recording[language];
   const text = practice[language];
-  const { devices, device, select, settings, update, speaking, toggleCamera, current, end } = room;
+  const { devices, device, select, settings, update, speaking, toggleCamera, current } = room;
   const online = useOnline();
   const { camera, muted, pause, resume, switching, meter, error, cue } = devices;
   const available = current.current?.session.cameraAvailable;
   const micLabel = muted ? sound.unmute : sound.mute;
   const shortcut = language === "ar" ? `\u2066${recordKeys}\u2069` : recordKeys;
   const cameraLabel = camera ? copy.cameraOff : copy.cameraOn;
+  const cameraHint = `${text.camera} ${room.videoReview ? text.cameraReview : text.cameraPrivate}`;
   return (
     <div className="turn" ref={ref}>
       <div className="signal-row">
@@ -59,7 +60,7 @@ export function Controls({ room, ref }: { room: State; ref: React.Ref<HTMLDivEle
         <Button
           className="camera-button"
           aria-pressed={camera}
-          title={available ? cameraLabel : copy.cameraUnavailable}
+          title={!available ? copy.cameraUnavailable : camera ? copy.cameraOff : cameraHint}
           disabled={!camera && (!available || muted || switching || devices.opening)}
           onClick={toggleCamera}
         >
@@ -78,7 +79,7 @@ export function Controls({ room, ref }: { room: State; ref: React.Ref<HTMLDivEle
           {muted ? <Mic /> : <MicOff />}
           <bdi>{micLabel}</bdi>
         </Button>
-        <Button variant="danger" onClick={end}>
+        <Button variant="danger" title={text.endHelp} onClick={() => room.finish()}>
           <PhoneOff />
           <bdi>{copy.endCall}</bdi>
         </Button>

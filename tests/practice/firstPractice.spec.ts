@@ -13,7 +13,6 @@ test("first conversation from setup through mute, feedback and replay", async ({
   await press(page, "Get started");
   await connect(page);
   await press(page, "Allow microphone");
-  await press(page, "Done");
   await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
   await page.evaluate(() => document.activeViewTransition?.finished);
   await openRehearsal(page);
@@ -37,12 +36,8 @@ test("first conversation from setup through mute, feedback and replay", async ({
   expect(await stored(page, "conversationReplies")).toBe("2");
   await expect(page.getByRole("meter")).toBeVisible();
   expect(await stored(page, "micStarts")).toBe("2");
-  await press(page, "End call");
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await expect(page.getByRole("meter")).toHaveCount(0);
-  await press(page, "Cancel");
-  await expect(page.getByRole("button", { name: "Unmute" })).toBeEnabled();
   await hangUp(page);
+  await expect(page.getByRole("meter")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Conversation timeline" })).toBeVisible();
   await settle(page);
   expect(await stored(page, "conversationReplies")).toBe("2");
@@ -57,11 +52,11 @@ test("offline practice after setup starts no conversation or recording", async (
   page,
   context,
 }) => {
-  await openDesktop(page, { firstRun: true });
+  await openDesktop(page, { firstRun: true, micAccess: "prompt" });
   await press(page, "Get started");
   await connect(page);
   await context.setOffline(true);
-  await press(page, "Done");
+  await press(page, "Allow microphone");
   await press(page, "Breathing");
   await press(page, "Start");
   await expect(page.getByRole("heading", { name: "Get ready" })).toBeVisible();

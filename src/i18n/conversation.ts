@@ -12,12 +12,10 @@ const en = {
   cameraStarting: "Starting camera…",
   cameraPaused: "Camera paused",
   videoDelayed: "Your partner may not see you. Turn the camera off and back on to reconnect.",
-  consent: "Turn on your camera?",
   cameraUnavailable: "Camera unavailable. You can still reply by voice.",
   cameraDenied: "Allow Lisani in System Settings → Privacy & Security → Camera.",
   reconnectStart: "Reconnect to start the conversation.",
   endCall: "End call",
-  hangUpPrompt: "End this call?",
   quitPrompt: "Quit Lisani?",
   quit: "Quit",
 };
@@ -36,13 +34,11 @@ const ar: typeof en = {
   cameraStarting: "جارٍ تشغيل الكاميرا…",
   cameraPaused: "الكاميرا متوقفة مؤقتًا",
   videoDelayed: "قد لا يراك محاورك. أوقف الكاميرا ثم شغّلها من جديد لإعادة الاتصال.",
-  consent: "هل تريد تشغيل الكاميرا؟",
   cameraUnavailable: "الكاميرا غير متاحة. لا يزال بإمكانك الردّ بصوتك.",
   cameraDenied:
     "اسمح لتطبيق لساني باستخدام الكاميرا في إعدادات النظام ← الخصوصية والأمان ← الكاميرا.",
   reconnectStart: "أعد الاتصال بالإنترنت لبدء المحادثة.",
   endCall: "إنهاء المكالمة",
-  hangUpPrompt: "هل تريد إنهاء المكالمة؟",
   quitPrompt: "هل تريد الخروج من لساني؟",
   quit: "خروج",
 };

@@ -8,11 +8,10 @@ function camera(page: Page, on = false) {
 }
 
 async function requestCamera(page: Page) {
-  await camera(page).click();
   expect(await stored(page, "requestedCamera")).toBeNull();
-  const permission = page.getByRole("dialog", { name: "Turn on your camera?" });
-  await expect(permission).toContainText("OpenAI");
-  await permission.getByRole("button", { name: "Turn on camera" }).click();
+  await expect(camera(page)).toHaveAccessibleDescription(/OpenAI/);
+  await camera(page).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 
 async function observeCapture(page: Page, permission: "grant" | "deny" | "pending") {
@@ -129,15 +128,20 @@ test("a selected microphone continues through camera attachment and removal", as
   expect(await stored(page, "liveContext")).toContain("historical");
 });
 
-test("cancelling camera consent never starts capture", async ({ page }) => {
+test("turning the camera off while it opens prevents a late preview", async ({ page }) => {
   await ready(page);
-  await observeCapture(page, "grant");
+  await observeCapture(page, "pending");
   await begin(page);
-  await camera(page).click();
-  await press(page, "Cancel");
+  await requestCamera(page);
+  await expect.poll(() => stored(page, "requestedCamera")).toBe("yes");
+  await camera(page, true).click();
+  await expect.poll(() => stored(page, "recordCamera")).toBe("false");
+  await page.evaluate(() => window.dispatchEvent(new Event("grant-camera")));
+  await page.clock.runFor(500);
   await expect(camera(page)).toBeEnabled();
+  await expect(page.locator(".camera-preview")).toHaveCount(0);
   await reply(page);
-  expect(await stored(page, "requestedCamera")).toBeNull();
+  expect(await stored(page, "recordCamera")).toBe("false");
   expect(await stored(page, "micStarts")).toBe("1");
 });
 
@@ -163,7 +167,7 @@ test("Arabic camera recovery leaves voice controls within reach", async ({ page 
   await press(page, "ابدأ");
   await expect(page.getByRole("meter")).toBeVisible();
   await press(page, "تشغيل الكاميرا");
-  await page.getByRole("dialog").getByRole("button", { name: "تشغيل الكاميرا" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "تشغيل الكاميرا" })).toBeInViewport({
     ratio: 0.99,
   });

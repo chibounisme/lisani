@@ -11,7 +11,6 @@ async function hold(page: Page, camera = false, reviewer = "gpt-6.3-astra") {
   if (camera) {
     await set(page, "cameraAccess");
     await press(page, "Turn on camera");
-    await page.getByRole("dialog").getByRole("button", { name: "Turn on camera" }).click();
     await expect(page.getByRole("img", { name: "Your camera preview" })).toBeVisible();
   }
   await page.clock.runFor(850);

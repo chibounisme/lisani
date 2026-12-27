@@ -120,10 +120,12 @@ for (const [model, allowed] of [
     await ready(page, {}, {}, { reviewer: model, reviewVideo: allowed || model === "gpt-6-luna" });
     await set(page, "cameraAccess");
     await begin(page);
-    await press(page, "Turn on camera");
-    const panel = page.getByRole("dialog");
-    await expect(panel).toContainText(allowed ? "Astra can request frames" : "won’t receive video");
-    await panel.getByRole("button", { name: "Turn on camera" }).click();
+    const camera = page.getByRole("button", { name: "Turn on camera" });
+    await expect(camera).toHaveAccessibleDescription(
+      allowed ? /Astra can request frames/ : /won’t receive video/,
+    );
+    await camera.click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByRole("img", { name: "Your camera preview" })).toBeVisible();
     await expect(page.getByRole("button", { name: /hide.*(preview|camera|self)/i })).toHaveCount(0);
     await page.clock.runFor(1750);

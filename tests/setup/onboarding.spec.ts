@@ -36,15 +36,9 @@ test("first setup opens the preset list without sending or recording anything", 
   await expect(page.getByRole("textbox")).toHaveCount(0);
   expect(await stored(page, "micPrompt")).toBeNull();
   await press(page, "Allow microphone");
-  await page.getByLabel("Microphone", { exact: true }).selectOption("usb");
-  await expect(page.getByRole("combobox")).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Done" })).toBeEnabled();
-  await expect(page.getByRole("button", { name: "Start call" })).toHaveCount(0);
-
-  await noSession(page);
-  await press(page, "Done");
   const today = page.getByRole("radio");
   await expect(today).toHaveCount(6);
+  await expect(page.getByRole("button", { name: "Done" })).toHaveCount(0);
   await expect(page.getByRole("textbox")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Start", exact: true })).toBeEnabled();
   await expect(page.getByRole("radio", { name: "Just talk" })).toBeChecked();
@@ -96,7 +90,6 @@ test("permission denial can be fixed in Settings without starting a session", as
     sessionStorage.setItem("granted", "yes");
     window.dispatchEvent(new Event("focus"));
   });
-  await press(page, "Done");
   await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
   await noSession(page);
 });
@@ -124,13 +117,10 @@ test("an unknown permission requires a successful check for this input", async (
   await press(page, "Check microphone");
   await expect(page.getByText("Microphone access denied.")).toBeVisible();
   await page.evaluate(() => sessionStorage.removeItem("checkFails"));
-  await press(page, "Check microphone");
-  await expect(page.getByRole("button", { name: "Done", exact: true })).toBeEnabled();
   await page.getByLabel("Microphone", { exact: true }).selectOption("usb");
   await expect(page.getByRole("button", { name: "Done" })).toHaveCount(0);
   await press(page, "Check microphone");
   expect(await stored(page, "checkInput")).toBe("usb");
-  await press(page, "Done");
   await expect(page.locator(".today")).toBeVisible();
   await noSession(page);
 });
@@ -139,29 +129,30 @@ test("finishing offline opens the scenario picker after reconnecting", async ({
   page,
   context,
 }) => {
-  await openDesktop(page, { firstRun: true });
+  await openDesktop(page, { firstRun: true, micAccess: "prompt" });
   await press(page, "Get started");
   await connect(page);
   await context.setOffline(true);
-  await press(page, "Done");
+  await press(page, "Allow microphone");
   await expect(page.locator(".today")).toBeVisible();
   await context.setOffline(false);
   await expect(page.getByRole("radio")).toHaveCount(6);
   await noSession(page);
 });
 
-test("revoked access hides Done when the window regains focus", async ({ page }) => {
+test("revoked access blocks setup even after reconnecting an input", async ({ page }) => {
   await openDesktop(page, { firstRun: true });
   await press(page, "Get started");
+  await page.evaluate(() => sessionStorage.setItem("connected", "no"));
   await connect(page);
-  const finish = page.getByRole("button", { name: "Done" });
-  await expect(finish).toBeEnabled();
+  await expect(page.getByRole("alert")).toContainText("No microphone found");
   await page.evaluate(() => {
     sessionStorage.setItem("micDenied", "yes");
+    sessionStorage.removeItem("connected");
     window.dispatchEvent(new Event("focus"));
   });
   await expect(page.getByRole("button", { name: "Open System Settings" })).toBeVisible();
-  await expect(finish).toHaveCount(0);
+  expect(await stored(page, "setupComplete")).toBeNull();
   await noSession(page);
 });
 
@@ -196,7 +187,6 @@ test("Live needs no speech recognition permission after a legacy text preference
   await press(page, "Get started");
   await connect(page);
   expect(await stored(page, "speechPrompt")).toBeNull();
-  await press(page, "Done");
   await expect(page.locator(".today")).toBeVisible();
   expect(await stored(page, "conversationStarts")).toBeNull();
 });

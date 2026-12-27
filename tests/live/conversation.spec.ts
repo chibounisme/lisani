@@ -9,7 +9,7 @@ test("a single Start opens a hands-free call with both speakers and no prep step
   page,
 }) => {
   await ready(page, { mode: "hold", speed: 0.8, difficulty: "challenging" });
-  await expect(page.getByText(/Both voices and the transcript stay/)).toBeVisible();
+  await expect(page.getByText(/Both voices, the transcript and any video stay/)).toBeVisible();
   expect(await stored(page, "conversationStarts")).toBeNull();
   await begin(page);
   await expect(page.getByRole("meter")).toBeVisible();
@@ -162,22 +162,31 @@ test("missing credentials never trigger an implicit paid call", async ({ page })
   expect(await stored(page, "conversationStarts")).toBe("1");
 });
 
-test("a canceled camera request sends no frames", async ({ page }) => {
+test("a canceled system permission request never opens the camera", async ({ page }) => {
   await ready(page);
   await begin(page);
   await page.evaluate(() => {
-    const invoke = window.conversation;
-    window.conversation = (cmd, args) => {
-      if (cmd === "camera_access") sessionStorage.setItem(cmd, String(args.confirmed));
+    const bridge = Reflect.get(window, "__TAURI_INTERNALS__");
+    const invoke = bridge.invoke.bind(bridge);
+    bridge.invoke = async (cmd: string, args: Record<string, unknown>) => {
+      if (cmd === "request_camera_permission") {
+        sessionStorage.setItem("permission", "pending");
+        await new Promise((grant) =>
+          window.addEventListener("allow-camera", grant, { once: true }),
+        );
+        return "granted";
+      }
+      if (cmd === "camera_access" && args.confirmed) sessionStorage.setItem(cmd, "yes");
       return invoke(cmd, args);
     };
   });
   await expect(page.getByRole("meter")).toBeVisible();
   await press(page, "Turn on camera");
-  const dialog = page.getByRole("dialog", { name: "Turn on your camera?" });
-  await expect(dialog).toContainText("OpenAI");
-  await press(page, "Cancel");
-  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => stored(page, "permission")).toBe("pending");
+  await press(page, "Turn off camera");
+  await page.evaluate(() => window.dispatchEvent(new Event("allow-camera")));
+  await page.clock.runFor(500);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator(".camera-button")).toHaveAttribute("aria-pressed", "false");
   expect(await stored(page, "camera_access")).toBeNull();
   await expect(page.getByRole("button", { name: "Mute", exact: true })).toBeEnabled();

@@ -65,9 +65,7 @@ export async function reply(page: Page) {
 export async function hangUp(page: Page, language: "en" | "ar" = "en") {
   const name = language === "ar" ? "إنهاء المكالمة" : "End call";
   await press(page, name);
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name, exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 
 export async function retryWithoutFeedback(page: Page) {
