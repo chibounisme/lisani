@@ -1,11 +1,11 @@
 #[cfg(all(target_os = "macos", not(feature = "smoke")))]
 use super::macos;
-use super::{Capture, Choice, Frame, UNAVAILABLE};
+use super::{Capture, Choice, UNAVAILABLE};
 use crate::{
     conversation::Session,
     studio::{SharedStudio, Studio, lock},
 };
-use tauri::State;
+use tauri::{State, ipc::InvokeResponseBody};
 
 static DEVICE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
@@ -121,7 +121,7 @@ pub fn camera_frame(
     id: u32,
     recording_id: u32,
     attempt: u32,
-) -> Result<Option<Frame>, &'static str> {
+) -> Result<InvokeResponseBody, &'static str> {
     let mut studio = lock(&state)?;
     if !studio.continuous()
         || studio.recording_id != recording_id
@@ -135,12 +135,12 @@ pub fn camera_frame(
         .as_mut()
         .ok_or(UNAVAILABLE)?
         .latest(origin, elapsed)?;
-    if frame.is_some() {
+    if !frame.is_empty() {
         studio
             .conversation
             .as_mut()
             .ok_or(UNAVAILABLE)?
             .video_submitted = true;
     }
-    Ok(frame)
+    Ok(InvokeResponseBody::Raw(frame))
 }

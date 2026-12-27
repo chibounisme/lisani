@@ -1,4 +1,4 @@
-import { videoProgress } from "./video";
+import { SHARED_FRAME_MS, videoProgress } from "./video";
 
 type State = "attaching" | "live" | "delayed" | "closed";
 
@@ -36,7 +36,7 @@ export class CameraSender {
 
   async attach(canvas: HTMLCanvasElement) {
     try {
-      this.track = canvas.captureStream(12.5).getVideoTracks()[0];
+      this.track = canvas.captureStream(1000 / SHARED_FRAME_MS).getVideoTracks()[0];
       if (!this.track) return this.update("delayed");
       await this.sender.replaceTrack(this.track);
       if (this.state === "closed") return;

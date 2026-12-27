@@ -1,74 +1,21 @@
 import { invoke } from "@tauri-apps/api/core";
-import { afterEach, expect, test, vi } from "vitest";
-import { Camera } from "./camera";
+import { expect, test, vi } from "vitest";
+import { cameraFixture } from "./testing/camera";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
-afterEach(() => {
-  vi.useRealTimers();
-  vi.resetAllMocks();
-  vi.unstubAllGlobals();
-});
-
-function cameraFixture(decode = async () => {}) {
-  vi.useFakeTimers();
-  vi.stubGlobal(
-    "Image",
-    class {
-      decode = decode;
-    },
-  );
-  const track = { stop: vi.fn() };
-  const brush = { clearRect: vi.fn(), drawImage: vi.fn() };
-  const canvas = {
-    width: 640,
-    height: 480,
-    isConnected: true,
-    getContext: () => brush,
-    captureStream: () => ({ getVideoTracks: () => [track] }),
-  } as unknown as HTMLCanvasElement;
-  const sender = {
-    replaceTrack: vi.fn(async () => {}),
-    getStats: async () => [
-      { type: "outbound-rtp", framesEncoded: brush.drawImage.mock.calls.length },
-    ],
-  };
-  const events = {
-    caption: vi.fn(),
-    level: vi.fn(),
-    gap: vi.fn(),
-    chunk: vi.fn(),
-    video: vi.fn(),
-    videoDelayed: vi.fn(),
-    error: vi.fn(),
-  };
-  const sharing = vi.fn();
-  const camera = new Camera(
-    9,
-    sender as unknown as RTCRtpSender,
-    () => 100 + Math.round(performance.now()),
-    events,
-    sharing,
-  );
-  vi.mocked(invoke).mockImplementation(async (cmd, args) => {
-    if (cmd === "camera_access") return args && "confirmed" in args && args.confirmed;
-    if (cmd === "camera_frame") return { atMs: Math.round(performance.now()), jpeg: "fixture" };
-    throw new Error(cmd);
-  });
-  return { camera, events, sharing, brush, track, canvas, sender };
-}
 
 test("one visible preview and the outgoing media use the same frames on the microphone clock", async () => {
   const { camera, events, track, canvas, sender, brush, sharing } = cameraFixture();
   expect(await camera.start(canvas, 12, () => 100)).toBe(true);
-  await vi.advanceTimersByTimeAsync(80);
-  expect(brush.drawImage).toHaveBeenCalledTimes(3);
+  await vi.advanceTimersByTimeAsync(83);
+  expect(brush.drawImage).toHaveBeenCalledTimes(6);
   expect(sharing).toHaveBeenCalledWith(true);
-  expect(events.chunk.mock.calls.map(([part]) => part.atMs)).toEqual([100, 140, 180]);
+  expect(events.chunk.mock.calls.map(([part]) => part.atMs)).toEqual([100, 183]);
   expect(events.chunk).toHaveBeenLastCalledWith({
     track: "camera",
-    atMs: 180,
+    atMs: 183,
     durationMs: 0,
-    data: "fixture",
+    data: "/9gF/9k=",
   });
   expect(sender.replaceTrack).toHaveBeenCalledWith(track);
   await camera.stop();
@@ -82,7 +29,7 @@ test("one visible preview and the outgoing media use the same frames on the micr
     attempt: 1,
     confirmed: false,
   });
-  expect(camera.durationMs).toBe(80);
+  expect(camera.durationMs).toBe(83);
 });
 
 test.each(["permission", "decode"])(
@@ -92,7 +39,7 @@ test.each(["permission", "decode"])(
     const pending = new Promise<void>((resolve) => {
       finish = resolve;
     });
-    const { camera, canvas, events, sender } = cameraFixture(() => pending);
+    const { camera, canvas, events, sender, close } = cameraFixture(() => pending);
     if (phase === "permission")
       vi.mocked(invoke).mockImplementationOnce(() => pending.then(() => true));
     const opened = camera.start(canvas, 12, () => 10);
@@ -104,6 +51,7 @@ test.each(["permission", "decode"])(
     expect(events.video).not.toHaveBeenCalledWith(true);
     expect(events.chunk).not.toHaveBeenCalled();
     expect(sender.replaceTrack).not.toHaveBeenCalled();
+    expect(close).toHaveBeenCalledTimes(phase === "decode" ? 1 : 0);
   },
 );
 
@@ -112,7 +60,7 @@ test.each(["stalled", "detached", "disconnect"])(
   async (reason) => {
     const { camera, events, canvas, track } = cameraFixture();
     expect(await camera.start(canvas, 1, () => 0)).toBe(true);
-    if (reason === "stalled") vi.mocked(invoke).mockResolvedValue(null);
+    if (reason === "stalled") vi.mocked(invoke).mockResolvedValue(new ArrayBuffer(0));
     if (reason === "detached") Object.defineProperty(canvas, "isConnected", { value: false });
     if (reason === "disconnect") vi.mocked(invoke).mockRejectedValueOnce("unavailable");
     await vi.advanceTimersByTimeAsync(4500);
@@ -136,7 +84,8 @@ test("a slow first camera frame is still shown before the sender attaches", asyn
   );
   const regular = vi.mocked(invoke).getMockImplementation();
   vi.mocked(invoke).mockImplementation((cmd, args) => {
-    if (cmd === "camera_frame" && performance.now() < 3850) return Promise.resolve(null);
+    if (cmd === "camera_frame" && performance.now() < 3850)
+      return Promise.resolve(new ArrayBuffer(0));
     if (!regular) throw new Error(cmd);
     return regular(cmd, args);
   });
@@ -214,7 +163,7 @@ test("a stalled sender keeps a moving preview and replay, then clears its warnin
   await vi.advanceTimersByTimeAsync(9500);
   expect(events.videoDelayed).toHaveBeenLastCalledWith(true);
   expect(events.video).toHaveBeenLastCalledWith(true);
-  expect(events.chunk.mock.calls.length).toBeGreaterThan(200);
+  expect(events.chunk.mock.calls.at(-1)?.[0].atMs).toBeGreaterThan(9400);
   expect(events.gap).not.toHaveBeenCalled();
   expect(track.stop).not.toHaveBeenCalled();
   expect(sharing).toHaveBeenLastCalledWith(false);
@@ -238,7 +187,7 @@ test("neither a stuck attach nor a stuck detach can gate native shutdown or the 
   expect(await camera.start(canvas, 1, () => 0)).toBe(true);
   await vi.advanceTimersByTimeAsync(8500);
   expect(events.videoDelayed).toHaveBeenLastCalledWith(true);
-  expect(events.chunk.mock.calls.length).toBeGreaterThan(200);
+  expect(events.chunk.mock.calls.at(-1)?.[0].atMs).toBeGreaterThan(8400);
   await camera.stop();
   expect(track.stop).toHaveBeenCalledOnce();
   expect(sharing).not.toHaveBeenCalled();

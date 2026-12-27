@@ -1,4 +1,4 @@
-use super::{Frame, UNAVAILABLE};
+use super::{UNAVAILABLE, preview_packet};
 use std::{ffi::c_void, ptr::NonNull};
 
 const LIVE_FRAME_BYTES: usize = 128 * 1024;
@@ -37,8 +37,8 @@ impl Stream {
         Ok(Self(NonNull::new(ptr).ok_or(UNAVAILABLE)?))
     }
 
-    pub(super) fn latest(&mut self, origin_ms: u64) -> Result<Option<Frame>, &'static str> {
-        let mut frame: Option<Frame> = None;
+    pub(super) fn latest(&mut self, origin_ms: u64) -> Result<Vec<u8>, &'static str> {
+        let mut frame = Vec::<u8>::new();
         // The retained session stays owned here. Swift borrows it and appends synchronously.
         let ok = unsafe {
             lisani_camera_latest(self.0.as_ptr(), origin_ms, (&raw mut frame).cast(), append)
@@ -55,9 +55,9 @@ impl Drop for Stream {
 
 unsafe extern "C" fn append(context: *mut c_void, at_ms: u32, jpeg: *const u8, len: usize) {
     // Both pointers are borrowed for this call only. Copy before Swift releases Data.
-    let frame = unsafe { &mut *context.cast::<Option<Frame>>() };
+    let frame = unsafe { &mut *context.cast::<Vec<u8>>() };
     if (1..=LIVE_FRAME_BYTES).contains(&len) {
-        let jpeg = unsafe { std::slice::from_raw_parts(jpeg, len) }.to_vec();
-        *frame = Some(Frame { at_ms, jpeg });
+        let jpeg = unsafe { std::slice::from_raw_parts(jpeg, len) };
+        *frame = preview_packet(at_ms, jpeg);
     }
 }

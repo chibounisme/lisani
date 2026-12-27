@@ -94,11 +94,8 @@ window.verifyLiveInput = async ({ check, denied, invoke, key, scene }) => {
     }
     check(samples >= window.liveDuration * 16 && samples % 320 === 0, "invalid live PCM");
     if (camera) {
-      const frame = await invoke("camera_frame", active);
-      check(
-        frame && frame.atMs >= 0 && atob(frame.jpeg).charCodeAt(0) === 255,
-        "invalid camera frame",
-      );
+      const frame = new Uint8Array(await invoke("camera_frame", active));
+      check(frame.length > 4 && frame[4] === 255 && frame[5] === 216, "invalid camera frame");
       check(
         !(await invoke("camera_access", { ...active, confirmed: false })),
         "camera still enabled",

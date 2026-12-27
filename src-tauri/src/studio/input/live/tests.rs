@@ -167,10 +167,10 @@ async fn consent_applies_to_one_recording_and_camera_off_keeps_audio_going() {
     assert!(!camera_access(state.clone(), 2, id, 1, true).await.unwrap());
     assert!(camera_access(state.clone(), 1, id, 1, true).await.unwrap());
     assert!(camera_frame(state.clone(), 2, id, 1).is_err());
-    let frame = camera_frame(state.clone(), 1, id, 1).unwrap().unwrap();
-    assert!(frame.at_ms < 500);
-    assert!(frame.jpeg.starts_with(&[255, 216]));
-    assert!(camera_frame(state.clone(), 1, id, 1).unwrap().is_none());
+    let frame = camera::packet(camera_frame(state.clone(), 1, id, 1).unwrap());
+    assert_eq!(u32::from_le_bytes(frame[..4].try_into().unwrap()), 483);
+    assert_eq!(&frame[4..], include_bytes!("../../../camera/gray.jpg"));
+    assert!(camera::packet(camera_frame(state.clone(), 1, id, 1).unwrap()).is_empty());
     assert!(
         lock(&state)
             .unwrap()

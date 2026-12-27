@@ -1,6 +1,7 @@
 import { cameraSupported } from "../platform";
 
-export type Frame = { atMs: number; jpeg: string };
+export type Frame = { atMs: number; jpeg: Uint8Array<ArrayBuffer> };
+export const SHARED_FRAME_MS = 80;
 
 export function videoCodecs() {
   if (
@@ -20,14 +21,26 @@ export function videoCodecs() {
   }
 }
 
-export function decode(frame: Frame) {
-  const image = new Image();
-  image.src = `data:image/jpeg;base64,${frame.jpeg}`;
-  return image.decode().then(() => image);
+export function unpack(packet: ArrayBuffer | number[]): Frame | undefined {
+  // Tauri's postMessage fallback passes raw bytes as an array.
+  const data = Array.isArray(packet) ? Uint8Array.from(packet).buffer : packet;
+  if (data.byteLength === 0) return;
+  if (data.byteLength <= 4) throw new Error("Missing preview image");
+  return { atMs: new DataView(data).getUint32(0, true), jpeg: new Uint8Array(data, 4) };
 }
 
-export function previewSize(canvas: HTMLCanvasElement, image: HTMLImageElement) {
-  const { naturalWidth: width, naturalHeight: height } = image;
+export function encodeFrame(jpeg: Uint8Array): string {
+  if ("toBase64" in jpeg && typeof jpeg.toBase64 === "function") return jpeg.toBase64();
+  let bytes = "";
+  for (let i = 0; i < jpeg.length; i += 16384)
+    bytes += String.fromCharCode(...jpeg.subarray(i, i + 16384));
+  return btoa(bytes);
+}
+
+export function previewSize(
+  canvas: HTMLCanvasElement,
+  { width, height }: Pick<ImageBitmap, "width" | "height">,
+) {
   if (!(width >= 16 && height >= 16)) return;
   const scale = Math.min(1, 640 / Math.max(width, height));
   canvas.width = Math.max(2, Math.round((width * scale) / 2) * 2);

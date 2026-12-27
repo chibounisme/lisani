@@ -73,6 +73,15 @@ pub struct Capture {
     _lease: tokio::sync::MutexGuard<'static, ()>,
 }
 
+// Live frames cross IPC as a little-endian microphone clock offset followed by JPEG.
+#[cfg(any(target_os = "macos", feature = "smoke"))]
+fn preview_packet(at_ms: u32, jpeg: &[u8]) -> Vec<u8> {
+    let mut packet = Vec::with_capacity(4 + jpeg.len());
+    packet.extend_from_slice(&at_ms.to_le_bytes());
+    packet.extend_from_slice(jpeg);
+    packet
+}
+
 impl Capture {
     pub(crate) fn stale(&self, now: Instant) -> bool {
         now.duration_since(self.last_read) >= Duration::from_secs(3)
@@ -99,7 +108,7 @@ impl Capture {
         })
     }
 
-    fn latest(&mut self, _origin: u64, _elapsed: usize) -> Result<Option<Frame>, &'static str> {
+    fn latest(&mut self, _origin: u64, _elapsed: usize) -> Result<Vec<u8>, &'static str> {
         self.last_read = Instant::now();
         #[cfg(all(target_os = "macos", not(feature = "smoke")))]
         {
@@ -111,16 +120,13 @@ impl Capture {
         }
         #[cfg(feature = "smoke")]
         {
-            let at_ms =
-                u32::try_from(_elapsed.saturating_sub(1) / 80 * 80).map_err(|_| UNAVAILABLE)?;
+            let tick = _elapsed.saturating_sub(1).saturating_mul(60) / 1000;
+            let at_ms = u32::try_from(tick * 1000 / 60).map_err(|_| UNAVAILABLE)?;
             if _elapsed == 0 || self.previous == Some(at_ms) {
-                return Ok(None);
+                return Ok(Vec::new());
             }
             self.previous = Some(at_ms);
-            Ok(Some(Frame {
-                at_ms,
-                jpeg: include_bytes!("camera/gray.jpg").to_vec(),
-            }))
+            Ok(preview_packet(at_ms, include_bytes!("camera/gray.jpg")))
         }
     }
 }

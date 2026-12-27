@@ -4,7 +4,14 @@ use crate::{
     studio::{SharedStudio, input, lock},
 };
 use std::time::Duration;
-use tauri::Manager;
+use tauri::{Manager, ipc::InvokeResponseBody};
+
+pub(super) fn packet(response: InvokeResponseBody) -> Vec<u8> {
+    let InvokeResponseBody::Raw(bytes) = response else {
+        panic!("Expected a binary camera frame");
+    };
+    bytes
+}
 
 #[tokio::test]
 async fn checking_permission_never_opens_a_device_or_reuses_a_previous_microphone() {
@@ -39,7 +46,7 @@ async fn checking_permission_never_opens_a_device_or_reuses_a_previous_microphon
             .await
             .unwrap()
     );
-    assert!(camera_frame(state.clone(), 1, next, 1).unwrap().is_some());
+    assert!(!packet(camera_frame(state.clone(), 1, next, 1).unwrap()).is_empty());
     input::cancel_recording(state).await.unwrap();
 }
 
@@ -68,7 +75,7 @@ async fn reopening_waits_for_native_shutdown_while_audio_keeps_flowing() {
             .unwrap()
             .unwrap()
     );
-    assert!(camera_frame(state.clone(), 1, id, 2).unwrap().is_some());
+    assert!(!packet(camera_frame(state.clone(), 1, id, 2).unwrap()).is_empty());
     input::cancel_recording(state).await.unwrap();
 }
 
@@ -83,7 +90,7 @@ async fn off_before_delayed_on_wins_and_stale_commands_do_not_touch_the_next_pre
     assert!(camera_access(state.clone(), 1, id, 2, true).await.unwrap());
     assert!(!camera_access(state.clone(), 1, id, 1, false).await.unwrap());
     assert!(camera_frame(state.clone(), 1, id, 1).is_err());
-    assert!(camera_frame(state.clone(), 1, id, 2).unwrap().is_some());
+    assert!(!packet(camera_frame(state.clone(), 1, id, 2).unwrap()).is_empty());
     assert!(!camera_access(state.clone(), 1, id, 2, false).await.unwrap());
     assert!(live(&state, id).is_ok());
     input::cancel_recording(state).await.unwrap();

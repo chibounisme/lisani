@@ -17,6 +17,28 @@ public func requestCamera() -> Int32 {
     }
 }
 
+struct CameraMode {
+    let duration: CMTime
+    private let fps: Double
+    private let pixels: Int32
+
+    init?(_ size: CMVideoDimensions, minimum: CMTime, maximum: CMTime) {
+        guard (640...1920).contains(max(size.width, size.height)),
+              (360...1080).contains(min(size.width, size.height)),
+              minimum.isNumeric, maximum.isNumeric, minimum > .zero, maximum >= minimum else { return nil }
+        // Preserve exact hardware durations for fractional rates and fixed-rate USB cameras.
+        duration = min(maximum, max(minimum, CMTime(value: 1, timescale: 60)))
+        fps = (1 / duration.seconds).rounded()
+        guard (1...60).contains(fps) else { return nil }
+        pixels = size.width * size.height
+    }
+
+    func preferred(over other: CameraMode?) -> Bool {
+        guard let other else { return true }
+        return fps == other.fps ? pixels < other.pixels : fps > other.fps
+    }
+}
+
 private final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     let session = AVCaptureSession()
     let output = AVCaptureVideoDataOutput()
@@ -38,18 +60,66 @@ private final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
         output.alwaysDiscardsLateVideoFrames = true
         guard session.canAddOutput(output) else { return false }
         session.addOutput(output)
-        if output.availableVideoPixelFormatTypes.contains(kCVPixelFormatType_32BGRA) {
-            output.videoSettings = [
-                kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
-            ]
-        }
         output.setSampleBufferDelegate(self, queue: queue)
-        session.startRunning()
+        start(device)
         guard session.isRunning else {
             close()
             return false
         }
         return true
+    }
+
+    private func start(_ device: AVCaptureDevice) {
+        // macOS can renegotiate the format during startup. Release the lock once it has started.
+        let locked = canConfigure(device) && (try? device.lockForConfiguration()) != nil
+        defer { if locked { device.unlockForConfiguration() } }
+        if locked { configure(device) }
+        let native = CMFormatDescriptionGetMediaSubType(device.activeFormat.formatDescription)
+        let formats = [kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
+                       kCVPixelFormatType_420YpCbCr8BiPlanarFullRange, kCVPixelFormatType_32BGRA]
+        let available = formats.filter(output.availableVideoPixelFormatTypes.contains)
+        if let type = available.first(where: { $0 == native }) ?? available.first {
+            output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: type]
+        }
+        session.startRunning()
+    }
+
+    private func canConfigure(_ device: AVCaptureDevice) -> Bool {
+        guard device.isConnected, !device.isSuspended, !device.isInUseByAnotherApplication,
+              !device.isCenterStageActive, !device.isPortraitEffectActive, !device.isStudioLightActive else {
+            return false
+        }
+        #if compiler(>=6.0)
+        if #available(macOS 15, *), device.isAutoVideoFrameRateEnabled || device.isBackgroundReplacementActive {
+            return false
+        }
+        #endif
+        #if compiler(>=6.2)
+        if #available(macOS 26, *), device.isVideoFrameDurationLocked || device.isFollowingExternalSyncDevice {
+            return false
+        }
+        #endif
+        return true
+    }
+
+    private func configure(_ device: AVCaptureDevice) {
+        var best: (AVCaptureDevice.Format, CameraMode)?
+        for format in device.formats where format.mediaType == .video {
+            let size = CMVideoFormatDescriptionGetDimensions(format.formatDescription)
+            for range in format.videoSupportedFrameRateRanges {
+                if let mode = CameraMode(size, minimum: range.minFrameDuration, maximum: range.maxFrameDuration),
+                   mode.preferred(over: best?.1) {
+                    best = (format, mode)
+                }
+            }
+        }
+        guard let (format, mode) = best, canConfigure(device) else { return }
+        session.beginConfiguration()
+        defer { session.commitConfiguration() }
+        if device.activeFormat != format { device.activeFormat = format }
+        guard device.activeFormat == format, canConfigure(device) else { return }
+        device.activeVideoMinFrameDuration = mode.duration
+        device.activeVideoMaxFrameDuration = mode.duration
     }
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sample: CMSampleBuffer,
@@ -83,7 +153,7 @@ final class CameraFrames {
         let host = CMSyncConvertTime(timestamp, from: clock, to: CMClockGetHostTimeClock())
         let millis = CMTimeConvertScale(host, timescale: 1000, method: .roundTowardZero)
         guard millis.isNumeric, let at = UInt64(exactly: millis.value),
-              previous.map({ at >= $0 + 80 }) ?? true else { return }
+              previous.map({ at > $0 }) ?? true else { return }
         let source = CIImage(cvPixelBuffer: buffer)
         let quality = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
         let sizes: [CGFloat] = [640, 480, 320]

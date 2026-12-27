@@ -15,7 +15,8 @@ export async function installLive(page: Page, settings: Options) {
       let attempt = 0;
       let session = 0;
       let origin = 0;
-      let last = -80;
+      let last = -1;
+      let images: Uint8Array[] = [];
       let video = false;
       const original = window.conversation;
       const speak = window.simulateLive;
@@ -59,18 +60,27 @@ export async function installLive(page: Page, settings: Options) {
             if (seq < attempt || (seq === attempt && args.confirmed)) return Promise.resolve(false);
             attempt = seq;
             camera = !!args.confirmed && storage.getItem("cameraAccess") === "yes";
-            last = -80;
+            last = -1;
+            const custom: string[] = JSON.parse(storage.getItem("liveFrames") ?? "[]");
+            images = (custom.length ? custom : [jpeg]).map((data) =>
+              Uint8Array.from(atob(data), (c) => c.charCodeAt(0)),
+            );
             storage.setItem("recordCamera", String(camera));
             return Promise.resolve(camera);
           }
           if (seq !== attempt || !camera || storage.getItem("cameraAccess") === "lost") {
             return Promise.reject("Camera unavailable.");
           }
-          const atMs = Math.max(0, Math.floor(performance.now() - origin));
-          if (atMs - last < 80 || storage.getItem("freezeCamera")) return Promise.resolve(null);
-          last = atMs;
-          const frames = JSON.parse(storage.getItem("liveFrames") ?? "[]");
-          return Promise.resolve({ atMs, jpeg: frames[0]?.jpeg ?? jpeg });
+          const tick = Math.max(0, Math.floor(((performance.now() - origin) * 60) / 1000));
+          if (tick === last || storage.getItem("freezeCamera"))
+            return Promise.resolve(new ArrayBuffer(0));
+          last = tick;
+          const image = images[tick % images.length];
+          if (!image) throw new Error("Missing camera fixture");
+          const packet = new ArrayBuffer(4 + image.length);
+          new DataView(packet).setUint32(0, Math.round((tick * 1000) / 60), true);
+          new Uint8Array(packet, 4).set(image);
+          return Promise.resolve(packet);
         }
         return original(cmd, args);
       };
