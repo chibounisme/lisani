@@ -84,6 +84,10 @@ it("does not treat edited words or inconsistent fragments as timed audio evidenc
   delete turn.original;
   turn.text = "Yes, tomorrow";
   expect(markers(call)).toEqual([]);
+  turn.fragments = [];
+  expect(markers(call)).toEqual([]);
+  delete turn.fragments;
+  expect(markers(call)).toMatchObject([{ startMs: 4000, endMs: 5000 }]);
 });
 
 it("honours local signal quality and measured silence within a turn", () => {
@@ -116,6 +120,51 @@ it.each(["mute", "gap", "clipping"] as const)("masks %s even with aligned words"
   const call = spoken();
   call.measures.push({ kind, startMs: 4550, endMs: 4900 });
   expect(markers(call)).toEqual([]);
+});
+
+it("honours a saved clipping marker even if the raw measurement was lost", () => {
+  const call = spoken();
+  call.status = "partial";
+  call.moments.push({ kind: "clipping", id: "clipping-4550-4900", startMs: 4550, endMs: 4900 });
+  expect(localMoments(call).moments).toEqual(call.moments);
+  call.measures.push({ kind: "clipping", startMs: 4500, endMs: 4800 });
+  expect(localMoments(call).moments).toMatchObject([
+    { kind: "clipping", startMs: 4500, endMs: 4800 },
+  ]);
+});
+
+it.each(["complete", "partial"] as const)(
+  "lets a fresh delivery sample replace an old pause on a %s call",
+  (status) => {
+    const call = conversation();
+    call.status = status;
+    call.partnerSpeech = [[11400, 12200]];
+    Object.assign(call, localMoments(call));
+    expect(call.moments.some((m) => m.kind === "pause")).toBe(true);
+    for (const sample of call.measured) sample.delivery.gaps = [];
+    const { moments } = localMoments(call);
+    expect(moments.some((m) => m.kind === "pause")).toBe(false);
+    expect(moments.filter((m) => m.kind === "overlap")).toMatchObject([
+      { startMs: 11400, endMs: 12200 },
+    ]);
+  },
+);
+
+it("does not restore an old pause across a missing or muted mic segment", () => {
+  const call = spoken();
+  call.status = "partial";
+  call.moments.push({
+    kind: "pause",
+    id: "pause-4400-5000",
+    turnId: "reply",
+    startMs: 4400,
+    endMs: 5000,
+  });
+  call.gaps.push({ track: "you", reason: "missing", startMs: 4600, endMs: 4900 });
+  expect(localMoments(call).moments).toEqual([]);
+  call.gaps = [];
+  call.measures.push({ kind: "mute", startMs: 4600, endMs: 4900 });
+  expect(localMoments(call).moments).toEqual([]);
 });
 
 it.each(["you", "partner"] as const)("requires both recordings and no %s gap", (track) => {

@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Delivery, Span } from "../../desktop";
 import type { Call, Measured, Moment } from "../../records/call";
-import { intersects } from "../../records/intervals";
+import { covers, intersects } from "../../records/intervals";
 import { paceMoments } from "./faster";
 import { overlapMoments, overlaps } from "./overlaps";
 import { possibleOverlap } from "./uncaptioned";
@@ -11,8 +11,35 @@ export function makeMoment(kind: Moment["kind"], span: Span, turnId?: string): M
   const { startMs, endMs } = span;
   return { id: [kind, startMs, endMs].join("-"), kind, startMs, endMs, turnId };
 }
+
+function interrupted(call: Call, span: Span) {
+  return (
+    call.gaps.some((g) => g.track === "you" && intersects(span, g)) ||
+    call.measures.some((m) => ["mute", "clipping", "gap"].includes(m.kind) && intersects(span, m))
+  );
+}
+
+// A damaged call can still have a marker for a measurement the decoder discarded.
+function savedSignal(call: Call, marker: Moment) {
+  if (call.status !== "partial" || (marker.kind !== "pause" && marker.kind !== "clipping"))
+    return false;
+  if (marker.turnId) {
+    const turn = call.turns.find((t) => t.id === marker.turnId);
+    if (turn?.speaker !== "you" || marker.startMs < turn.startMs || marker.endMs > turn.endMs)
+      return false;
+  }
+  return (
+    marker.endMs <= call.durationMs &&
+    covers(call.ranges.you, marker) &&
+    !interrupted(call, marker) &&
+    !call.measured.some((m) => intersects(m, marker)) &&
+    !call.playbackMatches?.some(([startMs, endMs]) => intersects(marker, { startMs, endMs }))
+  );
+}
+
 export function localMoments(call: Call) {
-  const moments = overlapMoments(call);
+  const kept = call.moments.filter((m) => m.kind === "manual" || savedSignal(call, m));
+  const moments = overlapMoments(call, kept);
   const overlap = overlaps(call);
   for (const t of call.turns) {
     if (t.speaker !== "you") continue;
@@ -29,17 +56,10 @@ export function localMoments(call: Call) {
     if (delivery.signal !== "usable") continue;
     for (const g of delivery.gaps) {
       const pause = { startMs: startMs + g.startMs, endMs: startMs + g.endMs };
-      if (call.gaps.some((x) => x.track === "you" && intersects(pause, x))) continue;
-      if (
-        call.measures.some(
-          (m) => ["mute", "clipping", "gap"].includes(m.kind) && intersects(pause, m),
-        )
-      )
-        continue;
+      if (interrupted(call, pause)) continue;
       moments.push(makeMoment("pause", pause, turnId));
     }
   }
-  const kept = call.moments.filter((m) => m.kind === "manual");
   return {
     moments: [...kept, ...moments].sort((a, b) => a.startMs - b.startMs),
     measures: [...call.measures.filter((m) => m.kind !== "overlap"), ...overlap],

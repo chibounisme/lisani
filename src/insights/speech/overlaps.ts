@@ -66,7 +66,7 @@ function simultaneous(user: Range[], partner: Range[], durationMs: number, first
 function spokenWords(turn: Turn): Range[] {
   const words: Range[] = [];
   if (turn.original !== undefined) return words;
-  const parts = turn.fragments?.length ? turn.fragments : [turn];
+  const parts = turn.fragments ?? [turn];
   const text = parts.map((p) => p.text).join("");
   if (text.trim() !== turn.text) return words;
   for (const part of parts) {
@@ -76,10 +76,11 @@ function spokenWords(turn: Turn): Range[] {
   return words;
 }
 
-function uncertain(call: Call): Span[] {
+function uncertain(call: Call, saved: Moment[]): Span[] {
   const blocked: Span[] = call.measures.filter((m) =>
     ["gap", "mute", "clipping", "pause"].includes(m.kind),
   );
+  for (const m of saved) if (m.kind === "pause" || m.kind === "clipping") blocked.push(m);
   for (const gap of call.gaps) if (gap.track !== "camera") blocked.push(gap);
   for (const [startMs, endMs] of call.playbackMatches ?? []) blocked.push({ startMs, endMs });
   for (const sample of call.measured) {
@@ -95,7 +96,7 @@ function uncertain(call: Call): Span[] {
 // a turn boundary, so require longer continuous evidence on both tracks.
 const minimumMs = 240;
 
-export function overlapMoments(call: Call): Moment[] {
+export function overlapMoments(call: Call, saved = call.moments): Moment[] {
   const moments = call.moments.filter((m) => {
     const decision = call.decisions[m.id];
     return m.kind === "overlap" && (decision?.state || decision?.difficulty);
@@ -107,7 +108,7 @@ export function overlapMoments(call: Call): Moment[] {
   const active = sharedActivity(call, "moment").filter(([a, b]) => b - a >= minimumMs);
   if (!active.length) return moments;
 
-  const blocked = uncertain(call);
+  const blocked = uncertain(call, saved);
   const replies = call.turns
     .filter((t) => t.speaker === "you" && t.text.trim())
     .sort((a, b) => a.startMs - b.startMs);
