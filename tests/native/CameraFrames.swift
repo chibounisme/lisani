@@ -23,7 +23,10 @@ private func read(_ frames: CameraFrames, from start: UInt64 = 1_000) -> Sample 
             let jpeg = Data(bytes: bytes, count: size)
             check(size <= 128 * 1024 && jpeg.starts(with: [255, 216]))
             check(jpeg.suffix(2) == Data([255, 217]))
-            guard let image = CIImage(data: jpeg) else { print("Undecodable camera frame"); exit(1) }
+            guard let image = CIImage(data: jpeg) else {
+                print("Undecodable camera frame")
+                exit(1)
+            }
             check(image.extent.width == 640 && image.extent.height == 360)
             result.pointee.time = offset
             result.pointee.jpeg = jpeg
@@ -37,7 +40,10 @@ private func read(_ frames: CameraFrames, from start: UInt64 = 1_000) -> Sample 
 private func pixels(_ format: OSType) -> CVPixelBuffer {
     var image: CVPixelBuffer?
     let result = CVPixelBufferCreate(nil, 1280, 720, format, nil, &image)
-    guard result == kCVReturnSuccess, let image else { print("Missing synthetic image"); exit(1) }
+    guard result == kCVReturnSuccess, let image else {
+        print("Missing synthetic image")
+        exit(1)
+    }
     return image
 }
 
@@ -45,7 +51,8 @@ private func fill(_ image: CVPixelBuffer, _ brightness: Int32) {
     check(CVPixelBufferLockBaseAddress(image, []) == kCVReturnSuccess)
     if CVPixelBufferIsPlanar(image) {
         for plane in 0..<CVPixelBufferGetPlaneCount(image) {
-            let bytes = CVPixelBufferGetBytesPerRowOfPlane(image, plane) * CVPixelBufferGetHeightOfPlane(image, plane)
+            let bytes =
+                CVPixelBufferGetBytesPerRowOfPlane(image, plane) * CVPixelBufferGetHeightOfPlane(image, plane)
             memset(CVPixelBufferGetBaseAddressOfPlane(image, plane), plane == 0 ? brightness : 128, bytes)
         }
     } else {

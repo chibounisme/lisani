@@ -23,7 +23,7 @@ async function muted(page: Page) {
   await expect(page.getByRole("button", { name: "Unmute" })).toBeEnabled();
   await expect(page.getByRole("meter")).toHaveCount(0);
   await expect(page.getByText(/Sending in/)).toHaveCount(0);
-  expect(await stored(page, "finished")).toBeNull();
+  expect(await stored(page, "finish_take")).toBeNull();
   expect(await stored(page, "conversationReplies")).toBe("1");
 }
 
@@ -42,7 +42,7 @@ test("only a partner reply advances a live turn, even after long silence", async
   await expect(page.getByRole("button", { name: "Keep talking" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Send" })).toHaveCount(0);
   await expect(page.getByRole("meter")).toBeVisible();
-  expect(await stored(page, "finished")).toBeNull();
+  expect(await stored(page, "finish_take")).toBeNull();
   expect(await stored(page, "micStarts")).toBe("1");
   expect(await stored(page, "conversationReplies")).toBe("1");
   await page.clock.resume();
@@ -88,7 +88,7 @@ test("losing focus during startup mutes the late capture until explicit unmute",
   await page.evaluate(() => window.dispatchEvent(new Event("allow-opening")));
   await page.clock.runFor(200);
   await expect(page.getByRole("meter")).toBeVisible();
-  expect(await stored(page, "finished")).toBeNull();
+  expect(await stored(page, "finish_take")).toBeNull();
 });
 
 test("Escape mutes a live call and End call exits without unmuting", async ({ page }) => {

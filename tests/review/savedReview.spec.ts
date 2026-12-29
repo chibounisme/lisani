@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { begin, hangUp, ready, reply, review } from "../support/conversation";
+import { begin, beginTimedCall, hangUp, ready, reply, review } from "../support/conversation";
 import { press } from "../support/desktop";
 import { latest, list, reopen, requests, set, settle, yourTurn } from "../support/sessions";
 
@@ -59,9 +59,10 @@ test("possible repeats can be dismissed without cancelling feedback on meaning",
 }) => {
   await ready(page);
   await set(page, "finalReading", "I I need two more days.");
-  await begin(page);
-  await page.clock.runFor(1500);
+  await beginTimedCall(page);
+  await page.clock.runFor(1520);
   await reply(page);
+  await page.clock.resume();
   await hangUp(page);
   await settle(page);
   await page.getByText("Possible repeat", { exact: false }).first().click();

@@ -175,7 +175,7 @@ window.verifyReview = async ({ button, press, waitFor, check, invoke, scene }) =
   window.callUsageId = call.usageId;
   await press("Call details");
   check(button("Delete call") && button("Usage"), "incomplete call details");
-  await press("Cancel");
+  await press("Done");
   await press("History");
   await waitFor(() => document.querySelector(".library-open"), "missing saved call");
   document.querySelector(".library-open").click();

@@ -30,9 +30,11 @@ export GIT_ALTERNATE_OBJECT_DIRECTORIES
 export GIT_OBJECT_DIRECTORY="$tmp/objects"
 mkdir "$GIT_OBJECT_DIRECTORY"
 git read-tree HEAD
+git update-index -- scripts/conventions.mjs
+base=$(git write-tree)
 
 reject() {
-  git read-tree HEAD
+  git read-tree "$base"
   blob=$(git hash-object -w --stdin)
   git update-index --add --cacheinfo "100644,$blob,$1"
   before=$(git write-tree)
@@ -46,12 +48,13 @@ reject() {
 
 .githooks/pre-commit
 echo 'export const ok = 1;' | reject src/Bad_name.ts filename
+echo 'struct Frame {}' | reject tests/native/bad_name.swift filename
 awk 'BEGIN {for (i=1;i<=251;i++) print "// line", i}' | reject src/tooLong.ts "251 lines"
 echo 'export const key= 0' | reject src/format.ts "format"
 echo 'export const x = 1; ' | reject src/space.ts "trailing whitespace"
 echo "fixture" | reject src/model.bin 'model files'
 printf 'test = "ghp_%s"\n' "$(openssl rand -base64 64 | tr -dc 'a-zA-Z0-9' | cut -c1-36)" | reject test.txt 'leaks found'
-echo "Staged checks rejected six bad snapshots and left the index intact."
+echo "Staged checks rejected seven bad snapshots and left the index intact."
 
 for subject in 'fix: restore the last take' 'feat(audio): replay a gap' 'fix(history)!: change the file format' 'fixup! feat: show progress'; do
   printf '%s\n' "$subject" > "$tmp/message"

@@ -6,7 +6,7 @@ export async function openRehearsal(page: Page) {
   await page.getByRole("radio", { name: "Ask your manager for more time" }).check();
 }
 
-export async function openArabicRehearsal(page: Page) {
+async function openArabicRehearsal(page: Page) {
   await press(page, "التدريب");
   await page.getByRole("radio", { name: "طلب مهلة إضافية من مديرك" }).check();
 }
@@ -42,6 +42,19 @@ export async function begin(page: Page) {
   await expect(page.locator(".live-caption p").first()).toHaveText("Does Tuesday work for you?");
 }
 
+// Keep caption timestamps and the fixture's 20 ms audio packets on the same clock.
+export async function beginTimedCall(page: Page, language: "en" | "ar" = "en") {
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  await press(page, language === "ar" ? "ابدأ" : "Start");
+  await expect
+    .poll(async () => {
+      await page.clock.runFor(1);
+      return page.getByRole("meter").isVisible();
+    })
+    .toBe(true);
+  await finishOpening(page);
+}
+
 export async function signalReply(page: Page) {
   await expect(page.getByRole("meter")).toBeVisible();
   return page.evaluate(() => {
@@ -66,14 +79,6 @@ export async function hangUp(page: Page, language: "en" | "ar" = "en") {
   const name = language === "ar" ? "إنهاء المكالمة" : "End call";
   await press(page, name);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-}
-
-export async function retryWithoutFeedback(page: Page) {
-  await hangUp(page);
-  await press(page, "Practice");
-  await press(page, "Start");
-  await finishOpening(page);
-  await expect(page.locator(".live-caption p").first()).toContainText("Tuesday");
 }
 
 export async function review(page: Page, options: Options = {}) {

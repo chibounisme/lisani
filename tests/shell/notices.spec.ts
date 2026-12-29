@@ -37,7 +37,7 @@ test("a failed start leaves the page header in place and can be dismissed", asyn
   await page.evaluate(() => sessionStorage.setItem("refuseBegin", "yes"));
   await press(page, "Start");
   const notice = page.getByRole("group", { name: "Notification" });
-  await expect(notice.getByRole("alert")).toHaveText("Audio is busy.");
+  await expect(notice.getByRole("alert")).toHaveText("Finish your current recording first.");
   expect(await header.boundingBox()).toEqual(before);
   await press(page, "Dismiss notification");
   await expect(notice).toHaveCount(0);

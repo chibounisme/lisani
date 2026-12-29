@@ -21,7 +21,6 @@
   },
   "turnModes": {
     "manual": "Tap to record",
-    "natural": "Hands-free",
     "hold": "Hold to talk"
   },
   "ease": {

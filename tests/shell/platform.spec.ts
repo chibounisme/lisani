@@ -105,5 +105,5 @@ test("the macOS mute shortcut ignores other modifiers and toggles once when held
   await expect(mic).toHaveAccessibleName("Mute");
   await expect(page.getByRole("meter")).toBeVisible();
   expect(await stored(page, "micStarts")).toBe("2");
-  expect(await stored(page, "finished")).toBeNull();
+  expect(await stored(page, "finish_take")).toBeNull();
 });

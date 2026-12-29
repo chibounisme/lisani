@@ -116,7 +116,23 @@
   await denied("start_recording", { deviceId: "lisani-fixture" });
   await window.verifyPartner({ button, check, denied, key, press, scene, waitFor });
   check((await invoke("list_usage")).length === 0, "draft sent during partner setup");
+  // WebKit can report a covered test window as hidden. Drive both states with synthetic input.
+  let foreground = false;
+  Object.defineProperties(document, {
+    hidden: { get: () => !foreground, configurable: true },
+    hasFocus: { value: () => foreground, configurable: true },
+  });
+  document.dispatchEvent(new Event("visibilitychange"));
   await press("Start");
+  await waitFor(
+    () => document.querySelector("main.focus [role=status]")?.textContent === "Connecting…",
+    "missing foreground check",
+  );
+  await denied("meter");
+  check((await invoke("list_usage")).length === 0, "call started in the background");
+  foreground = true;
+  document.dispatchEvent(new Event("visibilitychange"));
+  window.dispatchEvent(new Event("focus"));
   const listening = () => button("Mute") && document.querySelector(".signal");
   const muted = () => button("Unmute") && !document.querySelector(".signal");
   async function reply() {

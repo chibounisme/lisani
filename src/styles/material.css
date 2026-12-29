@@ -12,21 +12,10 @@ body {
 :root[data-glass] body {
   background: color-mix(in srgb, var(--color-subtle) 63%, transparent);
 }
-:root[data-solid] {
-  --color-pane: var(--color-surface);
-  --color-glass-fill: var(--color-surface);
-  --frost: none;
-}
 :root[data-solid] body {
   background: var(--color-subtle);
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  :root,
-  :root[data-theme] {
-    --color-pane: var(--color-surface);
-    --color-glass-fill: var(--color-surface);
-    --frost: none;
-  }
   :root[data-glass] body {
     background: var(--color-subtle);
   }

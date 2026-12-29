@@ -1,8 +1,6 @@
 import { astra, type Call } from "../../records/call";
 import { microphoneRanges, type SourceGap, sourceGap } from "./coverage";
 
-export { sourceGap };
-
 type Blocker = SourceGap | { reason: "unchecked"; turn?: never };
 
 export function availability(call: Call): Blocker | undefined {

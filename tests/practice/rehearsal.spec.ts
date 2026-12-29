@@ -87,7 +87,7 @@ test("a busy studio keeps the selection and waits for an explicit retry", async 
   await option.check();
   await page.evaluate(() => sessionStorage.setItem("refuseBegin", "1"));
   await press(page, "Start");
-  await expect(page.getByRole("alert")).toContainText("Audio is busy");
+  await expect(page.getByRole("alert")).toContainText("Finish your current recording first");
   await expect(option).toBeChecked();
   expect(await stored(page, "conversationStarts")).toBeNull();
   await page.evaluate(() => sessionStorage.removeItem("refuseBegin"));

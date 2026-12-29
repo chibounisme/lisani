@@ -60,11 +60,18 @@ function checkMessages(file, text) {
 }
 
 export function checkSource(catalog) {
+  const errors = new Set();
   for (const file of globSync(["src/**/*.{tsx,ts}", "src-tauri/src/**/*.rs", "tests/**/*.ts"])) {
     if (file.endsWith(".test.ts")) continue;
     const text = readFileSync(file, "utf8");
     if (file.startsWith("src/")) checkMessages(file, text);
-    for (const [, key] of text.matchAll(/"error\.([\w-]+)"/g))
-      assert(catalog.has(`errors.${key}`), `${file} references unknown error ${key}`);
+    for (const [, literal, code] of text.matchAll(/"error\.([\w-]+)"|errorCode\("([\w-]+)"\)/g)) {
+      const key = `errors.${literal ?? code}`;
+      assert(catalog.has(key), `${file} references unknown ${key}`);
+      if (!file.startsWith("tests/") && !file.includes("/tests/") && !file.endsWith("/tests.rs"))
+        errors.add(key);
+    }
   }
+  const unused = [...catalog.keys()].filter((key) => key.startsWith("errors.") && !errors.has(key));
+  assert(!unused.length, `No application references for ${unused.join(", ")}`);
 }
