@@ -19,7 +19,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "build": "npm run typecheck && vite build",
     "hooks": "sh scripts/install-hooks.sh",
-    "format": "biome check --write . && cargo fmt --manifest-path src-tauri/Cargo.toml",
+    "format": "sh scripts/format.sh",
     "lint": "biome check --error-on-warnings . && node scripts/conventions.mjs && node scripts/version.mjs && npm run check:i18n",
     "check:i18n": "node scripts/check-i18n.mjs",
     "test": "vitest run",

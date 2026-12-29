@@ -41,32 +41,23 @@ for (const contrast of ["no-preference", "more"] as const) {
   }) => {
     await page.emulateMedia({ colorScheme: "light", contrast });
     await openDesktop(page);
-    const opacity = () =>
-      page.evaluate(() => {
-        const root = document.documentElement;
-        const style = getComputedStyle(document.body);
-        return {
-          background: style.backgroundColor,
-          effect: getComputedStyle(root).getPropertyValue("--frost").trim(),
-        };
-      });
+    const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     const reduced =
       contrast === "more" ||
       (await page.evaluate(() => matchMedia("(prefers-reduced-transparency: reduce)").matches));
-    const normal = await opacity();
-    if (reduced) expect(normal.effect).toBe("none");
-    else expect(normal.effect).toContain("blur");
+    const normal = await background();
     await page.locator("html").evaluate((root) => root.setAttribute("data-solid", ""));
-    const solid = await opacity();
-    expect(solid.effect).toBe("none");
-    expect(solid.background).toMatch(/^rgb\(/);
-    if (reduced) expect(solid.background).toEqual(normal.background);
-    else expect(solid.background).not.toEqual(normal.background);
+    const solid = await background();
+    expect(solid).toMatch(/^rgb\(/);
+    if (reduced) expect(solid).toBe(normal);
+    else expect(normal).toMatch(/^(rgba\(|color\(.+ \/ )/);
     await page.emulateMedia({ colorScheme: "dark", contrast });
-    await expect.poll(opacity).not.toEqual(solid);
-    expect((await opacity()).effect).toBe("none");
+    await expect.poll(background).not.toBe(solid);
+    expect(await background()).toMatch(/^rgb\(/);
+    await page.emulateMedia({ colorScheme: "light", contrast });
+    await expect.poll(background).toBe(solid);
     await page.locator("html").evaluate((root) => root.removeAttribute("data-solid"));
-    await expect.poll(async () => (await opacity()).effect).toEqual(normal.effect);
+    await expect.poll(background).toBe(normal);
   });
 }
 

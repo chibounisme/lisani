@@ -19,10 +19,8 @@ export type Options = {
   missingTranscript?: boolean;
   denied?: boolean;
   deviceBusy?: boolean;
-  delayDiscard?: boolean;
-  delayStop?: boolean;
   outputLost?: boolean;
-  delayed?: "clipping" | "opening";
+  delayed?: "opening";
   interrupted?: boolean;
   saveError?: boolean;
   damagedEntry?: boolean;
@@ -99,8 +97,8 @@ export async function openDesktop(page: Page, options: Options = {}) {
               return !config.firstRun || sessionStorage.getItem("setupComplete") === "yes";
             case "finish_onboarding":
               if (args.revision === undefined || args.revision !== window.openaiRevision())
-                throw "error.checkKey";
-              if (sessionStorage.getItem("refuseSetup")) throw "error.setup";
+                throw "error.changedKey";
+              if (sessionStorage.getItem("refuseSetup")) throw "error.setupSpace";
               if ("profile" in args) throw "Unexpected profile data.";
               sessionStorage.setItem("setupComplete", "yes");
               return;
@@ -108,7 +106,7 @@ export async function openDesktop(page: Page, options: Options = {}) {
               return Array.from(entries.values()).reverse();
             case "session_details": {
               const entry = entries.get(Number(args.id));
-              if (!entry) throw "error.missingEntry";
+              if (!entry) throw "error.openPractice";
               const answers = entry.answers as Record<number, Record<string, unknown>> | undefined;
               const saved = { ...entry, ...answers?.[Number(args.answerNumber)] };
               return {
@@ -120,12 +118,8 @@ export async function openDesktop(page: Page, options: Options = {}) {
               sessionStorage.setItem(`legacyDeleted${args.id}`, "yes");
               entries.delete(Number(args.id));
               return;
-            case "delete_history":
-              if (args.confirmed !== true) throw "Confirm deletion.";
-              clearLegacy();
-              return;
             case "begin_session":
-              if (sessionStorage.getItem("refuseBegin")) throw "error.audioBusy";
+              if (sessionStorage.getItem("refuseBegin")) throw "error.finishRecording";
               sessionStorage.setItem("studio", "busy");
               return;
             case "play_clip":
@@ -140,29 +134,13 @@ export async function openDesktop(page: Page, options: Options = {}) {
               }
               return playing && playing.owner === args.owner ? playhead : null;
             case "stop_playback":
-              if (playing?.id === 1 && config.delayStop && playing.owner === args.owner) {
-                await new Promise<void>((resolve) =>
-                  window.addEventListener(
-                    "finish-stop",
-                    () => {
-                      playhead = 1200;
-                      resolve();
-                    },
-                    { once: true },
-                  ),
-                );
-              }
               if (!args.owner || playing?.owner === args.owner) playing = undefined;
               return;
             case "discard_clip":
-              if (config.delayDiscard)
-                await new Promise<void>((resolve) =>
-                  window.addEventListener("allow-discard", () => resolve(), { once: true }),
-                );
               if (playing?.id === args.id) playing = undefined;
               return;
             case "clear_session":
-              if (sessionStorage.getItem("refuseClear")) throw "error.releaseAudio";
+              if (sessionStorage.getItem("refuseClear")) throw "error.audioUnavailable";
               sessionStorage.setItem("studio", args.quit ? "quit" : "idle");
               window.features.release();
               playing = undefined;
@@ -175,12 +153,6 @@ export async function openDesktop(page: Page, options: Options = {}) {
               ];
             case "delivery":
               if (sessionStorage.getItem("noSpeech")) return { signal: "noSpeech" };
-              if (config.delayed === "clipping") {
-                await new Promise<void>((resolve) =>
-                  window.addEventListener("finish-analysis", () => resolve(), { once: true }),
-                );
-                return { signal: "clipping" };
-              }
               return {
                 signal: "usable",
                 speechMs: 13200,

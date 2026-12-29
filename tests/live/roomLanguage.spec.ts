@@ -60,12 +60,14 @@ test("a failed call start explains the original error in the new language", asyn
   await page.evaluate(() => {
     const invoke = window.conversation;
     window.conversation = (cmd, args) =>
-      cmd === "begin_conversation" ? Promise.reject("error.audioBusy") : invoke(cmd, args);
+      cmd === "begin_conversation" ? Promise.reject("error.finishActivity") : invoke(cmd, args);
   });
   await press(page, "Start");
-  await expect(page.getByRole("alert")).toHaveText("Audio is busy.");
+  await expect(page.getByRole("alert")).toHaveText(
+    "Finish the current activity before starting a conversation.",
+  );
   await switchToArabic(page);
-  await expect(page.getByRole("alert")).toHaveText("الصوت قيد الاستخدام.");
+  await expect(page.getByRole("alert")).toHaveText("أنهِ النشاط الحالي قبل بدء محادثة.");
   expect(await stored(page, "micStarts")).toBeNull();
 });
 

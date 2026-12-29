@@ -115,7 +115,11 @@ test("an unknown permission requires a successful check for this input", async (
   await connect(page);
   await page.evaluate(() => sessionStorage.setItem("checkFails", "yes"));
   await press(page, "Check microphone");
-  await expect(page.getByText("Microphone access denied.")).toBeVisible();
+  await expect(
+    page.getByText(
+      "Allow Lisani in System Settings → Privacy & Security → Microphone, then try again.",
+    ),
+  ).toBeVisible();
   await page.evaluate(() => sessionStorage.removeItem("checkFails"));
   await page.getByLabel("Microphone", { exact: true }).selectOption("usb");
   await expect(page.getByRole("button", { name: "Done" })).toHaveCount(0);

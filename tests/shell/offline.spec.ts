@@ -87,7 +87,7 @@ test("a live microphone goes quiet on disconnect and stays muted after reconnect
   await context.setOffline(false);
   await expect(page.getByRole("button", { name: "Unmute" })).toBeEnabled();
   expect(await stored(page, "micStarts")).toBe("1");
-  expect(await stored(page, "finished")).toBeNull();
+  expect(await stored(page, "finish_take")).toBeNull();
   expect(await stored(page, "conversationReplies")).toBe("1");
 });
 

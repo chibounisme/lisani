@@ -38,15 +38,12 @@
   --color-wave: #7087ac;
   --color-danger: #b23445;
   --color-on-danger: white;
-  --color-pane: #fcfdffef;
-  --color-glass-fill: #ffffffef;
 }
 :root {
   color-scheme: light;
   --shadow: 0 12px 32px #1d356e0a, 0 2px 6px #1d356e05;
   --shadow-overlay: 0 20px 90px #04132e36, 0 2px 6px #061b3310;
   --scrim: #0f1d3947;
-  --frost: blur(24px) saturate(135%);
   --sky: #5997ea;
   --blue: #4368b1;
   --gold: #e4a038;
@@ -76,8 +73,6 @@
   --color-wave: #96b2e3;
   --color-danger: #ff9c9d;
   --color-on-danger: #390f1a;
-  --color-pane: #101d34ef;
-  --color-glass-fill: #182942ef;
   --shadow: 0 14px 34px #020c2319;
   --shadow-overlay: 0 20px 90px #020c255c;
   --scrim: #03091694;

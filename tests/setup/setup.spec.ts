@@ -86,17 +86,23 @@ test("finishing requires a confirmed key and successful save, then survives a re
   await page.evaluate(() => sessionStorage.removeItem("keyError"));
   await page.evaluate(() => sessionStorage.setItem("refuseSetup", "yes"));
   await connect(page);
-  await expect(page.getByRole("alert")).toHaveText("Couldn’t save setup.");
+  await expect(page.getByRole("alert")).toHaveText(
+    "Couldn’t save setup. Check the available disk space and try again.",
+  );
   await expect(page.locator(".sidebar, .today")).toHaveCount(0);
   expect(await stored(page, "studio")).toBeNull();
   expect(await stored(page, "setupComplete")).toBeNull();
   await page.evaluate(() => sessionStorage.removeItem("refuseSetup"));
   await press(page, "العربية");
-  await expect(page.getByRole("alert")).toHaveText("تعذّر حفظ الإعداد.");
+  await expect(page.getByRole("alert")).toHaveText(
+    "تعذّر حفظ الإعداد. تحقّق من مساحة القرص المتاحة وحاول مجددًا.",
+  );
   await expect(page.getByRole("button", { name: "حاول مجددًا" })).toBeEnabled();
   expect(await stored(page, "setupComplete")).toBeNull();
   await press(page, "English");
-  await expect(page.getByRole("alert")).toHaveText("Couldn’t save setup.");
+  await expect(page.getByRole("alert")).toHaveText(
+    "Couldn’t save setup. Check the available disk space and try again.",
+  );
   await press(page, "Try again");
   const today = page.getByRole("heading", { name: "What would you like to practise?" });
   await expect(today).toBeVisible();

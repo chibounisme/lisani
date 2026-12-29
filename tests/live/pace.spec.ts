@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { paceSample } from "../fixtures/paceSample";
-import { finishOpening, hangUp, ready } from "../support/conversation";
+import { beginTimedCall, hangUp, ready } from "../support/conversation";
 import { press } from "../support/desktop";
 import { latest } from "../support/sessions";
 
@@ -10,9 +10,7 @@ for (const language of ["en", "ar"] as const) {
     page,
   }) => {
     await ready(page, {}, {}, { appLanguage: language });
-    await press(page, ar ? "ابدأ" : "Start");
-    await finishOpening(page);
-    await expect(page.getByRole("meter")).toBeVisible();
+    await beginTimedCall(page, language);
     const hint = page.getByText(ar ? "ربما زادت سرعة كلامك." : "Your pace may have picked up.");
     await page.clock.runFor(1100);
     for (const { startMs, endMs, text } of paceSample(ar)) {

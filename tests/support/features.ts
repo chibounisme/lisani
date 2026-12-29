@@ -33,6 +33,12 @@ declare global {
 }
 
 export function features(config: Options) {
+  const permissionError =
+    config.platform === "windows"
+      ? "error.allowWindows"
+      : config.platform === "linux"
+        ? "error.deniedMic"
+        : "error.allowMac";
   sessionStorage.removeItem("menu");
   const callbacks = new Map<number, Callback>();
   const listeners = new Map<number, string>();
@@ -89,7 +95,7 @@ export function features(config: Options) {
             ? { version: "0.1.1", notes: "Fixes microphone selection." }
             : null;
         case "install_update":
-          throw "error.updateVerify";
+          throw "error.updateDownload";
         case "plugin:event|listen":
           listeners.set(Number(args.handler), String(args.event));
           if (args.event === "menu-command") sessionStorage.setItem("menu", "ready");
@@ -126,8 +132,8 @@ export function features(config: Options) {
               window.addEventListener("finish-check", () => resolve(), { once: true }),
             );
           if (sessionStorage.getItem("micDenied") || sessionStorage.getItem("checkFails"))
-            throw "error.denied";
-          if (sessionStorage.getItem("connected") === "no") throw "error.noMic";
+            throw permissionError;
+          if (sessionStorage.getItem("connected") === "no") throw "error.reconnectMic";
           return args.deviceId ?? "internal";
         case "cancel_microphone_check":
           sessionStorage.setItem("cancelledCheck", "yes");
@@ -144,8 +150,8 @@ export function features(config: Options) {
             (config.denied || sessionStorage.getItem("micDenied")) &&
             !sessionStorage.getItem("granted")
           )
-            throw "error.allowMic";
-          if (config.deviceBusy && args.deviceId !== "usb") throw "error.micBusy";
+            throw permissionError;
+          if (config.deviceBusy && args.deviceId !== "usb") throw "error.closeMic";
           if (recording) throw "Already recording.";
           recording = { liveId: local ? undefined : Number(args.liveId), analyzedMs: 0 };
           sessionStorage.setItem("micStarts", String(recordingId + 1));
@@ -175,18 +181,17 @@ export function features(config: Options) {
           if (!recording) throw "Nothing to cancel.";
           recording = undefined;
           sessionStorage.setItem("canceled", "yes");
-          if (config.delayDiscard)
-            await new Promise<void>((resolve) =>
-              window.addEventListener("allow-discard", () => resolve(), { once: true }),
-            );
           return;
         case "finish_take": {
+          sessionStorage.setItem(
+            "finish_take",
+            String(Number(sessionStorage.getItem("finish_take")) + 1),
+          );
           if (!recording || recording.liveId != null || args.recordingId !== recordingId)
             throw "error.endedRecording";
           const durationMs = Math.max(500, recording.analyzedMs);
           recording = undefined;
-          if (config.interrupted || sessionStorage.getItem("justOpened") || durationMs > 120000)
-            throw "error.noAudio";
+          if (config.interrupted || durationMs > 120000) throw "error.endedRecording";
           return { durationMs, data: samples(durationMs) };
         }
         case "meter": {

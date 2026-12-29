@@ -14,6 +14,7 @@ async function recordTake(page: Page) {
   await page.clock.runFor(2100);
   await press(page, "Finish take");
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(await stored(page, "finish_take")).toBe("1");
 }
 
 test("a failed retry returns to the original review without making another call", async ({

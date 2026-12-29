@@ -24,8 +24,9 @@ struct CameraMode {
 
     init?(_ size: CMVideoDimensions, minimum: CMTime, maximum: CMTime) {
         guard (640...1920).contains(max(size.width, size.height)),
-              (360...1080).contains(min(size.width, size.height)),
-              minimum.isNumeric, maximum.isNumeric, minimum > .zero, maximum >= minimum else { return nil }
+            (360...1080).contains(min(size.width, size.height)),
+            minimum.isNumeric, maximum.isNumeric, minimum > .zero, maximum >= minimum
+        else { return nil }
         // Preserve exact hardware durations for fractional rates and fixed-rate USB cameras.
         duration = min(maximum, max(minimum, CMTime(value: 1, timescale: 60)))
         fps = (1 / duration.seconds).rounded()
@@ -52,9 +53,10 @@ private final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
     func open() -> Bool {
         // Only the explicit permission command can open the system prompt.
         guard AVCaptureDevice.authorizationStatus(for: .video) == .authorized,
-              let device = AVCaptureDevice.default(for: .video),
-              let input = try? AVCaptureDeviceInput(device: device),
-              session.canAddInput(input) else { return false }
+            let device = AVCaptureDevice.default(for: .video),
+            let input = try? AVCaptureDeviceInput(device: device),
+            session.canAddInput(input)
+        else { return false }
         session.addInput(input)
         if session.canSetSessionPreset(.vga640x480) { session.sessionPreset = .vga640x480 }
         output.alwaysDiscardsLateVideoFrames = true
@@ -75,8 +77,10 @@ private final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
         defer { if locked { device.unlockForConfiguration() } }
         if locked { configure(device) }
         let native = CMFormatDescriptionGetMediaSubType(device.activeFormat.formatDescription)
-        let formats = [kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
-                       kCVPixelFormatType_420YpCbCr8BiPlanarFullRange, kCVPixelFormatType_32BGRA]
+        let formats = [
+            kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
+            kCVPixelFormatType_420YpCbCr8BiPlanarFullRange, kCVPixelFormatType_32BGRA,
+        ]
         let available = formats.filter(output.availableVideoPixelFormatTypes.contains)
         if let type = available.first(where: { $0 == native }) ?? available.first {
             output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: type]
@@ -86,18 +90,23 @@ private final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
 
     private func canConfigure(_ device: AVCaptureDevice) -> Bool {
         guard device.isConnected, !device.isSuspended, !device.isInUseByAnotherApplication,
-              !device.isCenterStageActive, !device.isPortraitEffectActive, !device.isStudioLightActive else {
+            !device.isCenterStageActive, !device.isPortraitEffectActive, !device.isStudioLightActive
+        else {
             return false
         }
         #if compiler(>=6.0)
-        if #available(macOS 15, *), device.isAutoVideoFrameRateEnabled || device.isBackgroundReplacementActive {
-            return false
-        }
+            if #available(macOS 15, *),
+                device.isAutoVideoFrameRateEnabled || device.isBackgroundReplacementActive
+            {
+                return false
+            }
         #endif
         #if compiler(>=6.2)
-        if #available(macOS 26, *), device.isVideoFrameDurationLocked || device.isFollowingExternalSyncDevice {
-            return false
-        }
+            if #available(macOS 26, *),
+                device.isVideoFrameDurationLocked || device.isFollowingExternalSyncDevice
+            {
+                return false
+            }
         #endif
         return true
     }
@@ -107,8 +116,10 @@ private final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
         for format in device.formats where format.mediaType == .video {
             let size = CMVideoFormatDescriptionGetDimensions(format.formatDescription)
             for range in format.videoSupportedFrameRateRanges {
-                if let mode = CameraMode(size, minimum: range.minFrameDuration, maximum: range.maxFrameDuration),
-                   mode.preferred(over: best?.1) {
+                if let mode = CameraMode(
+                    size, minimum: range.minFrameDuration, maximum: range.maxFrameDuration),
+                    mode.preferred(over: best?.1)
+                {
                     best = (format, mode)
                 }
             }
@@ -122,8 +133,10 @@ private final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
         device.activeVideoMaxFrameDuration = mode.duration
     }
 
-    func captureOutput(_ output: AVCaptureOutput, didOutput sample: CMSampleBuffer,
-                       from connection: AVCaptureConnection) {
+    func captureOutput(
+        _ output: AVCaptureOutput, didOutput sample: CMSampleBuffer,
+        from connection: AVCaptureConnection
+    ) {
         guard let buffer = sample.imageBuffer, let clock = session.synchronizationClock else { return }
         frames.append(buffer, sample.presentationTimeStamp, clock)
     }
@@ -153,15 +166,18 @@ final class CameraFrames {
         let host = CMSyncConvertTime(timestamp, from: clock, to: CMClockGetHostTimeClock())
         let millis = CMTimeConvertScale(host, timescale: 1000, method: .roundTowardZero)
         guard millis.isNumeric, let at = UInt64(exactly: millis.value),
-              previous.map({ at > $0 }) ?? true else { return }
+            previous.map({ at > $0 }) ?? true
+        else { return }
         let source = CIImage(cvPixelBuffer: buffer)
-        let quality = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
+        let quality = CIImageRepresentationOption(
+            rawValue: kCGImageDestinationLossyCompressionQuality as String)
         let sizes: [CGFloat] = [640, 480, 320]
         for edge in sizes {
             let scale = min(1, edge / max(source.extent.width, source.extent.height))
             let image = source.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
             if let jpeg = context.jpegRepresentation(of: image, colorSpace: space, options: [quality: 0.76]),
-               jpeg.count <= size {
+                jpeg.count <= size
+            {
                 previous = at
                 latestLock.lock()
                 failures = 0
@@ -201,8 +217,10 @@ public func openCamera(_ size: Int) -> UnsafeMutableRawPointer? {
 
 public typealias Append = @convention(c) (UnsafeMutableRawPointer, UInt32, UnsafePointer<UInt8>, Int) -> Void
 
-private func export(_ image: (UInt64, Data), _ start: UInt64,
-                    _ context: UnsafeMutableRawPointer, _ append: Append) {
+private func export(
+    _ image: (UInt64, Data), _ start: UInt64,
+    _ context: UnsafeMutableRawPointer, _ append: Append
+) {
     let (at, jpeg) = image
     guard at >= start, let offset = UInt32(exactly: at - start) else { return }
     jpeg.withUnsafeBytes { bytes in
@@ -213,8 +231,10 @@ private func export(_ image: (UInt64, Data), _ start: UInt64,
 }
 
 @_cdecl("lisani_camera_latest")
-public func latestCamera(_ raw: UnsafeMutableRawPointer, _ start: UInt64,
-                         _ context: UnsafeMutableRawPointer, _ append: Append) -> Bool {
+public func latestCamera(
+    _ raw: UnsafeMutableRawPointer, _ start: UInt64,
+    _ context: UnsafeMutableRawPointer, _ append: Append
+) -> Bool {
     let camera = Unmanaged<Camera>.fromOpaque(raw).takeUnretainedValue()
     return camera.frames.poll(start, context, append)
 }

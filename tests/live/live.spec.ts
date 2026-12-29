@@ -48,18 +48,15 @@ test("input warnings stay visible without system recognition", async ({ page }) 
   await expect(page.getByRole("button", { name: "Play conversation" })).toBeEnabled();
 });
 
-test("immediate cancel skips conversion and validation of a very short recording", async ({
-  page,
-}) => {
+test("Escape stops live input without finishing a private take", async ({ page }) => {
   await ready(page);
   await begin(page);
   await expect(page.getByRole("meter")).toBeVisible();
-  await page.evaluate(() => sessionStorage.setItem("justOpened", "1"));
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Unmute" })).toBeEnabled();
-  expect(await stored(page, "finished")).toBeNull();
+  await expect.poll(() => stored(page, "micStops")).toBe("1");
+  expect(await stored(page, "finish_take")).toBeNull();
   await expect(page.getByRole("alert")).toHaveCount(0);
-  await page.evaluate(() => sessionStorage.removeItem("justOpened"));
   await press(page, "Unmute");
   await expect(page.getByRole("meter")).toBeVisible();
 });

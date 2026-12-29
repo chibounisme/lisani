@@ -143,7 +143,9 @@ test("Arabic first launch requires a key and retries microphone setup without st
   await press(page, "اتصل");
   await page.evaluate(() => sessionStorage.setItem("checkFails", "yes"));
   await press(page, "اختبار الميكروفون");
-  await expect(page.getByRole("alert")).toHaveText("رُفض إذن استخدام الميكروفون.");
+  await expect(page.getByRole("alert")).toHaveText(
+    "امنح لساني الإذن من إعدادات النظام ← الخصوصية والأمان ← الميكروفون، ثم حاول مجددًا.",
+  );
   await page.evaluate(() => sessionStorage.removeItem("checkFails"));
   await expect(page.getByRole("heading", { name: "تحقّق من الميكروفون" })).toBeVisible();
   await languages("ar");

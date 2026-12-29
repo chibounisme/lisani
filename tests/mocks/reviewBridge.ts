@@ -224,7 +224,7 @@ export function reviewBridge(options: Options) {
       store.getItem("archiveFailure") === command ||
       (command === "measure_span" && store.getItem("measureFailure") === "yes")
     )
-      throw "error.disk";
+      throw command === "measure_span" ? "error.timing" : "error.history";
     const result = await window.archiveNative(command, args);
     if (["archive_remove", "archive_clear", "archive_trim"].includes(command)) {
       for (const [jobId, { id, video }] of jobs) {
