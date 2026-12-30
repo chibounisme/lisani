@@ -1,5 +1,6 @@
 import AVFAudio
 import Synchronization
+import os
 
 final class AudioPipe: @unchecked Sendable {
     private let samples: UnsafeMutablePointer<Float>
@@ -119,16 +120,14 @@ final class InputResampler {
         let count = source.take(input.floatChannelData![0], count: Int(input.frameCapacity))
         guard count > 0 else { return [] }
         input.frameLength = AVAudioFrameCount(count)
-        var supplied = false
+        let pending = OSAllocatedUnfairLock<AVAudioPCMBuffer?>(uncheckedState: input)
         var error: NSError?
-        let result = converter.convert(to: output, error: &error) { [input] _, status in
-            if supplied {
-                status.pointee = .noDataNow
-                return nil
+        let result = converter.convert(to: output, error: &error) { _, status in
+            pending.withLockUnchecked { buffer in
+                defer { buffer = nil }
+                status.pointee = buffer == nil ? .noDataNow : .haveData
+                return buffer
             }
-            supplied = true
-            status.pointee = .haveData
-            return input
         }
         guard error == nil, result != .error else { throw LiveError.audio }
         return Array(UnsafeBufferPointer(start: output.floatChannelData![0], count: Int(output.frameLength)))

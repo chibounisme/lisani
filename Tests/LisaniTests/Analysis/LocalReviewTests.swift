@@ -22,7 +22,7 @@ func reviewCall(ms: Int = 1200, text: String = "Friday morning works for me.") -
     let blank = Data(count: 32 * 600)
     let signal = blank + reviewTone(2500) + blank + reviewTone(2500) + blank
     let call = reviewCall(ms: 6800, text: "Um I I can meet on Friday in the morning.")
-    let result = ReviewEngine.local(call: call, media: CallMedia(you: signal))
+    let result = LocalReview(call: call, media: CallMedia(you: signal)).result
     #expect(result.metrics.replies == 1)
     #expect(result.metrics.words == 10)
     #expect(result.metrics.speakingMs == 5000)
@@ -35,7 +35,7 @@ func reviewCall(ms: Int = 1200, text: String = "Friday morning works for me.") -
     var call = reviewCall(ms: 6000)
     call.muted = [TimeSpan(startMs: 1000, endMs: 3000)]
     let other = Data(count: 4000 * 32) + reviewTone(1000)
-    let result = ReviewEngine.local(call: call, media: CallMedia(you: reviewTone(6000), partner: other))
+    let result = LocalReview(call: call, media: CallMedia(you: reviewTone(6000), partner: other)).result
     #expect(result.metrics.speakingMs == 3000)
     #expect(result.metrics.pauses.isEmpty)
     #expect(result.metrics.wordsPerMinute == nil)
@@ -44,7 +44,7 @@ func reviewCall(ms: Int = 1200, text: String = "Friday morning works for me.") -
 
 @Test func noSpeechOrInsufficientSamplesDoNotProduceDeliveryClaims() {
     for signal in [Data(), Data(count: 32_000), reviewTone(150), reviewTone(1200, level: 35)] {
-        let result = ReviewEngine.local(call: reviewCall(), media: CallMedia(you: signal))
+        let result = LocalReview(call: reviewCall(), media: CallMedia(you: signal)).result
         #expect(result.metrics.speakingMs == 0)
         #expect(result.metrics.wordsPerMinute == nil)
         #expect(result.metrics.pauses.isEmpty)
@@ -52,13 +52,13 @@ func reviewCall(ms: Int = 1200, text: String = "Friday morning works for me.") -
         #expect(result.metrics.volumeChange == nil)
     }
     let clipped = Data(repeating: 0, count: 20) + reviewTone(1200, level: 32_767)
-    let result = ReviewEngine.local(call: reviewCall(), media: CallMedia(you: clipped))
+    let result = LocalReview(call: reviewCall(), media: CallMedia(you: clipped)).result
     #expect(result.findings.first?.kind == "clipping")
 }
 
 @Test func measurableChangesAreExpressedInSemitonesAndDecibels() throws {
     let pcm = reviewTone(3300) + reviewTone(300, hz: 250, level: 4500)
-    let result = ReviewEngine.local(call: reviewCall(ms: 3600), media: CallMedia(you: pcm))
+    let result = LocalReview(call: reviewCall(ms: 3600), media: CallMedia(you: pcm)).result
     let pitch = try #require(result.metrics.pitchChange)
     let volume = try #require(result.metrics.volumeChange)
     #expect(abs(pitch - 3.86) < 0.2)

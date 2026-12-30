@@ -3,10 +3,6 @@ import Foundation
 enum ReviewEngine {
     typealias Transport = @Sendable (URLRequest) async throws -> (Int, Data)
 
-    static func local(call: PracticeCall, media: CallMedia) -> CallReview {
-        LocalReview(call: call, media: media).result
-    }
-
     @concurrent
     static func review(
         call: PracticeCall, media: CallMedia, key: String?, model: String, includeVideo: Bool,

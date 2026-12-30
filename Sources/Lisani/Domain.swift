@@ -18,12 +18,12 @@ struct TimeSpan: Codable, Sendable, Equatable {
     var endMs: Int
 }
 
-struct TimedFrame: Codable, Sendable, Equatable {
+struct TimedFrame: Sendable, Equatable {
     var atMs: Int
     var jpeg: Data
 }
 
-struct CallMedia: Codable, Sendable, Equatable {
+struct CallMedia: Sendable, Equatable {
     var you = Data()
     var partner = Data()
     var frames: [TimedFrame] = []
