@@ -1,0 +1,407 @@
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		000000000000000000000001 = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+			};
+			buildConfigurationList = 00000000000000000000000A;
+			developmentRegion = en;
+			knownRegions = (en, Base);
+			mainGroup = 000000000000000000000002;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 000000000000000000000003;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				000000000000000000000064,
+				0000000000000000000000C8,
+				00000000000000000000012C,
+			);
+		};
+		000000000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000065,
+				0000000000000000000000C9,
+				00000000000000000000012D,
+				000000000000000000000004,
+				000000000000000000000003,
+			);
+			sourceTree = "<group>";
+		};
+		000000000000000000000003 = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000066,
+				0000000000000000000000CA,
+				00000000000000000000012E,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		000000000000000000000004 = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000005,
+				000000000000000000000006,
+				000000000000000000000007,
+				000000000000000000000008,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		000000000000000000000005 = {
+			isa = PBXFileReference;
+			path = Info.plist;
+			lastKnownFileType = text.plist.xml;
+			sourceTree = "<group>";
+		};
+		000000000000000000000006 = {
+			isa = PBXFileReference;
+			path = Lisani.icns;
+			lastKnownFileType = image.icns;
+			sourceTree = "<group>";
+		};
+		000000000000000000000007 = {
+			isa = PBXFileReference;
+			path = Lisani.entitlements;
+			lastKnownFileType = text.plist.entitlements;
+			sourceTree = "<group>";
+		};
+		000000000000000000000008 = {
+			isa = PBXFileReference;
+			path = Version.xcconfig;
+			lastKnownFileType = text.xcconfig;
+			sourceTree = "<group>";
+		};
+		000000000000000000000009 = {
+			isa = PBXBuildFile;
+			fileRef = 000000000000000000000006;
+		};
+		00000000000000000000000B = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			baseConfigurationReference = 000000000000000000000008;
+			buildSettings = {
+				SDKROOT = macosx;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				SWIFT_VERSION = 6.0;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				DEAD_CODE_STRIPPING = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				ONLY_ACTIVE_ARCH = YES;
+				ENABLE_TESTABILITY = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+			};
+		};
+		00000000000000000000000C = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			baseConfigurationReference = 000000000000000000000008;
+			buildSettings = {
+				SDKROOT = macosx;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				SWIFT_VERSION = 6.0;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				DEAD_CODE_STRIPPING = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+			};
+		};
+		00000000000000000000000A = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				00000000000000000000000B,
+				00000000000000000000000C,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000065 = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "Sources/Desktop";
+			sourceTree = "<group>";
+		};
+		000000000000000000000066 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = Lisani.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		000000000000000000000067 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000068 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000069,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000069 = {
+			isa = PBXBuildFile;
+			fileRef = 0000000000000000000000CA;
+		};
+		00000000000000000000006A = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000001;
+			proxyType = 1;
+			remoteGlobalIDString = 0000000000000000000000C8;
+			remoteInfo = LisaniCore;
+		};
+		00000000000000000000006B = {
+			isa = PBXTargetDependency;
+			target = 0000000000000000000000C8;
+			targetProxy = 00000000000000000000006A;
+		};
+		00000000000000000000006C = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000009,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000000000000000006F = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = app.lisani.desktop;
+				PRODUCT_MODULE_NAME = LisaniDesktop;
+				INFOPLIST_FILE = Resources/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = Resources/Lisani.entitlements;
+				ENABLE_HARDENED_RUNTIME = YES;
+			};
+		};
+		000000000000000000000070 = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = app.lisani.desktop;
+				PRODUCT_MODULE_NAME = LisaniDesktop;
+				INFOPLIST_FILE = Resources/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = Resources/Lisani.entitlements;
+				ENABLE_HARDENED_RUNTIME = YES;
+			};
+		};
+		00000000000000000000006E = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				00000000000000000000006F,
+				000000000000000000000070,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000064 = {
+			isa = PBXNativeTarget;
+			name = Lisani;
+			buildConfigurationList = 00000000000000000000006E;
+			buildPhases = (
+				000000000000000000000067,
+				000000000000000000000068,
+				00000000000000000000006C,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				00000000000000000000006B,
+			);
+			fileSystemSynchronizedGroups = (
+				000000000000000000000065,
+			);
+			productName = Lisani;
+			productReference = 000000000000000000000066;
+			productType = "com.apple.product-type.application";
+		};
+		0000000000000000000000C9 = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "Sources/Lisani";
+			sourceTree = "<group>";
+		};
+		0000000000000000000000CA = {
+			isa = PBXFileReference;
+			explicitFileType = archive.ar;
+			includeInIndex = 0;
+			path = libLisaniCore.a;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		0000000000000000000000CB = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0000000000000000000000CC = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0000000000000000000000D3 = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_MODULE_NAME = Lisani;
+				SKIP_INSTALL = YES;
+				DEFINES_MODULE = YES;
+			};
+		};
+		0000000000000000000000D4 = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_MODULE_NAME = Lisani;
+				SKIP_INSTALL = YES;
+				DEFINES_MODULE = YES;
+			};
+		};
+		0000000000000000000000D2 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0000000000000000000000D3,
+				0000000000000000000000D4,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0000000000000000000000C8 = {
+			isa = PBXNativeTarget;
+			name = LisaniCore;
+			buildConfigurationList = 0000000000000000000000D2;
+			buildPhases = (
+				0000000000000000000000CB,
+				0000000000000000000000CC,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				0000000000000000000000C9,
+			);
+			productName = LisaniCore;
+			productReference = 0000000000000000000000CA;
+			productType = "com.apple.product-type.library.static";
+		};
+		00000000000000000000012D = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "Tests/LisaniTests";
+			sourceTree = "<group>";
+		};
+		00000000000000000000012E = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			includeInIndex = 0;
+			path = LisaniTests.xctest;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		00000000000000000000012F = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000130 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000131,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000131 = {
+			isa = PBXBuildFile;
+			fileRef = 0000000000000000000000CA;
+		};
+		000000000000000000000132 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000001;
+			proxyType = 1;
+			remoteGlobalIDString = 0000000000000000000000C8;
+			remoteInfo = LisaniCore;
+		};
+		000000000000000000000133 = {
+			isa = PBXTargetDependency;
+			target = 0000000000000000000000C8;
+			targetProxy = 000000000000000000000132;
+		};
+		000000000000000000000137 = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = app.lisani.tests;
+				SKIP_INSTALL = YES;
+			};
+		};
+		000000000000000000000138 = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = app.lisani.tests;
+				SKIP_INSTALL = YES;
+			};
+		};
+		000000000000000000000136 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000137,
+				000000000000000000000138,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		00000000000000000000012C = {
+			isa = PBXNativeTarget;
+			name = LisaniTests;
+			buildConfigurationList = 000000000000000000000136;
+			buildPhases = (
+				00000000000000000000012F,
+				000000000000000000000130,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				000000000000000000000133,
+			);
+			fileSystemSynchronizedGroups = (
+				00000000000000000000012D,
+			);
+			productName = LisaniTests;
+			productReference = 00000000000000000000012E;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+	};
+	rootObject = 000000000000000000000001;
+}

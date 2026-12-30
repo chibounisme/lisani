@@ -1,2 +1,0 @@
-"NSMicrophoneUsageDescription" = "Lisani sends your voice to OpenAI for practice calls and for audio review when enabled. Calls stay on this Mac until you delete them. Private takes stay on this Mac only.";
-"NSCameraUsageDescription" = "When you turn on the camera, Lisani sends frames to OpenAI during the call and for video review when enabled. Video stays on this Mac until you delete it.";

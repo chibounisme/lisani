@@ -1,8 +1,8 @@
-#!/bin/sh
-set -eu
+#!/bin/bash
+set -euo pipefail
 export PATH="$PWD/.local/bin:$PATH"
-
+actionlint
+bash scripts/test-release.sh
+shellcheck scripts/*.sh .githooks/*
 gitleaks git --log-opts=--all --redact --no-banner .
 gitleaks git --staged --redact --no-banner .
-npm audit --audit-level=moderate
-cargo audit --db "$PWD/.local/rustsec" --file src-tauri/Cargo.lock
