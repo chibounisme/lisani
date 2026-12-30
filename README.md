@@ -31,7 +31,7 @@ Run `make check` to lint Swift, run the unit tests and build a universal app at 
 | `make security` | Check workflows, shell scripts, release safeguards and secrets. |
 | `make hooks` | Enable the repository’s pre-commit and commit message checks. |
 
-The security checks and hooks use `actionlint`, `shellcheck`, `gitleaks` and `jq`. On Apple silicon, `bash scripts/tools.sh` installs the three pinned scanners in `.local/bin`. For consistent local signing, set `LISANI_SIGNING_IDENTITY` to your signing identity and run `make sign`.
+The security checks and hooks use `actionlint`, `shellcheck`, `gitleaks` and `jq`. On either Mac architecture, `bash scripts/tools.sh` installs the three pinned scanners in `.local/bin`. For consistent local signing, set `LISANI_SIGNING_IDENTITY` to your signing identity and run `make sign`.
 
 ## Releases
 
