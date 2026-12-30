@@ -1,0 +1,3 @@
+import Lisani
+
+LisaniApp.main()

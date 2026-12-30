@@ -1,3 +1,0 @@
-[target.x86_64-pc-windows-msvc]
-# Windows installers ship without a separate Visual C++ runtime.
-rustflags = ["-C", "target-feature=+crt-static"]

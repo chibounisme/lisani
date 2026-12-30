@@ -1,0 +1,75 @@
+name: Release Lisani
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Marketing version from Resources/Version.xcconfig without the v prefix
+        type: string
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: release-lisani
+  cancel-in-progress: false
+
+env:
+  RELEASE_VERSION: ${{ inputs.version }}
+
+jobs:
+  verify:
+    runs-on: macos-26
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Require main
+        run: test "$GITHUB_REF" = refs/heads/main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check version, commit and tag availability
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/release.sh verify
+      - name: Check workflows, shell scripts and secrets
+        run: |
+          bash scripts/tools.sh
+          make security
+
+  release:
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+    environment: release
+    runs-on: macos-26
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Lint, run unit tests and verify the universal app
+        run: make check
+      - name: Recheck main before signing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/release.sh verify
+      - name: Sign and notarize Lisani
+        env:
+          DEVELOPER_ID_CERTIFICATE_BASE64: ${{ secrets.DEVELOPER_ID_CERTIFICATE_BASE64 }}
+          DEVELOPER_ID_CERTIFICATE_PASSWORD: ${{ secrets.DEVELOPER_ID_CERTIFICATE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_PRIVATE_KEY_BASE64: ${{ secrets.APPLE_API_PRIVATE_KEY_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: bash scripts/release.sh package
+      - name: Publish the verified build and SHA-256 checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/release.sh publish
